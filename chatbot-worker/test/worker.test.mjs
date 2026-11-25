@@ -357,7 +357,7 @@ test("RAG bật: nhúng bằng Gemini, gọi match_catalog bằng khóa công kh
   assert.equal(sb.url, "https://abcdefghij.supabase.co/rest/v1/rpc/match_catalog");
   assert.equal(sb.headers.apikey, PUB);
   assert.equal(sb.headers.authorization, "Bearer " + PUB);
-  assert.equal(sb.body.match_count, 4);
+  assert.equal(sb.body.match_count, 6);
   assert.equal(sb.body.query_embedding.length, 16);
   const sys = gem.body.systemInstruction.parts[0].text;
   assert.match(sys, /TÀI LIỆU CATALOG/);

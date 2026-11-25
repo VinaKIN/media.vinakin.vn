@@ -23,6 +23,15 @@ GEMINI_EMBED_MODEL = "gemini-embedding-001"
 # Dat o day thay vi secret vi buoc nhap qua khay nho tam hay truot. KHONG dat khoa quan tri (secret/service_role) o day.
 SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Or40-QyEhpxw2E8splYvzQ_RpcYw989"
 
+# Các kênh nhận tin (21/11/2026). CÔNG TẮC: danh sách kênh được chạy, cách nhau bằng dấu phẩy: messenger, zalo, web.
+# MẶC ĐỊNH TRỐNG = chưa kênh nào chạy. Chỉ ghi giá trị vào đây sau khi anh Huy duyệt kịch bản (file 19) và đã đặt khóa kênh.
+# Muốn tắt gấp: để lại chuỗi rỗng rồi deploy lại (hoặc xóa khóa kênh bằng wrangler secret delete).
+CHANNELS_ENABLED = ""
+# Website được nhúng widget chat (chỉ có hiệu lực khi CHANNELS_ENABLED có "web"). Không phải bí mật.
+WIDGET_SITES = "https://vinakin.vn,https://www.vinakin.vn,https://romadio.vn,https://www.romadio.vn,https://winboss.vn,https://www.winboss.vn,https://winboss.biz,https://www.winboss.biz"
+# ID ứng dụng Meta (công khai). Dùng để phân biệt tin do chính ứng dụng gửi với tin nhân viên trả lời tay. Điền khi nối Messenger.
+META_APP_ID = ""
+
 # Chạy Worker gần Singapore thay vì gần người dùng. Lý do: người dùng ở Việt Nam được phục vụ bởi trung tâm dữ liệu Hong Kong (HKG),
 # và Google Gemini API từ chối yêu cầu xuất phát từ Hong Kong (lỗi 400 FAILED_PRECONDITION, "User location is not supported").
 [placement]
@@ -33,6 +42,15 @@ region = "aws:ap-southeast-1"
 name = "RATE_LIMITER"
 class_name = "RateLimiter"
 
+# Trạng thái kênh nhắn tin (21/11/2026): luồng chat từng người, nhật ký câu chưa trả lời, token Zalo.
+[[durable_objects.bindings]]
+name = "CHANNEL_STATE"
+class_name = "ChannelState"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RateLimiter"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["ChannelState"]

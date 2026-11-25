@@ -18,7 +18,7 @@ Cloudflare Worker `vinakin-chatbot` nhận `POST /chat` từ trang `https://medi
 
 1. Kiểm tra `Origin` (chỉ `https://vinakin.github.io`, `https://media.vinakin.vn`, `http://media.vinakin.vn`), thân ≤ 8 KB, tin ≤ 500 ký tự, chặn số điện thoại/email/chuỗi giống khóa.
 2. Giới hạn 20 tin mỗi IP mỗi giờ (Durable Object `RateLimiter`, SQLite). Đếm trước khi gọi bất kỳ dịch vụ nào.
-3. `retrieveContext`: Gemini nhúng câu hỏi, gọi hàm Supabase `match_catalog` bằng **khóa công khai**, lấy ≤ 4 đoạn có độ giống ≥ 0,6. Mọi lỗi (thiếu cấu hình, 429, mạng) trả về rỗng và Worker trả lời như bản không catalog.
+3. `retrieveContext`: Gemini nhúng câu hỏi, gọi hàm Supabase `match_catalog` bằng **khóa công khai**, lấy ≤ 6 đoạn có độ giống ≥ 0,6 (đã tăng từ 4 lên 6 và deploy ngày 20/11/2026). Mọi lỗi (thiếu cấu hình, 429, mạng) trả về rỗng và Worker trả lời như bản không catalog.
 4. `buildSystem`: prompt quy tắc cố định + các đoạn catalog (nguồn duy nhất cho mã và thông số).
 5. Gọi mô hình (max 400 token). Gemini hết hạn mức hay quá tải thì thử mô hình dự phòng một lần.
 6. `guardReply` lọc đầu ra: giá, phần trăm, số điện thoại/email/liên kết, từ tuyệt đối và cam kết (vượt trội, tối ưu, bảo hành, đảm bảo…), thông số có đơn vị mà không chép đúng nguyên văn từ đoạn catalog. Vi phạm thì thay bằng câu chuyển tư vấn viên kèm Hotline.
@@ -42,6 +42,10 @@ Cloudflare Worker `vinakin-chatbot` nhận `POST /chat` từ trang `https://medi
 | `deploy.cmd`, `trien-khai.ps1` | Deploy bằng token Cloudflare; script chờ người dùng bấm Copy rồi đọc khay nhớ tạm |
 | `thu-gemini.ps1` | Thử khóa Gemini trực tiếp |
 | `README.md` | Mô tả chi tiết, hàm SQL `match_catalog` |
+| `src/channels.js` | Kênh nhận tin (21/11/2026): Messenger, Zalo OA, widget web `/widget.js`, `/health`, `/admin/unanswered`, báo Telegram, Durable Object `ChannelState`. Công tắc `CHANNELS_ENABLED` mặc định trống |
+| `dat-khoa-kenh.cmd`, `dat-khoa-kenh.ps1` | Đặt khóa kênh bằng ô ẩn và bật kênh (bước riêng, gõ DEPLOY) |
+| `HUONG-DAN-NOI-KENH.md` | Cách nối Messenger, Zalo, Telegram, widget; thử từng bước; tắt gấp |
+| `test/channels.test.mjs` | 17 kiểm thử kênh bằng giả lập (tổng 55 với `worker.test.mjs`) |
 
 ## Biến cấu hình và secret
 
@@ -76,7 +80,7 @@ Hàm `match_catalog` (security definer) chỉ trả `id, content, metadata, simi
 2. Nạp thêm catalog đã công khai (E-Series đã nạp; còn B&D, FineLine, Ponzio, CMECH…). Từng tệp phải được kiểm không có giá hay dữ liệu nhạy cảm.
 3. Bật Claude hoặc GPT cho chatbot: cần nạp tín dụng và đặt secret, rồi dựng lại trang với `VK_CHAT_PROVIDERS`.
 4. Xin pháp chế xem lại chatbot AI đang trả lời trực tiếp khách (chưa có phản hồi).
-5. Câu hỏi chi tiết nằm ở trang thứ 3 trong kết quả tìm kiếm đôi khi bị bỏ sót: cân nhắc tăng số đoạn lấy về từ 4 lên 6.
+5. ~~Tăng số đoạn lấy về từ 4 lên 6~~: đã sửa mã, kiểm thử (38 đạt) và deploy ngày 20/11/2026; thử lại câu hỏi độ dày thành nhôm dòng E trả lời đúng theo catalog.
 6. `X-RateLimit-*` đã được phơi qua CORS nhưng giao diện trang chưa hiển thị số tin còn lại.
 
 ## Nguyên tắc làm việc

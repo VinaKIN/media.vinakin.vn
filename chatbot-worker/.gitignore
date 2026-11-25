@@ -6,3 +6,6 @@
 .env.*
 node_modules/
 .wrangler/
+
+# Bản sao lưu cục bộ (không đưa lên Git)
+*.bak*

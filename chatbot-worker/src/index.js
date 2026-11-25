@@ -1,4 +1,4 @@
-/**
+﻿/**
  * VinaKIN chatbot-worker: Cloudflare Worker nhận POST /chat, gọi Claude, Gemini hoặc GPT rồi trả lời.
  *
  * Khóa API chỉ đọc từ biến môi trường của Worker (secret): ANTHROPIC_API_KEY, GEMINI_API_KEY, OPENAI_API_KEY.
@@ -10,6 +10,9 @@
  *   - 20 tin nhắn mỗi IP mỗi giờ (Durable Object, đếm chính xác theo từng IP)
  *   - CORS chỉ cho nguồn trong ALLOWED_ORIGINS (mặc định https://vinakin.github.io)
  */
+
+import { handleChannel, widgetOrigins } from "./channels.js";
+export { ChannelState } from "./channels.js";
 
 export const LIMITS = Object.freeze({
   MAX_TOKENS: 400,
@@ -42,7 +45,7 @@ const SYSTEM_PROMPT = [
 
 // Kho tri thức catalog (RAG): Gemini nhúng câu hỏi, Supabase (hàm match_catalog, khóa CÔNG KHAI) trả các đoạn catalog gần nhất.
 // Tắt hoàn toàn nếu thiếu SUPABASE_URL hoặc SUPABASE_PUBLISHABLE_KEY hoặc GEMINI_API_KEY: lúc đó Worker trả lời như cũ, không số liệu.
-const RAG = Object.freeze({ MATCH_COUNT: 4, MIN_SIMILARITY: 0.6, MAX_CHARS_PER_CHUNK: 1500, TIMEOUT_MS: 8_000, EMBED_MODEL: "gemini-embedding-001" });
+const RAG = Object.freeze({ MATCH_COUNT: 6, MIN_SIMILARITY: 0.6, MAX_CHARS_PER_CHUNK: 1500, TIMEOUT_MS: 8_000, EMBED_MODEL: "gemini-embedding-001" });
 
 const CATALOG_INSTRUCTION =
   "NGOẠI LỆ cho quy tắc về thông số: khi có mục TÀI LIỆU CATALOG bên dưới, được nêu tên hệ, mã sản phẩm, loại cửa, kiểu mở và thông số CÓ trong tài liệu, chép đúng nguyên văn, không suy diễn, không tính toán lại. " +
@@ -73,8 +76,7 @@ const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 
 function parseOrigins(env) {
   return new Set(
-    String(env.ALLOWED_ORIGINS || DEFAULT_ORIGINS)
-      .split(",")
+    [...String(env.ALLOWED_ORIGINS || DEFAULT_ORIGINS).split(","), ...widgetOrigins(env)] // website của VinaKIN chỉ vào danh sách khi CHANNELS_ENABLED có "web"
       .map((s) => s.trim().replace(/\/+$/, ""))
       .filter(Boolean),
   );
@@ -382,11 +384,33 @@ async function consumeRate(env, ip) {
   }
 }
 
+// ───────────────────────── dùng chung cho các kênh nhắn tin (Messenger, Zalo) ─────────────────────────
+
+/** Tin có số điện thoại, email hoặc chuỗi giống khóa: không được gửi tới AI hay lưu. Hotline công khai của VinaKIN không tính. */
+export function hasPII(text) {
+  const t = String(text || "").replaceAll(HOTLINE, "").replaceAll(HOTLINE.replaceAll(" ", ""), "");
+  return PHONE.test(t) || EMAIL.test(t) || SECRET_LIKE.test(t);
+}
+
+/** Trả lời một tin của khách trên kênh nhắn tin bằng Gemini + catalog, đã qua bộ lọc đầu ra. {ok, text, filtered} */
+export async function answerText(env, message, history = []) {
+  const turns = buildTurns(history, message);
+  const context = await retrieveContext(env, message);
+  const r = await askGemini(env, turns, buildSystem(context));
+  if (!r.ok) return { ok: false };
+  const g = guardReply(r.text, context);
+  return { ok: true, text: g.text, filtered: !!g.filtered };
+}
+
+const CHANNEL_DEPS = Object.freeze({ answerText, hasPII, readLimited, fallbackReply: FALLBACK_REPLY });
+
 // ───────────────────────── điểm vào ─────────────────────────
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const channel = await handleChannel(request, env, ctx, CHANNEL_DEPS);
+    if (channel) return channel;
     if (url.pathname !== "/chat") return json(404, { ok: false, error: "Không có đường dẫn này." });
 
     const origin = request.headers.get("Origin");
