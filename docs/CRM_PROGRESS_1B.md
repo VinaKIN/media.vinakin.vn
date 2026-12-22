@@ -65,6 +65,8 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 
 - Kiểm tra bổ sung P2 trên bản tĩnh · Đã mở từng tab đơn, báo giá, hàng hóa; nhiệm vụ, soạn tin, ghi chú, tài liệu, trùng lịch, nền sáng, bố cục in (bật kiểu in trên màn hình, chưa in ra giấy hay PDF). Đã sửa: ghi chú và tài liệu không lưu được khi mở từ ngăn kéo (form lồng form); in từ trang đầy đủ ra trang trắng; in hồ sơ khách còn nền tối; Lịch sử hiện tên trường tiếng Anh; tab Tài liệu của hàng hóa trống sau khi đổi thương hiệu. Build ở thư mục gốc đạt sau khi dừng máy chủ cổng 3182.
 
+- Chế độ dev · `npm run dev` báo lỗi 500 vì `instrumentation.ts` thoát sớm bằng `return` nên webpack vẫn gom Sentry và OpenTelemetry vào bản Edge. Đã đưa phần nạp vào khối `if (NEXT_RUNTIME === "nodejs")`; đặt `agentRules: false` để dev không chèn hướng dẫn vào AGENTS.md. Dev, build, 68/68 test, lint, typecheck đạt; bản build mở được khi bật cả hai biến theo dõi (địa chỉ giả trên máy). Next vẫn chèn khối nhắc nâng cấp vào AGENTS.md mỗi lần chạy dev (`experimental.agentUpgrade`), để chủ dự án quyết.
+
 ## Giả định thêm ở P6
 
 - Thương hiệu CMECH, ROMADIO, GERTIO, CIVRO, WINBOSS: số giả định, chia từ số mẫu hiện có theo mã hàng (SP-01, 06, 03, 02, 04 mỗi mã một hãng; mã còn lại xoay vòng). Tiền thu, công nợ, cơ hội chia theo tỷ lệ giá trị dòng hàng.
