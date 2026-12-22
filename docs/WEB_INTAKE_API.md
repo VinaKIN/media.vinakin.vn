@@ -1,0 +1,98 @@
+# Đầu nhận dữ liệu web · POST /api/intake/web
+
+**Trạng thái: chưa mở.** Hợp đồng và logic đầu nhận đã có trong `lib/web/`, chưa có route, migration hay kho PostgreSQL. Không web nào gọi được.
+
+Máy chủ web gọi máy chủ CRM. Trình duyệt không gọi trực tiếp: không bật CORS, yêu cầu mang header `Origin` bị từ chối.
+
+## Yêu cầu
+
+| Header | Giá trị |
+|---|---|
+| `Content-Type` | `application/json` |
+| `X-Vk-Key-Id` | Mã khóa do CRM cấp. Nguồn (gertio, romadio) và tenant lấy theo khóa này |
+| `X-Vk-Timestamp` | Giây Unix lúc gửi |
+| `X-Vk-Signature` | `v1=` + HMAC-SHA256 hex (chữ thường) của `timestamp + "." + body`, đúng từng byte đã gửi |
+
+Body tối đa 32 KB, UTF-8. Đồng hồ máy gửi lệch quá 300 giây thì bị từ chối. CRM nhận nhiều khóa cùng lúc để đổi khóa không gián đoạn.
+
+## Vectơ kiểm tra chữ ký
+
+Khóa `demo-secret-khong-dung-that`, timestamp `1797908400`, body đúng 204 byte trên một dòng:
+
+```
+{"schema":"1","event_id":"0b7c1f5e-6c1d-4a53-9d0e-2f5a6f0c1a01","type":"consent.changed","occurred_at":"2026-12-22T03:00:00Z","data":{"submission_id":"GT-DEMO-0001","purpose":"marketing","granted":false}}
+```
+
+Kết quả: `52ac38f7bc11fabe8a986baaef3fc89277d061600b46e9da919d46a94e47893e`
+
+## Khung chung
+
+`schema` = `"1"`, `event_id` (UUID), `type`, `occurred_at` (ISO 8601 có múi giờ), `data`. Trường lạ ở bất kỳ cấp nào làm cả sự kiện bị từ chối. Không gửi `source`, `tenant`. Trường không có giá trị thì **bỏ hẳn**, không gửi `null` (ngoại lệ duy nhất: `est_value_vnd`).
+
+`consent`: `purpose` (contact, drawing, dealer_notice, marketing), `granted`, `at`, `policy_version`, `notice_id`. Mỗi biểu mẫu mang một mục đích. Mục đích thêm gửi bằng `consent.changed`.
+
+## lead.submitted
+
+Bắt buộc: `submission_id`, `form` (contact, sample_box, showroom, documents, drawing_consult, footer, advice), `name`, `phone`, `consent`. Showroom cần thêm `visit_date`, `visit_slot` (morning, afternoon), `visitors`. Biểu mẫu `footer` chỉ được mang `purpose: "contact"`.
+
+Không bắt buộc: `email`, `province`, `message`, `party` (homeowner, architect, interior_designer, engineer, contractor, dealer, other), `topic`, `building_type`, `door_interest`, `systems` (R, M, L, F, B, D), `best_time` (any, morning, afternoon, evening), `project_name`, `est_area_m2`, `file_ref` {`ref`, `type`, `expires_at`}, `page`, `lang`, `utm_source`, `utm_medium`, `utm_campaign`. Phần `?...` và `#...` của `page` bị cắt. Không gửi tệp hay URL tệp.
+
+```json
+{"schema":"1","event_id":"6f9b2a10-1111-4c4e-9d3a-000000000001","type":"lead.submitted","occurred_at":"2026-12-22T10:00:00+07:00","data":{"submission_id":"GT-DEMO-0002","form":"showroom","name":"Khách Giả Định","phone":"0900 000 002","email":"khach@example.test","province":"Hà Nội","visit_date":"2026-12-28","visit_slot":"morning","visitors":2,"page":"https://gertio.com/showroom","lang":"vi","consent":{"purpose":"contact","granted":true,"at":"2026-12-22T10:00:00+07:00","policy_version":"2026-01","notice_id":"showroom-vi-1"}}}
+```
+
+## dealer.requested
+
+Bắt buộc: `request_id`, `company_name`, `contact_name`, `phone`, `email`, `consent`. Không bắt buộc: `note`, `sale_email`. Không gửi mật khẩu; CRM không cấp tài khoản web.
+
+```json
+{"schema":"1","event_id":"6f9b2a10-1111-4c4e-9d3a-000000000002","type":"dealer.requested","occurred_at":"2026-12-22T10:05:00+07:00","data":{"request_id":"RM-DEMO-0001","company_name":"Đại lý Giả Định","contact_name":"Người Giả Định","phone":"0900000003","email":"daily@example.test","consent":{"purpose":"contact","granted":true,"at":"2026-12-22T10:05:00+07:00","policy_version":"2026-01","notice_id":"dealer-vi-1"}}}
+```
+
+## dossier.upserted
+
+Bắt buộc: `dossier_code`, `dealer_ref` (mã tài khoản, không dùng email), `stage`, `est_value_vnd` (số nguyên gồm VAT hoặc `null`), `updated_at`, `revision` (tăng dần), `dossier_url` (HTTPS, đúng tên miền đã khai cho khóa).
+
+Không bắt buộc: `project_name`, `province`, `brand`, `product_groups`, `deliverables` (drawing, quote, fabrication), `approach` (as_submitted, propose), `pending_approvals`. **Không gửi tên, điện thoại chủ nhà hay địa chỉ chi tiết.**
+
+`stage`: 01 intake, 02 technical, 03 quoting, 04 consulting, 05 supply_check, 06 contract, 07 production, 08 delivery, 09 installation, 10 settlement, 11 aftercare, done, failed. Gửi mã chữ hoặc số. Giá trị chưa ánh xạ vẫn được nhận và chờ đối chiếu.
+
+```json
+{"schema":"1","event_id":"6f9b2a10-1111-4c4e-9d3a-000000000003","type":"dossier.upserted","occurred_at":"2026-12-22T10:10:00+07:00","data":{"dossier_code":"RM-HS-0001","dealer_ref":"DL-0001","stage":"quoting","est_value_vnd":250000000,"updated_at":"2026-12-22T10:10:00+07:00","revision":3,"dossier_url":"https://romadio.com/khu-vuc-dai-ly/?ho-so=RM-HS-0001","province":"Đà Nẵng","deliverables":["quote"],"pending_approvals":1}}
+```
+
+## consent.changed
+
+Đúng một trong `submission_id` hoặc `dealer_ref`, cùng `purpose`, `granted`.
+
+```json
+{"schema":"1","event_id":"6f9b2a10-1111-4c4e-9d3a-000000000004","type":"consent.changed","occurred_at":"2026-12-22T11:00:00+07:00","data":{"dealer_ref":"DL-0001","purpose":"dealer_notice","granted":true}}
+```
+
+## Trả lời
+
+Body là `{"code": "..."}`, không lặp lại dữ liệu gửi lên.
+
+| HTTP | code | Nghĩa | Web nên làm |
+|---|---|---|---|
+| 202 | accepted | Đã lưu bền vững | Xong |
+| 200 | duplicate | Đã nhận sự kiện y hệt | Xong |
+| 400 | invalid_event, invalid_json, content_type | Dữ liệu sai | Không gửi lại, báo người phụ trách |
+| 401 | unauthorized | Sai khóa, chữ ký, lệch giờ | Kiểm khóa và đồng hồ, gửi lại theo lịch |
+| 405 | method | Không phải POST | Sửa mã gửi |
+| 409 | conflict | Cùng `event_id`, khác nội dung | Không gửi lại, báo người phụ trách |
+| 413 | too_large | Quá 32 KB | Không gửi lại |
+| 429 | rate_limited | Quá nhanh | Gửi lại theo lịch |
+| 503 | not_configured, unavailable | Chưa bật hoặc lỗi tạm | Gửi lại theo lịch |
+
+## Gửi lại
+
+Sau 1, 5, 30 phút, 2 giờ, 12 giờ. Giữ **nguyên `event_id` và body**; tạo timestamp và chữ ký mới mỗi lần. Nội dung hồ sơ đổi thì tăng `revision` và dùng `event_id` mới. `revision` không lớn hơn bản đã có được ghi nhận "đến muộn", không ghi đè.
+
+## Cấu hình phía CRM
+
+`CRM_INTAKE=enabled` và `CRM_INTAKE_KEYS` (bí mật của máy chủ) là mảng JSON; thiếu hoặc sai thì trả 503. Khóa dài tối thiểu 32 ký tự. Ví dụ giả:
+
+```
+CRM_INTAKE_KEYS=[{"id":"gertio-1","secret":"GIA-TRI-GIA-khong-dung-that-0000000000","source":"gertio","tenant":"00000000-0000-4000-8000-000000000001","hosts":["gertio.com"]}]
+```

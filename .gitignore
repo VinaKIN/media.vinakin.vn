@@ -9,3 +9,7 @@ coverage/
 *.pem
 *.key
 *.log
+
+# File khách thật phải nằm ngoài repo
+khach-hang*.csv
+*.customers.csv
