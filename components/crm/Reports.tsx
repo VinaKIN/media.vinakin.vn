@@ -1,16 +1,14 @@
 import { useState } from "react";
 import { useSales } from "./useSales";
+import { DashboardCharts } from "./charts/DashboardCharts";
 import { type Row, type Kind, steps } from "../../lib/crm/sales-model";
 import {
   ages,
-  cumulative,
   employeeShare,
   quantity,
   days,
   sum,
   stats,
-  monthKey,
-  monthlyStats,
   signals,
   period,
   ratio,
@@ -22,11 +20,9 @@ import {
   vi,
   num,
   total,
-  plus,
   confirmed,
   totals,
   pipeline,
-  dealLane,
   saleValue,
   saleLines,
 } from "../../lib/crm/sales-calc";
@@ -291,9 +287,6 @@ export function Dashboard() {
   const m = useSales(),
     { key, orders, from, to, data, deals, config, weight, own } = useBoard(),
     { items, metric } = useIndicators();
-  const monthly = monthlyStats(orders, config, m.today, weight),
-    peak = Math.max(...monthly.map((x) => Math.max(x.sales, x.goal)), 1);
-  const active = deals.filter((r) => r.status === "Đang mở");
   const tasks = m
     .rows("activity")
     .filter((a) => own(a) && a.status !== "Hoàn thành" && a.date <= m.today)
@@ -308,15 +301,7 @@ export function Dashboard() {
           m.leader &&
           r.requested !== m.role)),
   );
-  const warnings = m
-    .rows("product")
-    .filter(
-      (r) =>
-        r.nature === "Hàng hóa" && m.stock(r.id).available < (r.minStock ?? 0),
-    );
   const count = orders.filter(confirmed).length - data.count;
-  const trend = cumulative(orders, from, to, key),
-    last = trend.at(-1);
   return (
     <>
       <Filters />
@@ -354,115 +339,18 @@ export function Dashboard() {
           </button>
         </div>
       )}
+      <DashboardCharts
+        orders={orders}
+        booked={data.booked}
+        placed={data.placed}
+        deals={deals}
+        config={config}
+        weight={weight}
+        from={from}
+        to={to}
+        period={key}
+      />
       <div className="two-col sx">
-        <section className="panel sx-stack">
-          <div className="section-title">
-            <h2>Doanh số và mục tiêu 12 tháng</h2>
-            <small>
-              Gồm VAT · Kỳ trước{" "}
-              {last?.previous == null
-                ? "chưa có dữ liệu"
-                : short(last.previous)}
-            </small>
-          </div>
-          <div className="sx-chart">
-            {monthly.map((x, i) => (
-              <button
-                key={x.month}
-                aria-label={
-                  "Tháng " +
-                  (i + 1) +
-                  " · " +
-                  cash(x.sales) +
-                  " / " +
-                  cash(x.goal)
-                }
-                title={cash(x.sales) + " / " + cash(x.goal)}
-                onClick={() =>
-                  m.set({
-                    period: "Tùy chọn",
-                    start: x.month + "-01",
-                    end: i === 11 ? m.today : plus(monthKey(i + 1) + "-01", -1),
-                  })
-                }
-              >
-                <span>
-                  <i style={{ height: (100 * x.sales) / peak + "%" }} />
-                  <i style={{ height: (100 * x.goal) / peak + "%" }} />
-                </span>
-                {i + 1}
-              </button>
-            ))}
-          </div>
-          <small>
-            <b className="gold">■ Thực tế</b>　■ Mục tiêu
-          </small>
-          {!!trend.length && (
-            <details>
-              <summary>Doanh số lũy kế · {short(data.sales)}</summary>
-              {trend.map((t) => (
-                <div key={t.end} className="sx-jump">
-                  <span>
-                    Đến {vi(t.end)} <b>{cash(t.sales)}</b>
-                  </span>
-                  <small>
-                    {t.previous === null
-                      ? "Chưa có kỳ so sánh"
-                      : vi(t.prior) + " · " + cash(t.previous)}
-                  </small>
-                </div>
-              ))}
-            </details>
-          )}
-        </section>
-        <section className="panel sx-stack">
-          <h2>Cơ hội đang mở</h2>
-          {["Khảo sát", "Tư vấn", "Báo giá", "Chốt & triển khai"].map(
-            (s, i) => {
-              const arr = active.filter((d) => dealLane(d.step!) === i);
-              return (
-                <a
-                  className="sx-jump"
-                  key={s}
-                  href={m.href("crm-deals", { metric: "0" })}
-                >
-                  <span>
-                    {s} · {arr.length}
-                  </span>
-                  <b>{short(sum(arr, total))}</b>
-                </a>
-              );
-            },
-          )}
-          <b>Dự báo {cash(pipeline(active, config).forecast)}</b>
-        </section>
-      </div>
-      <div className="two-col sx">
-        <section className="panel sx-stack">
-          <h2>Tiến độ nhân viên</h2>
-          {reps
-            .filter((x) => weight === 1 || x === reps[0])
-            .map((name, i) => (
-              <div key={name} className="sx-jump">
-                <b>{name}</b>
-                <span>
-                  {short(
-                    sum(
-                      data.booked.filter((r) => r.rep === name),
-                      (r) => saleValue(r, from, to),
-                    ),
-                  )}{" "}
-                  / {short(datedGoal(config, from, to, employeeShare(i)))}
-                </span>
-              </div>
-            ))}
-          <a
-            className="text-link"
-            href={m.href("crm-reports", { tab: "Nhân viên" })}
-          >
-            Xem báo cáo →
-          </a>
-        </section>
         <section className="panel sx-stack">
           <h2>Chờ tôi duyệt · {approvals.length}</h2>
           <Links rows={approvals.slice(0, 5)} />
@@ -470,10 +358,6 @@ export function Dashboard() {
         <section className="panel sx-stack">
           <h2>Việc cần làm · {tasks.length}</h2>
           <Links rows={tasks.slice(0, 4)} />
-        </section>
-        <section className="panel sx-stack">
-          <h2>Cảnh báo tồn kho · {warnings.length}</h2>
-          <Links rows={warnings} />
         </section>
       </div>
     </>

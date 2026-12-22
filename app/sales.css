@@ -703,3 +703,268 @@ a.sx-jump:hover {
 .sx :is(input, select, textarea):disabled {
   opacity: 0.45;
 }
+
+.vz-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  --vz-1: #b8860b;
+  --vz-2: #4a86d9;
+  --vz-3: #2a9d7a;
+}
+.shell.light .vz-grid,
+html[data-theme="light"] .vz-grid {
+  --vz-1: #2a6bc4;
+  --vz-2: #b06f00;
+  --vz-3: #0f8a68;
+}
+.vz-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+}
+.vz-wide {
+  grid-column: span 2;
+}
+.vz-card h2 {
+  font-size: 15px;
+  margin: 0;
+}
+.vz-plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+.vz-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  height: 160px;
+  font-size: 11px;
+  color: var(--soft);
+}
+.vz-columns {
+  display: grid;
+  gap: clamp(1px, 0.6vw, 8px);
+}
+.sx .vz-columns button:not(.primary) {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  min-width: 0;
+}
+.vz-track,
+.vz-lines {
+  position: relative;
+  display: block;
+  height: 160px;
+  background: linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat;
+}
+.vz-track i {
+  position: absolute;
+  bottom: 0;
+  left: 18%;
+  right: 18%;
+  border-radius: 4px 4px 0 0;
+  background: var(--vz-1);
+}
+.vz-track b {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  height: 2px;
+  background: var(--fg);
+}
+.sx .vz-columns button:not(.primary):is(:hover, :focus-visible) i {
+  filter: brightness(1.3);
+}
+.vz-columns small {
+  font-size: 11px;
+  text-align: center;
+}
+.vz-lines svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.vz-lines polyline {
+  fill: none;
+  stroke: var(--vz-1);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.vz-lines polyline.vz-prior {
+  stroke: var(--vz-2);
+  stroke-dasharray: 6 4;
+}
+.sx .vz-lines button:not(.primary) {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.vz-lines button i {
+  position: absolute;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px;
+  border-radius: 50%;
+  background: var(--vz-1);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.vz-ticks {
+  display: grid;
+  margin-left: 44px;
+  text-align: center;
+  font-size: 11px;
+}
+.vz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  font-size: 12px;
+}
+.vz-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 2px;
+}
+.vz-k1::before,
+.vz-s0 {
+  background: var(--vz-1);
+}
+.vz-k2::before,
+.vz-s1 {
+  background: var(--vz-2);
+}
+.vz-k3::before,
+.vz-s2 {
+  background: var(--vz-3);
+}
+.vz-legend span.vz-kline::before {
+  height: 2px;
+  vertical-align: middle;
+  background: var(--fg);
+}
+.vz-legend span.vz-kdash::before {
+  height: 0;
+  vertical-align: middle;
+  border-top: 2px dashed var(--vz-2);
+}
+.vz-readout {
+  margin: 0;
+  min-height: 2.6em;
+  font-size: 12px;
+}
+.vz-bars {
+  display: grid;
+  gap: 10px;
+}
+.vz-bars > * {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  color: var(--fg);
+}
+.vz-bars > a:hover .vz-name {
+  color: var(--gold);
+}
+.vz-name small {
+  display: inline;
+  margin-left: 6px;
+}
+.vz-bars strong {
+  font-variant-numeric: tabular-nums;
+}
+.vz-rail {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 9px;
+  border-radius: 4px;
+  background: var(--wash);
+}
+.vz-rail i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 0 4px 4px 0;
+  background: var(--vz-1);
+}
+.vz-rail i.vz-warn {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--vz-2) 0 5px,
+    color-mix(in srgb, var(--vz-2) 65%, transparent) 5px 8px
+  );
+}
+.vz-rail b {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--fg);
+}
+.vz-shares {
+  display: grid;
+  gap: 14px;
+}
+.vz-shares > div {
+  display: grid;
+  gap: 6px;
+}
+.vz-stack {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+}
+.vz-stack i {
+  flex-basis: 0;
+  border-radius: 3px;
+}
+.vz-table summary {
+  font-size: 12px;
+}
+.vz-table table {
+  width: 100%;
+  font-size: 12px;
+}
+.vz-table :is(td, th) {
+  padding: 6px;
+  text-align: left;
+}
+@media (max-width: 1100px) {
+  .vz-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .vz-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vz-wide {
+    grid-column: auto;
+  }
+}
+
+.sx .vz-columns button:not(.primary) {
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+}

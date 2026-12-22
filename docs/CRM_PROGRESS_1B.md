@@ -59,6 +59,8 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 - P2 đã thử trên bản tĩnh: mở trang đầy đủ, ghi cuộc gọi, bàn giao và nhật ký, gộp (40 → 39), Sale không mở được hồ sơ người khác, sửa nhanh chặn email sai, lưu và áp bộ lọc, khổ 390px không tràn, về danh sách giữ trang và vị trí cuộn, không lỗi console.
 - P2 chưa thử trên trình duyệt: từng tab của đơn, báo giá, hàng hóa; nhiệm vụ và soạn tin; ghi chú và tài liệu mới; cảnh báo trùng lịch sau khi sửa; in; giao diện sáng.
 
+- P6 (một phần, làm trước theo yêu cầu) · Bàn làm việc chuyển số liệu sang biểu đồ: 12 tháng, lũy kế so kỳ trước, tuổi nợ, cơ hội, nhân viên, loại hàng, dự kiến thu 4 tuần, tình trạng đơn, tồn kho; mỗi khối có "Xem dạng bảng". Tuổi nợ và dự kiến thu khớp B2, B3. Đã xem sáng, tối, 390px. Chưa có popup, ghim, tùy chỉnh, hai bảng Việc cần làm và Khách hàng 360; chưa xem 768px, 1440px, in, chỉ bàn phím.
+
 ## Giả định thêm ở P2
 
 - Lịch hẹn cũ không có giờ kết thúc được coi là dài 1 giờ khi xét trùng.
