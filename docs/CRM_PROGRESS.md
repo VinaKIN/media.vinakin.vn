@@ -32,3 +32,5 @@ Mỗi mốc kiểm tra bằng `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.
 - M3 · 45 test, lint, typecheck, preview, build đạt. Ảnh M3 giúp phát hiện lệch số mã hết hàng. Đã sửa và bổ sung test đúng 3 thấp, 2 hết.
 
 - M4 · 45 test và các bước kiểm tra đạt. Đã xem ảnh M4 bảng cơ hội bốn cột. Dữ liệu nhập tiếp tục dùng khóa danh bạ, các trường mở rộng lưu trong sales.
+
+- M5 · 45 test và các bước kiểm tra đạt, đã bỏ import thừa và kiểm lại lint. Ảnh M5 bản thứ hai BG-124 chờ QLKD.

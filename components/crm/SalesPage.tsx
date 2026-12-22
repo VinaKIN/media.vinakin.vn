@@ -1,9 +1,11 @@
 import { Products, Rules } from "./Products";
 import { People } from "./People";
+import { Quotes } from "./Quotes";
 import { useSales } from "./useSales";
 import { Summary } from "./SalesDemo";
 export function SalesPage() {
   const m = useSales();
+  if (m.slug === "crm-quotes") return <Quotes />;
   if (
     ["crm-customers", "crm-contacts", "crm-deals", "crm-activities"].includes(
       m.slug,

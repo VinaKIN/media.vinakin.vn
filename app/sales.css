@@ -425,3 +425,58 @@ dialog.sx-dialog.side {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.sx-print {
+  display: none;
+}
+@page {
+  size: A4;
+  margin: 14mm;
+}
+@media print {
+  body:has(.sx-document),
+  body:has(.sx-document) .shell {
+    background: white;
+    color: black;
+  }
+  body:has(.sx-document) * {
+    visibility: hidden;
+  }
+  .sx-dialog:has(.sx-document)::backdrop {
+    display: none;
+    background: white;
+    backdrop-filter: none;
+  }
+  .shell dialog.sx-dialog:has(.sx-document),
+  .sx-dialog:has(.sx-document) :is(form, .sx-body) {
+    position: static;
+    display: block;
+    max-height: none;
+    height: auto;
+    max-width: none;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: white;
+    color: #0b2545;
+    box-shadow: none;
+  }
+  .sx-dialog:has(.sx-document)
+    :is(header, .sx-actions, .sx-body > :not(.sx-document)) {
+    display: none;
+  }
+  .shell .sx-document,
+  .shell .sx-document * {
+    visibility: visible;
+    color: #0b2545;
+  }
+  .sx-document .sx-print {
+    display: block;
+    border-top: 1px solid #999;
+    padding-top: 10px;
+  }
+  .sx-event {
+    break-inside: avoid;
+  }
+}
