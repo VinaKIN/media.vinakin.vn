@@ -30,3 +30,5 @@ Mỗi mốc kiểm tra bằng `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.
 - M2 · 44 test, lint, typecheck, preview, build đạt. Đã xem ảnh M2. Hai kiểm tra nhãn theo phê duyệt. Xác nhận giao diện Khách hàng không có nhãn ở banner.
 
 - M3 · 45 test, lint, typecheck, preview, build đạt. Ảnh M3 giúp phát hiện lệch số mã hết hàng. Đã sửa và bổ sung test đúng 3 thấp, 2 hết.
+
+- M4 · 45 test và các bước kiểm tra đạt. Đã xem ảnh M4 bảng cơ hội bốn cột. Dữ liệu nhập tiếp tục dùng khóa danh bạ, các trường mở rộng lưu trong sales.

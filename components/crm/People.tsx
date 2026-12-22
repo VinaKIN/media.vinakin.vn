@@ -1,0 +1,1210 @@
+import { useState } from "react";
+import { useSales } from "./useSales";
+import {
+  Tabs,
+  Field,
+  NewButton,
+  Grid,
+  Dialog,
+  Facts,
+  Timeline,
+  options,
+  read,
+  Missing,
+  type Column,
+  type KPI,
+} from "./SalesUI";
+import { Toggle } from "./Products";
+import {
+  buyers,
+  reasons,
+  steps,
+  tasks,
+  type Row,
+} from "../../lib/crm/sales-model";
+import {
+  cash,
+  short,
+  vi,
+  sum,
+  ensure,
+  debt,
+  confirmed,
+  plus,
+  days,
+  makeLine,
+  total,
+  pipeline,
+} from "../../lib/crm/sales-calc";
+import { reps } from "../../lib/crm/presentation";
+import {
+  parseSheet,
+  pasteColumns,
+  parseCustomer,
+  searchKey,
+} from "../../lib/crm/customer-demo";
+import { type Action } from "../../lib/crm/sales-store";
+export function Reason({
+  row,
+  action,
+  title,
+  exit,
+}: {
+  row: Row;
+  action: Action;
+  title: string;
+  exit?: () => void;
+}) {
+  const m = useSales();
+  return (
+    <Dialog
+      title={title}
+      save="Xác nhận"
+      onClose={exit}
+      onSave={(f) => {
+        if (
+          m.run(
+            {
+              id: row.id,
+              action,
+              reason: read(f, "reason"),
+              index: Number(m.params.index),
+              step: Number(m.params.step),
+              date: read(f, "date"),
+            },
+            action === "finish"
+              ? "Đã hoàn thành. Có thể tạo lịch hẹn tiếp theo từ hồ sơ khách hàng."
+              : "Đã cập nhật.",
+          )
+        ) {
+          if (exit) exit();
+          else m.set({ op: "", step: "", index: "" }, true);
+        }
+      }}
+    >
+      <Field
+        name="reason"
+        label={action === "finish" ? "Kết quả" : "Lý do"}
+        options={action === "lose" ? reasons : undefined}
+        required
+      />
+      {action === "reschedule" && (
+        <Field name="date" type="date" label="Ngày mới" required />
+      )}
+    </Dialog>
+  );
+}
+function PeopleForm({
+  kind,
+  r,
+}: {
+  kind: "customer" | "contact" | "deal" | "activity";
+  r?: Row;
+}) {
+  const m = useSales(),
+    p = m.params,
+    from = m.db[p.from],
+    client = from?.kind === "customer" ? from.id : from?.customer;
+  const [customer, pick] = useState(r?.customer ?? client ?? "");
+  const [duplicate, flag] = useState(""),
+    [more, again] = useState(false),
+    [rev, bump] = useState(0);
+  const [lines, items] = useState(
+    r?.lines ??
+      (p.sku && m.db[p.sku]?.kind === "product"
+        ? (p.sizes || "0x0x1").split(",").flatMap((s) => {
+            const [w, h, n] = s.split("x").map(Number);
+            return w >= 0 &&
+              h >= 0 &&
+              n > 0 &&
+              n <= 1e6 &&
+              Number.isSafeInteger(w) &&
+              Number.isSafeInteger(h)
+              ? [makeLine(m.db[p.sku], n, m.today, w, h)]
+              : [];
+          })
+        : []),
+  );
+  const [sku, choose] = useState("SP-01"),
+    [qty, amount] = useState(1);
+  const label = {
+    customer: "khách hàng",
+    contact: "liên hệ",
+    activity: "hoạt động",
+    deal: "cơ hội",
+  }[kind];
+  const id = r?.id ?? m.next(kind);
+  const chosen = m.db[customer];
+  return (
+    <Dialog
+      title={(r ? "Cập nhật " : "Thêm ") + label}
+      save={kind === "customer" ? "Lưu khách hàng" : "Lưu"}
+      onSave={(f) => {
+        const get = (k: string) => read(f, k),
+          name = get("name"),
+          rep = m.leader ? get("rep") || chosen?.rep || reps[0] : reps[0];
+        const common = { kind, name, phone: get("phone"), email: get("email") };
+        if (kind === "customer" || kind === "contact") {
+          const ok = parseCustomer(common);
+          ensure(
+            ok.success,
+            ok.error?.issues[0]?.message ?? "Kiểm tra thông tin.",
+          );
+          const dup = m
+            .rows(kind)
+            .find(
+              (x) =>
+                x.id !== id &&
+                ((common.phone &&
+                  x.phone?.replace(/\D/g, "") ===
+                    common.phone.replace(/\D/g, "")) ||
+                  (common.email &&
+                    x.email?.toLowerCase() === common.email.toLowerCase()) ||
+                  (kind === "customer" &&
+                    searchKey(x.name) === searchKey(name))),
+            );
+          const token = JSON.stringify(common);
+          if (dup && duplicate !== token) {
+            flag(token);
+            throw Error(
+              "Có thể trùng " +
+                dup.id +
+                ". Kiểm tra trước khi bấm lưu lần nữa.",
+            );
+          }
+        }
+        const data: Partial<Row> =
+          kind === "customer"
+            ? {
+                ...common,
+                rep,
+                city: get("city"),
+                group: get("group"),
+                source: get("source"),
+                address: get("address"),
+                credit: Number(get("credit")),
+                days: Number(get("days")),
+                contact: get("contact"),
+                taxId: get("taxId"),
+              }
+            : kind === "contact"
+              ? {
+                  ...common,
+                  customer,
+                  main: f.has("main"),
+                  job: get("job"),
+                  channel: get("channel"),
+                  birthday: get("birthday"),
+                }
+              : kind === "activity"
+                ? {
+                    kind,
+                    customer,
+                    name,
+                    rep,
+                    group: get("group"),
+                    deal: get("deal") || undefined,
+                    order: get("order") || undefined,
+                    priority: Number(get("priority")),
+                    date: get("date"),
+                    time: get("time"),
+                    repeat: get("repeat"),
+                    points: get("points"),
+                  }
+                : {
+                    kind,
+                    customer,
+                    name,
+                    rep: get("pool") ? "" : rep,
+                    next: get("next") || undefined,
+                    verification: get("verification"),
+                    proposal: get("proposal"),
+                    feedback: get("feedback"),
+                    eta: get("eta") || undefined,
+                    stockCheck: f.has("stockCheck"),
+                    lines,
+                    amount: Number(get("amount")),
+                  };
+        data.note = get("note");
+        if (kind === "customer" && !r) {
+          const parsed = parseCustomer({
+            ...data,
+            type: data.group,
+            notes: data.note,
+          });
+          ensure(parsed.success, "Kiểm tra hồ sơ.");
+          if (
+            m.addCustomers([parsed.data], {
+              credit: data.credit,
+              days: data.days,
+            })
+          ) {
+            if (more) {
+              bump(rev + 1);
+              again(false);
+              flag("");
+            } else m.close();
+          }
+          return;
+        }
+        if (m.run({ id, action: "save", data }, "Đã lưu " + id))
+          m.set({ view: id, edit: "", from: "", op: "" }, true);
+      }}
+      bar={
+        !r &&
+        kind === "customer" && (
+          <button type="submit" onClick={() => again(true)}>
+            Lưu và thêm tiếp
+          </button>
+        )
+      }
+    >
+      <div className="sx-fields" key={rev}>
+        {kind !== "customer" && (
+          <label>
+            Khách hàng *
+            <select
+              name="customer"
+              value={customer}
+              onChange={(e) => pick(e.target.value)}
+              required
+            >
+              <option value="">Chọn khách hàng</option>
+              {m
+                .rows("customer")
+                .filter((x) => x.active)
+                .map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name} · {x.id}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
+        <Field
+          name="name"
+          label={
+            kind === "customer"
+              ? "Tên khách hàng / doanh nghiệp"
+              : kind === "contact"
+                ? "Người liên hệ"
+                : kind === "deal"
+                  ? "Tên cơ hội"
+                  : "Nội dung"
+          }
+          required
+          value={r?.name ?? (kind === "activity" && from ? from.name : "")}
+        />
+        {kind !== "contact" && (
+          <Field
+            key={customer}
+            name="rep"
+            label="Nhân viên phụ trách"
+            options={reps}
+            disabled={!m.leader}
+            value={r?.rep || chosen?.rep || reps[0]}
+          />
+        )}
+        {(kind === "customer" || kind === "contact") && (
+          <>
+            <Field
+              name="phone"
+              label="Số điện thoại"
+              type="tel"
+              value={r?.phone}
+            />
+            <Field name="email" label="Email" type="email" value={r?.email} />
+          </>
+        )}
+        {kind === "customer" && (
+          <>
+            <Field
+              name="group"
+              label="Nhóm khách"
+              value={r?.group}
+              options={buyers}
+            />
+            <Field name="contact" label="Người liên hệ" value={r?.contact} />
+            <Field name="city" label="Tỉnh/thành" value={r?.city} />
+            <Field name="source" label="Nguồn" value={r?.source} />
+            <Field name="address" label="Địa chỉ" value={r?.address} />
+            <Field name="taxId" label="Mã số thuế" value={r?.taxId} />
+            <Field
+              name="credit"
+              type="number"
+              label="Hạn mức nợ (đ)"
+              value={r?.credit}
+            />
+            <Field
+              name="days"
+              type="number"
+              label="Số ngày nợ"
+              value={r?.days}
+            />
+          </>
+        )}
+        {kind === "contact" && (
+          <>
+            <Field
+              name="job"
+              label="Vai trò quyết định"
+              options={Array.from(
+                new Set([
+                  "Người quyết định",
+                  "Kỹ thuật",
+                  "Mua hàng",
+                  "Kế toán",
+                  r?.job || "Khác",
+                ]),
+              )}
+              value={r?.job}
+            />
+            <Field
+              name="channel"
+              label="Kênh ưu tiên"
+              value={r?.channel}
+              options={["Điện thoại", "Email", "Zalo", "Trực tiếp"]}
+            />
+            <Field
+              name="birthday"
+              label="Sinh nhật (ngày/tháng)"
+              value={r?.birthday}
+            />
+            <label>
+              <input name="main" type="checkbox" defaultChecked={r?.main} />
+              Liên hệ chính
+            </label>
+          </>
+        )}
+        {kind === "deal" && (
+          <>
+            <Field
+              name="amount"
+              type="number"
+              label="Giá trị dự kiến (đ)"
+              value={r?.amount}
+            />
+            <Field
+              name="next"
+              type="date"
+              label="Hẹn tiếp theo"
+              value={r?.next}
+            />
+            <Field
+              name="verification"
+              label="Kết quả kiểm tra"
+              value={r?.verification}
+            />
+            <Field
+              name="proposal"
+              label="Phương án kỹ thuật"
+              value={r?.proposal}
+            />
+            <Field
+              name="eta"
+              label="Ngày dự kiến có hàng"
+              type="date"
+              value={r?.eta}
+            />
+            <Field
+              name="feedback"
+              label="Phản hồi của khách"
+              value={r?.feedback}
+            />
+            {m.leader && (
+              <label>
+                <input
+                  name="pool"
+                  type="checkbox"
+                  defaultChecked={!!r && !r.rep}
+                />
+                Chuyển vào ao cơ hội
+              </label>
+            )}
+          </>
+        )}
+        {kind === "activity" && (
+          <>
+            <Field
+              name="group"
+              label="Loại hoạt động"
+              options={[...tasks, "Báo giá"]}
+              value={r?.group || p.type || tasks[0]}
+              required
+            />
+            <Field
+              name="date"
+              type="date"
+              label="Ngày hẹn"
+              value={r?.date ?? m.today}
+              required
+            />
+            <Field
+              name="time"
+              type="time"
+              label="Giờ"
+              value={r?.time ?? "09:00"}
+              required
+            />
+            <Field
+              name="priority"
+              label="Ưu tiên"
+              options={[
+                ["1", "Cao"],
+                ["2", "Vừa"],
+                ["3", "Thấp"],
+              ]}
+              value={r?.priority ?? 2}
+            />
+            <Field
+              name="repeat"
+              label="Lặp lại"
+              options={["Tuần", "Tháng"]}
+              value={r?.repeat}
+            />
+            <Field
+              name="deal"
+              label="Cơ hội"
+              options={options(
+                m.rows("deal").filter((x) => x.customer === customer),
+              )}
+              value={
+                r?.deal || from?.deal || (from?.kind === "deal" ? from.id : "")
+              }
+            />
+            <Field
+              name="order"
+              label="Đơn hàng"
+              options={options(
+                m.rows("order").filter((x) => x.customer === customer),
+              )}
+              value={r?.order || (from?.kind === "order" ? from.id : "")}
+            />
+            <Field name="points" label="Điểm đi tuyến" value={r?.points} />
+          </>
+        )}
+        <Field
+          name="note"
+          type="textarea"
+          label={kind === "deal" ? "Nhu cầu" : "Ghi chú"}
+          value={r?.note}
+        />
+      </div>
+      {kind === "deal" && (
+        <>
+          {m
+            .rows("deal")
+            .some(
+              (d) =>
+                d.customer === customer &&
+                d.id !== id &&
+                d.status === "Đang mở",
+            ) && <p className="gold">Khách hàng đang có cơ hội mở.</p>}
+          <div className="sx-line">
+            <select
+              aria-label="Chọn hàng"
+              value={sku}
+              onChange={(e) => choose(e.target.value)}
+            >
+              {m
+                .rows("product")
+                .filter((x) => x.active)
+                .map((x) => (
+                  <option value={x.id} key={x.id}>
+                    {x.id} · {x.name}
+                  </option>
+                ))}
+            </select>
+            <input
+              type="number"
+              aria-label="Số lượng"
+              min={1}
+              value={qty}
+              onChange={(e) => amount(Number(e.target.value))}
+            />
+            <button
+              type="button"
+              disabled={qty <= 0 || qty > 1e6}
+              onClick={() =>
+                items([...lines, makeLine(m.db[sku], qty, m.today)])
+              }
+            >
+              Thêm dòng
+            </button>
+          </div>
+          {lines.map((l, i) => (
+            <div key={i}>
+              {l.sku} × {l.qty} · Khả dụng {m.stock(l.sku).available}{" "}
+              <button
+                type="button"
+                onClick={() => items(lines.filter((_, j) => j !== i))}
+              >
+                Bỏ
+              </button>
+            </div>
+          ))}
+          <label>
+            <input
+              type="checkbox"
+              name="stockCheck"
+              defaultChecked={r?.stockCheck}
+            />
+            Đã kiểm tra tồn từng mã
+          </label>
+        </>
+      )}
+    </Dialog>
+  );
+}
+function Profile({ r }: { r: Row }) {
+  const m = useSales(),
+    p = m.params,
+    c = r.kind === "customer",
+    d = r.kind === "deal",
+    a = r.kind === "activity",
+    id = c ? r.id : r.customer || "";
+  const quotes = m
+      .rows("quote")
+      .filter((q) => (d ? q.deal === r.id : q.customer === id)),
+    orders = m
+      .rows("order")
+      .filter((o) => (d ? o.deal === r.id : o.customer === id)),
+    sold = orders.filter(confirmed),
+    balance = sum(sold, debt);
+  const tabs = c
+    ? ["Tổng quan", "Liên hệ", "Giao dịch", "Hàng đã mua", "Lịch sử"]
+    : ["Tổng quan", "Lịch sử"];
+  const section = p.section || tabs[0],
+    view = (
+      slug: Parameters<typeof m.href>[0],
+      label: string,
+      extra: Record<string, string> = {},
+    ) => (
+      <a
+        className="sx-link"
+        href={m.href(slug, { view: "new", from: r.id, ...extra })}
+      >
+        {label}
+      </a>
+    );
+  const change = (op: string) => m.set({ op });
+  if (p.op === "lose")
+    return <Reason row={r} action="lose" title="Đóng thua" />;
+  if (p.op === "reopen")
+    return <Reason row={r} action="reopen" title="Mở lại cơ hội" />;
+  if (p.op === "finish" || p.op === "reschedule")
+    return (
+      <Reason
+        row={r}
+        action={p.op}
+        title={p.op === "finish" ? "Hoàn thành" : "Dời lịch"}
+      />
+    );
+  if (p.op === "move") {
+    const stage = Number(p.step) || (r.step ?? 1) + 1;
+    return (
+      <Dialog
+        title="Chuyển bước"
+        save="Chuyển bước"
+        onSave={(f) => {
+          if (
+            m.run({
+              action: "move",
+              id: r.id,
+              step: Number(read(f, "next")),
+              reason: read(f, "reason"),
+            })
+          )
+            m.set({ op: "", step: "" }, true);
+        }}
+      >
+        <p>
+          {r.name} · {steps[r.step! - 1]}
+        </p>
+        <Field
+          name="next"
+          label="Chọn bước"
+          options={steps
+            .slice(0, 9)
+            .map((k, i) => [String(i + 1), i + 1 + ". " + k])}
+          value={Math.min(9, stage)}
+          required
+        />
+        <Field name="reason" label="Lý do khi lùi bước hoặc bỏ qua hợp đồng" />
+      </Dialog>
+    );
+  }
+  if (p.op === "toggle") return <Toggle row={r} />;
+  const nextStatus = r.status === "Đang mở" && !!r.rep;
+  const required = [
+    "Khách hàng, phụ trách và nhu cầu",
+    "Ghi kết quả kiểm tra",
+    "Phương án kỹ thuật và dòng hàng",
+    "Kiểm tra tồn, nhập ngày dự kiến nếu thiếu",
+    "Lập và đánh dấu gửi báo giá",
+    "Ghi phản hồi của khách",
+    "Khách đồng ý báo giá",
+    "Tạo đơn từ báo giá",
+    "Xác nhận đơn để ghi thắng",
+  ];
+  return (
+    <Dialog
+      side
+      title={r.id + " · " + r.name}
+      bar={
+        <>
+          {((!d && !a) || nextStatus || (a && r.status !== "Hoàn thành")) && (
+            <button type="button" onClick={() => m.set({ edit: "1" })}>
+              Sửa
+            </button>
+          )}
+          {d && nextStatus && r.step! < 9 && (
+            <button type="button" onClick={() => change("move")}>
+              Chuyển bước
+            </button>
+          )}
+          {d && nextStatus && (
+            <button type="button" onClick={() => change("lose")}>
+              Đóng thua
+            </button>
+          )}
+          {d && r.status === "Thua" && (
+            <button type="button" onClick={() => change("reopen")}>
+              Mở lại
+            </button>
+          )}
+          {a && r.status !== "Hoàn thành" && (
+            <>
+              <button type="button" onClick={() => change("finish")}>
+                Hoàn thành
+              </button>
+              <button type="button" onClick={() => change("reschedule")}>
+                Dời lịch
+              </button>
+            </>
+          )}
+          {c && (
+            <button type="button" onClick={() => change("toggle")}>
+              {r.active ? "Ngừng theo dõi" : "Mở lại"}
+            </button>
+          )}
+        </>
+      }
+    >
+      <Tabs names={tabs} param="section" />
+      {section === "Lịch sử" ? (
+        <Timeline id={r.id} />
+      ) : section === "Liên hệ" ? (
+        <>
+          {view("crm-contacts", "Thêm liên hệ")}
+          {m
+            .rows("contact")
+            .filter((x) => x.customer === id)
+            .map((x) => (
+              <a
+                className="sx-link"
+                key={x.id}
+                href={m.href("crm-contacts", { view: x.id })}
+              >
+                {x.name} · {x.job} {x.main ? " · Chính" : ""}
+              </a>
+            ))}
+        </>
+      ) : section === "Giao dịch" ? (
+        <>
+          {[...orders, ...quotes, ...m.rows("deal"), ...m.rows("activity")]
+            .filter((x) => x.customer === id)
+            .sort((a, b) => b.date.localeCompare(a.date))
+            .map((x) => (
+              <a
+                key={x.id}
+                className="sx-link"
+                href={m.href(
+                  x.kind === "order"
+                    ? "crm-orders"
+                    : x.kind === "quote"
+                      ? "crm-quotes"
+                      : x.kind === "deal"
+                        ? "crm-deals"
+                        : "crm-activities",
+                  { view: x.id },
+                )}
+              >
+                {vi(x.date)} · {x.id} · {x.name} · {x.status}
+              </a>
+            ))}
+        </>
+      ) : section === "Hàng đã mua" ? (
+        <>
+          {sold.flatMap((o) =>
+            o.lines?.map((l, i) => (
+              <p key={o.id + i}>
+                {o.id} · {m.db[l.sku]?.name} × {l.qty}
+              </p>
+            )),
+          )}
+          {!sold.length && <p>Chưa có đơn xác nhận.</p>}
+        </>
+      ) : (
+        <>
+          <Facts
+            items={[
+              ["Phụ trách", r.rep || "Chưa giao"],
+              ["Khách hàng", m.db[id]?.name],
+              ["Tình trạng", r.status || (r.active ? "Theo dõi" : "Ngừng")],
+              ["Ghi chú", r.note],
+            ]}
+          />
+          {c && (
+            <>
+              <Facts
+                items={[
+                  ["Điện thoại", r.phone],
+                  ["Email", r.email],
+                  ["Địa chỉ", r.address || r.city],
+                  ["Nhóm", r.group],
+                  ["Tổng mua gồm VAT", cash(sum(sold, total))],
+                  ["Còn phải thu", cash(balance)],
+                  [
+                    "Lần mua cuối",
+                    vi(
+                      sold
+                        .map((x) => x.date)
+                        .sort()
+                        .at(-1),
+                    ),
+                  ],
+                  ["Hạn mức", cash(r.credit ?? 0)],
+                  ["Số ngày nợ", r.days],
+                ]}
+              />
+              {((!!r.credit && balance > r.credit) ||
+                (!!r.days &&
+                  sold.some(
+                    (x) => debt(x) && days(x.date, m.today) > r.days!,
+                  ))) && <p className="red">Vượt hạn mức hoặc thời gian nợ.</p>}
+              <div className="sx-line">
+                {view("crm-deals", "Tạo cơ hội")}
+                {view("crm-quotes", "Lập báo giá")}
+                {!!sold.length && view("crm-orders", "Tạo đơn mua lại")}
+                {view("crm-activities", "Tạo việc")}
+              </div>
+            </>
+          )}
+          {d && (
+            <>
+              <Facts
+                items={[
+                  ["Bước", steps[r.step! - 1]],
+                  ["Giá trị", cash(total(r))],
+                  ["Phản hồi", r.feedback],
+                  ["Lý do", r.reason],
+                ]}
+              />
+              {nextStatus && <p>Tiếp theo · {required[r.step! - 1]}</p>}
+              {!r.rep ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    m.run({ id: r.id, action: "assign", rep: reps[0] })
+                  }
+                >
+                  Nhận cơ hội
+                </button>
+              ) : (
+                view("crm-quotes", "Lập báo giá")
+              )}
+              {quotes.map((q) => (
+                <a
+                  key={q.id}
+                  className="sx-link"
+                  href={m.href("crm-quotes", { view: q.id })}
+                >
+                  {q.id} · {q.status}
+                </a>
+              ))}
+              {orders.map((o) => (
+                <a
+                  key={o.id}
+                  className="sx-link"
+                  href={m.href("crm-orders", { view: o.id })}
+                >
+                  {o.id} · {o.status}
+                </a>
+              ))}
+            </>
+          )}
+          {r.kind === "contact" && (
+            <>
+              <Facts
+                items={[
+                  ["Chức danh", r.job],
+                  ["Kênh", r.channel],
+                  ["Sinh nhật", r.birthday],
+                  ["Điện thoại", r.phone],
+                  ["Email", r.email],
+                ]}
+              />
+              {view("crm-activities", "Tạo cuộc gọi", { type: "Cuộc gọi" })}
+              {view("crm-activities", "Tạo lịch hẹn", { type: "Lịch hẹn" })}
+            </>
+          )}
+          {a && (
+            <>
+              <Facts
+                items={[
+                  ["Ngày hẹn", vi(r.date)],
+                  ["Giờ", r.time],
+                  ["Loại", r.group],
+                  ["Điểm đi tuyến", r.points],
+                  ["Kết quả", r.result],
+                ]}
+              />
+              {view("crm-activities", "Đặt lịch theo dõi", {
+                type: "Lịch hẹn",
+              })}
+            </>
+          )}
+        </>
+      )}
+    </Dialog>
+  );
+}
+function Board({ rows }: { rows: Row[] }) {
+  const m = useSales();
+  return (
+    <div className="sx-board sx">
+      {["Khảo sát", "Tư vấn", "Báo giá", "Chốt & triển khai"].map(
+        (title, i) => (
+          <section
+            className="panel sx-stack"
+            key={title}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              const id = e.dataTransfer.getData("text/plain");
+              if (rows.some((r) => r.id === id))
+                m.set({ view: id, op: "move", step: String(1 + 2 * i) });
+            }}
+          >
+            <h3>{title}</h3>
+            {rows
+              .filter(
+                (d) =>
+                  d.status === "Đang mở" &&
+                  Math.min(3, Math.floor((d.step! - 1) / 2)) === i,
+              )
+              .map((d) => (
+                <button
+                  key={d.id}
+                  draggable
+                  onDragStart={(e) =>
+                    e.dataTransfer.setData("text/plain", d.id)
+                  }
+                  onClick={() => m.set({ view: d.id })}
+                >
+                  <b>{d.name}</b>
+                  <small>
+                    {steps[d.step! - 1]} · {short(total(d))}
+                  </small>
+                </button>
+              ))}
+          </section>
+        ),
+      )}
+    </div>
+  );
+}
+export function People() {
+  const m = useSales(),
+    p = m.params,
+    c = m.slug === "crm-customers",
+    d = m.slug === "crm-deals",
+    a = m.slug === "crm-activities",
+    kind = c ? "customer" : d ? "deal" : a ? "activity" : "contact",
+    title = c ? "khách hàng" : d ? "cơ hội" : a ? "hoạt động" : "liên hệ";
+  const r = m.db[p.view],
+    rows = m.rows(kind),
+    orders = m.rows("order").filter(confirmed);
+  const sales = (r: Row) => orders.filter((o) => o.customer === r.id);
+  const name = (r: Row) => m.db[r.customer ?? ""]?.name || "—",
+    rep = (r: Row) => r.rep || "Chưa giao",
+    status = (r: Row) =>
+      r.status === "Hoàn thành"
+        ? r.status
+        : r.date < m.today
+          ? "Quá hạn"
+          : r.date === m.today
+            ? "Hôm nay"
+            : "Sắp tới";
+  const related: Column = ["Khách hàng", name],
+    owner: Column = ["Phụ trách", rep];
+  const cols: Column[] = c
+    ? [
+        ["Khách hàng", (x) => x.name],
+        ["Mã", (x) => x.id],
+        ["Phân nhóm", (x) => x.group || "—"],
+        ["Tỉnh/thành", (x) => x.city || "—"],
+        ["Nguồn", (x) => x.source || "—"],
+        owner,
+        [
+          "Công nợ",
+          (x) => sum(sales(x), debt),
+          (x) => cash(sum(sales(x), debt)),
+        ],
+        [
+          "Tình trạng",
+          (x) =>
+            !x.active ? "Ngừng" : sales(x).length ? "Đã mua" : "Chưa mua",
+        ],
+      ]
+    : d
+      ? [
+          ["Cơ hội", (x) => x.name],
+          related,
+          ["Giá trị", total, (x) => cash(total(x))],
+          ["Bước", (x) => steps[(x.step ?? 1) - 1]],
+          ["Trạng thái", (x) => x.status],
+          owner,
+          ["Ngày hẹn", (x) => vi(x.next)],
+        ]
+      : a
+        ? [
+            ["Nội dung", (x) => x.name],
+            ["Ngày", (x) => x.date, (x) => vi(x.date)],
+            ["Giờ", (x) => x.time ?? ""],
+            ["Hoạt động", (x) => x.group ?? ""],
+            related,
+            owner,
+            ["Trạng thái", status],
+          ]
+        : [
+            ["Liên hệ", (x) => x.name],
+            related,
+            ["Vai trò", (x) => x.job ?? ""],
+            ["Điện thoại", (x) => x.phone || "—"],
+            ["Email", (x) => x.email || "—"],
+            owner,
+            ["Người chính", (x) => (x.main ? "Chính" : "Khác")],
+          ];
+  const metric = (label: string, fn: (x: Row) => boolean): KPI => [
+    label,
+    rows.filter(fn).length,
+    fn,
+  ];
+  const f = pipeline(rows, m.db.settings);
+  const metrics: KPI[] = c
+    ? [
+        metric("Khách hàng", () => true),
+        metric("Đã mua", (x) => sales(x).length > 0),
+        metric("Còn nợ", (x) => sum(sales(x), debt) > 0),
+        metric("Chưa giao", (x) => !x.rep),
+      ]
+    : d
+      ? [
+          metric("Cơ hội mở", (x) => x.status === "Đang mở"),
+          ["Giá trị", short(f.potential), (x) => x.status === "Đang mở"],
+          ["Dự báo", short(f.forecast), (x) => x.status === "Đang mở"],
+          ["Tỷ lệ thắng", f.win, (x) => x.status === "Thắng"],
+        ]
+      : a
+        ? ["Hôm nay", "Quá hạn", "Sắp tới", "Hoàn thành"].map((s) =>
+            metric(s, (r) => status(r) === s),
+          )
+        : [
+            metric("Liên hệ", () => true),
+            metric("Người chính", (x) => !!x.main),
+            metric("Có email", (x) => !!x.email),
+            metric("Có điện thoại", (x) => !!x.phone),
+          ];
+  const week = plus(
+    m.today,
+    (-(new Date(m.today).getUTCDay() + 6) % 7) + 7 * Number(p.week || 0),
+  );
+  const pageRows = p.tab === "Ao cơ hội" ? rows.filter((x) => !x.rep) : rows;
+  const flow = pageRows.filter(
+    (x) => !p.metric || metrics[Number(p.metric)]?.[2](x),
+  );
+  const assign = (selected: Row[]) =>
+    m.set({ op: "assign", ids: selected.map((x) => x.id).join(",") });
+  return (
+    <>
+      <Grid
+        title={"Danh sách " + title}
+        rows={pageRows}
+        cols={cols}
+        metrics={metrics}
+        filters={
+          c
+            ? [cols[2], cols[3], cols[4], owner, cols[7]]
+            : d
+              ? [owner, cols[4], cols[3]]
+              : a
+                ? [owner, cols[3], cols[6]]
+                : [owner, related, cols[6]]
+        }
+        tools={
+          <>
+            {c && (
+              <button onClick={() => m.set({ op: "paste" })}>
+                Dán từ Excel
+              </button>
+            )}
+            {d && m.role === "director" && (
+              <button onClick={() => m.set({ op: "stages" })}>
+                Cấu hình bước
+              </button>
+            )}
+            <NewButton label={"Thêm " + title} />
+          </>
+        }
+        bulk={
+          (c || d) && m.leader
+            ? (selected) => (
+                <button onClick={() => assign(selected)}>Giao phụ trách</button>
+              )
+            : undefined
+        }
+        before={
+          d ? (
+            <>
+              <Tabs names={["Bảng cơ hội", "Danh sách", "Ao cơ hội"]} />
+              {(!p.tab || p.tab === "Bảng cơ hội") && <Board rows={flow} />}
+            </>
+          ) : a ? (
+            <>
+              <Tabs names={["Danh sách", "Lịch tuần", "Theo nhân viên"]} />
+              {p.tab === "Lịch tuần" && (
+                <>
+                  <div className="sx-line sx">
+                    {[-1, 1].map((n) => (
+                      <button
+                        key={n}
+                        onClick={() =>
+                          m.set({ week: String(Number(p.week || 0) + n) })
+                        }
+                      >
+                        {n < 0 ? "Tuần trước" : "Tuần sau"}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="sx-board sx">
+                    {Array.from({ length: 7 }, (_, i) => plus(week, i)).map(
+                      (day) => (
+                        <section key={day} className="panel">
+                          <b>{vi(day)}</b>
+                          {flow
+                            .filter((x) => x.date === day)
+                            .map((x) => (
+                              <button
+                                key={x.id}
+                                onClick={() => m.set({ view: x.id })}
+                              >
+                                {x.time} · {x.name}
+                              </button>
+                            ))}
+                        </section>
+                      ),
+                    )}
+                  </div>
+                </>
+              )}
+              {p.tab === "Theo nhân viên" && (
+                <div className="sx-line sx">
+                  {reps.map((n) => (
+                    <button key={n} onClick={() => m.set({ f0: n })}>
+                      {n} · {flow.filter((x) => x.rep === n).length}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : null
+        }
+      />
+      {p.op === "assign" && m.leader ? (
+        <Dialog
+          title="Phân công"
+          onSave={(f) => {
+            if (
+              m.run(
+                p.ids
+                  .split(",")
+                  .map((id) => ({ id, action: "assign", rep: read(f, "rep") })),
+              )
+            )
+              m.close();
+          }}
+        >
+          <Field
+            label="Nhân viên phụ trách"
+            name="rep"
+            options={reps}
+            required
+          />
+        </Dialog>
+      ) : p.op === "paste" && c ? (
+        <Dialog
+          title="Dán từ Excel"
+          onSave={(f) => {
+            const sheet = parseSheet(read(f, "rows"));
+            ensure(
+              !sheet.errors.length && sheet.entries.length,
+              sheet.errors.join(" · ") || "Nhập dữ liệu.",
+            );
+            if (m.addCustomers(sheet.entries)) m.close();
+          }}
+        >
+          <p>{pasteColumns.join(" · ")}</p>
+          <Field name="rows" type="textarea" label="Dữ liệu Excel" required />
+        </Dialog>
+      ) : p.op === "stages" && m.role === "director" ? (
+        <Dialog
+          title="Quy trình bán hàng"
+          onSave={(f) => {
+            const series = (k: string) =>
+              steps.map((_, i) => Number(read(f, k + i)));
+            if (
+              m.run({
+                id: "settings",
+                action: "save",
+                data: { odds: series("odds"), deadlines: series("days") },
+              })
+            )
+              m.close();
+          }}
+        >
+          {steps.map((s, i) => (
+            <div key={s} className="sx-line">
+              <b>
+                {i + 1}. {s}
+              </b>
+              <Field
+                name={"odds" + i}
+                label="Tỷ lệ (%)"
+                type="number"
+                max={100}
+                value={m.db.settings.odds?.[i]}
+              />
+              <Field
+                name={"days" + i}
+                label="Số ngày"
+                type="number"
+                min={1}
+                value={m.db.settings.deadlines?.[i]}
+              />
+            </div>
+          ))}
+        </Dialog>
+      ) : p.view === "new" || (p.edit && r?.kind === kind) ? (
+        <PeopleForm kind={kind} r={r} />
+      ) : p.view ? (
+        r?.kind === kind ? (
+          <Profile r={r} />
+        ) : (
+          <Missing />
+        )
+      ) : null}
+    </>
+  );
+}

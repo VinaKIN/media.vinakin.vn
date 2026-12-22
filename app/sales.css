@@ -395,3 +395,33 @@ dialog.sx-dialog.side {
   overflow: hidden;
   white-space: nowrap;
 }
+
+.sx-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.sx-board .panel {
+  padding: 12px;
+  align-content: start;
+}
+.sx-board .panel button:not(.primary) {
+  width: 100%;
+  display: grid;
+  justify-content: start;
+  text-align: left;
+  margin-top: 6px;
+}
+.sx-board .panel h3 {
+  color: var(--gold);
+}
+@media (max-width: 1100px) {
+  .sx-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .sx-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

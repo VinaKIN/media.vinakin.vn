@@ -7,7 +7,13 @@ import {
   type ReactNode,
 } from "react";
 import { demoNow } from "../../lib/group/demo";
-import { customerKey, decodeDirectory } from "../../lib/crm/customer-demo";
+import {
+  type CustomerInput,
+  writeDirectory,
+  saveEntries,
+  customerKey,
+  decodeDirectory,
+} from "../../lib/crm/customer-demo";
 import { seed } from "../../lib/crm/sales-seed";
 import {
   type Row,
@@ -169,6 +175,54 @@ function useModel({ role, slug, portable, initial }: Props) {
       warn(e instanceof Error ? e.message : "Không thể khôi phục");
     }
   }
+  function addCustomers(entries: CustomerInput[], extra: Partial<Row> = {}) {
+    try {
+      const dir = decodeDirectory(customers ?? null);
+      if (!dir || !valid || customers === undefined || !delta)
+        throw Error("Đã khóa ghi.");
+      const next = saveEntries(
+        dir,
+        entries.map((x) => ({
+          ...x,
+          rep: role === "sale" ? "Hoàng Anh" : x.rep,
+        })),
+      );
+      const joined = mergeDirectory(original, next, today);
+      let change = delta;
+      for (const item of next.rows.slice(0, entries.length)) {
+        change = execute(
+          joined,
+          change,
+          role,
+          {
+            id: item.code,
+            action: "save",
+            data: { kind: "customer", ...extra },
+          },
+          demoNow,
+        );
+      }
+      writeDirectory(localStorage, customers, next);
+      try {
+        writeChanges(localStorage, raw, change);
+      } catch (err) {
+        if (localStorage.getItem(customerKey) === JSON.stringify(next)) {
+          if (customers === null) localStorage.removeItem(customerKey);
+          else localStorage.setItem(customerKey, customers);
+        }
+        throw err;
+      }
+      window.dispatchEvent(new Event("vk-customers"));
+      say("Đã thêm " + entries.length + " khách hàng.");
+      warn("");
+      return true;
+    } catch {
+      warn(
+        "Chưa lưu được. Kiểm tra dữ liệu, dung lượng hoặc tải lại nếu có thay đổi ở thẻ khác.",
+      );
+      return false;
+    }
+  }
   function historyFor(id: string) {
     return (
       delta?.log
@@ -194,6 +248,7 @@ function useModel({ role, slug, portable, initial }: Props) {
     say,
     reset,
     historyFor,
+    addCustomers,
     rows: (k: Kind) => list(db, k),
     next: (k: Kind) => nextCode(all, k),
     leader: role === "director" || role === "manager",
