@@ -1,5 +1,12 @@
 import { RecordDialog } from "./record/RecordDialog";
-import { Notes, noteTab, recordCounts } from "./record/RecordTabs";
+import { QuoteOverview } from "./record/RecordOverviews";
+import {
+  Activities,
+  Notes,
+  activityTab,
+  noteTab,
+  recordCounts,
+} from "./record/RecordTabs";
 import { useState } from "react";
 import { useSales } from "./useSales";
 import {
@@ -531,7 +538,7 @@ export function Quotes() {
       ) : r ? (
         <RecordDialog row={r} title={r.id + " · " + state(r)} bar={actions}>
           <Tabs
-            names={["Chi tiết", "Phiên bản", noteTab, "Lịch sử"]}
+            names={["Chi tiết", "Phiên bản", activityTab, noteTab, "Lịch sử"]}
             param="section"
             counts={{
               ...recordCounts(m, r),
@@ -553,8 +560,10 @@ export function Quotes() {
             <Timeline id={r.id} />
           ) : p.section === noteTab ? (
             <Notes row={r} />
+          ) : p.section === activityTab ? (
+            <Activities row={r} />
           ) : (
-            <>
+            <QuoteOverview r={r}>
               <Approval r={r} />
               {state(r) === "Đã duyệt" && (
                 <button
@@ -603,7 +612,7 @@ export function Quotes() {
               )}
               {r.reason && <p>{r.reason}</p>}
               <PrintBody r={r} />
-            </>
+            </QuoteOverview>
           )}
         </RecordDialog>
       ) : p.view && !/^[\da-f]{8}-/.test(p.view) ? (

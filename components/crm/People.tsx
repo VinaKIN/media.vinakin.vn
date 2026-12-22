@@ -20,6 +20,12 @@ import { Care, QuickEdit } from "./record/ListViews";
 import { CustomerCare } from "./record/CustomerCare";
 import { CustomerOverview } from "./record/CustomerOverview";
 import {
+  clientOf,
+  ContactInfo,
+  ContactOverview,
+  DealOverview,
+} from "./record/RecordOverviews";
+import {
   CustomerContacts,
   CustomerInfo,
   CustomerSales,
@@ -674,7 +680,11 @@ function Profile({ r }: { r: Row }) {
     ? customerTabs
     : a
       ? ["Tổng quan", noteTab, "Lịch sử"]
-      : ["Tổng quan", activityTab, noteTab, "Lịch sử"];
+      : r.kind === "contact"
+        ? ["Tổng quan", "Thông tin", "Bán hàng", activityTab, noteTab, "Lịch sử"]
+        : ["Tổng quan", activityTab, noteTab, "Lịch sử"];
+  const person = r.kind === "contact",
+    company = person ? clientOf(m, r) : undefined;
   const section = p.section || tabs[0],
     view = (
       slug: Parameters<typeof m.href>[0],
@@ -765,7 +775,21 @@ function Profile({ r }: { r: Row }) {
               ["Tỉnh/thành", r.city],
               ["Nguồn", r.source],
             ]
-          : undefined
+          : person
+            ? [
+                ["Chức danh", r.job],
+                ["Điện thoại", r.phone],
+                ["Email", r.email],
+                ["Kênh ưu tiên", r.channel],
+                ["Sinh nhật", r.birthday],
+              ]
+            : d
+              ? [
+                  ["Bước", steps[(r.step ?? 1) - 1]],
+                  ["Hẹn tiếp theo", vi(r.next)],
+                  ["Phản hồi", r.feedback],
+                ]
+              : undefined
       }
       bar={
         <>
@@ -775,6 +799,14 @@ function Profile({ r }: { r: Row }) {
               href={m.href("crm-orders", { view: "new", from: r.id })}
             >
               Tạo đơn
+            </a>
+          )}
+          {person && r.active && company?.active && (
+            <a
+              className="customer-button primary"
+              href={m.href("crm-quotes", { view: "new", from: r.id })}
+            >
+              Lập báo giá
             </a>
           )}
           {((!d && !a) || nextStatus || (a && r.status !== "Hoàn thành")) && (
@@ -818,7 +850,16 @@ function Profile({ r }: { r: Row }) {
       <Tabs
         names={tabs}
         param="section"
-        counts={c ? customerCounts(m, r) : recordCounts(m, r)}
+        counts={
+          c
+            ? customerCounts(m, r)
+            : company
+              ? {
+                  ...recordCounts(m, r),
+                  "Bán hàng": customerCounts(m, company)["Bán hàng"],
+                }
+              : recordCounts(m, r)
+        }
       />
       {section === "Lịch sử" ? (
         <Timeline id={r.id} />
@@ -836,26 +877,26 @@ function Profile({ r }: { r: Row }) {
         <CustomerSupport r={r} />
       ) : c ? (
         <CustomerOverview r={r} />
-      ) : (
-        <>
-          <Facts
-            items={[
-              ["Phụ trách", r.rep || "Chưa giao"],
-              ["Khách hàng", m.db[id]?.name],
-              ["Tình trạng", r.status || (r.active ? "Theo dõi" : "Ngừng")],
-              ["Ghi chú", r.note],
-            ]}
-          />
-          {d && (
+      ) : person && section === "Thông tin" ? (
+        <ContactInfo r={r} />
+      ) : person && section === "Bán hàng" ? (
+        company ? (
+          <>
+            <p>Đơn hàng, báo giá và cơ hội của {company.name}.</p>
+            <CustomerSales r={company} />
+          </>
+        ) : (
+          <p>Khách hàng của liên hệ này nằm ngoài phạm vi phụ trách.</p>
+        )
+      ) : person ? (
+        <ContactOverview r={r} />
+      ) : d ? (
+        <DealOverview
+          r={r}
+          quotes={quotes}
+          orders={orders}
+          action={
             <>
-              <Facts
-                items={[
-                  ["Bước", steps[r.step! - 1]],
-                  ["Giá trị", cash(total(r))],
-                  ["Phản hồi", r.feedback],
-                  ["Lý do", r.reason],
-                ]}
-              />
               {nextStatus && <p>Tiếp theo · {required[r.step! - 1]}</p>}
               {!r.rep ? (
                 <button
@@ -869,41 +910,19 @@ function Profile({ r }: { r: Row }) {
               ) : (
                 view("crm-quotes", "Lập báo giá")
               )}
-              {quotes.map((q) => (
-                <a
-                  key={q.id}
-                  className="sx-link"
-                  href={m.href("crm-quotes", { view: q.id })}
-                >
-                  {q.id} · {q.status}
-                </a>
-              ))}
-              {orders.map((o) => (
-                <a
-                  key={o.id}
-                  className="sx-link"
-                  href={m.href("crm-orders", { view: o.id })}
-                >
-                  {o.id} · {o.status}
-                </a>
-              ))}
             </>
-          )}
-          {r.kind === "contact" && (
-            <>
-              <Facts
-                items={[
-                  ["Chức danh", r.job],
-                  ["Kênh", r.channel],
-                  ["Sinh nhật", r.birthday],
-                  ["Điện thoại", r.phone],
-                  ["Email", r.email],
-                ]}
-              />
-              {view("crm-activities", "Tạo cuộc gọi", { type: "Cuộc gọi" })}
-              {view("crm-activities", "Tạo lịch hẹn", { type: "Lịch hẹn" })}
-            </>
-          )}
+          }
+        />
+      ) : (
+        <>
+          <Facts
+            items={[
+              ["Phụ trách", r.rep || "Chưa giao"],
+              ["Khách hàng", m.db[id]?.name],
+              ["Tình trạng", r.status || (r.active ? "Theo dõi" : "Ngừng")],
+              ["Ghi chú", r.note],
+            ]}
+          />
           {a && (
             <>
               <Facts

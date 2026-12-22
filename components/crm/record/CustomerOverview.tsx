@@ -4,6 +4,8 @@ import { Columns } from "../charts/Charts";
 import { type Row } from "../../../lib/crm/sales-model";
 import {
   cash,
+  debt,
+  netTotal,
   num,
   overpaid,
   period,
@@ -26,7 +28,7 @@ import {
 } from "../../../lib/crm/customer-360";
 import { Merge } from "./MenuDialogs";
 import { activitiesOf, activityTab, notesOf, noteTab } from "./RecordTabs";
-import { creditUse, MiniTable } from "./CustomerTabs";
+import { creditUse, MiniTable, Status } from "./CustomerTabs";
 
 const spans = ["Tháng", "Quý", "Năm", "Tất cả"];
 const spanNames: Record<string, string> = {
@@ -35,7 +37,7 @@ const spanNames: Record<string, string> = {
   Năm: "Năm nay",
 };
 
-function Tile({
+export function Tile({
   label,
   value,
   children,
@@ -118,7 +120,7 @@ function Checks({ r }: { r: Row }) {
   );
 }
 
-function Rhythm({ f }: { f: Figures }) {
+export function Rhythm({ f }: { f: Figures }) {
   const m = useSales(),
     line = purchaseLine(f, m.today);
   if (!line) return <p>Chưa có đơn xác nhận nên chưa tính được nhịp mua.</p>;
@@ -223,9 +225,7 @@ function QuickStats({ f }: { f: Figures }) {
           Của các đơn đặt trong kỳ
         </Tile>
       </div>
-      {!!credit && (
-        <p className="gold">Khách đang trả thừa {cash(credit)}.</p>
-      )}
+      {!!credit && <p className="gold">Khách đang trả thừa {cash(credit)}.</p>}
       <MiniTable
         title="Hàng có doanh số cao nhất trong kỳ"
         head={["Hàng có doanh số cao nhất", "#Số lượng", "#Doanh số"]}
@@ -253,12 +253,97 @@ function QuickStats({ f }: { f: Figures }) {
   );
 }
 
-function Feed({ r }: { r: Row }) {
+export function DebtWarning({ r }: { r: Row }) {
+  const m = useSales(),
+    f = figuresOf(m.db, r, m.today);
+  if (!f.overLimit && !f.overDays) return null;
+  return (
+    <p className="red" role="status">
+      {[
+        f.overLimit && "Nợ vượt hạn mức " + cash(f.debt - r.credit!),
+        f.overDays && "Có đơn nợ quá " + num(r.days!) + " ngày",
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+    </p>
+  );
+}
+
+export function YearSales({ f }: { f: Figures }) {
+  const m = useSales();
+  return (
+    <section className="cx-chart">
+      <h3>Doanh số 12 tháng gần nhất</h3>
+      {f.count ? (
+        <Columns
+          items={yearSales(f.sold, m.today).map((x) => ({
+            key: "T" + Number(x.key.slice(5)),
+            label: x.label,
+            value: Math.max(0, x.value),
+            note: x.count + " đơn",
+          }))}
+          format={short}
+          full={cash}
+        />
+      ) : (
+        <p>Chưa có doanh số để vẽ biểu đồ.</p>
+      )}
+    </section>
+  );
+}
+
+export function RecentOrders({ r }: { r: Row }) {
+  const m = useSales(),
+    orders = recordsOf(m.db, r, "order");
+  return (
+    <section>
+      <div className="section-title">
+        <h3>Đơn hàng gần đây</h3>
+        {orders.length > 5 && (
+          <button
+            type="button"
+            onClick={() => m.set({ section: "Bán hàng", part: "Đơn hàng" })}
+          >
+            Xem đủ {orders.length} đơn
+          </button>
+        )}
+      </div>
+      <MiniTable
+        title="Đơn hàng gần đây"
+        head={["Mã", "Ngày", "#Giá trị", "#Còn nợ", "Trạng thái"]}
+        empty="Chưa có đơn hàng."
+        rows={orders.slice(0, 5).map((o) => ({
+          key: o.id,
+          cells: [
+            <a key="p" href={m.href("crm-orders", { view: o.id })}>
+              {o.id}
+            </a>,
+            vi(o.date),
+            cash(netTotal(o)),
+            cash(debt(o)),
+            <Status key="s" value={o.status} />,
+          ],
+        }))}
+      />
+    </section>
+  );
+}
+
+// The right-hand column of every record page. Pages other than the customer's
+// also show what was logged for the company but not for this record.
+export function Feed({ r, client }: { r: Row; client?: Row }) {
   const m = useSales(),
     all = activitiesOf(m, r),
+    company = client
+      ? activitiesOf(m, client).filter((a) => !all.includes(a))
+      : [],
+    owner =
+      r.kind === "customer" ? r : r.kind === "contact" ? client : undefined,
     todo = all.filter((a) => a.status !== "Hoàn thành").reverse(),
     done = all.filter((a) => a.status === "Hoàn thành"),
-    deals = recordsOf(m.db, r, "deal").filter((d) => d.status === "Đang mở"),
+    deals = owner
+      ? recordsOf(m.db, owner, "deal").filter((d) => d.status === "Đang mở")
+      : [],
     pinned = notesOf(m, r).slice(0, 2);
   const more = (section: string, label: string) => (
     <button type="button" onClick={() => m.set({ section })}>
@@ -276,7 +361,11 @@ function Feed({ r }: { r: Row }) {
       </b>
       <small>
         {vi(a.date)} {a.time}
-        {a.status !== "Hoàn thành" && a.date < m.today ? " · Quá hạn" : ""}
+        {a.status === "Hoàn thành"
+          ? " · Hoàn thành"
+          : a.date < m.today
+            ? " · Quá hạn"
+            : ""}
         {a.result ? " · " + a.result : ""}
       </small>
     </a>
@@ -286,9 +375,7 @@ function Feed({ r }: { r: Row }) {
       <section>
         <h3>Việc sắp tới</h3>
         {todo.slice(0, 3).map(entry)}
-        {!todo.length && (
-          <p>Chưa có việc nào. Dùng Cuộc gọi hoặc Lịch hẹn để đặt lịch.</p>
-        )}
+        {!todo.length && <p>Chưa có việc nào.</p>}
       </section>
       <section>
         <h3>Hoạt động gần đây</h3>
@@ -296,24 +383,41 @@ function Feed({ r }: { r: Row }) {
         {!done.length && <p>Chưa có hoạt động đã hoàn thành.</p>}
         {all.length > 0 && more(activityTab, "Xem đủ hoạt động")}
       </section>
-      <section>
-        <h3>Cơ hội đang mở</h3>
-        {deals.map((d) => (
-          <a
-            key={d.id}
-            className="sx-event"
-            href={m.href("crm-deals", { view: d.id })}
-          >
-            <b>
-              {d.id} · {short(total(d))}
-            </b>
-            <small>
-              {d.note || d.name} · hẹn {vi(d.next)}
-            </small>
-          </a>
-        ))}
-        {!deals.length && <p>Không có cơ hội đang mở.</p>}
-      </section>
+      {!!company.length && (
+        <section>
+          <h3>Hoạt động chung của {client!.name}</h3>
+          {/* Nearest open work first, then what was done last. */}
+          {company
+            .filter((a) => a.status !== "Hoàn thành")
+            .reverse()
+            .slice(0, 3)
+            .map(entry)}
+          {company
+            .filter((a) => a.status === "Hoàn thành")
+            .slice(0, 3)
+            .map(entry)}
+        </section>
+      )}
+      {owner && (
+        <section>
+          <h3>Cơ hội đang mở</h3>
+          {deals.map((d) => (
+            <a
+              key={d.id}
+              className="sx-event"
+              href={m.href("crm-deals", { view: d.id })}
+            >
+              <b>
+                {d.id} · {short(total(d))}
+              </b>
+              <small>
+                {d.note || d.name} · hẹn {vi(d.next)}
+              </small>
+            </a>
+          ))}
+          {!deals.length && <p>Không có cơ hội đang mở.</p>}
+        </section>
+      )}
       <section>
         <h3>Ghi chú mới</h3>
         {pinned.map((n) => (
@@ -334,8 +438,7 @@ function Feed({ r }: { r: Row }) {
 
 export function CustomerOverview({ r }: { r: Row }) {
   const m = useSales(),
-    f = figuresOf(m.db, r, m.today),
-    year = yearSales(f.sold, m.today);
+    f = figuresOf(m.db, r, m.today);
   const create = (
     slug: "crm-deals" | "crm-quotes" | "crm-activities",
     label: string,
@@ -352,18 +455,9 @@ export function CustomerOverview({ r }: { r: Row }) {
             .filter(Boolean)
             .join(" · ")}
         </p>
-        {(f.overLimit || f.overDays) && (
-          <p className="red" role="status">
-            {[
-              f.overLimit && "Nợ vượt hạn mức " + cash(f.debt - r.credit!),
-              f.overDays && "Có đơn nợ quá " + num(r.days!) + " ngày",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        )}
-        <Checks r={r} />
+        <DebtWarning r={r} />
         <CustomerTiles r={r} />
+        <Checks r={r} />
         {r.active && (
           <div className="sx-line">
             {create("crm-deals", "Tạo cơ hội")}
@@ -376,23 +470,8 @@ export function CustomerOverview({ r }: { r: Row }) {
           <Rhythm f={f} />
         </section>
         <QuickStats f={f} />
-        <section className="cx-chart">
-          <h3>Doanh số 12 tháng gần nhất</h3>
-          {f.count ? (
-            <Columns
-              items={year.map((x) => ({
-                key: "T" + Number(x.key.slice(5)),
-                label: x.label,
-                value: Math.max(0, x.value),
-                note: x.count + " đơn",
-              }))}
-              format={short}
-              full={cash}
-            />
-          ) : (
-            <p>Chưa có doanh số để vẽ biểu đồ.</p>
-          )}
-        </section>
+        <YearSales f={f} />
+        <RecentOrders r={r} />
       </div>
       <Feed r={r} />
     </div>

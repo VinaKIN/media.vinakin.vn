@@ -1,5 +1,17 @@
-import { useState, type ReactNode } from "react";
-import { MoreHorizontal } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Building2,
+  CalendarDays,
+  ClipboardCheck,
+  FileText,
+  Mail,
+  MoreHorizontal,
+  Package,
+  Phone,
+  ShoppingCart,
+  Target,
+  type LucideIcon,
+} from "lucide-react";
 import { useSales } from "../useSales";
 import { Dialog, Facts } from "../SalesUI";
 import type { Row } from "../../../lib/crm/sales-model";
@@ -9,6 +21,70 @@ import { Handoff, Merge } from "./MenuDialogs";
 
 const colors = ["Đỏ", "Vàng", "Xanh lá", "Xanh dương"];
 const quickKinds = ["customer", "contact", "deal", "order"];
+const quickIcons: Record<QuickKind, LucideIcon> = {
+  call: Phone,
+  task: ClipboardCheck,
+  meet: CalendarDays,
+  message: Mail,
+};
+const kindIcons: Partial<Record<Row["kind"], LucideIcon>> = {
+  customer: Building2,
+  deal: Target,
+  quote: FileText,
+  order: ShoppingCart,
+  product: Package,
+};
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .slice(-2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+
+// The "⋯" menu. It closes on Esc, on a press elsewhere and after an action.
+function More({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  const shut = () => {
+    const node = ref.current!;
+    node.open = false;
+    node.querySelector("summary")!.focus();
+  };
+  useEffect(() => {
+    const away = (e: Event) => {
+      const node = ref.current;
+      if (node?.open && !node.contains(e.target as Node)) node.open = false;
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !ref.current?.open) return;
+      // Close the menu only, not the drawer around it.
+      e.preventDefault();
+      e.stopPropagation();
+      shut();
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc, true);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc, true);
+    };
+  }, []);
+  return (
+    <details
+      ref={ref}
+      className="sx-more"
+      onClick={(e) => {
+        if (e.target instanceof Element && e.target.closest(".sx-pop button"))
+          shut();
+      }}
+    >
+      <summary aria-label="Thao tác khác">
+        <MoreHorizontal size={16} />
+      </summary>
+      <div className="sx-pop panel">{children}</div>
+    </details>
+  );
+}
 
 // A record drawer (or full page) with quick actions and the "⋯" menu.
 export function RecordDialog({
@@ -32,117 +108,182 @@ export function RecordDialog({
     following = !!row.followers?.includes(m.role as "sale");
   const mark = (data: Partial<Row>) =>
     m.run({ id: row.id, action: "mark", data }, "Đã cập nhật.");
-  const tools = (
-    <div className="sx-quick">
-      {quickKinds.includes(row.kind) &&
-        !row.mergedInto &&
-        quickLabels.map(([kind, label]) => (
-          <button key={kind} type="button" onClick={() => act(kind)}>
-            {label}
+  const moreMenu = (
+    <More>
+      {own && (
+        <>
+          <button
+            type="button"
+            aria-pressed={following}
+            onClick={() =>
+              mark({
+                followers: following
+                  ? row.followers!.filter((r) => r !== m.role)
+                  : [...(row.followers ?? []), m.role as "sale"],
+              })
+            }
+          >
+            {following ? "Bỏ theo dõi hồ sơ" : "Theo dõi hồ sơ"}
           </button>
-        ))}
-      <details>
-        <summary aria-label="Thao tác khác">
-          <MoreHorizontal size={16} />
-        </summary>
-        <div className="sx-pop panel">
-          {own && (
-            <>
-              <button
-                type="button"
-                aria-pressed={following}
-                onClick={() =>
+          {colors.map((color) => (
+            <label key={color}>
+              <input
+                type="checkbox"
+                checked={tags.includes(color)}
+                onChange={(e) =>
                   mark({
-                    followers: following
-                      ? row.followers!.filter((r) => r !== m.role)
-                      : [...(row.followers ?? []), m.role as "sale"],
+                    tags: e.target.checked
+                      ? [...tags, color]
+                      : tags.filter((t) => t !== color),
                   })
                 }
-              >
-                {following ? "Bỏ theo dõi hồ sơ" : "Theo dõi hồ sơ"}
-              </button>
-              {colors.map((color) => (
-                <label key={color}>
-                  <input
-                    type="checkbox"
-                    checked={tags.includes(color)}
-                    onChange={(e) =>
-                      mark({
-                        tags: e.target.checked
-                          ? [...tags, color]
-                          : tags.filter((t) => t !== color),
-                      })
-                    }
-                  />
-                  Thẻ {color.toLowerCase()}
-                </label>
-              ))}
-            </>
-          )}
-          {m.leader && ["customer", "deal"].includes(row.kind) && (
-            <button type="button" onClick={() => open("handoff")}>
-              Bàn giao
-            </button>
-          )}
-          {m.leader && row.kind === "customer" && !row.mergedInto && (
-            <button type="button" onClick={() => open("merge")}>
-              Kiểm tra trùng và gộp
-            </button>
-          )}
-          {["deal", "order"].includes(row.kind) && (
-            <button
-              type="button"
-              onClick={() =>
-                m.set({ view: "new", copy: row.id, full: "", section: "" })
-              }
-            >
-              Nhân bản
-            </button>
-          )}
-          <button type="button" onClick={() => window.print()}>
-            In hồ sơ
+              />
+              Thẻ {color.toLowerCase()}
+            </label>
+          ))}
+        </>
+      )}
+      {m.leader && ["customer", "deal"].includes(row.kind) && (
+        <button type="button" onClick={() => open("handoff")}>
+          Bàn giao
+        </button>
+      )}
+      {m.leader && row.kind === "customer" && !row.mergedInto && (
+        <button type="button" onClick={() => open("merge")}>
+          Kiểm tra trùng và gộp
+        </button>
+      )}
+      {["deal", "order"].includes(row.kind) && (
+        <button
+          type="button"
+          onClick={() =>
+            m.set({ view: "new", copy: row.id, full: "", section: "" })
+          }
+        >
+          Nhân bản
+        </button>
+      )}
+      <button type="button" onClick={() => window.print()}>
+        In hồ sơ
+      </button>
+      <button type="button" onClick={() => m.set({ section: "Lịch sử" })}>
+        Nhật ký thay đổi
+      </button>
+    </More>
+  );
+  const quickRow = quickKinds.includes(row.kind) && !row.mergedInto && (
+    <div className="sx-acts">
+      {quickLabels.map(([kind, label]) => {
+        const Icon = quickIcons[kind];
+        return (
+          <button
+            key={kind}
+            type="button"
+            className="sx-act"
+            aria-label={label}
+            onClick={() => act(kind)}
+          >
+            <span>
+              <Icon size={17} aria-hidden="true" />
+            </span>
+            {label.split("/")[0]}
           </button>
-          <button type="button" onClick={() => m.set({ section: "Lịch sử" })}>
-            Nhật ký thay đổi
-          </button>
-        </div>
-      </details>
+        );
+      })}
+    </div>
+  );
+  const marks = !!tags.length && (
+    <div className="sx-line">
       {tags.map((t) => (
         <span key={t} className="sx-tag" data-color={t}>
-          {t}
+          Thẻ {t.toLowerCase()}
         </span>
       ))}
     </div>
   );
+  const full = !!m.params.full,
+    KindIcon = kindIcons[row.kind];
   const client = m.db[resolveCustomer(m.db, row.customer ?? "")];
   const value = row.lines?.length || row.amount ? total(row) : undefined;
+  const clientLink = client && client.id !== row.id && (
+    <a
+      className="cx-go"
+      href={m.href("crm-customers", { view: client.id, full: "1" })}
+    >
+      {client.name}
+    </a>
+  );
+  const identity = (
+    <div className="sx-who">
+      <span className="sx-face" aria-hidden="true">
+        {KindIcon ? <KindIcon size={24} /> : initials(row.name)}
+      </span>
+      <div>
+        <b>{row.name}</b>
+        <small>
+          {[
+            row.kind === "contact" ? row.job : row.id,
+            row.kind === "contact" && row.main && "Liên hệ chính",
+            row.kind === "customer" && row.group,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </small>
+      </div>
+    </div>
+  );
   return (
     <>
       <Dialog
         side
         title={title}
-        bar={bar}
-        tools={tools}
+        bar={
+          full ? (
+            <>
+              {bar}
+              {moreMenu}
+            </>
+          ) : (
+            bar
+          )
+        }
+        tools={
+          full ? (
+            <>
+              {identity}
+              {marks}
+              {quickRow}
+            </>
+          ) : (
+            <div className="sx-quick">
+              {quickRow}
+              {moreMenu}
+              {marks}
+            </div>
+          )
+        }
         summary={
-          <Facts
-            items={[
-              ["Mã", row.id],
-              ["Tên", row.name],
-              [
-                "Trạng thái",
-                row.status || (row.active ? "Theo dõi" : "Ngừng theo dõi"),
-              ],
-              ...(value === undefined
-                ? []
-                : ([["Giá trị", cash(value)]] as [string, ReactNode][])),
-              ["Phụ trách", row.rep],
-              ...(client && client.id !== row.id
-                ? ([["Khách hàng", client.name]] as [string, ReactNode][])
-                : []),
-              ...facts,
-              [row.kind === "customer" ? "Ngày tạo" : "Ngày", vi(row.date)],
-            ]}
-          />
+          <section className="sx-brief">
+            <h3>Thông tin tóm tắt</h3>
+            <Facts
+              items={[
+                ["Mã", row.id],
+                [
+                  "Trạng thái",
+                  row.status || (row.active ? "Theo dõi" : "Ngừng theo dõi"),
+                ],
+                ...(value === undefined
+                  ? []
+                  : ([["Giá trị", cash(value)]] as [string, ReactNode][])),
+                ["Phụ trách", row.rep],
+                ...(clientLink
+                  ? ([["Khách hàng", clientLink]] as [string, ReactNode][])
+                  : []),
+                ...facts,
+                [row.kind === "customer" ? "Ngày tạo" : "Ngày", vi(row.date)],
+              ]}
+            />
+          </section>
         }
       >
         {row.mergedInto && (
