@@ -235,7 +235,7 @@ export type Command = {
 };
 const keys: Record<Row["kind"], string> = {
   customer:
-    "name rep group city address phone email taxId source note credit days contact",
+    "name rep group city address phone email taxId source note credit days contact shortName industry legal scale shipping terms parent",
   contact: "name customer phone email main job channel birthday note",
   deal: "name customer rep note lines next verification proposal stockCheck eta feedback amount",
   product:
@@ -429,6 +429,13 @@ export function execute(
     }
     if (kind === "customer" && before && before.rep !== r.rep)
       ensure(leader, "Chỉ quản lý được phân công.");
+    if (kind === "customer" && r.parent && r.parent !== before?.parent) {
+      own(r.parent, "customer");
+      for (let id: string | undefined = r.parent, n = 0; id; n++) {
+        ensure(id !== r.id && n < 10, "Công ty mẹ không được tạo vòng lặp.");
+        id = db[id]?.parent;
+      }
+    }
     if (r.customer) {
       const client = own(r.customer, "customer");
       ensure(client.active, "Khách hàng đã ngừng theo dõi.");

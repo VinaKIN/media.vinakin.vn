@@ -180,7 +180,12 @@ export function DocumentForm({
             <Field
               name="address"
               label="Địa chỉ giao"
-              value={r?.address || selected?.address || selected?.city}
+              value={
+                r?.address ||
+                selected?.shipping ||
+                selected?.address ||
+                selected?.city
+              }
             />
             <Field
               name="due"

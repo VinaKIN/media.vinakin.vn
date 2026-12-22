@@ -164,7 +164,7 @@ export function after(x: AfterContext) {
       "Chọn một khách khác đang theo dõi.",
     );
     const chosen: Row = { ...target };
-    for (const key of "name group city address phone email taxId source note credit days contact".split(
+    for (const key of "name group city address phone email taxId source note credit days contact shortName industry legal scale shipping terms".split(
       " ",
     ))
       if (Object.hasOwn(data, key))

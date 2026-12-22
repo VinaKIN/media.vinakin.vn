@@ -19,6 +19,7 @@ import {
   type Row,
 } from "./sales-model";
 import { seedAfter } from "./sales-seed-after";
+import { profile } from "./sales-seed-profile";
 import { inventory, makeLine, plus, localDay, total } from "./sales-calc";
 export const monthly = [
   3200, 2100, 3900, 4150, 4480, 4260, 3980, 4320, 4750, 5240, 5900, 4860,
@@ -269,6 +270,7 @@ export function seed(now: string): DB {
   ];
   const clients = Array.from({ length: 40 }, (_, i) => {
     const c = customers[i];
+    const place = c?.city ?? customers[random(12)].city;
     return add({
       kind: "customer",
       id: c?.code ?? idFor("KHM-", i - 11, 2),
@@ -276,10 +278,12 @@ export function seed(now: string): DB {
       rep: reps[i % 4],
       group: c?.type ?? buyers[i % 4],
       source: c?.source ?? ["Zalo", "Website", "Giới thiệu"][i % 3],
-      city: c?.city ?? customers[random(12)].city,
+      city: place,
       credit: 500 * M,
       days: 30,
       date: stamp(1, 1),
+      ...profile(i, c?.type ?? buyers[i % 4], c?.name ?? names[i - 12], place),
+      contact: c?.contact,
     });
   });
   for (let i = 0; i < 60; i++) {
@@ -296,6 +300,7 @@ export function seed(now: string): DB {
         customers[i]?.role ??
         ["Kỹ thuật", "Kế toán", "Mua hàng", "Người quyết định"][i % 4],
       main: i < 40,
+      phone: "0900 000 " + (300 + i),
       email: "lienhe" + (i + 1) + "@example.test",
       channel: "Điện thoại",
       birthday: String(1 + (i % 28)).padStart(2, "0") + "/06",

@@ -80,8 +80,8 @@ export function seedAfter(
         shipment: "PG-" + o.id + "-0",
         items: [{ index: 0, qty: 1, value: 0, condition: "Còn bán được" }],
         org: db[o.customer!].name,
-        taxId: "0100000" + String(100 + i),
-        address: db[o.customer!].city,
+        taxId: db[o.customer!].taxId ?? "0000000" + String(100 + i),
+        address: db[o.customer!].address,
         email: "ketoan" + (i + 1) + "@example.test",
         ...(status === "Đã ghi số hóa đơn"
           ? { invoiceNo: "HĐ-GIẢ-" + (i + 1), invoiceDate: today }

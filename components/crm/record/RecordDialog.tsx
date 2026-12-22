@@ -15,11 +15,13 @@ export function RecordDialog({
   row,
   title,
   bar,
+  facts = [],
   children,
 }: {
   row: Row;
   title: string;
   bar?: ReactNode;
+  facts?: [string, ReactNode][];
   children: ReactNode;
 }) {
   const m = useSales();
@@ -137,7 +139,8 @@ export function RecordDialog({
               ...(client && client.id !== row.id
                 ? ([["Khách hàng", client.name]] as [string, ReactNode][])
                 : []),
-              ["Ngày", vi(row.date)],
+              ...facts,
+              [row.kind === "customer" ? "Ngày tạo" : "Ngày", vi(row.date)],
             ]}
           />
         }

@@ -23,6 +23,27 @@ export const reasons = [
   "Khác",
 ];
 export const buyers = ["Đại lý", "Nhà thầu", "Chủ đầu tư", "Doanh nghiệp"];
+export const industries = [
+  "Phân phối cửa và phụ kiện",
+  "Thi công nhôm kính",
+  "Xây dựng",
+  "Thiết kế nội thất",
+  "Bất động sản",
+  "Khác",
+];
+export const legalForms = ["Công ty", "Hộ kinh doanh", "Cá nhân"];
+export const scales = [
+  "Dưới 3 tỷ/năm",
+  "3 đến 50 tỷ/năm",
+  "50 đến 200 tỷ/năm",
+  "Trên 200 tỷ/năm",
+];
+export const payTerms = [
+  "Thanh toán trước khi giao",
+  "Đặt cọc 30%, còn lại khi giao",
+  "Trả sau khi giao, theo số ngày nợ",
+];
+export const tagColors = ["Đỏ", "Vàng", "Xanh lá", "Xanh dương"];
 export const tasks = ["Nhiệm vụ", "Lịch hẹn", "Cuộc gọi", "Đi tuyến"];
 export const states = [
   "Nháp",
@@ -122,6 +143,11 @@ export const entity = z.strictObject({
   phone: text.optional(),
   email: z.union([z.email(), z.literal("")]).optional(),
   taxId: text.optional(),
+  shortName: text.optional(),
+  industry: text.optional(),
+  legal: text.optional(),
+  scale: text.optional(),
+  shipping: text.optional(),
   credit: money.optional(),
   days: money.optional(),
   main: z.boolean().optional(),

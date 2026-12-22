@@ -87,11 +87,17 @@ export function DataTable({
                           {v}
                         </button>
                       </>
+                    ) : /^(Đỏ|Vàng|Xanh lá|Xanh dương)(, |$)/.test(v) ? (
+                      v.split(", ").map((tag) => (
+                        <span key={tag} className="sx-tag" data-color={tag}>
+                          {tag}
+                        </span>
+                      ))
                     ) : /^(Đã |Thắng|Hoàn thành|Đồng ý|Còn hàng)/.test(v) ? (
                       <span className="status green">{v}</span>
-                    ) : /^(Quá hạn|Hết hàng|Thua|Trả lại|Từ chối)/.test(v) ? (
+                    ) : /^(Quá hạn|Quá kỳ|Hết hàng|Thua|Trả lại|Từ chối)/.test(v) ? (
                       <span className="status red">{v}</span>
-                    ) : /^(Chờ|Nháp|Tồn thấp|Đang )/.test(v) ? (
+                    ) : /^(Chờ|Nháp|Tồn thấp|Sắp đến kỳ|Đang )/.test(v) ? (
                       <span className="status gold">{v}</span>
                     ) : (
                       v
