@@ -157,10 +157,12 @@ export function Bars({
   items,
   format,
   empty = "Chưa có dữ liệu.",
+  onPick,
 }: {
   items: (Point & { display?: string; tone?: "warn" })[];
   format: (n: number) => string;
   empty?: string;
+  onPick?: (key: string) => void;
 }) {
   const max = Math.max(1, ...items.flatMap((x) => [x.value, x.target ?? 0]));
   if (!items.length) return <p>{empty}</p>;
@@ -185,7 +187,11 @@ export function Bars({
             <strong>{x.display ?? format(x.value)}</strong>
           </>
         );
-        return x.href ? (
+        return onPick ? (
+          <button key={x.key} type="button" onClick={() => onPick(x.key)}>
+            {body}
+          </button>
+        ) : x.href ? (
           <a key={x.key} href={x.href}>
             {body}
           </a>
@@ -201,10 +207,12 @@ export function Lines({
   items,
   format,
   full,
+  onPick,
 }: {
   items: { key: string; label: string; value: number; prior: number | null }[];
   format: (n: number) => string;
   full: (n: number) => string;
+  onPick?: (key: string) => void;
 }) {
   const read = useReadout("Chạm hoặc rê vào mốc để xem số đầy đủ.");
   if (!items.length) return <p>Chưa có dữ liệu.</p>;
@@ -252,6 +260,7 @@ export function Lines({
                   left: x(i) - 50 / items.length + "%",
                   width: 100 / items.length + "%",
                 }}
+                onClick={() => onPick?.(p.key)}
                 {...read.on(text)}
               >
                 <i style={{ top: y(p.value) + "%" }} />
@@ -285,8 +294,10 @@ export function Lines({
 // One 100% bar per question, each part labelled with its count.
 export function Shares({
   rows,
+  onPick,
 }: {
   rows: { label: string; parts: [string, number][] }[];
+  onPick?: (row: number, part: number) => void;
 }) {
   return (
     <div className="vz-shares">
@@ -308,10 +319,15 @@ export function Shares({
             </span>
             <p className="vz-legend">
               {row.parts.map(([name, n], i) => (
-                <span key={name} className={"vz-k" + (i + 1)}>
+                <button
+                  key={name}
+                  type="button"
+                  className={"vz-k" + (i + 1)}
+                  onClick={() => onPick?.(rows.indexOf(row), i)}
+                >
                   {name} {n}
                   {all ? " (" + Math.round((100 * n) / all) + "%)" : ""}
-                </span>
+                </button>
               ))}
             </p>
           </div>

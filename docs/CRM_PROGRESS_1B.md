@@ -33,11 +33,11 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 - [ ] K9 Đơn ngày 01, 11, 31: chu kỳ 15 ngày, dự kiến ngày 15 tháng sau. Một đơn: "Chưa đủ dữ liệu".
 - [x] K10 Giao 31/08 bảo hành 6 tháng: hết hạn 28/02 năm không nhuận.
 - [x] K11 Tự duyệt, sai cấp, trả vượt, hoàn vượt bị chặn ở lệnh nghiệp vụ.
-- [ ] B1 Doanh số T12: 8 đơn, 4.860.000.000; theo nhân viên 1.520 / 1.300 / 1.140 / 900 triệu; theo loại 2.820 / 1.140 / 640 / 260 triệu.
-- [ ] B2 Tuổi nợ 820, 500, 240, 150, 90 triệu; thẻ Còn phải thu T12 vẫn 1.140 triệu, có giải thích.
-- [ ] B3 Dự kiến thu 220 / 440 / 160 triệu; quá hạn 980 triệu để riêng.
+- [x] B1 Doanh số T12: 8 đơn, 4.860.000.000; theo nhân viên 1.520 / 1.300 / 1.140 / 900 triệu; theo loại 2.820 / 1.140 / 640 / 260 triệu.
+- [x] B2 Tuổi nợ 820, 500, 240, 150, 90 triệu; thẻ Còn phải thu T12 vẫn 1.140 triệu, có giải thích.
+- [x] B3 Dự kiến thu 220 / 440 / 160 triệu; quá hạn 980 triệu để riêng.
 - [ ] B4 Cột tháng 10: 16 đơn, 5.240.000.000; phím phải sang tháng 11: 18 đơn, 5.900.000.000.
-- [ ] B5 Popup nợ 1–30 đang mở, ghi thu 100 triệu ở thẻ khác: 500 còn 400, không mất bộ lọc.
+- [x] B5 Popup nợ 1–30 đang mở, ghi thu 100 triệu ở thẻ khác: 500 còn 400, không mất bộ lọc.
 - [ ] B6 Tổng popup = biểu đồ = Báo cáo, 3 vai trò, 4 kỳ; Sale không thấy số người khác.
 - [ ] B7 390, 768, 1280, 1440px, tối và sáng, in đen trắng, chỉ bàn phím.
 - [ ] B8 Mở popup dưới 200 ms; di chuột không tính lại toàn bộ.
@@ -60,6 +60,15 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 - P2 chưa thử trên trình duyệt: từng tab của đơn, báo giá, hàng hóa; nhiệm vụ và soạn tin; ghi chú và tài liệu mới; cảnh báo trùng lịch sau khi sửa; in; giao diện sáng.
 
 - P6 (một phần, làm trước theo yêu cầu) · Bàn làm việc chuyển số liệu sang biểu đồ: 12 tháng, lũy kế so kỳ trước, tuổi nợ, cơ hội, nhân viên, loại hàng, dự kiến thu 4 tuần, tình trạng đơn, tồn kho; mỗi khối có "Xem dạng bảng". Tuổi nợ và dự kiến thu khớp B2, B3. Đã xem sáng, tối, 390px. Chưa có popup, ghim, tùy chỉnh, hai bảng Việc cần làm và Khách hàng 360; chưa xem 768px, 1440px, in, chỉ bàn phím.
+
+- P6 (popup) · Một popup dùng chung cho 4 thẻ số và các biểu đồ; biểu đồ và popup đọc cùng `lib/crm/dashboard.ts`. 67/67 test, lint, typecheck đạt. Trên bản tĩnh: tổng 4 thẻ khớp; B5 đạt (500 → 400 triệu, giữ ô tìm, mô phỏng thẻ khác bằng sự kiện storage); Back đóng popup giữ vị trí cuộn; Sale chỉ thấy đơn của mình; QLKD duyệt trong popup; 390px không tràn. Chưa làm: ghim "Theo dõi" và ngưỡng báo, đo B8 (<200ms), CSV chưa mở tệp kiểm tra.
+
+## Giả định thêm ở P6
+
+- "Lọc bàn làm việc theo mục này": chọn tháng hoặc mốc lũy kế thì đổi kỳ; các mục khác hiện danh sách hồ sơ của mục đó kèm nhãn "Đang lọc".
+- Nợ không có số kỳ trước vì bản lưu không giữ nợ theo thời điểm: hiện "Chưa có kỳ so sánh".
+- Thao tác trên một dòng nằm trong phần xem nhanh của popup.
+- "Việc cần làm" và cảnh báo tồn vẫn mở thẳng hồ sơ, không qua popup.
 
 ## Giả định thêm ở P2
 

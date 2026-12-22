@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { useSales } from "./useSales";
 import { DashboardCharts } from "./charts/DashboardCharts";
+import { Popup, useOpenPanel } from "./charts/Popup";
+import { panels } from "../../lib/crm/dashboard";
+import { SalesMetrics } from "./SalesMetrics";
+import {
+  ChartColumn,
+  Clock3,
+  CheckCircle2,
+  CircleDollarSign,
+} from "lucide-react";
 import { type Row, type Kind, steps } from "../../lib/crm/sales-model";
 import {
   ages,
@@ -25,6 +34,8 @@ import {
   pipeline,
   saleValue,
   saleLines,
+  monthKey,
+  plus,
 } from "../../lib/crm/sales-calc";
 import { reps } from "../../lib/crm/presentation";
 import { menu, type ModuleSlug } from "../../config/business-menu.config";
@@ -285,8 +296,10 @@ function Links({ rows }: { rows: Row[] }) {
 }
 export function Dashboard() {
   const m = useSales(),
+    p = m.params,
     { key, orders, from, to, data, deals, config, weight, own } = useBoard(),
-    { items, metric } = useIndicators();
+    { items } = useIndicators();
+  const open = useOpenPanel();
   const tasks = m
     .rows("activity")
     .filter((a) => own(a) && a.status !== "Hoàn thành" && a.date <= m.today)
@@ -301,34 +314,99 @@ export function Dashboard() {
           m.leader &&
           r.requested !== m.role)),
   );
+  const board = panels({
+    db: m.db,
+    orders,
+    deals,
+    reps: [...reps],
+    approvals,
+    tasks,
+    from,
+    to,
+    today: m.today,
+    period: key,
+  });
+  const cards = ["doanh-so", "don-hang", "da-thu", "con-phai-thu"];
+  const scope = m.leader ? p.scope || "Toàn công ty" : "Của tôi";
+  const [picked, pickedKey] = (p.pick ?? "").split("~");
+  const slice = board[picked]?.slices.find((s) => s.key === pickedKey);
+  const listed = new Set(slice?.entries.map((e) => e.id));
+  const filter = (panel: string, sliceKey: string) => {
+    const done = { panel: "", key: "", pt: "", row: "", page: "" };
+    if (panel === "thang" || panel === "luy-ke") {
+      const month = monthKey(Number(sliceKey) - 1);
+      m.set(
+        {
+          ...done,
+          pick: "",
+          period: "Tùy chọn",
+          start: panel === "thang" ? month + "-01" : from,
+          end:
+            panel === "luy-ke"
+              ? sliceKey
+              : month === m.today.slice(0, 7)
+                ? m.today
+                : plus(monthKey(Number(sliceKey)) + "-01", -1),
+        },
+        true,
+      );
+    } else m.set({ ...done, pick: panel + "~" + sliceKey }, true);
+  };
   const count = orders.filter(confirmed).length - data.count;
   return (
     <>
       <Filters />
-      <Metrics items={items} />
-      {metric && (
+      <SalesMetrics
+        label="Xem chi tiết chỉ số"
+        items={items.map(([title, value, , info], i) => ({
+          title,
+          value,
+          info,
+          icon: [ChartColumn, Clock3, CheckCircle2, CircleDollarSign][i],
+          select: () => open(cards[i]),
+        }))}
+      />
+      {(slice || p.period === "Tùy chọn") && (
+        <div className="panel sx sx-line">
+          <b>
+            Đang lọc:{" "}
+            {slice
+              ? board[picked].name + " · " + slice.label
+              : vi(from) + " – " + vi(to)}
+          </b>
+          <button
+            type="button"
+            onClick={() =>
+              m.set({ pick: "", period: "", start: "", end: "", page: "" })
+            }
+          >
+            Bỏ lọc
+          </button>
+        </div>
+      )}
+      {slice && (
         <Grid
-          rows={orders.filter(metric[2])}
-          title={metric[0] + " · gồm VAT"}
+          rows={orders
+            .concat(deals, m.rows("quote"))
+            .filter((r) => listed.has(r.id))}
+          title={board[picked].name + " · " + slice.label}
+          hideMetrics
           cols={[
-            ["Mã đơn", (r) => r.id],
+            ["Mã", (r) => r.id],
             ["Khách hàng", (r) => r.name],
+            ["Phụ trách", (r) => r.rep],
             [
-              "Giá trị",
-              (r) => total(r),
+              "Phần tính vào",
+              (r) => slice.entries.find((e) => e.id === r.id)?.amount ?? 0,
               (r) =>
-                cash(
-                  metric === items[2]
-                    ? paid(r, from, to)
-                    : metric === items[3]
-                      ? debt(r)
-                      : metric === items[0]
-                        ? saleValue(r, from, to)
-                        : total(r),
-                ),
+                cash(slice.entries.find((e) => e.id === r.id)?.amount ?? 0),
             ],
           ]}
-          open={(r) => location.assign(m.href("crm-orders", { view: r.id }))}
+          open={(r) =>
+            location.assign(
+              m.href(route[r.kind] ?? "crm-all", { view: r.id }),
+            )
+          }
         />
       )}
       {!data.count && (
@@ -340,26 +418,38 @@ export function Dashboard() {
         </div>
       )}
       <DashboardCharts
+        panels={board}
         orders={orders}
-        booked={data.booked}
-        placed={data.placed}
-        deals={deals}
         config={config}
         weight={weight}
         from={from}
         to={to}
-        period={key}
+        placedCount={data.count}
+        open={open}
       />
       <div className="two-col sx">
         <section className="panel sx-stack">
           <h2>Chờ tôi duyệt · {approvals.length}</h2>
           <Links rows={approvals.slice(0, 5)} />
+          {approvals.length > 0 && (
+            <button type="button" onClick={() => open("cho-duyet")}>
+              Duyệt trong popup
+            </button>
+          )}
         </section>
         <section className="panel sx-stack">
           <h2>Việc cần làm · {tasks.length}</h2>
           <Links rows={tasks.slice(0, 4)} />
         </section>
       </div>
+      {p.panel && (
+        <Popup
+          panels={board}
+          period={vi(from) + " – " + vi(to)}
+          scope={scope}
+          onFilter={filter}
+        />
+      )}
     </>
   );
 }

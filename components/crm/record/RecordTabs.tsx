@@ -126,7 +126,7 @@ export function Notes({ row }: { row: Row }) {
   );
 }
 
-function NoteForm({
+export function NoteForm({
   row,
   note,
   doc,

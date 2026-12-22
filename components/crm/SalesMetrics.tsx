@@ -9,7 +9,7 @@ type Metric = {
 type SalesCard =
   | Metric
   | (Metric & { link: string })
-  | (Metric & { pressed: boolean; select: () => void });
+  | (Metric & { pressed?: boolean; select: () => void });
 
 export function SalesMetrics({
   label,
@@ -35,7 +35,7 @@ export function SalesMetrics({
             {info && <small>{info}</small>}
           </>
         );
-        if ("pressed" in item)
+        if ("select" in item)
           return (
             <button
               type="button"
