@@ -1,3 +1,4 @@
+import { SavedFilters } from "./record/SavedFilters";
 import {
   useEffect,
   useRef,
@@ -98,9 +99,13 @@ export function options(rows: Row[]): Option[] {
       x.id + " · " + x.name + (x.color ? " · " + x.color : ""),
     ]);
 }
+// Where the list was before a record took over the page.
+let listScroll = 0;
 // Switching operations in one drawer starts a fresh editing session.
 // Storage events alone must never reset the open form's revision.
-export function Dialog(props: Parameters<typeof DialogContent>[0]) {
+export function Dialog(
+  props: Parameters<typeof DialogContent>[0] & { summary?: ReactNode },
+) {
   const { params } = useSales();
   const key = JSON.stringify([
     params.view,
@@ -108,7 +113,46 @@ export function Dialog(props: Parameters<typeof DialogContent>[0]) {
     params.edit,
     !!props.onSave,
   ]);
-  return <DialogContent key={key} {...props} />;
+  return props.side && params.full ? (
+    <RecordPage {...props} />
+  ) : (
+    <DialogContent key={key} {...props} />
+  );
+}
+// The drawer and the full page show the same children; only the frame differs.
+function RecordPage({
+  title,
+  children,
+  bar,
+  tools,
+  summary,
+}: Parameters<typeof Dialog>[0]) {
+  const m = useSales();
+  return (
+    <section className="sx sx-record" aria-label={title}>
+      <header className="panel">
+        <button
+          type="button"
+          onClick={() => {
+            m.set({ full: "", view: "", section: "", op: "" });
+            requestAnimationFrame(() => window.scrollTo(0, listScroll));
+          }}
+        >
+          <ChevronLeft size={16} />
+          Về danh sách
+        </button>
+        <h2>{title}</h2>
+        <div className="sx-line">{bar}</div>
+      </header>
+      <div className="sx-record-cols">
+        <aside className="panel sx-stack">
+          {summary}
+          {tools}
+        </aside>
+        <div className="panel sx-body">{children}</div>
+      </div>
+    </section>
+  );
 }
 function DialogContent({
   title,
@@ -119,6 +163,7 @@ function DialogContent({
   wide = false,
   side = false,
   bar,
+  tools,
 }: {
   title: string;
   children: ReactNode;
@@ -128,6 +173,7 @@ function DialogContent({
   wide?: boolean;
   side?: boolean;
   bar?: ReactNode;
+  tools?: ReactNode;
 }) {
   const m = useSales(),
     [opened] = useState(m.revision),
@@ -195,11 +241,27 @@ function DialogContent({
       >
         <header>
           <h2>{title}</h2>
+          {side && !onSave && (
+            <button
+              type="button"
+              className="sx-open"
+              onClick={() => {
+                listScroll = window.scrollY;
+                m.set({ full: "1" });
+                requestAnimationFrame(() => window.scrollTo(0, 0));
+              }}
+            >
+              Mở trang đầy đủ
+            </button>
+          )}
           <button type="button" aria-label="Đóng" onClick={leave}>
             <X size={18} />
           </button>
         </header>
-        <div className="sx-body">{children}</div>
+        <div className="sx-body">
+          {tools}
+          {children}
+        </div>
         {m.error && (
           <p role="alert" className="red sx-error">
             {m.error}
@@ -237,9 +299,11 @@ function DialogContent({
 export function Tabs({
   names,
   param = "tab",
+  counts = {},
 }: {
   names: readonly string[];
   param?: string;
+  counts?: Record<string, number>;
 }) {
   const m = useSales(),
     current = m.params[param] || names[0];
@@ -253,6 +317,9 @@ export function Tabs({
           onClick={() => m.set({ [param]: n, page: "", metric: "" })}
         >
           {n}
+          {counts[n] !== undefined && (
+            <span className="count">{counts[n]}</span>
+          )}
         </button>
       ))}
     </div>
@@ -288,12 +355,70 @@ export function Timeline({ id }: { id: string }) {
             })}{" "}
             {e.reason}
           </small>
+          {changed(e.before, e.after).map((line) => (
+            <small key={line}>{line}</small>
+          ))}
         </div>
       ))}
     </section>
   );
 }
+const fieldNames: Record<string, string> = {
+  name: "Tên",
+  rep: "Phụ trách",
+  status: "Trạng thái",
+  date: "Ngày",
+  active: "Theo dõi",
+  group: "Nhóm",
+  city: "Tỉnh/thành",
+  source: "Nguồn",
+  address: "Địa chỉ",
+  phone: "Điện thoại",
+  email: "Email",
+  taxId: "Mã số thuế",
+  credit: "Hạn mức nợ",
+  days: "Số ngày nợ",
+  note: "Ghi chú",
+  step: "Bước",
+  amount: "Giá trị",
+  discount: "Chiết khấu",
+  lines: "Dòng hàng",
+  payments: "Khoản thu",
+  shipments: "Phiếu giao",
+  recognition: "Ghi doanh số",
+  reason: "Lý do",
+  tags: "Thẻ",
+  followers: "Người theo dõi",
+  due: "Hạn thu",
+  warehouse: "Kho",
+  receiver: "Người nhận",
+};
+function changed(before: string, after: string) {
+  const a = JSON.parse(before) as Record<string, unknown> | null,
+    b = JSON.parse(after) as Record<string, unknown>;
+  if (!a) return ["Tạo hồ sơ"];
+  const show = (v: unknown) =>
+    v === undefined || v === ""
+      ? "—"
+      : Array.isArray(v)
+        ? v.every((x) => typeof x === "string")
+          ? v.join(", ") || "—"
+          : v.length + " mục"
+        : typeof v === "boolean"
+          ? v
+            ? "Có"
+            : "Không"
+          : String(v).slice(0, 80);
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])]
+    .filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]))
+    .map(
+      (k) => (fieldNames[k] ?? k) + ": " + show(a[k]) + " → " + show(b[k]),
+    );
+}
 const eventNames: Record<string, string> = {
+  handoff: "Bàn giao",
+  mark: "Gắn thẻ / theo dõi",
+  merge: "Gộp khách",
   save: "Lưu hồ sơ",
   assign: "Phân công",
   submit: "Trình duyệt",
@@ -381,6 +506,7 @@ export function Grid({
   showCSV = true,
   before,
   hideMetrics = false,
+  body,
 }: {
   title: string;
   rows: Row[];
@@ -394,6 +520,7 @@ export function Grid({
   showCSV?: boolean;
   before?: ReactNode;
   hideMetrics?: boolean;
+  body?: (rows: Row[]) => ReactNode;
 }) {
   const m = useSales(),
     p = m.params;
@@ -436,10 +563,10 @@ export function Grid({
     open ?? ((r: Row) => m.set({ view: r.id, section: "", op: "", edit: "" }));
   const reset = () => {
     select([]);
-    m.set({ tab: p.tab || "" }, true, true);
+    m.set({ tab: p.tab || "", mode: p.mode || "" }, true, true);
   };
   return (
-    <>
+    <div className="sx-list" hidden={!!(p.full && m.db[p.view])}>
       {!hideMetrics && metrics && <Metrics items={metrics} />}
       {before}
       <section className="sx panel sx-grid">
@@ -517,6 +644,7 @@ export function Grid({
               CSV
             </button>
           )}
+          {["crm-customers", "crm-deals"].includes(m.slug) && <SavedFilters />}
           <button onClick={reset}>
             <RotateCcw size={15} />
             Bỏ lọc
@@ -529,7 +657,9 @@ export function Grid({
             <button onClick={() => select([])}>Bỏ chọn</button>
           </div>
         )}
-        {p.layout ? (
+        {body ? (
+          body(slice)
+        ) : p.layout ? (
           <div className="sx-cards">
             {slice.map((r) => (
               <button key={r.id} onClick={() => show(r)}>
@@ -604,7 +734,7 @@ export function Grid({
           </div>
         )}
       </section>
-    </>
+    </div>
   );
 }
 export function Missing() {

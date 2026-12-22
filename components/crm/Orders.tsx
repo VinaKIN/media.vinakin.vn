@@ -13,6 +13,14 @@ import {
 } from "./SalesUI";
 import { Approval, PrintBody, DocumentForm } from "./Quotes";
 import { Reason } from "./People";
+import { RecordDialog } from "./record/RecordDialog";
+import {
+  Activities,
+  Notes,
+  activityTab,
+  noteTab,
+  recordCounts,
+} from "./record/RecordTabs";
 import {
   confirmed,
   quantity,
@@ -127,8 +135,8 @@ function Detail({ row: r }: { row: Row }) {
     );
   }
   return (
-    <Dialog
-      side
+    <RecordDialog
+      row={r}
       title={id + " · " + r.status}
       bar={
         <>
@@ -165,9 +173,12 @@ function Detail({ row: r }: { row: Row }) {
           "Giao hàng",
           "Thanh toán",
           "Ghi doanh số",
+          activityTab,
+          noteTab,
           "Lịch sử",
         ]}
         param="section"
+        counts={recordCounts(m, r)}
       />
       {section === "Chi tiết" ? (
         <>
@@ -199,6 +210,10 @@ function Detail({ row: r }: { row: Row }) {
         </>
       ) : section === "Lịch sử" ? (
         <Timeline id={r.id} />
+      ) : section === activityTab ? (
+        <Activities row={r} />
+      ) : section === noteTab ? (
+        <Notes row={r} />
       ) : !active ? (
         <p>Đơn cần được xác nhận để thực hiện nghiệp vụ này.</p>
       ) : section === "Giao hàng" ? (
@@ -293,7 +308,7 @@ function Detail({ row: r }: { row: Row }) {
           {r.reason && <p>{r.reason}</p>}
         </>
       )}
-    </Dialog>
+    </RecordDialog>
   );
 }
 export function Orders() {
@@ -358,7 +373,7 @@ export function Orders() {
         ]}
       />
       {p.view === "new" || (p.edit && r?.kind === "order") ? (
-        <DocumentForm order r={r} />
+        <DocumentForm order r={r?.kind === "order" ? r : undefined} />
       ) : r?.kind === "order" ? (
         <Detail row={r} />
       ) : p.view && !/^[\da-f]{8}-/.test(p.view) ? (

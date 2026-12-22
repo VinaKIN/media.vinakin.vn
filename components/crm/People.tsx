@@ -15,6 +15,15 @@ import {
   type KPI,
 } from "./SalesUI";
 import { Toggle } from "./Products";
+import { RecordDialog } from "./record/RecordDialog";
+import { Care, QuickEdit } from "./record/ListViews";
+import {
+  Activities,
+  Notes,
+  activityTab,
+  noteTab,
+  recordCounts,
+} from "./record/RecordTabs";
 import {
   buyers,
   reasons,
@@ -36,6 +45,7 @@ import {
   total,
   pipeline,
   dealLane,
+  resolveCustomer,
 } from "../../lib/crm/sales-calc";
 import { reps } from "../../lib/crm/presentation";
 import {
@@ -106,12 +116,14 @@ function PeopleForm({
     p = m.params,
     from = m.db[p.from],
     client = from?.kind === "customer" ? from.id : from?.customer;
-  const [customer, pick] = useState(r?.customer ?? client ?? "");
+  const copied = !r && m.db[p.copy]?.kind === kind ? m.db[p.copy] : undefined;
+  const source = r ?? copied;
+  const [customer, pick] = useState(source?.customer ?? client ?? "");
   const [duplicate, flag] = useState(""),
     [more, again] = useState(false),
     [rev, bump] = useState(0);
   const [lines, items] = useState(
-    r?.lines ??
+    source?.lines?.map((l) => ({ ...l, delivered: 0 })) ??
       (p.sku && m.db[p.sku]?.kind === "product"
         ? (p.sizes || "0x0x1").split(",").flatMap((s) => {
             const [w, h, n] = s.split("x").map(Number);
@@ -295,7 +307,7 @@ function PeopleForm({
                   : "Nội dung"
           }
           required
-          value={r?.name ?? (kind === "activity" && from ? from.name : "")}
+          value={source?.name ?? (kind === "activity" && from ? from.name : "")}
         />
         {kind !== "contact" && (
           <Field
@@ -304,7 +316,7 @@ function PeopleForm({
             label="Nhân viên phụ trách"
             options={reps}
             disabled={!m.leader}
-            value={r?.rep || chosen?.rep || reps[0]}
+            value={source?.rep || chosen?.rep || reps[0]}
           />
         )}
         {(kind === "customer" || kind === "contact") && (
@@ -313,9 +325,9 @@ function PeopleForm({
               name="phone"
               label="Số điện thoại"
               type="tel"
-              value={r?.phone}
+              value={source?.phone}
             />
-            <Field name="email" label="Email" type="email" value={r?.email} />
+            <Field name="email" label="Email" type="email" value={source?.email} />
           </>
         )}
         {kind === "customer" && (
@@ -323,25 +335,25 @@ function PeopleForm({
             <Field
               name="group"
               label="Nhóm khách"
-              value={r?.group}
+              value={source?.group}
               options={buyers}
             />
-            <Field name="contact" label="Người liên hệ" value={r?.contact} />
-            <Field name="city" label="Tỉnh/thành" value={r?.city} />
-            <Field name="source" label="Nguồn" value={r?.source} />
-            <Field name="address" label="Địa chỉ" value={r?.address} />
-            <Field name="taxId" label="Mã số thuế" value={r?.taxId} />
+            <Field name="contact" label="Người liên hệ" value={source?.contact} />
+            <Field name="city" label="Tỉnh/thành" value={source?.city} />
+            <Field name="source" label="Nguồn" value={source?.source} />
+            <Field name="address" label="Địa chỉ" value={source?.address} />
+            <Field name="taxId" label="Mã số thuế" value={source?.taxId} />
             <Field
               name="credit"
               type="number"
               label="Hạn mức nợ (đ)"
-              value={r?.credit}
+              value={source?.credit}
             />
             <Field
               name="days"
               type="number"
               label="Số ngày nợ"
-              value={r?.days}
+              value={source?.days}
             />
           </>
         )}
@@ -356,24 +368,24 @@ function PeopleForm({
                   "Kỹ thuật",
                   "Mua hàng",
                   "Kế toán",
-                  r?.job || "Khác",
+                  source?.job || "Khác",
                 ]),
               )}
-              value={r?.job}
+              value={source?.job}
             />
             <Field
               name="channel"
               label="Kênh ưu tiên"
-              value={r?.channel}
+              value={source?.channel}
               options={["Điện thoại", "Email", "Zalo", "Trực tiếp"]}
             />
             <Field
               name="birthday"
               label="Sinh nhật (ngày/tháng)"
-              value={r?.birthday}
+              value={source?.birthday}
             />
             <label>
-              <input name="main" type="checkbox" defaultChecked={r?.main} />
+              <input name="main" type="checkbox" defaultChecked={source?.main} />
               Liên hệ chính
             </label>
           </>
@@ -384,41 +396,41 @@ function PeopleForm({
               name="amount"
               type="number"
               label="Giá trị dự kiến (đ)"
-              value={r?.amount}
+              value={source?.amount}
             />
             <Field
               name="next"
               type="date"
               label="Hẹn tiếp theo"
-              value={r?.next}
+              value={source?.next}
             />
             <Field
               name="verification"
               label="Kết quả kiểm tra"
-              value={r?.verification}
+              value={source?.verification}
             />
             <Field
               name="proposal"
               label="Phương án kỹ thuật"
-              value={r?.proposal}
+              value={source?.proposal}
             />
             <Field
               name="eta"
               label="Ngày dự kiến có hàng"
               type="date"
-              value={r?.eta}
+              value={source?.eta}
             />
             <Field
               name="feedback"
               label="Phản hồi của khách"
-              value={r?.feedback}
+              value={source?.feedback}
             />
             {m.leader && (
               <label>
                 <input
                   name="pool"
                   type="checkbox"
-                  defaultChecked={!!r && !r.rep}
+                  defaultChecked={!!source && !source.rep}
                 />
                 Chuyển vào ao cơ hội
               </label>
@@ -431,21 +443,21 @@ function PeopleForm({
               name="group"
               label="Loại hoạt động"
               options={[...tasks, "Báo giá"]}
-              value={r?.group || p.type || tasks[0]}
+              value={source?.group || p.type || tasks[0]}
               required
             />
             <Field
               name="date"
               type="date"
               label="Ngày hẹn"
-              value={r?.date ?? m.today}
+              value={source?.date ?? m.today}
               required
             />
             <Field
               name="time"
               type="time"
               label="Giờ"
-              value={r?.time ?? "09:00"}
+              value={source?.time ?? "09:00"}
               required
             />
             <Field
@@ -456,13 +468,13 @@ function PeopleForm({
                 ["2", "Vừa"],
                 ["3", "Thấp"],
               ]}
-              value={r?.priority ?? 2}
+              value={source?.priority ?? 2}
             />
             <Field
               name="repeat"
               label="Lặp lại"
               options={["Tuần", "Tháng"]}
-              value={r?.repeat}
+              value={source?.repeat}
             />
             <Field
               name="deal"
@@ -471,7 +483,7 @@ function PeopleForm({
                 m.rows("deal").filter((x) => x.customer === customer),
               )}
               value={
-                r?.deal || from?.deal || (from?.kind === "deal" ? from.id : "")
+                source?.deal || from?.deal || (from?.kind === "deal" ? from.id : "")
               }
             />
             <Field
@@ -480,16 +492,16 @@ function PeopleForm({
               options={options(
                 m.rows("order").filter((x) => x.customer === customer),
               )}
-              value={r?.order || (from?.kind === "order" ? from.id : "")}
+              value={source?.order || (from?.kind === "order" ? from.id : "")}
             />
-            <Field name="points" label="Điểm đi tuyến" value={r?.points} />
+            <Field name="points" label="Điểm đi tuyến" value={source?.points} />
           </>
         )}
         <Field
           name="note"
           type="textarea"
           label={kind === "deal" ? "Nhu cầu" : "Ghi chú"}
-          value={r?.note}
+          value={source?.note}
         />
       </div>
       {kind === "deal" && (
@@ -549,7 +561,7 @@ function PeopleForm({
             <input
               type="checkbox"
               name="stockCheck"
-              defaultChecked={r?.stockCheck}
+              defaultChecked={source?.stockCheck}
             />
             Đã kiểm tra tồn từng mã
           </label>
@@ -565,17 +577,27 @@ function Profile({ r }: { r: Row }) {
     d = r.kind === "deal",
     a = r.kind === "activity",
     id = c ? r.id : r.customer || "";
+  // Merged customer records are read through their link.
+  const mine = (x: Row) => resolveCustomer(m.db, x.customer ?? "") === id;
   const quotes = m
       .rows("quote")
-      .filter((q) => (d ? q.deal === r.id : q.customer === id)),
-    orders = m
-      .rows("order")
-      .filter((o) => (d ? o.deal === r.id : o.customer === id)),
+      .filter((q) => (d ? q.deal === r.id : mine(q))),
+    orders = m.rows("order").filter((o) => (d ? o.deal === r.id : mine(o))),
     sold = orders.filter(confirmed),
     balance = sum(sold, debt);
   const tabs = c
-    ? ["Tổng quan", "Liên hệ", "Giao dịch", "Hàng đã mua", "Lịch sử"]
-    : ["Tổng quan", "Lịch sử"];
+    ? [
+        "Tổng quan",
+        "Liên hệ",
+        activityTab,
+        "Giao dịch",
+        "Hàng đã mua",
+        noteTab,
+        "Lịch sử",
+      ]
+    : a
+      ? ["Tổng quan", noteTab, "Lịch sử"]
+      : ["Tổng quan", activityTab, noteTab, "Lịch sử"];
   const section = p.section || tabs[0],
     view = (
       slug: Parameters<typeof m.href>[0],
@@ -650,8 +672,8 @@ function Profile({ r }: { r: Row }) {
     "Xác nhận đơn để ghi thắng",
   ];
   return (
-    <Dialog
-      side
+    <RecordDialog
+      row={r}
       title={r.id + " · " + r.name}
       bar={
         <>
@@ -693,15 +715,26 @@ function Profile({ r }: { r: Row }) {
         </>
       }
     >
-      <Tabs names={tabs} param="section" />
+      <Tabs
+        names={tabs}
+        param="section"
+        counts={{
+          ...recordCounts(m, r),
+          "Liên hệ": m.rows("contact").filter(mine).length,
+        }}
+      />
       {section === "Lịch sử" ? (
         <Timeline id={r.id} />
+      ) : section === activityTab ? (
+        <Activities row={r} />
+      ) : section === noteTab ? (
+        <Notes row={r} />
       ) : section === "Liên hệ" ? (
         <>
           {view("crm-contacts", "Thêm liên hệ")}
           {m
             .rows("contact")
-            .filter((x) => x.customer === id)
+            .filter(mine)
             .map((x) => (
               <a
                 className="sx-link"
@@ -715,7 +748,7 @@ function Profile({ r }: { r: Row }) {
       ) : section === "Giao dịch" ? (
         <>
           {[...orders, ...quotes, ...m.rows("deal"), ...m.rows("activity")]
-            .filter((x) => x.customer === id)
+            .filter(mine)
             .sort((a, b) => b.date.localeCompare(a.date))
             .map((x) => (
               <a
@@ -869,7 +902,7 @@ function Profile({ r }: { r: Row }) {
           )}
         </>
       )}
-    </Dialog>
+    </RecordDialog>
   );
 }
 function Board({ rows }: { rows: Row[] }) {
@@ -977,9 +1010,11 @@ export function People() {
     kind = c ? "customer" : d ? "deal" : a ? "activity" : "contact",
     title = c ? "khách hàng" : d ? "cơ hội" : a ? "hoạt động" : "liên hệ";
   const r = m.db[p.view],
-    rows = m.rows(kind),
+    // A merged customer is counted once, under the record that absorbed it.
+    rows = m.rows(kind).filter((x) => !x.mergedInto),
     orders = m.rows("order").filter(confirmed);
-  const sales = (r: Row) => orders.filter((o) => o.customer === r.id);
+  const sales = (r: Row) =>
+    orders.filter((o) => resolveCustomer(m.db, o.customer ?? "") === r.id);
   const name = (r: Row) => m.db[r.customer ?? ""]?.name || "—",
     rep = (r: Row) => r.rep || "Chưa giao",
     status = (r: Row) =>
@@ -1081,10 +1116,19 @@ export function People() {
   );
   const assign = (selected: Row[]) =>
     m.set({ op: "assign", ids: selected.map((x) => x.id).join(",") });
+  const body =
+    !(c || d) || !p.mode
+      ? undefined
+      : p.mode === "Chăm sóc"
+        ? (slice: Row[]) => <Care rows={slice} />
+        : p.mode === "Sửa nhanh"
+          ? (slice: Row[]) => <QuickEdit key={p.page} rows={slice} />
+          : undefined;
   return (
     <>
       <Grid
         title={"Danh sách " + title}
+        body={body}
         rows={pageRows}
         cols={cols}
         metrics={metrics}
@@ -1120,10 +1164,15 @@ export function People() {
             : undefined
         }
         before={
-          d ? (
+          c ? (
+            <Tabs names={["Danh sách", "Chăm sóc", "Sửa nhanh"]} param="mode" />
+          ) : d ? (
             <>
               <Tabs names={["Bảng cơ hội", "Danh sách", "Ao cơ hội"]} />
-              {(!p.tab || p.tab === "Bảng cơ hội") && <Board rows={flow} />}
+              <Tabs names={["Xem bảng", "Chăm sóc", "Sửa nhanh"]} param="mode" />
+              {(!p.tab || p.tab === "Bảng cơ hội") && !body && (
+                <Board rows={flow} />
+              )}
             </>
           ) : a ? (
             <>

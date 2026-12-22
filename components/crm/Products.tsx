@@ -1,3 +1,4 @@
+import { RecordDialog } from "./record/RecordDialog";
 import { useState } from "react";
 import { useGroup } from "./useGroup";
 import { useSales } from "./useSales";
@@ -453,8 +454,8 @@ function ProductDetail({ row: r }: { row: Row }) {
     x.lines?.some((l) => l.sku === r.id || l.parts.some((p) => p.sku === r.id)),
   );
   return (
-    <Dialog
-      side
+    <RecordDialog
+      row={r}
       title={r.id + " · " + r.name}
       bar={
         m.leader && (
@@ -614,7 +615,7 @@ function ProductDetail({ row: r }: { row: Row }) {
         </>
       )}
       {section === "Lịch sử" && <Timeline id={r.id} />}
-    </Dialog>
+    </RecordDialog>
   );
 }
 export function Toggle({ row }: { row: Row }) {

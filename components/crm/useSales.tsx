@@ -126,6 +126,7 @@ function useModel({ role, slug, portable, initial }: Props) {
       {
         op: "",
         view: "",
+        full: "",
         edit: "",
         section: "",
         from: "",

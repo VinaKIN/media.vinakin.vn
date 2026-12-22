@@ -1,3 +1,5 @@
+import { RecordDialog } from "./record/RecordDialog";
+import { Notes, noteTab, recordCounts } from "./record/RecordTabs";
 import { useState } from "react";
 import { useSales } from "./useSales";
 import {
@@ -522,8 +524,15 @@ export function Quotes() {
       ) : r && p.op === "reject" ? (
         <Reason row={r} action="reject" title="Trả lại báo giá" />
       ) : r ? (
-        <Dialog side title={r.id + " · " + state(r)} bar={actions}>
-          <Tabs names={["Chi tiết", "Phiên bản", "Lịch sử"]} param="section" />
+        <RecordDialog row={r} title={r.id + " · " + state(r)} bar={actions}>
+          <Tabs
+            names={["Chi tiết", "Phiên bản", noteTab, "Lịch sử"]}
+            param="section"
+            counts={{
+              ...recordCounts(m, r),
+              "Phiên bản": versions.length,
+            }}
+          />
           {p.section === "Phiên bản" ? (
             versions.map((v) => (
               <button
@@ -537,6 +546,8 @@ export function Quotes() {
             ))
           ) : p.section === "Lịch sử" ? (
             <Timeline id={r.id} />
+          ) : p.section === noteTab ? (
+            <Notes row={r} />
           ) : (
             <>
               <Approval r={r} />
@@ -589,7 +600,7 @@ export function Quotes() {
               <PrintBody r={r} />
             </>
           )}
-        </Dialog>
+        </RecordDialog>
       ) : p.view && !/^[\da-f]{8}-/.test(p.view) ? (
         <Missing />
       ) : null}

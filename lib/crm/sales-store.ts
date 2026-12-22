@@ -29,7 +29,7 @@ import {
   totals,
   netTotal,
 } from "./sales-calc";
-import { after, afterKinds } from "./sales-after";
+import { after, afterKinds, handoffTargets } from "./sales-after";
 import { reps } from "./presentation";
 import type { Directory } from "./customer-demo";
 export function loadChanges(raw: string | null | undefined) {
@@ -218,7 +218,9 @@ export type Action =
   | "advance"
   | "merge"
   | "convert"
-  | "pin";
+  | "pin"
+  | "handoff"
+  | "mark";
 export type Command = {
   action: Action;
   id: string;
@@ -229,6 +231,7 @@ export type Command = {
   date?: string;
   step?: number;
   rep?: string;
+  include?: string[];
 };
 const keys: Record<Row["kind"], string> = {
   customer:
@@ -239,7 +242,7 @@ const keys: Record<Row["kind"], string> = {
     "name parent unit brand origin color spec nature convert ratio length width height radius weight density mode minimum prices tax minStock warranty terms keywords description warehouse parts note",
   category: "name parent note",
   activity:
-    "name customer deal order rep date time group priority repeat points note",
+    "name customer contact deal order rep date time group priority repeat points note status duration location end attendees progress allDay",
   policy: "name parent sku group minQty threshold priority from until discount",
   movement: "name sku warehouse to qty note",
   quote: "name customer deal lines discount until note",
@@ -374,7 +377,22 @@ export function execute(
     );
     return row;
   };
-  if (afterKinds.includes(kind) || a === "merge" || a === "convert") {
+  if (a === "mark") {
+    r.tags = data.tags ?? r.tags;
+    r.followers = data.followers ?? r.followers;
+  } else if (a === "handoff") {
+    must("customer", "deal");
+    ensure(leader, "Chỉ quản lý được bàn giao.");
+    requireReason();
+    const rep = c.rep;
+    ensure(rep && reps.includes(rep) && rep !== r.rep, "Chọn người nhận khác.");
+    for (const x of handoffTargets(db, r, c.include ?? [])) put({ ...x, rep });
+    if (kind === "customer")
+      for (const x of list(db, "contact").filter((x) => x.customer === r.id))
+        put({ ...x, rep });
+    r.rep = rep;
+    r.reason = reason;
+  } else if (afterKinds.includes(kind) || a === "merge" || a === "convert") {
     if (a === "save" && !before)
       ensure(
         !Object.keys(db).some((id) => id.toUpperCase() === c.id.toUpperCase()),
@@ -433,7 +451,11 @@ export function execute(
     if (kind === "activity") {
       if (!r.rep) r.rep = db[r.customer!].rep;
       r.status ||= "Cần làm";
-      ensure(r.status !== "Hoàn thành", "Việc đã hoàn thành.");
+      ensure(
+        before?.status !== "Hoàn thành" &&
+          ["Cần làm", "Đang làm"].includes(r.status),
+        "Việc đã hoàn thành.",
+      );
     }
     if (kind === "deal") {
       r.status ||= "Đang mở";

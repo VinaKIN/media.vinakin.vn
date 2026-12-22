@@ -29,7 +29,7 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 - [x] K5 Ghi tháng 11, duyệt trả tháng 12: T11 giữ nguyên, T12 giảm, âm vẫn đúng.
 - [x] K6 Giao 4 và 6: hai đề nghị hóa đơn, không vượt; trả trước làm giảm số được đề nghị.
 - [x] K7 Đã xuất từ yêu cầu xuất kho chỉ trừ tồn một lần.
-- [ ] K8 Gộp khách: tổng công ty không đổi, liên kết cũ dẫn sang hồ sơ mới, Sale không gộp được.
+- [x] K8 Gộp khách: tổng công ty không đổi, liên kết cũ dẫn sang hồ sơ mới, Sale không gộp được.
 - [ ] K9 Đơn ngày 01, 11, 31: chu kỳ 15 ngày, dự kiến ngày 15 tháng sau. Một đơn: "Chưa đủ dữ liệu".
 - [x] K10 Giao 31/08 bảo hành 6 tháng: hết hạn 28/02 năm không nhuận.
 - [x] K11 Tự duyệt, sai cấp, trả vượt, hoàn vượt bị chặn ở lệnh nghiệp vụ.
@@ -55,6 +55,16 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 - P1 · Mô hình, công thức, lệnh sau bán, tiềm năng, ghi chú, gộp khách và dữ liệu giả. 61/61 test (48 cũ không sửa, 13 mới trong tests/after-sales.test.ts), lint, typecheck đạt; preview:static hai lần cho cùng kết quả. Trên bản tĩnh: số ban đầu không đổi, không lỗi console. `build` vẫn bị máy chủ cổng 3182 chặn.
 - K8, K9 mới đạt ở lệnh và công thức; liên kết dẫn sang hồ sơ mới và dòng "Chưa đủ dữ liệu" chờ giao diện (P2, P4). Chưa phiếu sau bán nào có màn hình (P5).
 
+- P2 · Trang đầy đủ (`full=1`) dùng chung nội dung với ngăn; thao tác nhanh; menu ⋯ (bàn giao, gộp, thẻ, theo dõi, nhân bản, in, nhật ký); ghi chú và tài liệu; kiểu xem Chăm sóc, Sửa nhanh; bộ lọc đã lưu (`vk.crm.filters.v1`). 65/65 test, lint, typecheck đạt; preview:static hai lần không đổi (chạy trước ba chỉnh CSS và một chỉnh lưu hoạt động cuối). `build` vẫn EBUSY do máy chủ cổng 3182.
+- P2 đã thử trên bản tĩnh: mở trang đầy đủ, ghi cuộc gọi, bàn giao và nhật ký, gộp (40 → 39), Sale không mở được hồ sơ người khác, sửa nhanh chặn email sai, lưu và áp bộ lọc, khổ 390px không tràn, về danh sách giữ trang và vị trí cuộn, không lỗi console.
+- P2 chưa thử trên trình duyệt: từng tab của đơn, báo giá, hàng hóa; nhiệm vụ và soạn tin; ghi chú và tài liệu mới; cảnh báo trùng lịch sau khi sửa; in; giao diện sáng.
+
+## Giả định thêm ở P2
+
+- Lịch hẹn cũ không có giờ kết thúc được coi là dài 1 giờ khi xét trùng.
+- Sửa nhanh: khách sửa nhóm, tỉnh, nguồn, điện thoại, email; cơ hội sửa tên, hẹn tiếp theo, phản hồi. Cơ hội đã đóng hoặc chưa giao bị khóa.
+- Thẻ có bốn màu; theo dõi hồ sơ tính theo vai trò.
+
 ## Giả định thêm ở P1
 
 - Mã đề nghị hóa đơn là `HDN-`, phiếu chăm sóc là `CSKH-`, vì `HD-` đang là hoạt động và `CS-` đang là chính sách giá.
@@ -63,4 +73,4 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 
 ## Chờ hỏi
 
-- Sale hiện vẫn lập được phiếu giao trực tiếp như đợt 1; đề ghi "giữ cách lập trực tiếp cho QLKD, Giám đốc".
+- Không còn. Đã trả lời 22/12/2026: Sale giữ cách lập phiếu giao trực tiếp như đợt 1.

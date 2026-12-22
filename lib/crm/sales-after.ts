@@ -98,6 +98,24 @@ export const cycleOf = (db: DB, ids: string[]) =>
       .map((o) => o.date),
   );
 
+// Records that move with a handoff. Orders are never re-assigned here.
+export function handoffTargets(db: DB, row: Row, include: string[]) {
+  const mine = (x: Row) =>
+    row.kind === "customer" ? x.customer === row.id : x.deal === row.id;
+  const pick = (key: string, kind: Kind, open: (x: Row) => boolean) =>
+    include.includes(key)
+      ? list(db, kind).filter((x) => mine(x) && open(x))
+      : [];
+  return [
+    ...pick(
+      "deals",
+      "deal",
+      (x) => row.kind === "customer" && x.status === "Đang mở",
+    ),
+    ...pick("activities", "activity", (x) => x.status !== "Hoàn thành"),
+    ...pick("quotes", "quote", (x) => ["Nháp", "Trả lại"].includes(x.status)),
+  ];
+}
 export type AfterContext = {
   db: DB;
   role: Exclude<Role, "dealer">;
@@ -120,7 +138,7 @@ const fields: Partial<Record<Kind, string>> = {
   stockout: "order items note",
   purchase: "order parts note",
   lead: "name phone zalo email org job source note city rep external",
-  note: "target note pinned",
+  note: "target note pinned group docType docVersion link",
 };
 
 export function after(x: AfterContext) {
