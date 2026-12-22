@@ -34,7 +34,7 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { tables } from "../../lib/crm/presentation";
+
 const groups: Record<number, string> = {
   10: "Tổng quan",
   20: "Kinh doanh",
@@ -242,7 +242,7 @@ export default function Catalog({
                   light={light}
                   toggle={toggle}
                 />
-                {!live && !dealer && role !== "sale" && (
+                {showLegacy && !presenting && (
                   <>
                     <button
                       className="round"
@@ -250,7 +250,6 @@ export default function Catalog({
                       popoverTarget="vk-notifications"
                     >
                       <Bell size={16} />
-                      <em>{tables["crm-ai-center"]?.rows.length}</em>
                     </button>
                     <span className="avatar" aria-label="Hồ sơ mẫu">
                       H
@@ -261,19 +260,7 @@ export default function Catalog({
             )}
           </div>
         </header>
-        {!live && !dealer && role !== "sale" && (
-          <div popover="auto" id="vk-notifications" className="panel">
-            <h2>Việc ưu tiên</h2>
-            {tables["crm-ai-center"]?.rows.map((r) => (
-              <a key={r.cells[1]} href={href("crm-ai-center")}>
-                {r.cells[1]}
-                <small>
-                  {r.cells[2]} · {r.cells[3]}
-                </small>
-              </a>
-            ))}
-          </div>
-        )}
+
         <div className="sheet" key={active + role}>
           {!live && !presenting && !isExtension(active) && (
             <div className="sx-role">
@@ -299,6 +286,15 @@ export default function Catalog({
                 </select>
               </label>
             </div>
+          )}
+          {live && !group && (
+            <section className="panel sx">
+              <h2>Phân hệ chưa kết nối</h2>
+              <p>Chức năng này chỉ có trong phiên dùng dữ liệu mẫu.</p>
+              <a className="sx-link" href={href("crm-workspace")}>
+                Về Bàn làm việc
+              </a>
+            </section>
           )}
           {dealer && (
             <section className="panel">
@@ -481,7 +477,15 @@ function TagGrid({ slug, href }: { slug: ModuleSlug; href: string }) {
             </span>
             <div>
               <h3>{t.label}</h3>
-              <p>{t.description}</p>
+              <p>
+                {t.slug === "action-ai-ad-image"
+                  ? "Xem minh họa sản phẩm bằng SVG. Chưa kết nối dịch vụ tạo ảnh."
+                  : t.slug === "action-ai-report"
+                    ? "Gợi ý theo quy tắc, không gọi AI"
+                    : t.slug === "report-ecommerce"
+                      ? "Chưa có nguồn dữ liệu"
+                      : t.description}
+              </p>
               <small>
                 {"alias" in t && t.alias ? t.alias + " · " : ""}
                 {t.slug}

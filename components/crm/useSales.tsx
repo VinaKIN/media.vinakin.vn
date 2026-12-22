@@ -252,6 +252,7 @@ function useModel({ role, slug, portable, initial }: Props) {
     rows: (k: Kind) => list(db, k),
     next: (k: Kind) => nextCode(all, k),
     leader: role === "director" || role === "manager",
+    revision: delta?.revision ?? -1,
     invalid: !valid,
     linked: (r: Row) =>
       Object.values(db).some(

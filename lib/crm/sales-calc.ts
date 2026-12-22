@@ -43,7 +43,14 @@ export function quantity(l: Line) {
     ? area(l.width, l.height, l.qty, l.minimum).billed / 100
     : l.qty;
 }
-const mul = (a: number, b: number) => Math.round(a * b);
+export const dealLane = (step: number) =>
+  Math.min(3, Math.floor((step - 1) / 2));
+export const trialPoints = (value: number) => Math.floor(value / 100000);
+export const trialDiscount = (value: number, base: number) =>
+  Math.round(value * (base >= 5e8 ? 0.02 : base >= 1e8 ? 0.01 : 0));
+export const adjustedPrice = (price: number, pct: number) =>
+  Math.round((price * (100 + pct)) / 100);
+export const mul = (a: number, b: number) => Math.round(a * b);
 export function totals(lines: Line[], discount = 0) {
   const gross = lines.map((l) => mul(quantity(l), l.price));
   const nets = gross.map(
@@ -264,6 +271,7 @@ export function inventory(db: DB) {
     actual: number;
     held: number;
     available: number;
+    shortage?: number;
     orders: Record<string, number>;
   };
   const bins = new Map<string, Stock>();
@@ -281,7 +289,9 @@ export function inventory(db: DB) {
     s.actual += m.qty ?? 0;
     if (m.to) get(m.sku!, m.to).actual -= m.qty ?? 0;
   }
-  for (const o of list(db, "order").filter(confirmed))
+  for (const o of list(db, "order")
+    .filter(confirmed)
+    .sort((a, b) => (a.reservation ?? 0) - (b.reservation ?? 0)))
     for (const l of o.lines ?? [])
       for (const c of components(l)) {
         if (db[c.sku]?.nature !== "Hàng hóa") continue;
@@ -291,6 +301,18 @@ export function inventory(db: DB) {
         s.held += n;
         if (n > 0) s.orders[o.id] = (s.orders[o.id] ?? 0) + n;
       }
+  // Allocate only physical stock, in confirmation order. Outstanding quantities
+  // with an ETA consume subsequent receipts before they become available.
+  for (const bin of bins.values()) {
+    const demand = bin.held;
+    bin.held = 0;
+    for (const [id, n] of Object.entries(bin.orders)) {
+      const reserved = Math.max(0, Math.min(n, bin.actual - bin.held));
+      bin.orders[id] = reserved;
+      bin.held += reserved;
+    }
+    bin.shortage = Math.max(0, demand - bin.held);
+  }
   function stock(sku: string, wh = ""): Stock {
     if (!wh) {
       const all = warehouses.map((w) => stock(sku, w));
@@ -298,6 +320,7 @@ export function inventory(db: DB) {
         actual: sum(all, (s) => s.actual),
         held: sum(all, (s) => s.held),
         available: sum(all, (s) => s.available),
+        shortage: sum(all, (s) => s.shortage ?? 0),
         orders: Object.assign({}, ...all.map((s) => s.orders)),
       };
     }
@@ -331,6 +354,29 @@ export const csv = (rows: string[][]) =>
     )
     .join("\r\n");
 
+export const employeeShare = (index: number) =>
+  [18, 15, 14, 13][index] / 60 || 0;
+export function productValue(r: Row, codes: string[]) {
+  const lines = r.lines ?? [];
+  const { breakdown } = totals(lines, r.discount);
+  return breakdown.reduce(
+    (total, line, i) =>
+      codes.includes(lines[i].sku) ? total + line.amount : total,
+    0,
+  );
+}
+export function retailValue(db: DB, r: Row, day: string) {
+  return sum(r.parts ?? [], (p) =>
+    mul(p.qty, tariff(db[p.sku], day)?.price ?? 0),
+  );
+}
+function validDay(d: string) {
+  return (
+    /^20\d\d-\d\d-\d\d$/.test(d) &&
+    Number.isFinite(Date.parse(d)) &&
+    plus(d, 0) === d
+  );
+}
 export function period(today: string, p: Record<string, string>) {
   const key = p.period || "Tháng",
     year = today.slice(0, 4),
@@ -348,10 +394,44 @@ export function period(today: string, p: Record<string, string>) {
       "-01";
   if (key === "Năm") from = year + "-01-01";
   if (key === "Tùy chọn") {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(p.start)) from = p.start;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(p.end)) to = p.end;
+    if (validDay(p.start)) from = p.start;
+    if (validDay(p.end)) to = p.end;
   }
   return { from, to, key };
+}
+// Compare month, quarter and year to the matching elapsed part of the prior period.
+// A custom range uses the same number of days immediately before its start.
+export function cumulative(
+  orders: Row[],
+  from: string,
+  to: string,
+  key: string,
+) {
+  if (to < from) return [];
+  const length = days(from, to) + 1,
+    months = key === "Năm" ? 12 : key === "Quý" ? 3 : key === "Tháng" ? 1 : 0;
+  const prev = new Date(from);
+  if (months) prev.setUTCMonth(prev.getUTCMonth() - months);
+  else prev.setUTCDate(prev.getUTCDate() - (key === "Tuần" ? 7 : length));
+  const start = prev.toISOString().slice(0, 10);
+  const rows = orders.filter((r) => confirmed(r) && r.recorded);
+  const step = Math.max(1, Math.ceil(length / 6));
+  const upto = (a: string, b: string) =>
+    sum(
+      rows.filter((r) => r.recorded! >= a && r.recorded! <= b),
+      total,
+    );
+  return Array.from({ length: Math.ceil(length / step) }, (_, i) => {
+    const offset = Math.min(length, (i + 1) * step) - 1;
+    const end = plus(from, offset),
+      prior = plus(start, Math.min(offset, days(start, from) - 1));
+    return {
+      end,
+      prior,
+      sales: upto(from, end),
+      previous: start < "2026-01-01" ? null : upto(start, prior),
+    };
+  });
 }
 export const ratio = (a: number, b: number) =>
   b ? num((100 * a) / b) + "%" : "Chưa đủ dữ liệu";

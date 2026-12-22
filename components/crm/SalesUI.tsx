@@ -98,7 +98,19 @@ export function options(rows: Row[]): Option[] {
       x.id + " · " + x.name + (x.color ? " · " + x.color : ""),
     ]);
 }
-export function Dialog({
+// Switching operations in one drawer starts a fresh editing session.
+// Storage events alone must never reset the open form's revision.
+export function Dialog(props: Parameters<typeof DialogContent>[0]) {
+  const { params } = useSales();
+  const key = JSON.stringify([
+    params.view,
+    params.op,
+    params.edit,
+    !!props.onSave,
+  ]);
+  return <DialogContent key={key} {...props} />;
+}
+function DialogContent({
   title,
   children,
   onSave,
@@ -118,6 +130,7 @@ export function Dialog({
   bar?: ReactNode;
 }) {
   const m = useSales(),
+    [opened] = useState(m.revision),
     ref = useRef<HTMLDialogElement>(null),
     [dirty, mark] = useState(false),
     [exit, ask] = useState(false);
@@ -138,6 +151,12 @@ export function Dialog({
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!onSave || exit) return;
+    if (opened !== m.revision) {
+      m.warn(
+        "Một thẻ khác đã sửa dữ liệu. Đóng và mở lại hồ sơ trước khi lưu.",
+      );
+      return;
+    }
     try {
       onSave(new FormData(e.currentTarget));
     } catch (error) {
@@ -161,7 +180,19 @@ export function Dialog({
         else leave();
       }}
     >
-      <form method="dialog" onSubmit={submit} onChange={() => mark(true)}>
+      <form
+        method="dialog"
+        onSubmit={submit}
+        onChange={() => mark(true)}
+        onClick={(e) => {
+          if (
+            onSave &&
+            e.target instanceof Element &&
+            e.target.closest(".sx-body button")
+          )
+            mark(true);
+        }}
+      >
         <header>
           <h2>{title}</h2>
           <button type="button" aria-label="Đóng" onClick={leave}>
@@ -272,6 +303,7 @@ const eventNames: Record<string, string> = {
   decline: "Từ chối",
   send: "Đánh dấu gửi",
   confirm: "Xác nhận đơn",
+  dispatch: "Bắt đầu giao",
   ship: "Giao hàng",
   receive: "Thu tiền",
   void: "Hủy khoản thu",
@@ -521,6 +553,7 @@ export function Grid({
             compact
             controls={{
               ids: slice.map((r) => r.id),
+              preview: card ? (i) => card(slice[i]) : undefined,
               selected,
               numeric: columns.map(
                 (c) => !!slice[0] && typeof c[1](slice[0]) === "number",

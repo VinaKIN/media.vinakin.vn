@@ -214,6 +214,11 @@ function Detail({ row: r }: { row: Row }) {
               </span>
             </div>
           ))}
+          {r.status === "Đã xác nhận" && (
+            <button type="button" onClick={() => run("dispatch")}>
+              Bắt đầu giao
+            </button>
+          )}
           {r.status !== "Đã giao" && button("Lập phiếu giao", "ship")}
           {r.shipments?.map((s, i) => (
             <p key={i}>

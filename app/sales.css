@@ -577,3 +577,6 @@ a.sx-jump:hover {
     max-width: 46%;
   }
 }
+
+.sx-thumb { display:inline-flex; margin-right:8px; vertical-align:middle; }
+.sx-thumb .sx-drawing { width:34px; height:34px; border-radius:6px; }

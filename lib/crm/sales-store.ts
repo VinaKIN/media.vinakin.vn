@@ -178,6 +178,7 @@ export type Action =
   | "decline"
   | "version"
   | "confirm"
+  | "dispatch"
   | "ship"
   | "receive"
   | "void"
@@ -252,6 +253,8 @@ export function execute(
   );
   if (kind === "config")
     ensure(role === "director", "Chỉ Giám đốc được đổi cấu hình.");
+  if (before?.kind === "deal" && before.rep && !leader && a === "assign")
+    throw Error("Chỉ quản lý được giao lại.");
   if (before?.kind === "deal" && !before.rep)
     ensure(a === "assign", "Hãy nhận cơ hội trước.");
   const output: Changes = {
@@ -318,7 +321,7 @@ export function execute(
     if (r.customer) {
       const client = own(r.customer, "customer");
       ensure(client.active, "Khách hàng đã ngừng theo dõi.");
-      if (kind !== "deal" || r.rep === undefined) r.rep = client.rep;
+      if (kind !== "deal" && kind !== "activity") r.rep = client.rep;
     }
     if (["quote", "order", "contact", "activity", "deal"].includes(kind))
       ensure(r.customer, "Chọn khách hàng.");
@@ -335,6 +338,7 @@ export function execute(
         "Sai khách hàng của đơn.",
       );
     if (kind === "activity") {
+      if (!r.rep) r.rep = db[r.customer!].rep;
       r.status ||= "Cần làm";
       ensure(r.status !== "Hoàn thành", "Việc đã hoàn thành.");
     }
@@ -345,6 +349,18 @@ export function execute(
       r.entered ??= day;
     }
     if (kind === "contact") {
+      if (r.birthday) {
+        const match = /^(\d{1,2})\/(\d{1,2})$/.exec(r.birthday);
+        ensure(
+          match &&
+            Number(match[2]) >= 1 &&
+            Number(match[2]) <= 12 &&
+            Number(match[1]) >= 1 &&
+            Number(match[1]) <=
+              new Date(Date.UTC(2024, Number(match[2]), 0)).getUTCDate(),
+          "Sinh nhật cần ngày/tháng hợp lệ.",
+        );
+      }
       ensure(
         !before || before.customer === r.customer,
         "Không đổi đơn vị liên hệ.",
@@ -377,6 +393,10 @@ export function execute(
       }
     }
     if (kind === "product") {
+      ensure(
+        r.nature && r.prices?.some((v) => v.from <= day),
+        "Cần giá đang áp dụng. Đặt lịch sau khi đã có giá hiện tại.",
+      );
       ensure(
         r.parent &&
           db[r.parent]?.kind === "category" &&
@@ -427,6 +447,19 @@ export function execute(
         "Tồn khả dụng không đủ.",
       );
     }
+    if (kind === "order" && !r.quote)
+      ensure(
+        list(db, "order").some(
+          (o) => o.customer === r.customer && confirmed(o),
+        ),
+        "Đơn trực tiếp chỉ dành cho khách mua lại.",
+      );
+    if (kind === "deal" && r.lines)
+      for (const l of r.lines)
+        ensure(
+          db[l.sku]?.kind === "product" && db[l.sku].active,
+          "Kiểm tra hàng trong cơ hội.",
+        );
     if (kind === "order" && r.quote) {
       const q = own(r.quote, "quote");
       ensure(
@@ -588,11 +621,12 @@ export function execute(
       );
     }
     r.status = "Đã xác nhận";
+    r.reservation = output.revision;
     r.recognition = "Chưa đề nghị";
     r.date = day;
     const check = inventory({ ...db, [r.id]: r });
     const needed = new Set(r.lines!.flatMap(components).map((p) => p.sku));
-    if ([...needed].some((s) => check(s, r.warehouse).available < 0))
+    if ([...needed].some((s) => (check(s, r.warehouse).shortage ?? 0) > 0))
       ensure(r.eta && r.eta >= day, "Thiếu hàng. Nhập ngày dự kiến.");
     if (r.deal) {
       const d = own(r.deal, "deal");
@@ -614,6 +648,10 @@ export function execute(
     );
     r.status = "Đã hủy";
     r.reason = reason;
+  } else if (a === "dispatch") {
+    must("order");
+    ensure(r.status === "Đã xác nhận", "Đơn chưa sẵn sàng bàn giao.");
+    r.status = "Đang giao";
   } else if (a === "ship") {
     must("order");
     const line = r.lines?.[c.index ?? -1];
@@ -629,7 +667,7 @@ export function execute(
     for (const part of components(line))
       if (db[part.sku].nature === "Hàng hóa")
         ensure(
-          stock(part.sku, r.warehouse).actual >= c.qty * part.qty,
+          (stock(part.sku, r.warehouse).orders[r.id] ?? 0) >= c.qty * part.qty,
           "Thiếu tồn thực.",
         );
     line.delivered += c.qty;

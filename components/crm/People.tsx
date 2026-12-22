@@ -35,6 +35,7 @@ import {
   makeLine,
   total,
   pipeline,
+  dealLane,
 } from "../../lib/crm/sales-calc";
 import { reps } from "../../lib/crm/presentation";
 import {
@@ -137,6 +138,7 @@ function PeopleForm({
   const chosen = m.db[customer];
   return (
     <Dialog
+      key={rev}
       title={(r ? "Cập nhật " : "Thêm ") + label}
       save={kind === "customer" ? "Lưu khách hàng" : "Lưu"}
       onSave={(f) => {
@@ -889,11 +891,7 @@ function Board({ rows }: { rows: Row[] }) {
           >
             <h3>{title}</h3>
             {rows
-              .filter(
-                (d) =>
-                  d.status === "Đang mở" &&
-                  Math.min(3, Math.floor((d.step! - 1) / 2)) === i,
-              )
+              .filter((d) => d.status === "Đang mở" && dealLane(d.step!) === i)
               .map((d) => (
                 <button
                   key={d.id}
@@ -913,6 +911,61 @@ function Board({ rows }: { rows: Row[] }) {
         ),
       )}
     </div>
+  );
+}
+function PasteCustomers() {
+  const m = useSales();
+  const [text, change] = useState("");
+  const sheet = parseSheet(text);
+  return (
+    <Dialog
+      title="Dán từ Excel"
+      save="Xác nhận nhập"
+      onSave={() => {
+        ensure(
+          !sheet.errors.length && sheet.entries.length,
+          sheet.errors.length
+            ? "Kiểm tra các dòng lỗi trước khi nhập."
+            : "Nhập dữ liệu.",
+        );
+        if (m.addCustomers(sheet.entries)) m.close();
+      }}
+    >
+      <p>{pasteColumns.join(" · ")}</p>
+      <label>
+        Dữ liệu Excel
+        <textarea
+          required
+          rows={4}
+          value={text}
+          onChange={(e) => change(e.target.value)}
+        />
+      </label>
+      {sheet.errors.map((message) => (
+        <p key={message} className="red">
+          {message}
+        </p>
+      ))}
+      {!!sheet.entries.length && (
+        <>
+          <h3>Xem trước · {sheet.entries.length} khách hàng</h3>
+          {sheet.entries.map((row, i) => (
+            <p key={i}>
+              {[
+                row.name,
+                row.phone,
+                row.contact,
+                row.email,
+                row.city,
+                row.source,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          ))}
+        </>
+      )}
+    </Dialog>
   );
 }
 export function People() {
@@ -1019,7 +1072,8 @@ export function People() {
           ];
   const week = plus(
     m.today,
-    (-(new Date(m.today).getUTCDay() + 6) % 7) + 7 * Number(p.week || 0),
+    (-(new Date(m.today).getUTCDay() + 6) % 7) +
+      7 * (/^-?\d{1,3}$/.test(p.week) ? Number(p.week) : 0),
   );
   const pageRows = p.tab === "Ao cơ hội" ? rows.filter((x) => !x.rep) : rows;
   const flow = pageRows.filter(
@@ -1144,20 +1198,7 @@ export function People() {
           />
         </Dialog>
       ) : p.op === "paste" && c ? (
-        <Dialog
-          title="Dán từ Excel"
-          onSave={(f) => {
-            const sheet = parseSheet(read(f, "rows"));
-            ensure(
-              !sheet.errors.length && sheet.entries.length,
-              sheet.errors.join(" · ") || "Nhập dữ liệu.",
-            );
-            if (m.addCustomers(sheet.entries)) m.close();
-          }}
-        >
-          <p>{pasteColumns.join(" · ")}</p>
-          <Field name="rows" type="textarea" label="Dữ liệu Excel" required />
-        </Dialog>
+        <PasteCustomers />
       ) : p.op === "stages" && m.role === "director" ? (
         <Dialog
           title="Quy trình bán hàng"

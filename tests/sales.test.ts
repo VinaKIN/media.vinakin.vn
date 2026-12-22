@@ -18,6 +18,11 @@ import {
   csv,
   tariff,
   localDay,
+  cumulative,
+  period,
+  retailValue,
+  employeeShare,
+  productValue,
   quantity,
 } from "../lib/crm/sales-calc";
 import {
@@ -334,6 +339,32 @@ test("T3–T5: standard price, policy precedence, approval separation and combo 
   assert.equal(inventory(read())("SP-05").held, 0);
   assert.equal(stats([read()[o], db["ĐH-1209"]], "2026", today, today).debt, 0);
 });
+test("T4 shortage requires an ETA and never reserves more than physical stock", () => {
+  const { go, read } = session(),
+    id = "ĐH-1211",
+    warehouse = "Hà Nội";
+  const data = {
+    kind: "order" as const,
+    customer: "KH-101",
+    receiver: "A",
+    address: "HN",
+    warehouse,
+    due: today,
+    lines: [makeLine(db["SP-04"], 500, today)],
+  };
+  go("sale", { id, action: "save", data });
+  assert.throws(() => go("sale", { id, action: "confirm" }), /Thiếu hàng/);
+  go("sale", { id, action: "save", data: { ...data, eta: plus(today, 3) } });
+  go("sale", { id, action: "confirm" });
+  const s = inventory(read())("SP-04", warehouse);
+  assert.equal(s.held, s.actual);
+  assert.equal(s.available, 0);
+  assert.equal(s.shortage, 500 - s.orders[id]);
+  assert.throws(
+    () => go("sale", { id, action: "ship", qty: s.orders[id] + 1, index: 0 }),
+    /Thiếu tồn/,
+  );
+});
 test("T6 protects corrupted or stale storage, quota and unrelated data", () => {
   const saved = new Map([
     ["vk.group.demo.v1", "group"],
@@ -394,6 +425,72 @@ test("Q2 age cutoffs and spreadsheet protection", () => {
   assert.equal(text.split("'").length, 5);
 });
 
+test("Q2 drill-down, cumulative comparisons, goal shares and quote component values", () => {
+  for (const role of ["director", "manager", "sale"] as const) {
+    const items = list(scope(db, role), "order");
+    for (let i = 1; i <= 12; i++) {
+      const start = "2026-" + String(i).padStart(2, "0") + "-01",
+        end =
+          i === 12
+            ? today
+            : plus("2026-" + String(i + 1).padStart(2, "0") + "-01", -1);
+      const data = stats(items, start, end, today);
+      const lineSales = data.booked
+        .flatMap((row) =>
+          [...new Set(row.lines?.map((l) => l.sku))].map((id) =>
+            productValue(row, [id]),
+          ),
+        )
+        .reduce((x, y) => x + y, 0);
+      assert.equal(data.sales, lineSales);
+      assert.equal(
+        cumulative(items, start, end, "Tháng").at(-1)?.sales,
+        data.sales,
+      );
+      assert.equal(
+        ages(data.placed, today).reduce((x, y) => x + y),
+        data.debt,
+      );
+    }
+  }
+  assert.equal(
+    cumulative(orders, "2026-12-01", today, "Tháng").at(-1)?.previous,
+    4050 * M,
+  );
+  assert.equal(
+    period(today, { period: "Tùy chọn", start: "2026-15-77" }).from,
+    "2026-12-01",
+  );
+  assert.equal(retailValue(db, db["SP-36"], today), 24 * M);
+  assert.equal(
+    [0, 1, 2, 3].reduce((n, i) => n + Math.round(employeeShare(i) * 60), 0),
+    60,
+  );
+});
+test("T4 reserve by confirmation order and dispatch once", () => {
+  const { go, read } = session();
+  const data = {
+    kind: "order" as const,
+    customer: "KH-101",
+    lines: [makeLine(db["SP-04"], 100, today)],
+    warehouse: "Hà Nội",
+    receiver: "A",
+    address: "Hà Nội",
+    due: today,
+    eta: today,
+  };
+  const a = "ĐH-1211",
+    b = "ĐH-1212";
+  for (const id of [a, b]) go("sale", { action: "save", id, data });
+  assert.throws(() => go("sale", { action: "dispatch", id: b }));
+  for (const id of [b, a]) go("sale", { action: "confirm", id });
+  const stock = inventory(read())("SP-04", "Hà Nội");
+  assert.equal(stock.orders[b], 100);
+  assert.ok(stock.orders[a] < 100);
+  go("sale", { action: "dispatch", id: b });
+  assert.equal(read()[b].status, "Đang giao");
+  assert.throws(() => go("sale", { action: "dispatch", id: b }));
+});
 test("Stock alerts distinguish 3 low from 2 out of stock", () => {
   const stock = inventory(db),
     items = list(db, "product").filter((p) => p.nature === "Hàng hóa");

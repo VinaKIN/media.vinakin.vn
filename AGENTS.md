@@ -24,7 +24,7 @@
 
 Giữ ngôn ngữ thiết kế hiện tại: nền navy, viền mảnh, số nhấn vàng, có nền sáng. Dùng lại SalesMetrics, DataTable, biến màu, dialog sẵn có; mở rộng thay vì viết bộ mới. Mỗi trang theo bố cục:
 
-- Phần đầu trang gọn: tên, một câu tóm tắt có số, nhãn "Dữ liệu giả định" chỉ ở chân trang và bản in, không đặt trên banner,, nút hành động chính bên phải.
+- Phần đầu trang gọn: tên, một câu tóm tắt có số, nhãn "Dữ liệu giả định" chỉ ở chân trang và bản in, không đặt trên banner, nút hành động chính bên phải.
 - 4 thẻ chỉ số; bấm vào thì lọc danh sách bên dưới.
 - Thanh công cụ: tìm không dấu, bộ lọc, chọn cột, đổi kiểu xem, đếm kết quả, nút "Bỏ lọc".
 - Bảng: sắp xếp, 20 dòng/trang, cột số căn phải, cột đầu cố định khi cuộn ngang, chọn nhiều dòng khi có thao tác hàng loạt.

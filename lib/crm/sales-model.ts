@@ -131,6 +131,7 @@ export const entity = z.strictObject({
   due: date.optional(),
   eta: date.optional(),
   recorded: date.optional(),
+  reservation: money.optional(),
   recognition: text.optional(),
   requested: actor.optional(),
   receiver: text.optional(),

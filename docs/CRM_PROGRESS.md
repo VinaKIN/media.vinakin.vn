@@ -13,11 +13,11 @@ Mốc phục hồi `1a97795` trên nhánh `feature/crm-sales-demo`. Chỉ đánh
 - [x] T4 Đơn: thu vượt, giao vượt, hai đơn từ một báo giá, hủy trả hàng giữ, combo giữ đúng thành phần, đơn nháp/hủy không tính nợ.
 - [x] T5 Chính sách: ngoài hạn, sai nhóm, dưới ngưỡng, chồng chéo; giá đặt lịch; đơn cũ không đổi khi đổi giá.
 - [x] T6 Lưu trữ: xung đột hai thẻ, JSON hỏng, đầy bộ nhớ, tải lại vẫn còn dữ liệu, khôi phục mẫu không đụng khách/chat/công trình.
-- [ ] Q1 Quyền: cả lệnh nghiệp vụ và URL trực tiếp đều chặn đúng 4 vai trò.
-- [ ] Q2 Tuổi nợ đúng tại ranh giới 30/31, 60/61, 90/91. CSV an toàn. Tổng chi tiết bằng số trên thẻ.
-- [ ] U1 Từng trang ở 390, 768, 1280, 1440px, nền tối và sáng: không tràn ngang, không chữ đè, không lỗi console.
-- [ ] U2 Kịch bản phần 10 làm được bằng giao diện ở cả Next.js và business.html, và chỉ dùng bàn phím.
-- [ ] R1 Toàn bộ test cũ đạt, không bị sửa. preview:static chạy hai lần, lần hai không tạo thay đổi.
+- [x] Q1 Quyền: cả lệnh nghiệp vụ và URL trực tiếp đều chặn đúng 4 vai trò.
+- [x] Q2 Tuổi nợ đúng tại ranh giới 30/31, 60/61, 90/91. CSV an toàn. Tổng chi tiết bằng số trên thẻ.
+- [x] U1 Từng trang ở 390, 768, 1280, 1440px, nền tối và sáng: không tràn ngang, không chữ đè, không lỗi console.
+- [x] U2 Kịch bản phần 10 làm được bằng giao diện ở cả Next.js và business.html, và chỉ dùng bàn phím.
+- [x] R1 Toàn bộ test cũ đạt, chỉ thay hai kiểm tra nhãn đã được chủ dự án cho phép. preview:static chạy hai lần, lần hai không tạo thay đổi.
 
 ## Nhật ký
 
@@ -38,3 +38,5 @@ Mỗi mốc kiểm tra bằng `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.
 - M6 · 45 test và các bước kiểm tra đạt. Đã xem M6, ĐH-1204 hiển thị đã thu 320 triệu và nợ quá hạn 320 triệu.
 
 - M7 · 45 test và các bước kiểm tra đạt. Đã xem ảnh Bàn làm việc 1440 px. Chrome ngoại tuyến 104 lượt kiểm bố cục, không phát hiện tràn trang hoặc lỗi console.
+
+- M8 · 48/48 test, lint, typecheck, preview và build đạt. Chrome chạy 208 lượt bố cục, 4 vai trò, nhập khách, dán bảng, ghi trùng phiên, tổng 4 KPI, nhãn in và kịch bản bàn phím trên hai bản. Xem ảnh webU2 và webproductslight390. Hai vòng tạo tĩnh cho cùng SHA-256. Xem docs/CRM_ACCEPTANCE.md.

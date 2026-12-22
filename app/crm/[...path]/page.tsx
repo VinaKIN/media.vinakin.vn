@@ -16,11 +16,7 @@ export default async function Page({
   if (!item) notFound();
   return (
     <Catalog
-      live={
-        process.env.CRM_GROUP_MODE === "authenticated" &&
-        (["crm-workspace", "crm-orders", "crm-quotes"].includes(item.slug) ||
-          extensions.some((e) => e.slug === item.slug))
-      }
+      live={process.env.CRM_GROUP_MODE === "authenticated"}
       slug={item.slug}
       path={"/crm/" + path.join("/")}
       query={await searchParams}

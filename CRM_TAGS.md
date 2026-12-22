@@ -4,6 +4,13 @@
 
 [Hướng dẫn nhóm và ma trận hub.*](VINAKIN_GROUP.md) mô tả bốn trang bổ sung, phân quyền theo dự án và luồng duyệt phiên bản. Thiết kế và Chat nằm ngoài registry. VINAKIN CHAT có trang riêng qua nút chuyển ứng dụng. Cổng đại lý và kho media vẫn mở từ Bàn làm việc. Đặc tả màu sáng bị cắt giữa câu. Cần chốt các token còn lại, danh sách menu theo vai trò, hạn bảo vệ, tuyến đại lý, quyền chia sẻ và quy trình duyệt trước khi phát hành. Không dùng vai trò demo làm bằng chứng chính sách thật.
 
+## Bán hàng cục bộ trên 13 phân hệ
+
+- Bấm thẻ tại **Tất cả** hoặc **Chức năng liên quan** để mở phân hệ, tab hoặc biểu mẫu tương ứng. URL Next.js dùng `/crm/products?view=SP-04`. Ngoại tuyến dùng `business.html#crm-products?view=SP-04`. Bộ lọc, tab và mã hồ sơ nằm trên URL. Không truyền mã bán hàng vào luồng công trình.
+- Giữ 34 slug và thứ tự trong registry. CKTL, CKĐH và DOIDIEM mở bảng tính thử. Hàng hóa dùng hình SVG tại máy. Nhập bằng cách dán bảng vào Khách hàng hoặc Hàng hóa. Gợi ý dựa trên quy tắc, thao tác gửi chỉ ghi nhận trạng thái, gian hàng TMĐT chưa có nguồn dữ liệu.
+- Giám đốc cấu hình và duyệt, QLKD phụ trách cả bốn nhân viên, Sale thao tác trên dữ liệu của Hoàng Anh và đọc danh mục, Đại lý nhận liên kết đến cổng riêng. Các quyền này chỉ dùng để diễn thử trong trình duyệt. Chúng không thay đổi ma trận máy chủ dưới đây.
+- Thẻ **Báo cáo** gồm bảy nhóm. Công nợ theo đơn trong kỳ khác tổng nợ toàn công ty. Chọn kỳ năm để xem các khoản trước tháng 12. Nhập liệu không làm đổi năm trang Trình bày. [Kịch bản và kết quả](docs/CRM_ACCEPTANCE.md).
+
 ## Tình trạng đối chiếu
 
 Hợp đồng nội bộ lấy từ đặc tả người dùng ngày 18/12/2026 và mô tả 10 màn hình trong hội thoại. Ảnh cung cấp chỉ xác nhận vị trí nút trong Marketing. Không tìm thấy cấu trúc gốc, screenKey hay thứ tự slug được chứng thực trong repo hoặc Prompt-VinaKIN.md. Chưa xác minh tương thích MISA. Tất cả 34 slug có source null và nằm trong pendingEvidence để chờ chứng cứ. Metadata tự động hóa riêng có source custom_extension. Không dùng ảnh Marketing để gán nguồn tag.

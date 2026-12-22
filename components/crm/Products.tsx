@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useGroup } from "./useGroup";
 import { useSales } from "./useSales";
 import {
   Field,
@@ -17,6 +18,12 @@ import {
 import { type Row, warehouses, buyers } from "../../lib/crm/sales-model";
 import {
   area,
+  retailValue,
+  productValue,
+  mul,
+  trialPoints,
+  trialDiscount,
+  adjustedPrice,
   tariff,
   cash,
   num,
@@ -165,7 +172,7 @@ function Size({ row }: { row: Row }) {
         </button>
         <b>
           {num(billed)} m² ·{" "}
-          {cash(Math.round(billed * (tariff(row, m.today)?.price ?? 0)))}
+          {cash(mul(billed, tariff(row, m.today)?.price ?? 0))}
         </b>
       </div>
       {units.every((u) => u.every((n) => n > 0 && Number.isInteger(n))) && (
@@ -179,6 +186,26 @@ function Size({ row }: { row: Row }) {
         </div>
       )}
     </section>
+  );
+}
+function ProductFiles({ brand }: { brand?: string }) {
+  const { current, error } = useGroup(false, false);
+  const files = current?.media.filter((f) => f.brand === brand) ?? [];
+  return (
+    <>
+      <h3>{brand || "Chưa chọn thương hiệu"}</h3>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : files.length ? (
+        files.map((f) => (
+          <p key={f.id}>
+            {f.kind} · v{f.version} · {vi(f.at.slice(0, 10))}
+          </p>
+        ))
+      ) : (
+        <p>Chưa có tài liệu cho thương hiệu này.</p>
+      )}
+    </>
   );
 }
 function ProductForm({ source, editing }: { source?: Row; editing: boolean }) {
@@ -223,7 +250,10 @@ function ProductForm({ source, editing }: { source?: Row; editing: boolean }) {
       save="Lưu hàng hóa"
       onSave={(f) => {
         const id = read(f, "id").toUpperCase();
-        ensure(editing || !m.db[id], "Mã đã tồn tại.");
+        ensure(
+          editing ? id === source?.id : !m.db[id],
+          editing ? "Không thể đổi mã hàng đã tạo." : "Mã đã tồn tại.",
+        );
         const from = read(f, "from"),
           price = Number(read(f, "price"));
         const tariffRow = {
@@ -464,6 +494,20 @@ function ProductDetail({ row: r }: { row: Row }) {
               ["Mô tả", r.description],
             ]}
           />
+          {r.nature === "Combo" && (
+            <Facts
+              items={[
+                ["Giá mua lẻ", cash(retailValue(m.db, r, day))],
+                [
+                  "Chênh lệch mua lẻ − combo",
+                  cash(
+                    retailValue(m.db, r, day) - (tariff(r, day)?.price ?? 0),
+                  ),
+                ],
+                ["Có thể bán", num(m.stock(r.id).available) + " combo"],
+              ]}
+            />
+          )}
           {r.parts?.map((p) => (
             <p key={p.sku}>
               {p.sku} · {m.db[p.sku]?.name} × {p.qty}
@@ -498,6 +542,11 @@ function ProductDetail({ row: r }: { row: Row }) {
                 Thực {s.actual} · Giữ {s.held} · Khả dụng {s.available} · Tối
                 thiểu {r.minStock}
               </p>
+              {!!s.shortage && (
+                <p className="gold">
+                  Còn thiếu {num(s.shortage)} {r.unit} để giữ đủ hàng.
+                </p>
+              )}
               {Object.entries(s.orders)
                 .filter(([id]) => m.db[id])
                 .map(([id, n]) => (
@@ -554,7 +603,7 @@ function ProductDetail({ row: r }: { row: Row }) {
       )}
       {section === "Tài liệu" && (
         <>
-          <p>{r.brand} · Quản lý phiên bản trong Kho media</p>
+          <ProductFiles brand={r.brand} />
           <a className="sx-link" href={m.href("crm-media")}>
             Tra cứu catalogue, bản vẽ, mặt cắt và video
           </a>
@@ -562,12 +611,6 @@ function ProductDetail({ row: r }: { row: Row }) {
       )}
       {section === "Lịch sử" && <Timeline id={r.id} />}
     </Dialog>
-  );
-}
-export function productValue(r: Row, codes: string[]) {
-  const result = totals(r.lines ?? [], r.discount);
-  return sum(result.breakdown, (v) =>
-    codes.includes(r.lines![result.breakdown.indexOf(v)].sku) ? v.amount : 0,
   );
 }
 export function Toggle({ row }: { row: Row }) {
@@ -658,7 +701,7 @@ function Bulk({ source, rows }: { source?: Row; rows: Row[] }) {
                       ...r.prices!.filter((x) => x.from !== m.today),
                       {
                         ...old,
-                        price: Math.round((old.price * (100 + pct)) / 100),
+                        price: adjustedPrice(old.price, pct),
                         from: m.today,
                       },
                     ]
@@ -943,19 +986,14 @@ function Points() {
         </label>
       </div>
       {type === "DOIDIEM" ? (
-        <p>100.000 đ = 1 điểm · {Math.floor(value / 100000)} điểm</p>
+        <p>100.000 đ = 1 điểm · {trialPoints(value)} điểm</p>
       ) : (
         <>
           <p>
             {type === "CKTL" ? "Doanh số năm" : "Đơn hàng"} {cash(base)} · Từ
             100 triệu giảm 1%, từ 500 triệu giảm 2%
           </p>
-          <b>
-            Giảm thử{" "}
-            {cash(
-              Math.round(value * (base >= 5e8 ? 0.02 : base >= 1e8 ? 0.01 : 0)),
-            )}
-          </b>
+          <b>Giảm thử {cash(trialDiscount(value, base))}</b>
         </>
       )}
     </div>
@@ -1045,6 +1083,12 @@ export function Products() {
         ["Khả dụng", qty, (r) => (r.nature === "Dịch vụ" ? "—" : num(qty(r)))],
         ["Trạng thái", status],
       ];
+  if (tab === "Combo")
+    cols.push([
+      "Mua lẻ",
+      (r) => retailValue(m.db, r, m.today),
+      (r) => cash(retailValue(m.db, r, m.today)),
+    ]);
   if (tab === "Tồn kho")
     cols.splice(
       2,
@@ -1052,6 +1096,7 @@ export function Products() {
       ...warehouses.map((w): Column => [w, (r) => m.stock(r.id, w).available]),
       ["Thực", (r) => stock(r).actual],
       ["Đang giữ", (r) => stock(r).held],
+      ["Chờ nhập", (r) => stock(r).shortage ?? 0],
     );
   return (
     <>
@@ -1063,6 +1108,9 @@ export function Products() {
         before={
           <>
             <Tabs names={tabs} />
+            {p.source === "art" && (
+              <p>Minh họa sản phẩm bằng SVG · Chưa kết nối dịch vụ tạo ảnh.</p>
+            )}
             {tab === tabs[4] && <Points />}
             {tab === "Tồn kho" && (
               <details className="panel sx">

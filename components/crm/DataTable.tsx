@@ -23,6 +23,7 @@ export function DataTable({
     select?: (ids: string[], on: boolean) => void;
     order: (i: number) => void;
     open: (i: number) => void;
+    preview?: (i: number) => ReactNode;
   };
 }) {
   const [search, filter] = useState("");
@@ -77,7 +78,14 @@ export function DataTable({
                             }
                           />
                         )}
-                        <button className="record">{v}</button>
+                        <button className="record">
+                          {c.preview && (
+                            <span className="sx-thumb" aria-hidden="true">
+                              {c.preview(i)}
+                            </span>
+                          )}
+                          {v}
+                        </button>
                       </>
                     ) : /^(Đã |Thắng|Hoàn thành|Đồng ý|Còn hàng)/.test(v) ? (
                       <span className="status green">{v}</span>

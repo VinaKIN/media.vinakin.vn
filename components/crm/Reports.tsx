@@ -3,6 +3,9 @@ import { useSales } from "./useSales";
 import { type Row, type Kind, steps } from "../../lib/crm/sales-model";
 import {
   ages,
+  cumulative,
+  employeeShare,
+  quantity,
   days,
   sum,
   stats,
@@ -23,6 +26,7 @@ import {
   confirmed,
   totals,
   pipeline,
+  dealLane,
 } from "../../lib/crm/sales-calc";
 import { reps } from "../../lib/crm/presentation";
 import { menu, type ModuleSlug } from "../../config/business-menu.config";
@@ -54,7 +58,7 @@ function useBoard() {
     { key, from, to } = period(m.today, p),
     mine = m.role === "sale" || p.scope === "Của tôi",
     own = (r: Row) => !mine || r.rep === reps[0],
-    weight = mine ? 0.3 : 1;
+    weight = mine ? employeeShare(0) : 1;
   const orders = m.rows("order").filter(own),
     data = stats(orders, from, to, m.today),
     config = m.db.settings;
@@ -283,7 +287,7 @@ function Links({ rows }: { rows: Row[] }) {
 }
 export function Dashboard() {
   const m = useSales(),
-    { orders, from, to, data, deals, config, weight, own } = useBoard(),
+    { key, orders, from, to, data, deals, config, weight, own } = useBoard(),
     { items, metric } = useIndicators();
   const monthly = monthlyStats(orders, config, m.today, weight),
     peak = Math.max(...monthly.map((x) => Math.max(x.sales, x.goal)), 1);
@@ -309,10 +313,8 @@ export function Dashboard() {
         r.nature === "Hàng hóa" && m.stock(r.id).available < (r.minStock ?? 0),
     );
   const count = orders.filter(confirmed).length - data.count;
-  const prior = new Date(from);
-  prior.setUTCMonth(prior.getUTCMonth() - 1);
-  const before = prior.toISOString().slice(0, 10),
-    last = stats(orders, before, plus(before, days(from, to)), m.today);
+  const trend = cumulative(orders, from, to, key),
+    last = trend.at(-1);
   return (
     <>
       <Filters />
@@ -352,7 +354,12 @@ export function Dashboard() {
         <section className="panel sx-stack">
           <div className="section-title">
             <h2>Doanh số và mục tiêu 12 tháng</h2>
-            <small>Gồm VAT · Cùng kỳ trước {short(last.sales)}</small>
+            <small>
+              Gồm VAT · Kỳ trước{" "}
+              {last?.previous == null
+                ? "chưa có dữ liệu"
+                : short(last.previous)}
+            </small>
           </div>
           <div className="sx-chart">
             {monthly.map((x, i) => (
@@ -386,14 +393,29 @@ export function Dashboard() {
           <small>
             <b className="gold">■ Thực tế</b>　■ Mục tiêu
           </small>
+          {!!trend.length && (
+            <details>
+              <summary>Doanh số lũy kế · {short(data.sales)}</summary>
+              {trend.map((t) => (
+                <div key={t.end} className="sx-jump">
+                  <span>
+                    Đến {vi(t.end)} <b>{cash(t.sales)}</b>
+                  </span>
+                  <small>
+                    {t.previous === null
+                      ? "Chưa có kỳ so sánh"
+                      : vi(t.prior) + " · " + cash(t.previous)}
+                  </small>
+                </div>
+              ))}
+            </details>
+          )}
         </section>
         <section className="panel sx-stack">
           <h2>Cơ hội đang mở</h2>
           {["Khảo sát", "Tư vấn", "Báo giá", "Chốt & triển khai"].map(
             (s, i) => {
-              const arr = active.filter(
-                (d) => Math.min(3, Math.floor((d.step! - 1) / 2)) === i,
-              );
+              const arr = active.filter((d) => dealLane(d.step!) === i);
               return (
                 <a
                   className="sx-jump"
@@ -426,15 +448,7 @@ export function Dashboard() {
                       total,
                     ),
                   )}{" "}
-                  /{" "}
-                  {short(
-                    datedGoal(
-                      config,
-                      from,
-                      to,
-                      [0.3, 0.25, 14 / 60, 13 / 60][i],
-                    ),
-                  )}
+                  / {short(datedGoal(config, from, to, employeeShare(i)))}
                 </span>
               </div>
             ))}
@@ -478,7 +492,8 @@ export function Reports() {
     { items, metric } = useIndicators();
   const [detail, choose] = useState<string>();
   const within = (r: Row) => r.date >= from && r.date <= to;
-  const by = p.by || "Thời gian";
+  const by = p.by || "Thời gian",
+    debtByRep = p.debtBy === "rep";
   const buckets = new Map<string, Row[]>(),
     cells = new Map<string, string[]>();
   let headers: string[] = [];
@@ -539,12 +554,7 @@ export function Reports() {
           buckets.set(name, []);
     for (const [k, rows] of buckets) {
       const amount = amounts.get(k) ?? 0,
-        goal = datedGoal(
-          config,
-          from,
-          to,
-          [0.3, 0.25, 14 / 60, 13 / 60][reps.indexOf(k)] ?? 0,
-        );
+        goal = datedGoal(config, from, to, employeeShare(reps.indexOf(k)));
       cells.set(k, [
         String(rows.length),
         cash(amount),
@@ -553,7 +563,7 @@ export function Reports() {
     }
   } else if (tab === "Công nợ") {
     headers = [
-      "Khách hàng",
+      debtByRep ? "Nhân viên" : "Khách hàng",
       "Còn phải thu",
       "Chưa đến hạn",
       "1–30",
@@ -561,7 +571,13 @@ export function Reports() {
       "61–90",
       "Trên 90",
     ];
-    for (const o of data.placed.filter((o) => debt(o))) add(o.name, o);
+    for (const o of data.placed.filter((o) => debt(o)))
+      add(
+        debtByRep
+          ? o.rep
+          : (m.db[o.customer!]?.name ?? o.name) + " · " + o.customer,
+        o,
+      );
     for (const [k, rows] of buckets)
       cells.set(k, [cash(sum(rows, debt)), ...ages(rows, m.today).map(cash)]);
   } else if (tab === "Cơ hội") {
@@ -570,7 +586,7 @@ export function Reports() {
       "Số lượng",
       "Giá trị",
       "Dự báo",
-      "Số ngày trung bình",
+      "Số ngày ở bước hiện tại",
       "Tỷ lệ thắng",
     ];
     const pool = deals.filter(within);
@@ -588,7 +604,12 @@ export function Reports() {
         String(rows.length),
         cash(sum(rows, total)),
         cash(pipeline(rows, config).forecast),
-        num(sum(rows, (r) => days(r.entered || r.date, m.today)) / rows.length),
+        rows[0].status === "Đang mở"
+          ? num(
+              sum(rows, (r) => days(r.entered || r.date, m.today)) /
+                rows.length,
+            )
+          : "Đã đóng",
         pipeline(pool, config).win,
       ]);
   } else if (tab === "Báo giá") {
@@ -624,25 +645,44 @@ export function Reports() {
       ]);
     }
   } else if (tab === "Hàng hóa") {
-    headers = ["Mã hàng", "Tên", "Đã bán", "Khả dụng", "Tình trạng"];
+    headers = [
+      "Mã hàng",
+      "Tên",
+      "Đã bán",
+      "Khả dụng",
+      "Tình trạng",
+      "Tốc độ bán",
+    ];
+    const quantities = new Map<string, number>();
+    for (const order of data.placed)
+      for (const line of order.lines ?? [])
+        quantities.set(
+          line.sku,
+          (quantities.get(line.sku) ?? 0) + quantity(line),
+        );
+    const top = new Set(
+      [...quantities]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([id]) => id),
+    );
     for (const product of m.rows("product")) {
       const arr = data.placed.filter((o) =>
         o.lines?.some((l) => l.sku === product.id),
       );
-      const qty = sum(arr, (o) =>
-          sum(o.lines ?? [], (l) => (l.sku === product.id ? l.qty : 0)),
-        ),
+      const qty = quantities.get(product.id) ?? 0,
         stock = m.stock(product.id);
       buckets.set(product.id, [product, ...arr]);
       cells.set(product.id, [
         product.name,
         num(qty),
         product.nature === "Dịch vụ" ? "—" : num(stock.available),
-        stock.available < (product.minStock ?? 0)
-          ? "Tồn thấp"
-          : qty === 0
-            ? "Chậm bán"
-            : "Có bán",
+        product.nature === "Dịch vụ"
+          ? "—"
+          : stock.available < (product.minStock ?? 0)
+            ? "Tồn thấp"
+            : "Đủ hàng",
+        top.has(product.id) ? "Bán chạy" : qty === 0 ? "Chậm bán" : "Có bán",
       ]);
     }
   } else if (tab === "Khách hàng") {
@@ -686,6 +726,16 @@ export function Reports() {
       {tab === "Công nợ" && (
         <div className="sx sx-line">
           <b>Công nợ toàn kỳ đã chọn {cash(data.debt)}</b>
+          <select
+            aria-label="Nhóm công nợ theo"
+            value={debtByRep ? "rep" : "customer"}
+            onChange={(e) =>
+              m.set({ debtBy: e.target.value, page: "", metric: "" })
+            }
+          >
+            <option value="customer">Khách hàng</option>
+            <option value="rep">Nhân viên</option>
+          </select>
           <button onClick={() => m.set({ period: "Năm" })}>
             Xem tất cả tuổi nợ năm 2026
           </button>

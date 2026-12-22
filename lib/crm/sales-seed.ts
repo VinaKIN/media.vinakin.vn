@@ -546,7 +546,10 @@ export function seed(now: string): DB {
         name: "Tồn đầu",
         sku: p.id,
         warehouse: w,
-        qty: (i ? other : target - 2 * other) - opening(p.id, w).available,
+        qty:
+          (i ? other : target - 2 * other) -
+          opening(p.id, w).available +
+          (opening(p.id, w).shortage ?? 0),
         note: "Số dư đầu kỳ",
       }),
     );
