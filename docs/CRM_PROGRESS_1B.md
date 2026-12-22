@@ -55,7 +55,7 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 - P1 · Mô hình, công thức, lệnh sau bán, tiềm năng, ghi chú, gộp khách và dữ liệu giả. 61/61 test (48 cũ không sửa, 13 mới trong tests/after-sales.test.ts), lint, typecheck đạt; preview:static hai lần cho cùng kết quả. Trên bản tĩnh: số ban đầu không đổi, không lỗi console. `build` vẫn bị máy chủ cổng 3182 chặn.
 - K8, K9 mới đạt ở lệnh và công thức; liên kết dẫn sang hồ sơ mới và dòng "Chưa đủ dữ liệu" chờ giao diện (P2, P4). Chưa phiếu sau bán nào có màn hình (P5).
 
-- P2 · Trang đầy đủ (`full=1`) dùng chung nội dung với ngăn; thao tác nhanh; menu ⋯ (bàn giao, gộp, thẻ, theo dõi, nhân bản, in, nhật ký); ghi chú và tài liệu; kiểu xem Chăm sóc, Sửa nhanh; bộ lọc đã lưu (`vk.crm.filters.v1`). 65/65 test, lint, typecheck đạt; preview:static hai lần không đổi (chạy trước ba chỉnh CSS và một chỉnh lưu hoạt động cuối). `build` vẫn EBUSY do máy chủ cổng 3182.
+- P2 · Trang đầy đủ (`full=1`) dùng chung nội dung với ngăn; thao tác nhanh; menu ⋯ (bàn giao, gộp, thẻ, theo dõi, nhân bản, in, nhật ký); ghi chú và tài liệu; kiểu xem Chăm sóc, Sửa nhanh; bộ lọc đã lưu (`vk.crm.filters.v1`). 65/65 test, lint, typecheck đạt; preview:static hai lần không đổi. `build` vẫn EBUSY do máy chủ cổng 3182.
 - P2 đã thử trên bản tĩnh: mở trang đầy đủ, ghi cuộc gọi, bàn giao và nhật ký, gộp (40 → 39), Sale không mở được hồ sơ người khác, sửa nhanh chặn email sai, lưu và áp bộ lọc, khổ 390px không tràn, về danh sách giữ trang và vị trí cuộn, không lỗi console.
 - P2 chưa thử trên trình duyệt: từng tab của đơn, báo giá, hàng hóa; nhiệm vụ và soạn tin; ghi chú và tài liệu mới; cảnh báo trùng lịch sau khi sửa; in; giao diện sáng.
 
