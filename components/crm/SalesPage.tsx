@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { Products, Rules } from "./Products";
 import { People } from "./People";
+import { Leads } from "./after/Leads";
+import { leadTab } from "../../lib/crm/after-view";
 import { Quotes } from "./Quotes";
 import { Orders } from "./Orders";
 import { useSales } from "./useSales";
@@ -37,6 +39,11 @@ function Body() {
   const m = useSales();
   if (m.slug === "crm-orders") return <Orders />;
   if (m.slug === "crm-quotes") return <Quotes />;
+  if (
+    m.slug === "crm-customers" &&
+    (m.params.tab === leadTab || m.db[m.params.view]?.kind === "lead")
+  )
+    return <Leads />;
   if (
     ["crm-customers", "crm-contacts", "crm-deals", "crm-activities"].includes(
       m.slug,

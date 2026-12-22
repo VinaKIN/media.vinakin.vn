@@ -55,6 +55,7 @@ function links(row: Row) {
     deal: row.kind === "deal" ? row.id : row.deal,
     order: row.kind === "order" ? row.id : row.order,
     contact: row.kind === "contact" ? row.id : undefined,
+    target: row.kind === "lead" ? row.id : undefined,
   };
 }
 
@@ -77,7 +78,7 @@ export function QuickDialog({
           .rows("contact")
           .find((c) => c.customer === client?.id && c.main && c.active);
   const who = person?.name ?? client?.name ?? row.name,
-    phone = person?.phone || client?.phone;
+    phone = person?.phone || client?.phone || row.phone;
   const defaultRep = m.leader ? row.rep || client?.rep || reps[0] : reps[0];
   const [date, day] = useState(m.today),
     [start, from] = useState("09:00"),
@@ -161,12 +162,13 @@ export function QuickDialog({
       onClose={close}
       onSave={(f) => {
         const get = (k: string) => read(f, k);
-        ensure(client, "Hồ sơ chưa gắn khách hàng.");
+        ensure(client || link.target, "Hồ sơ chưa gắn khách hàng.");
         const id = m.next("activity"),
           owner = m.leader ? get("rep") || defaultRep : reps[0];
         const base = {
           kind: "activity" as const,
-          customer: client.id,
+          customer: client?.id,
+          target: link.target,
           deal: link.deal,
           order: link.order,
           contact: link.contact,
@@ -249,7 +251,7 @@ export function QuickDialog({
       }}
     >
       <p>
-        {client?.name}
+        {client?.name ?? row.name}
         {row.kind !== "customer" && " · " + row.id}
       </p>
       {kind === "call" && phone && (

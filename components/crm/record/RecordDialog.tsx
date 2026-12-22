@@ -8,7 +8,7 @@ import { QuickDialog, quickLabels, type QuickKind } from "./QuickActions";
 import { Handoff, Merge } from "./MenuDialogs";
 
 const colors = ["Đỏ", "Vàng", "Xanh lá", "Xanh dương"];
-const quickKinds = ["customer", "contact", "deal", "order"];
+const quickKinds = ["customer", "contact", "deal", "order", "lead"];
 
 // A record drawer (or full page) with quick actions and the "⋯" menu.
 export function RecordDialog({

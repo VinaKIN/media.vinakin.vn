@@ -67,6 +67,9 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 
 - Chế độ dev · `npm run dev` báo lỗi 500 vì `instrumentation.ts` thoát sớm bằng `return` nên webpack vẫn gom Sentry và OpenTelemetry vào bản Edge. Đã đưa phần nạp vào khối `if (NEXT_RUNTIME === "nodejs")`; đặt `agentRules: false` để dev không chèn hướng dẫn vào AGENTS.md. Dev, build, 68/68 test, lint, typecheck đạt; bản build mở được khi bật cả hai biến theo dõi (địa chỉ giả trên máy). Next vẫn chèn khối nhắc nâng cấp vào AGENTS.md mỗi lần chạy dev (`experimental.agentUpgrade`); chủ dự án chọn giữ để còn nhắc bản vá bảo mật. Không commit khối đó.
 
+- P5 và Tiềm năng · Trang Đơn hàng có đủ 5 tab danh sách; 7 loại phiếu sau bán có biểu mẫu, ngăn, trang đầy đủ và nút theo vai trò; đơn có dải tiến độ 5 nhánh, tab "Thu & hoàn tiền", "Doanh số", "Sau bán" với "Tạo từ đơn này". Tab Tiềm năng: tạo, sửa, dán Excel, phân công, trạng thái, chuyển thành khách + liên hệ + cơ hội. Hoạt động ghi trên tiềm năng theo sang khách. 73/73 test (5 mới trong tests/after-view.test.ts: mọi nút hiện ra đều được lệnh chấp nhận, nút ẩn đều bị lệnh từ chối, với 3 vai trò), lint, typecheck, build, preview:static đạt.
+- P5 đã thử trên bản tĩnh: trả hàng, hoàn tiền, đề nghị hóa đơn, bảo hành, chăm sóc, xuất kho, mua, từ lúc lập đến lúc xong, đổi vai Sale, QLKD, Giám đốc; Sale mở thẳng phiếu và tiềm năng của người khác thì hiện thông báo chung; đại lý không vào; 390px không tràn; sáng và tối; không lỗi console. Đã sửa: hộp nhập mở từ thanh nút dưới của ngăn không lưu được (form lồng form); chuyển tiềm năng sang chính trạng thái đang có.
+
 ## Giả định thêm ở P6
 
 - Thương hiệu CMECH, ROMADIO, GERTIO, CIVRO, WINBOSS: số giả định, chia từ số mẫu hiện có theo mã hàng (SP-01, 06, 03, 02, 04 mỗi mã một hãng; mã còn lại xoay vòng). Tiền thu, công nợ, cơ hội chia theo tỷ lệ giá trị dòng hàng.
@@ -76,6 +79,13 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 - Nợ không có số kỳ trước vì bản lưu không giữ nợ theo thời điểm: hiện "Chưa có kỳ so sánh".
 - Thao tác trên một dòng nằm trong phần xem nhanh của popup.
 - "Việc cần làm" và cảnh báo tồn vẫn mở thẳng hồ sơ, không qua popup.
+
+## Giả định thêm ở P5
+
+- Tab "Trả hàng" chứa cả phiếu hoàn tiền; tab "Yêu cầu kho & mua" chứa cả hai loại yêu cầu.
+- Nút trong "Tạo từ đơn này" mờ đi khi đơn chưa đủ điều kiện hoặc đã lập hết.
+- Số trên tab và 4 chỉ số tính theo phạm vi của vai trò đang xem.
+- Tiềm năng trùng điện thoại hoặc email: dán Excel thì bỏ qua, nhập tay thì nhắc rồi cho lưu.
 
 ## Giả định thêm ở P2
 

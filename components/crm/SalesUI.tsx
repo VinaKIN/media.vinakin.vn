@@ -295,7 +295,7 @@ function DialogContent({
             </>
           ) : (
             <>
-              {bar}
+              <InDialog value={true}>{bar}</InDialog>
               <button type="button" onClick={leave}>
                 Đóng
               </button>
@@ -490,6 +490,19 @@ const fieldNames: Record<string, string> = {
   odds: "Tỷ lệ thắng từng bước",
   deadlines: "Hạn từng bước",
   goals: "Mục tiêu tháng",
+  items: "Dòng hàng",
+  shipment: "Phiếu giao",
+  team: "Bộ phận nhận",
+  approver: "Người duyệt",
+  handled: "Ngày xử lý",
+  invoiceNo: "Số hóa đơn",
+  invoiceDate: "Ngày hóa đơn",
+  adjust: "Cần điều chỉnh hóa đơn",
+  respond: "Hạn phản hồi",
+  score: "Đánh giá",
+  org: "Tổ chức",
+  zalo: "Zalo",
+  external: "Mã bên ngoài",
 };
 const roleName = (v: string) => titles[v as keyof typeof titles] ?? v;
 function changed(before: string, after: string) {
@@ -544,13 +557,20 @@ const eventNames: Record<string, string> = {
   reschedule: "Dời lịch",
   version: "Lập phiên bản",
   toggle: "Đổi tình trạng",
-  cancel: "Hủy đơn",
+  cancel: "Hủy",
   finish: "Hoàn thành",
   return: "Trả lại",
   plan: "Lịch thu",
   lose: "Đóng thua",
   reopen: "Mở lại",
   pin: "Ghim / bỏ ghim",
+  restock: "Nhận hàng trả",
+  accept: "Tiếp nhận",
+  number: "Ghi số hóa đơn",
+  prepare: "Chuẩn bị hàng",
+  issue: "Xuất kho",
+  advance: "Chuyển trạng thái",
+  convert: "Chuyển thành khách",
 };
 export function download(name: string, data: string[][]) {
   const a = document.createElement("a"),

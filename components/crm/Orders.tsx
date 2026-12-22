@@ -13,6 +13,16 @@ import {
 } from "./SalesUI";
 import { Approval, PrintBody, DocumentForm } from "./Quotes";
 import { Reason } from "./People";
+import { AfterForm } from "./after/AfterForm";
+import {
+  AfterDetail,
+  AfterList,
+  docOf,
+  OrderDocuments,
+  OrderProgress,
+  OrderTabs,
+  ServiceSettings,
+} from "./after/AfterSales";
 import { RecordDialog } from "./record/RecordDialog";
 import {
   Activities,
@@ -34,8 +44,19 @@ import {
   sum,
   days,
   dues,
+  overpaid,
+  returned,
+  saleEntries,
+  saleValue,
 } from "../../lib/crm/sales-calc";
 import { type Row } from "../../lib/crm/sales-model";
+import {
+  canEdit,
+  docTabs,
+  documentsOf,
+  isDoc,
+  orderTab,
+} from "../../lib/crm/after-view";
 import type { Action } from "../../lib/crm/sales-store";
 
 function Detail({ row: r }: { row: Row }) {
@@ -167,18 +188,23 @@ function Detail({ row: r }: { row: Row }) {
         </>
       }
     >
+      <OrderProgress row={r} />
       <Tabs
         names={[
           "Chi tiết",
           "Giao hàng",
-          "Thanh toán",
-          "Ghi doanh số",
+          "Thu & hoàn tiền",
+          "Doanh số",
+          "Sau bán",
           activityTab,
           noteTab,
           "Lịch sử",
         ]}
         param="section"
-        counts={recordCounts(m, r)}
+        counts={{
+          ...recordCounts(m, r),
+          "Sau bán": documentsOf(m.db, r.id).length,
+        }}
       />
       {section === "Chi tiết" ? (
         <>
@@ -216,6 +242,8 @@ function Detail({ row: r }: { row: Row }) {
         <Notes row={r} />
       ) : !active ? (
         <p>Đơn cần được xác nhận để thực hiện nghiệp vụ này.</p>
+      ) : section === "Sau bán" ? (
+        <OrderDocuments row={r} />
       ) : section === "Giao hàng" ? (
         <>
           {r.lines?.map((l, i) => (
@@ -241,12 +269,15 @@ function Detail({ row: r }: { row: Row }) {
             </p>
           ))}
         </>
-      ) : section === "Thanh toán" ? (
+      ) : section === "Thu & hoàn tiền" ? (
         <>
           <Facts
             items={[
-              ["Đã thu", cash(paid(r))],
+              ["Giá trị đơn gồm VAT", cash(total(r))],
+              ["Hàng trả đã duyệt", cash(returned(r))],
+              ["Đã thu, đã trừ hoàn tiền", cash(paid(r))],
               ["Còn phải thu", cash(debt(r))],
+              ["Thu thừa", cash(overpaid(r))],
             ]}
           />
           {dues(r).map((s, i) => (
@@ -280,6 +311,11 @@ function Detail({ row: r }: { row: Row }) {
               )}
             </div>
           ))}
+          {r.refunds?.map((s) => (
+            <p key={s.id}>
+              {vi(s.date)} · Hoàn {cash(s.amount)} · {s.id}
+            </p>
+          ))}
         </>
       ) : (
         <>
@@ -289,7 +325,7 @@ function Detail({ row: r }: { row: Row }) {
           {r.recorded ? (
             <p>
               Ngày ghi {vi(r.recorded)} · Đã khóa dòng hàng, giá và người phụ
-              trách.
+              trách. Doanh số sau hàng trả: {cash(saleValue(r))}.
             </p>
           ) : r.recognition !== "Đề nghị ghi" ? (
             <button type="button" onClick={() => run("request")}>
@@ -305,6 +341,13 @@ function Detail({ row: r }: { row: Row }) {
           ) : (
             <p>Chờ người quản lý khác người lập và người đề nghị duyệt.</p>
           )}
+          {saleEntries(r).length > 1 &&
+            saleEntries(r).map((e, i) => (
+              <p key={i}>
+                {vi(e.date)} · {i ? "Hàng trả" : "Ghi doanh số"} ·{" "}
+                {cash(e.amount)}
+              </p>
+            ))}
           {r.reason && <p>{r.reason}</p>}
         </>
       )}
@@ -348,31 +391,49 @@ export function Orders() {
       (x) => x.recognition === "Đề nghị ghi",
     ],
   ];
+  const tab = docTabs.find(([name]) => name === p.tab)?.[0],
+    creating = p.view === "new" ? docOf(p.op) : undefined;
+  const list = tab ? (
+    <AfterList tab={tab} />
+  ) : (
+    <Grid
+      title="Đơn hàng bán"
+      rows={rows}
+      before={<OrderTabs current={orderTab} />}
+      metrics={metrics}
+      tools={<NewButton label="Tạo đơn hàng" />}
+      cols={[
+        ["Mã đơn", (o) => o.id],
+        ["Khách hàng", (o) => o.name],
+        ["Ngày đặt", (o) => o.date, (o) => vi(o.date)],
+        ["Giá trị gồm VAT", total, (o) => cash(total(o))],
+        ["Đã thu", (o) => paid(o), (o) => cash(paid(o))],
+        ["Còn nợ", debt, (o) => cash(debt(o))],
+        ["Giao hàng", (o) => o.status],
+        ["Doanh số", (o) => o.recognition || "Chưa đề nghị"],
+        ["Cảnh báo", alert],
+      ]}
+      filters={[
+        ["Trạng thái", (o) => o.status],
+        ["Nhân viên", (o) => o.rep],
+        ["Cảnh báo", alert],
+      ]}
+    />
+  );
   return (
     <>
-      <Grid
-        title="Đơn hàng bán"
-        rows={rows}
-        metrics={metrics}
-        tools={<NewButton label="Tạo đơn hàng" />}
-        cols={[
-          ["Mã đơn", (o) => o.id],
-          ["Khách hàng", (o) => o.name],
-          ["Ngày đặt", (o) => o.date, (o) => vi(o.date)],
-          ["Giá trị gồm VAT", total, (o) => cash(total(o))],
-          ["Đã thu", (o) => paid(o), (o) => cash(paid(o))],
-          ["Còn nợ", debt, (o) => cash(debt(o))],
-          ["Giao hàng", (o) => o.status],
-          ["Doanh số", (o) => o.recognition || "Chưa đề nghị"],
-          ["Cảnh báo", alert],
-        ]}
-        filters={[
-          ["Trạng thái", (o) => o.status],
-          ["Nhân viên", (o) => o.rep],
-          ["Cảnh báo", alert],
-        ]}
-      />
-      {p.view === "new" || (p.edit && r?.kind === "order") ? (
+      {list}
+      {creating ? (
+        <AfterForm key={creating} kind={creating} />
+      ) : p.op === "service" && m.role === "director" ? (
+        <ServiceSettings />
+      ) : isDoc(r?.kind) ? (
+        p.edit && canEdit(r, m.role) ? (
+          <AfterForm key={r.id} kind={r.kind} row={r} />
+        ) : (
+          <AfterDetail row={r} />
+        )
+      ) : p.view === "new" || (p.edit && r?.kind === "order") ? (
         <DocumentForm order r={r?.kind === "order" ? r : undefined} />
       ) : r?.kind === "order" ? (
         <Detail row={r} />

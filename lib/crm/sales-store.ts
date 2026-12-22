@@ -242,7 +242,7 @@ const keys: Record<Row["kind"], string> = {
     "name parent unit brand origin color spec nature convert ratio length width height radius weight density mode minimum prices tax minStock warranty terms keywords description warehouse parts note",
   category: "name parent note",
   activity:
-    "name customer contact deal order rep date time group priority repeat points note status duration location end attendees progress allDay",
+    "name customer contact deal order target rep date time group priority repeat points note status duration location end attendees progress allDay",
   policy: "name parent sku group minQty threshold priority from until discount",
   movement: "name sku warehouse to qty note",
   quote: "name customer deal lines discount until note",
@@ -434,8 +434,12 @@ export function execute(
       ensure(client.active, "Khách hàng đã ngừng theo dõi.");
       if (kind !== "deal" && kind !== "activity") r.rep = client.rep;
     }
+    // Work on a lead comes before there is a customer.
+    const lead =
+      kind === "activity" && r.target ? own(r.target, "lead") : undefined;
     if (["quote", "order", "contact", "activity", "deal"].includes(kind))
-      ensure(r.customer, "Chọn khách hàng.");
+      ensure(r.customer || lead, "Chọn khách hàng.");
+    if (lead && !r.rep) r.rep = lead.rep;
     if (!leader && !shared.includes(kind))
       ensure(r.rep === reps[0], "Chỉ được thao tác cho Hoàng Anh.");
     if (r.deal)

@@ -14,13 +14,15 @@ export function activitiesOf(m: ReturnType<typeof useSales>, row: Row) {
     .filter((a) =>
       row.kind === "customer"
         ? resolveCustomer(m.db, a.customer ?? "") === row.id
-        : row.kind === "deal"
-          ? a.deal === row.id
-          : row.kind === "order"
-            ? a.order === row.id
-            : row.kind === "quote"
-              ? !!row.deal && a.deal === row.deal
-              : a.contact === row.id,
+        : row.kind === "lead"
+          ? a.target === row.id
+          : row.kind === "deal"
+            ? a.deal === row.id
+            : row.kind === "order"
+              ? a.order === row.id
+              : row.kind === "quote"
+                ? !!row.deal && a.deal === row.deal
+                : a.contact === row.id,
     )
     .sort((a, b) =>
       (b.date + (b.time ?? "")).localeCompare(a.date + (a.time ?? "")),
@@ -119,9 +121,7 @@ export function Notes({ row }: { row: Row }) {
           </div>
         </div>
       ))}
-      {form && (
-        <NoteForm row={row} {...form} close={() => open(undefined)} />
-      )}
+      {form && <NoteForm row={row} {...form} close={() => open(undefined)} />}
     </>
   );
 }
@@ -144,7 +144,10 @@ export function NoteForm({
   return (
     <Dialog
       title={
-        (note ? "Sửa " : "Thêm ") + (doc ? "tài liệu" : "ghi chú") + " · " + row.id
+        (note ? "Sửa " : "Thêm ") +
+        (doc ? "tài liệu" : "ghi chú") +
+        " · " +
+        row.id
       }
       onClose={close}
       onSave={(f) => {
@@ -176,7 +179,13 @@ export function NoteForm({
             name="docType"
             label="Loại"
             value={note?.docType}
-            options={["Bản vẽ", "Hợp đồng", "Báo giá", "Ảnh công trình", "Khác"]}
+            options={[
+              "Bản vẽ",
+              "Hợp đồng",
+              "Báo giá",
+              "Ảnh công trình",
+              "Khác",
+            ]}
           />
           <Field name="docVersion" label="Phiên bản" value={note?.docVersion} />
           <Field

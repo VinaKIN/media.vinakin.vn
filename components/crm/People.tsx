@@ -17,6 +17,7 @@ import {
 import { Toggle } from "./Products";
 import { RecordDialog } from "./record/RecordDialog";
 import { Care, QuickEdit } from "./record/ListViews";
+import { CustomerListTabs } from "./after/Leads";
 import {
   Activities,
   Notes,
@@ -327,7 +328,12 @@ function PeopleForm({
               type="tel"
               value={source?.phone}
             />
-            <Field name="email" label="Email" type="email" value={source?.email} />
+            <Field
+              name="email"
+              label="Email"
+              type="email"
+              value={source?.email}
+            />
           </>
         )}
         {kind === "customer" && (
@@ -338,7 +344,11 @@ function PeopleForm({
               value={source?.group}
               options={buyers}
             />
-            <Field name="contact" label="Người liên hệ" value={source?.contact} />
+            <Field
+              name="contact"
+              label="Người liên hệ"
+              value={source?.contact}
+            />
             <Field name="city" label="Tỉnh/thành" value={source?.city} />
             <Field name="source" label="Nguồn" value={source?.source} />
             <Field name="address" label="Địa chỉ" value={source?.address} />
@@ -385,7 +395,11 @@ function PeopleForm({
               value={source?.birthday}
             />
             <label>
-              <input name="main" type="checkbox" defaultChecked={source?.main} />
+              <input
+                name="main"
+                type="checkbox"
+                defaultChecked={source?.main}
+              />
               Liên hệ chính
             </label>
           </>
@@ -483,7 +497,9 @@ function PeopleForm({
                 m.rows("deal").filter((x) => x.customer === customer),
               )}
               value={
-                source?.deal || from?.deal || (from?.kind === "deal" ? from.id : "")
+                source?.deal ||
+                from?.deal ||
+                (from?.kind === "deal" ? from.id : "")
               }
             />
             <Field
@@ -579,9 +595,7 @@ function Profile({ r }: { r: Row }) {
     id = c ? r.id : r.customer || "";
   // Merged customer records are read through their link.
   const mine = (x: Row) => resolveCustomer(m.db, x.customer ?? "") === id;
-  const quotes = m
-      .rows("quote")
-      .filter((q) => (d ? q.deal === r.id : mine(q))),
+  const quotes = m.rows("quote").filter((q) => (d ? q.deal === r.id : mine(q))),
     orders = m.rows("order").filter((o) => (d ? o.deal === r.id : mine(o))),
     sold = orders.filter(confirmed),
     balance = sum(sold, debt);
@@ -1165,11 +1179,20 @@ export function People() {
         }
         before={
           c ? (
-            <Tabs names={["Danh sách", "Chăm sóc", "Sửa nhanh"]} param="mode" />
+            <>
+              <CustomerListTabs />
+              <Tabs
+                names={["Danh sách", "Chăm sóc", "Sửa nhanh"]}
+                param="mode"
+              />
+            </>
           ) : d ? (
             <>
               <Tabs names={["Bảng cơ hội", "Danh sách", "Ao cơ hội"]} />
-              <Tabs names={["Xem bảng", "Chăm sóc", "Sửa nhanh"]} param="mode" />
+              <Tabs
+                names={["Xem bảng", "Chăm sóc", "Sửa nhanh"]}
+                param="mode"
+              />
               {(!p.tab || p.tab === "Bảng cơ hội") && !body && (
                 <Board rows={flow} />
               )}

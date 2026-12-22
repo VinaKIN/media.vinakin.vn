@@ -519,6 +519,7 @@ export function after(x: AfterContext) {
       ensure(
         r.status !== "Đã chuyển" &&
           next !== "Đã chuyển" &&
+          next !== r.status &&
           leadStates.includes(next),
         "Không chuyển được trạng thái.",
       );
@@ -604,6 +605,9 @@ export function after(x: AfterContext) {
       source: r.source,
       note: r.note,
     });
+    for (const work of list(db, "activity"))
+      if (work.target === r.id)
+        put({ ...work, customer: client.id, contact, deal });
     Object.assign(r, {
       customer: client.id,
       contact,
