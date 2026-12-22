@@ -5,6 +5,7 @@ import { reps } from "../../../lib/crm/presentation";
 import { idFor, type Row } from "../../../lib/crm/sales-model";
 import { ensure, resolveCustomer, vi } from "../../../lib/crm/sales-calc";
 import type { Command } from "../../../lib/crm/sales-store";
+import { clashes } from "../../../lib/crm/calendar";
 
 export type QuickKind = "call" | "task" | "meet" | "message";
 export const quickLabels: [QuickKind, string][] = [
@@ -19,7 +20,7 @@ export const callResults = [
   "Hẹn gọi lại",
   "Sai số",
 ];
-const taskTemplates = ["Lên bản vẽ", "Gửi bản vẽ", "Chuẩn bị tài liệu"];
+export const taskTemplates = ["Lên bản vẽ", "Gửi bản vẽ", "Chuẩn bị tài liệu"];
 const messages: [string, (name: string) => string][] = [
   [
     "Hẹn khảo sát",
@@ -43,10 +44,6 @@ const messages: [string, (name: string) => string][] = [
       ", VinaKIN xin nhắc khoản đến hạn theo đơn hàng. Anh/chị vui lòng kiểm tra giúp.",
   ],
 ];
-
-// Appointments saved without an end time are taken to last one hour.
-const hourLater = (time = "00:00") =>
-  String(Number(time.slice(0, 2)) + 1).padStart(2, "0") + time.slice(2);
 
 // Customer and linked record of whatever the popup was opened from.
 function links(row: Row) {
@@ -90,24 +87,14 @@ export function QuickDialog({
     [copied, flag] = useState(false);
   const overlap =
     kind === "meet"
-      ? m
-          .rows("activity")
-          .filter(
-            (a) =>
-              a.group === "Lịch hẹn" &&
-              a.status !== "Hoàn thành" &&
-              a.rep === rep &&
-              a.date === date &&
-              (allDay ||
-                a.allDay ||
-                ((a.time ?? "00:00") < end &&
-                  (a.end || hourLater(a.time)) > start)),
-          )
+      ? clashes(m.rows("activity"), { id: "", rep, date, start, end, allDay })
       : [];
   if (kind === "message")
     return (
       <Dialog title="Soạn tin nhắn / Email" onClose={close}>
-        <p className="gold">Không gửi từ CRM. Chép nội dung rồi gửi ở nơi khác.</p>
+        <p className="gold">
+          Không gửi từ CRM. Chép nội dung rồi gửi ở nơi khác.
+        </p>
         <label className="sx-label">
           Mẫu
           <select
@@ -392,9 +379,7 @@ export function QuickDialog({
               value={0}
             />
           )}
-          {kind === "meet" && (
-            <Field name="attendees" label="Người tham gia" />
-          )}
+          {kind === "meet" && <Field name="attendees" label="Người tham gia" />}
           <Field name="note" type="textarea" label="Ghi chú" />
         </div>
       </details>

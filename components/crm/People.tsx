@@ -8,7 +8,6 @@ import {
   Dialog,
   Facts,
   Timeline,
-  options,
   read,
   Missing,
   type Column,
@@ -18,6 +17,8 @@ import { Toggle } from "./Products";
 import { RecordDialog } from "./record/RecordDialog";
 import { Care, QuickEdit } from "./record/ListViews";
 import { CustomerListTabs } from "./after/Leads";
+import { ActivityForm } from "./activities/ActivityForm";
+import { Calendar, calendarTabs } from "./activities/Calendar";
 import {
   Activities,
   Notes,
@@ -25,13 +26,7 @@ import {
   noteTab,
   recordCounts,
 } from "./record/RecordTabs";
-import {
-  buyers,
-  reasons,
-  steps,
-  tasks,
-  type Row,
-} from "../../lib/crm/sales-model";
+import { buyers, reasons, steps, type Row } from "../../lib/crm/sales-model";
 import {
   cash,
   short,
@@ -40,7 +35,6 @@ import {
   ensure,
   debt,
   confirmed,
-  plus,
   days,
   makeLine,
   total,
@@ -110,7 +104,7 @@ function PeopleForm({
   kind,
   r,
 }: {
-  kind: "customer" | "contact" | "deal" | "activity";
+  kind: "customer" | "contact" | "deal";
   r?: Row;
 }) {
   const m = useSales(),
@@ -144,7 +138,6 @@ function PeopleForm({
   const label = {
     customer: "khách hàng",
     contact: "liên hệ",
-    activity: "hoạt động",
     deal: "cơ hội",
   }[kind];
   const id = r?.id ?? m.next(kind);
@@ -211,35 +204,20 @@ function PeopleForm({
                   channel: get("channel"),
                   birthday: get("birthday"),
                 }
-              : kind === "activity"
-                ? {
-                    kind,
-                    customer,
-                    name,
-                    rep,
-                    group: get("group"),
-                    deal: get("deal") || undefined,
-                    order: get("order") || undefined,
-                    priority: Number(get("priority")),
-                    date: get("date"),
-                    time: get("time"),
-                    repeat: get("repeat"),
-                    points: get("points"),
-                  }
-                : {
-                    kind,
-                    customer,
-                    name,
-                    rep: get("pool") ? "" : rep,
-                    next: get("next") || undefined,
-                    verification: get("verification"),
-                    proposal: get("proposal"),
-                    feedback: get("feedback"),
-                    eta: get("eta") || undefined,
-                    stockCheck: f.has("stockCheck"),
-                    lines,
-                    amount: Number(get("amount")),
-                  };
+              : {
+                  kind,
+                  customer,
+                  name,
+                  rep: get("pool") ? "" : rep,
+                  next: get("next") || undefined,
+                  verification: get("verification"),
+                  proposal: get("proposal"),
+                  feedback: get("feedback"),
+                  eta: get("eta") || undefined,
+                  stockCheck: f.has("stockCheck"),
+                  lines,
+                  amount: Number(get("amount")),
+                };
         data.note = get("note");
         if (kind === "customer" && !r) {
           const parsed = parseCustomer({
@@ -308,7 +286,7 @@ function PeopleForm({
                   : "Nội dung"
           }
           required
-          value={source?.name ?? (kind === "activity" && from ? from.name : "")}
+          value={source?.name}
         />
         {kind !== "contact" && (
           <Field
@@ -449,68 +427,6 @@ function PeopleForm({
                 Chuyển vào ao cơ hội
               </label>
             )}
-          </>
-        )}
-        {kind === "activity" && (
-          <>
-            <Field
-              name="group"
-              label="Loại hoạt động"
-              options={[...tasks, "Báo giá"]}
-              value={source?.group || p.type || tasks[0]}
-              required
-            />
-            <Field
-              name="date"
-              type="date"
-              label="Ngày hẹn"
-              value={source?.date ?? m.today}
-              required
-            />
-            <Field
-              name="time"
-              type="time"
-              label="Giờ"
-              value={source?.time ?? "09:00"}
-              required
-            />
-            <Field
-              name="priority"
-              label="Ưu tiên"
-              options={[
-                ["1", "Cao"],
-                ["2", "Vừa"],
-                ["3", "Thấp"],
-              ]}
-              value={source?.priority ?? 2}
-            />
-            <Field
-              name="repeat"
-              label="Lặp lại"
-              options={["Tuần", "Tháng"]}
-              value={source?.repeat}
-            />
-            <Field
-              name="deal"
-              label="Cơ hội"
-              options={options(
-                m.rows("deal").filter((x) => x.customer === customer),
-              )}
-              value={
-                source?.deal ||
-                from?.deal ||
-                (from?.kind === "deal" ? from.id : "")
-              }
-            />
-            <Field
-              name="order"
-              label="Đơn hàng"
-              options={options(
-                m.rows("order").filter((x) => x.customer === customer),
-              )}
-              value={source?.order || (from?.kind === "order" ? from.id : "")}
-            />
-            <Field name="points" label="Điểm đi tuyến" value={source?.points} />
           </>
         )}
         <Field
@@ -903,9 +819,38 @@ function Profile({ r }: { r: Row }) {
               <Facts
                 items={[
                   ["Ngày hẹn", vi(r.date)],
-                  ["Giờ", r.time],
+                  [
+                    "Giờ",
+                    r.allDay
+                      ? "Cả ngày"
+                      : [r.time, r.end].filter(Boolean).join(" – "),
+                  ],
                   ["Loại", r.group],
-                  ["Điểm đi tuyến", r.points],
+                  ...(r.group === "Lịch hẹn"
+                    ? ([
+                        ["Địa điểm", r.location],
+                        ["Người tham gia", r.attendees],
+                      ] as [string, React.ReactNode][])
+                    : r.group === "Cuộc gọi"
+                      ? ([
+                          [
+                            "Thời lượng",
+                            r.duration ? r.duration + " phút" : "",
+                          ],
+                        ] as [string, React.ReactNode][])
+                      : r.group === "Đi tuyến"
+                        ? ([["Các điểm đến", r.points]] as [
+                            string,
+                            React.ReactNode,
+                          ][])
+                        : r.group === "Nhiệm vụ"
+                          ? ([["Tiến độ", (r.progress ?? 0) + "%"]] as [
+                              string,
+                              React.ReactNode,
+                            ][])
+                          : []),
+                  ["Ưu tiên", ["", "Cao", "Vừa", "Thấp"][r.priority ?? 0]],
+                  ["Lặp lại", r.repeat],
                   ["Kết quả", r.result],
                 ]}
               />
@@ -1029,7 +974,7 @@ export function People() {
     orders = m.rows("order").filter(confirmed);
   const sales = (r: Row) =>
     orders.filter((o) => resolveCustomer(m.db, o.customer ?? "") === r.id);
-  const name = (r: Row) => m.db[r.customer ?? ""]?.name || "—",
+  const name = (r: Row) => m.db[r.customer ?? r.target ?? ""]?.name || "—",
     rep = (r: Row) => r.rep || "Chưa giao",
     status = (r: Row) =>
       r.status === "Hoàn thành"
@@ -1119,11 +1064,6 @@ export function People() {
             metric("Có email", (x) => !!x.email),
             metric("Có điện thoại", (x) => !!x.phone),
           ];
-  const week = plus(
-    m.today,
-    (-(new Date(m.today).getUTCDay() + 6) % 7) +
-      7 * (/^-?\d{1,3}$/.test(p.week) ? Number(p.week) : 0),
-  );
   const pageRows = p.tab === "Ao cơ hội" ? rows.filter((x) => !x.rep) : rows;
   const flow = pageRows.filter(
     (x) => !p.metric || metrics[Number(p.metric)]?.[2](x),
@@ -1143,6 +1083,11 @@ export function People() {
       <Grid
         title={"Danh sách " + title}
         body={body}
+        whole={
+          a && calendarTabs[p.tab]
+            ? (all) => <Calendar mode={calendarTabs[p.tab]} rows={all} />
+            : undefined
+        }
         rows={pageRows}
         cols={cols}
         metrics={metrics}
@@ -1199,42 +1144,13 @@ export function People() {
             </>
           ) : a ? (
             <>
-              <Tabs names={["Danh sách", "Lịch tuần", "Theo nhân viên"]} />
-              {p.tab === "Lịch tuần" && (
-                <>
-                  <div className="sx-line sx">
-                    {[-1, 1].map((n) => (
-                      <button
-                        key={n}
-                        onClick={() =>
-                          m.set({ week: String(Number(p.week || 0) + n) })
-                        }
-                      >
-                        {n < 0 ? "Tuần trước" : "Tuần sau"}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="sx-board sx">
-                    {Array.from({ length: 7 }, (_, i) => plus(week, i)).map(
-                      (day) => (
-                        <section key={day} className="panel">
-                          <b>{vi(day)}</b>
-                          {flow
-                            .filter((x) => x.date === day)
-                            .map((x) => (
-                              <button
-                                key={x.id}
-                                onClick={() => m.set({ view: x.id })}
-                              >
-                                {x.time} · {x.name}
-                              </button>
-                            ))}
-                        </section>
-                      ),
-                    )}
-                  </div>
-                </>
-              )}
+              <Tabs
+                names={[
+                  "Danh sách",
+                  ...Object.keys(calendarTabs),
+                  "Theo nhân viên",
+                ]}
+              />
               {p.tab === "Theo nhân viên" && (
                 <div className="sx-line sx">
                   {reps.map((n) => (
@@ -1310,7 +1226,11 @@ export function People() {
           ))}
         </Dialog>
       ) : p.view === "new" || (p.edit && r?.kind === kind) ? (
-        <PeopleForm kind={kind} r={r} />
+        kind === "activity" ? (
+          <ActivityForm key={p.view} r={r} />
+        ) : (
+          <PeopleForm kind={kind} r={r} />
+        )
       ) : p.view ? (
         r?.kind === kind ? (
           <Profile r={r} />

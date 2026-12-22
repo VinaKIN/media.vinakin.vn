@@ -634,6 +634,7 @@ export function Grid({
   before,
   hideMetrics = false,
   body,
+  whole,
 }: {
   title: string;
   rows: Row[];
@@ -648,6 +649,8 @@ export function Grid({
   before?: ReactNode;
   hideMetrics?: boolean;
   body?: (rows: Row[]) => ReactNode;
+  // Shows every matching row at once, without pages.
+  whole?: (rows: Row[]) => ReactNode;
 }) {
   const m = useSales(),
     p = m.params;
@@ -784,7 +787,9 @@ export function Grid({
             <button onClick={() => select([])}>Bỏ chọn</button>
           </div>
         )}
-        {body ? (
+        {whole ? (
+          whole(found)
+        ) : body ? (
           body(slice)
         ) : p.layout ? (
           <div className="sx-cards">
@@ -835,13 +840,13 @@ export function Grid({
             }}
           />
         )}
-        {!found.length && (
+        {!found.length && !whole && (
           <div className="sx-empty">
             <p>Không có kết quả. Hãy điều chỉnh bộ lọc hoặc mở rộng kỳ xem.</p>
             <button onClick={reset}>Xem lại danh sách</button>
           </div>
         )}
-        {pages > 1 && (
+        {pages > 1 && !whole && (
           <div className="sx-line sx-pager">
             <button
               aria-label="Trang trước"
