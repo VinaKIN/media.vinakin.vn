@@ -739,9 +739,9 @@ a.sx-jump:hover {
 }
 .shell.light .vz-grid,
 html[data-theme="light"] .vz-grid {
-  --vz-1: #2a6bc4;
-  --vz-2: #b06f00;
-  --vz-3: #0f8a68;
+  --vz-1: #1f66bd;
+  --vz-2: #b86e00;
+  --vz-3: #0b7a5c;
 }
 .vz-card {
   display: grid;
@@ -1153,7 +1153,7 @@ html[data-theme="light"] .vz-grid {
 }
 .shell.light .cx-chart,
 html[data-theme="light"] .cx-chart {
-  --vz-1: #2a6bc4;
+  --vz-1: #1f66bd;
 }
 .cx-table {
   margin: 0;
@@ -1354,4 +1354,52 @@ html[data-theme="light"] .cx-chart {
   .shell:has(.sx-record .sx-document) :is(nav, .hero, .toolbar) {
     display: none;
   }
+}
+
+.shell.light .vz-late {
+  --vz-2: var(--vk-late);
+}
+
+/* Nền sáng: hồ sơ chi tiết dùng cùng màu ý nghĩa với thẻ số liệu. */
+.shell.light .sx-grid th:first-child {
+  background: #e3ecf8;
+}
+.shell.light .cx-tile[data-tone] strong {
+  color: var(--tone);
+}
+.shell.light .sx-face {
+  color: white;
+  background: var(--vk-band);
+  border-color: var(--vk-band);
+}
+.shell.light .sx-act span {
+  color: var(--vk-base);
+  background: var(--vk-base-bg);
+  border-color: transparent;
+}
+.shell.light .sx-act:hover span {
+  color: white;
+  background: var(--vk-band);
+}
+
+.shell.light .sx-tag {
+  border-color: transparent;
+  color: var(--tag);
+  background: var(--tag-bg);
+}
+.shell.light .sx-tag[data-color="Đỏ"] {
+  --tag: var(--vk-late);
+  --tag-bg: var(--vk-late-bg);
+}
+.shell.light .sx-tag[data-color="Vàng"] {
+  --tag: var(--vk-wait);
+  --tag-bg: var(--vk-wait-bg);
+}
+.shell.light .sx-tag[data-color="Xanh lá"] {
+  --tag: var(--vk-good);
+  --tag-bg: var(--vk-good-bg);
+}
+.shell.light .sx-tag[data-color="Xanh dương"] {
+  --tag: var(--vk-base);
+  --tag-bg: var(--vk-base-bg);
 }

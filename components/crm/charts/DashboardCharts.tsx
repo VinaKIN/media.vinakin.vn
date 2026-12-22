@@ -247,7 +247,7 @@ export function DashboardCharts({
             key: label,
             label,
             value: aging[i],
-            tone: i ? "warn" : undefined,
+            tone: i ? "late" : undefined,
             href: m.href("crm-reports", { tab: "Công nợ", period: "Năm" }),
           }))}
         />
@@ -308,7 +308,7 @@ export function DashboardCharts({
           format={short}
           items={coming.map((c, i) => ({
             ...c,
-            tone: i ? undefined : "warn",
+            tone: i ? undefined : "late",
           }))}
         />
       </ChartCard>

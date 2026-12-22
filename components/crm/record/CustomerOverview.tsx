@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useSales } from "../useSales";
 import { Columns } from "../charts/Charts";
 import { type Row } from "../../../lib/crm/sales-model";
+import { toneOf } from "../../../lib/crm/tone";
 import {
   cash,
   debt,
@@ -49,7 +50,10 @@ export function Tile({
   tone?: "red";
 }) {
   return (
-    <div className="cx-tile">
+    <div
+      className="cx-tile"
+      data-tone={tone ? "late" : toneOf(label, value)}
+    >
       <span>{label}</span>
       <strong className={tone}>{value}</strong>
       {children && <small>{children}</small>}

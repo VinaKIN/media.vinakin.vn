@@ -20,3 +20,11 @@ Nhánh `feature/crm-record-pages`, tách từ `feature/crm-customer-360` (432727
 ## Không làm
 
 AI dự báo, Marketing, Trao đổi, đồng bộ công nợ với kế toán.
+
+## Màu nền sáng (CRM, Marketing, Chat)
+
+- Biến chung ở `assets/crm/navigation.css`: `--vk-rail` thanh bên navy, `--vk-band` thanh tiêu đề xanh, `--vk-cta` nút chính đỏ.
+- Màu theo ý nghĩa: `--vk-base` quy mô, `--vk-good` đã thu hoặc xong, `--vk-wait` đang chờ hoặc còn nợ, `--vk-late` quá hạn. Mỗi màu có nền nhạt `-bg`.
+- `lib/crm/tone.ts` chọn màu cho thẻ số liệu và nhãn trong bảng. Chỉ số bằng 0 không tô màu cảnh báo.
+- Chủ dự án chốt ngày 22/12/2026 áp dụng cho cả ba ứng dụng, chỉ đổi màu nền sáng. Nền tối giữ nguyên bảng màu.
+- `tests/tone.test.ts` giữ tương phản tối thiểu 4,5:1 cho các biến trên.
