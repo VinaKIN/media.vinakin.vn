@@ -24,6 +24,7 @@
 
 Giữ ngôn ngữ thiết kế hiện tại: nền navy, viền mảnh, số nhấn vàng, có nền sáng. Dùng lại SalesMetrics, DataTable, biến màu, dialog sẵn có; mở rộng thay vì viết bộ mới. Mỗi trang theo bố cục:
 
+- Ngoại lệ đợt 1B (chủ dự án duyệt 22/12/2026): riêng Bàn làm việc bấm thẻ thì mở popup theo dõi thay vì lọc; hồ sơ được có trang đầy đủ `?view=MÃ&full=1` trên cùng phân hệ.
 - Phần đầu trang gọn: tên, một câu tóm tắt có số, nhãn "Dữ liệu giả định" chỉ ở chân trang và bản in, không đặt trên banner, nút hành động chính bên phải.
 - 4 thẻ chỉ số; bấm vào thì lọc danh sách bên dưới.
 - Thanh công cụ: tìm không dấu, bộ lọc, chọn cột, đổi kiểu xem, đếm kết quả, nút "Bỏ lọc".
