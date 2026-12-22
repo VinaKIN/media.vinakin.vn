@@ -27,6 +27,8 @@ import {
   totals,
   pipeline,
   dealLane,
+  saleValue,
+  saleLines,
 } from "../../lib/crm/sales-calc";
 import { reps } from "../../lib/crm/presentation";
 import { menu, type ModuleSlug } from "../../config/business-menu.config";
@@ -335,7 +337,9 @@ export function Dashboard() {
                     ? paid(r, from, to)
                     : metric === items[3]
                       ? debt(r)
-                      : total(r),
+                      : metric === items[0]
+                        ? saleValue(r, from, to)
+                        : total(r),
                 ),
             ],
           ]}
@@ -445,7 +449,7 @@ export function Dashboard() {
                   {short(
                     sum(
                       data.booked.filter((r) => r.rep === name),
-                      total,
+                      (r) => saleValue(r, from, to),
                     ),
                   )}{" "}
                   / {short(datedGoal(config, from, to, employeeShare(i)))}
@@ -512,7 +516,9 @@ export function Reports() {
             ? paid(o, from, to)
             : metric === items[3]
               ? debt(o)
-              : total(o),
+              : metric === items[0]
+                ? saleValue(o, from, to)
+                : total(o),
         ),
       ]);
     }
@@ -526,12 +532,12 @@ export function Reports() {
     ];
     const amounts = new Map<string, number>();
     for (const o of data.booked) {
-      const breakdown = totals(o.lines ?? [], o.discount);
-      o.lines?.forEach((l, i) => {
+      for (const e of saleLines(o, from, to)) {
+        const l = o.lines![e.index];
         const product = m.db[l.sku];
         const k =
           dimension === "Thời gian"
-            ? o.recorded!.slice(0, 7)
+            ? e.date.slice(0, 7)
             : dimension === "Nhân viên"
               ? o.rep
               : dimension === "Khách hàng"
@@ -542,8 +548,8 @@ export function Reports() {
                     ? m.db[product.parent ?? ""]?.name || "Khác"
                     : l.sku;
         if (!buckets.get(k)?.includes(o)) add(k, o);
-        amounts.set(k, (amounts.get(k) || 0) + breakdown.breakdown[i].amount);
-      });
+        amounts.set(k, (amounts.get(k) || 0) + e.amount);
+      }
     }
     if (tab === "Nhân viên")
       for (const name of reps)

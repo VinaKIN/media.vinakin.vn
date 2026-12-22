@@ -18,6 +18,7 @@ import {
   type DB,
   type Row,
 } from "./sales-model";
+import { seedAfter } from "./sales-seed-after";
 import { inventory, makeLine, plus, localDay, total } from "./sales-calc";
 export const monthly = [
   3200, 2100, 3900, 4150, 4480, 4260, 3980, 4320, 4750, 5240, 5900, 4860,
@@ -554,6 +555,7 @@ export function seed(now: string): DB {
       }),
     );
   }
+  seedAfter(add, db, today);
   for (const o of list(db, "order"))
     if (!total(o)) throw Error("Đơn không có giá trị " + o.id);
   return db;

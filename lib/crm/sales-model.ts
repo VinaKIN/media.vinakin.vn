@@ -45,6 +45,15 @@ export const kinds = [
   "policy",
   "movement",
   "config",
+  "return",
+  "refund",
+  "invoice",
+  "warranty",
+  "care",
+  "stockout",
+  "purchase",
+  "lead",
+  "note",
 ] as const;
 export type Kind = (typeof kinds)[number];
 const money = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
@@ -81,6 +90,13 @@ const receipt = z.object({
   void: text.optional(),
 });
 const schedule = z.object({ date, amount: money.positive() });
+const item = z.object({
+  index: z.number().int().nonnegative(),
+  qty: z.number().positive().max(1e6),
+  value: money.default(0),
+  condition: z.enum(["Còn bán được", "Hàng lỗi"]).default("Còn bán được"),
+});
+export type Item = z.infer<typeof item>;
 const tier = z.object({ manager: pct.nullable(), director: pct.nullable() });
 const actor = roles.exclude(["dealer"]);
 export const entity = z.strictObject({
@@ -151,8 +167,54 @@ export const entity = z.strictObject({
   payments: z.array(receipt).optional(),
   schedule: z.array(schedule).optional(),
   shipments: z
-    .array(z.object({ date, index: money, qty: z.number().positive() }))
+    .array(
+      z.object({
+        date,
+        index: money,
+        qty: z.number().positive(),
+        code: text.optional(),
+        months: money.optional(),
+      }),
+    )
     .optional(),
+  // Effects of approved after-sales documents, written in the same transaction
+  // so every money and stock formula can read the order alone.
+  returns: z
+    .array(
+      z.object({
+        id: text,
+        date,
+        amount: money,
+        booked: z.boolean(),
+        items: z.array(z.object({ index: money, value: money })),
+      }),
+    )
+    .optional(),
+  refunds: z
+    .array(z.object({ id: text, date, amount: money.positive() }))
+    .optional(),
+  restock: z
+    .array(
+      z.object({ sku: text, qty: z.number().positive(), defect: z.boolean() }),
+    )
+    .optional(),
+  items: z.array(item).optional(),
+  shipment: text.optional(),
+  team: text.optional(),
+  approver: actor.optional(),
+  handled: date.optional(),
+  invoiceNo: text.optional(),
+  invoiceDate: date.optional(),
+  adjust: z.boolean().optional(),
+  respond: date.optional(),
+  score: z.number().int().min(1).max(5).optional(),
+  service: z.object({ respond: money, resolve: money }).optional(),
+  zalo: text.optional(),
+  org: text.optional(),
+  external: text.optional(),
+  mergedInto: text.optional(),
+  target: text.optional(),
+  pinned: z.boolean().optional(),
   parent: text.optional(),
   unit: text.optional(),
   brand: text.optional(),

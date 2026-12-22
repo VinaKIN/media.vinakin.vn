@@ -27,7 +27,9 @@ import {
   sum,
   total,
   totals,
+  netTotal,
 } from "./sales-calc";
+import { after, afterKinds } from "./sales-after";
 import { reps } from "./presentation";
 import type { Directory } from "./customer-demo";
 export function loadChanges(raw: string | null | undefined) {
@@ -122,7 +124,12 @@ export function scope(db: DB, role: Role): DB {
   if (role !== "sale") return db;
   return Object.fromEntries(
     Object.entries(db)
-      .filter(([, r]) => visible(r, role))
+      .filter(([, r]) =>
+        // A note follows the record it is written on.
+        r.kind === "note" && db[r.target!]
+          ? visible(db[r.target!], role)
+          : visible(r, role),
+      )
       .map(([id, r]) => [
         id,
         r.kind === "deal" && !r.rep
@@ -159,6 +166,16 @@ export function nextCode(db: DB, kind: Row["kind"]) {
       policy: ["CS-", 4],
       movement: ["K-", 1],
       config: ["CFG-", 1],
+      return: ["TH-", 1],
+      refund: ["HT-", 1],
+      // HD- and CS- already belong to activities and price policies.
+      invoice: ["HDN-", 1],
+      warranty: ["BH-", 1],
+      care: ["CSKH-", 1],
+      stockout: ["XK-", 1],
+      purchase: ["YM-", 1],
+      lead: ["TN-", 1],
+      note: ["GC-", 1],
     } as const
   )[kind];
   let n: number = start;
@@ -192,7 +209,16 @@ export type Action =
   | "assign"
   | "finish"
   | "reschedule"
-  | "plan";
+  | "plan"
+  | "accept"
+  | "number"
+  | "restock"
+  | "prepare"
+  | "issue"
+  | "advance"
+  | "merge"
+  | "convert"
+  | "pin";
 export type Command = {
   action: Action;
   id: string;
@@ -219,8 +245,57 @@ const keys: Record<Row["kind"], string> = {
   quote: "name customer deal lines discount until note",
   order:
     "name customer quote lines discount due eta note warehouse address receiver",
-  config: "odds deadlines goals limits",
+  config: "odds deadlines goals limits service",
+  // After-sales kinds keep their own field lists in sales-after.
+  return: "",
+  refund: "",
+  invoice: "",
+  warranty: "",
+  care: "",
+  stockout: "",
+  purchase: "",
+  lead: "",
+  note: "",
 };
+// The one delivery rule, shared by the delivery note and the warehouse request.
+function shipLine(
+  db: DB,
+  r: Row,
+  index: number,
+  qty: number | undefined,
+  day: string,
+) {
+  const line = r.lines?.[index];
+  ensure(
+    confirmed(r) &&
+      line &&
+      qty &&
+      qty > 0 &&
+      line.delivered + qty <= quantity(line),
+    "Số giao vượt phần còn lại.",
+  );
+  const stock = inventory(db);
+  for (const part of components(line))
+    if (db[part.sku].nature === "Hàng hóa")
+      ensure(
+        (stock(part.sku, r.warehouse).orders[r.id] ?? 0) >= qty * part.qty,
+        "Thiếu tồn thực.",
+      );
+  line.delivered += qty;
+  r.shipments = [
+    ...(r.shipments ?? []),
+    {
+      date: day,
+      index,
+      qty,
+      code: "PG-" + r.id + "-" + ((r.shipments?.length ?? 0) + 1),
+      months: db[line.sku]?.warranty ?? 0,
+    },
+  ];
+  r.status = r.lines!.every((l) => l.delivered === quantity(l))
+    ? "Đã giao"
+    : "Giao một phần";
+}
 export function execute(
   base: DB,
   delta: Changes,
@@ -299,7 +374,25 @@ export function execute(
     );
     return row;
   };
-  if (a === "save") {
+  if (afterKinds.includes(kind) || a === "merge" || a === "convert") {
+    if (a === "save" && !before)
+      ensure(
+        !Object.keys(db).some((id) => id.toUpperCase() === c.id.toUpperCase()),
+        "Mã đã tồn tại.",
+      );
+    after({
+      db,
+      role,
+      day,
+      command: c,
+      created: !before,
+      row: r,
+      put,
+      own,
+      ship: (order, index, qty) => shipLine(db, order, index, qty, day),
+      next: (k) => nextCode(db, k),
+    });
+  } else if (a === "save") {
     ensure(!before || before.active, "Hãy mở lại theo dõi.");
     if (!before)
       ensure(
@@ -506,6 +599,7 @@ export function execute(
     }
   } else if (a === "toggle") {
     must("customer", "product", "policy", "category", "contact");
+    ensure(!r.mergedInto, "Hồ sơ đã gộp.");
     if (r.active) {
       requireReason();
       if (kind === "contact") ensure(!r.main, "Chọn người chính khác trước.");
@@ -654,30 +748,7 @@ export function execute(
     r.status = "Đang giao";
   } else if (a === "ship") {
     must("order");
-    const line = r.lines?.[c.index ?? -1];
-    ensure(
-      confirmed(r) &&
-        line &&
-        c.qty &&
-        c.qty > 0 &&
-        line.delivered + c.qty <= quantity(line),
-      "Số giao vượt phần còn lại.",
-    );
-    const stock = inventory(db);
-    for (const part of components(line))
-      if (db[part.sku].nature === "Hàng hóa")
-        ensure(
-          (stock(part.sku, r.warehouse).orders[r.id] ?? 0) >= c.qty * part.qty,
-          "Thiếu tồn thực.",
-        );
-    line.delivered += c.qty;
-    r.shipments = [
-      ...(r.shipments ?? []),
-      { date: day, index: c.index!, qty: c.qty },
-    ];
-    r.status = r.lines!.every((l) => l.delivered === quantity(l))
-      ? "Đã giao"
-      : "Giao một phần";
+    shipLine(db, r, c.index ?? -1, c.qty, day);
   } else if (a === "plan") {
     must("order");
     ensure(
@@ -685,7 +756,7 @@ export function execute(
         c.qty &&
         c.qty > 0 &&
         c.date &&
-        c.qty + sum(r.schedule ?? [], (p) => p.amount) <= total(r),
+        c.qty + sum(r.schedule ?? [], (p) => p.amount) <= netTotal(r),
       "Kiểm tra lịch thu và số tiền.",
     );
     r.schedule = [...(r.schedule ?? []), { date: c.date, amount: c.qty }];
@@ -705,6 +776,7 @@ export function execute(
     requireReason();
     const p = r.payments?.[c.index ?? -1];
     ensure(leader && p && !p.void, "Không được hủy khoản thu.");
+    ensure(paid(r) >= p.amount, "Khoản thu này đã được hoàn cho khách.");
     p.void = reason;
   } else if (a === "request" || a === "record" || a === "return") {
     must("order");

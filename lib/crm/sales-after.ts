@@ -1,0 +1,597 @@
+// After-sales, lead, note and merge commands. Only sales-store calls this.
+import {
+  type Row,
+  type DB,
+  type Role,
+  type Item,
+  type Kind,
+  list,
+} from "./sales-model";
+import {
+  buyingCycle,
+  components,
+  confirmed,
+  deliveries,
+  ensure,
+  overpaid,
+  plus,
+  quantity,
+  returnValue,
+  sum,
+  warrantyEnd,
+} from "./sales-calc";
+import { reps } from "./presentation";
+import type { Command } from "./sales-store";
+
+export const afterKinds: Kind[] = [
+  "return",
+  "refund",
+  "invoice",
+  "warranty",
+  "care",
+  "stockout",
+  "purchase",
+  "lead",
+  "note",
+];
+export const careTypes = ["Tư vấn", "Khiếu nại", "Chăm sóc định kỳ"];
+export const leadStates = [
+  "Mới",
+  "Đang liên hệ",
+  "Đủ điều kiện",
+  "Đã chuyển",
+  "Không phù hợp",
+];
+export const serviceDays = { respond: 1, resolve: 3 };
+export const receiving: Partial<Record<Kind, string>> = {
+  return: "Kho",
+  refund: "Kế toán",
+  invoice: "Kế toán",
+  warranty: "Kỹ thuật",
+  care: "Kinh doanh",
+  stockout: "Kho",
+  purchase: "Mua hàng",
+};
+// Returns that have taken effect on money and on the quantity sold.
+const approvedStates = ["Đã duyệt", "Đã nhận hàng", "Hoàn tất"];
+export const approvedReturns = (db: DB, order: string): Item[] =>
+  list(db, "return")
+    .filter((x) => x.order === order && approvedStates.includes(x.status))
+    .flatMap((x) => x.items ?? []);
+const lineQty = (items: Item[], index: number) =>
+  sum(
+    items.filter((x) => x.index === index),
+    (x) => x.qty,
+  );
+
+// Quantity of one order line that may still be put on an invoice request.
+export function invoiceable(
+  db: DB,
+  order: Row,
+  code: string,
+  index: number,
+  self = "",
+) {
+  const delivery = sum(
+    deliveries(order).filter((d) => d.code === code && d.index === index),
+    (d) => d.qty,
+  );
+  const requested = list(db, "invoice")
+    .filter(
+      (x) =>
+        x.order === order.id &&
+        x.id !== self &&
+        !["Hủy", "Trả lại"].includes(x.status),
+    )
+    .flatMap((x) => x.items ?? []);
+  const left =
+    order.lines![index].delivered -
+    lineQty(requested, index) -
+    lineQty(approvedReturns(db, order.id), index);
+  return Math.max(0, Math.min(delivery, left));
+}
+// Purchase rhythm of one customer, merged records included.
+export const cycleOf = (db: DB, ids: string[]) =>
+  buyingCycle(
+    list(db, "order")
+      .filter((o) => ids.includes(o.customer ?? "") && confirmed(o))
+      .map((o) => o.date),
+  );
+
+export type AfterContext = {
+  db: DB;
+  role: Exclude<Role, "dealer">;
+  day: string;
+  command: Command;
+  created: boolean;
+  row: Row;
+  put: (row: Row) => void;
+  own: (id: string | undefined, kind: Kind) => Row;
+  ship: (order: Row, index: number, qty: number) => void;
+  next: (kind: Kind) => string;
+};
+
+const fields: Partial<Record<Kind, string>> = {
+  return: "order items reason note",
+  refund: "order amount reason note",
+  invoice: "order shipment items org taxId address email note",
+  warranty: "order shipment items note eta receiver",
+  care: "name customer order group priority note rep",
+  stockout: "order items note",
+  purchase: "order parts note",
+  lead: "name phone zalo email org job source note city rep external",
+  note: "target note pinned",
+};
+
+export function after(x: AfterContext) {
+  const { db, role, day, command: c, row: r, put, own } = x;
+  const a = c.action,
+    data = c.data ?? {},
+    reason = c.reason?.trim() ?? "",
+    leader = role !== "sale",
+    kind = r.kind;
+  const requireReason = () => ensure(reason, "Cần nhập lý do.");
+  const lead = () => ensure(leader, "Chỉ quản lý được xử lý.");
+  const other = () =>
+    ensure(role !== r.creator, "Người lập không tự xử lý phiếu của mình.");
+  const state = (...s: string[]) =>
+    ensure(s.includes(r.status), "Trạng thái phiếu không cho thao tác này.");
+
+  if (a === "merge") {
+    lead();
+    ensure(kind === "customer" && !r.mergedInto, "Hồ sơ đã gộp.");
+    const target = own(data.customer, "customer");
+    ensure(
+      target.id !== r.id && target.active && !target.mergedInto,
+      "Chọn một khách khác đang theo dõi.",
+    );
+    const chosen: Row = { ...target };
+    for (const key of "name group city address phone email taxId source note credit days contact".split(
+      " ",
+    ))
+      if (Object.hasOwn(data, key))
+        Object.assign(chosen, { [key]: Reflect.get(data, key) });
+    put(chosen);
+    r.mergedInto = target.id;
+    r.active = false;
+    r.status = "Đã gộp";
+    r.reason = reason;
+    return;
+  }
+
+  // Order referenced by the document; its owner owns the document.
+  const order = () => {
+    const o = own(r.order, "order");
+    ensure(confirmed(o), "Đơn chưa xác nhận.");
+    return o;
+  };
+  const items = () => {
+    const rows = r.items ?? [];
+    ensure(
+      rows.length && new Set(rows.map((i) => i.index)).size === rows.length,
+      "Cần ít nhất một dòng, không lặp dòng.",
+    );
+    return rows;
+  };
+  const peers = (states: string[]) =>
+    list(db, kind)
+      .filter(
+        (p) =>
+          p.order === r.order && p.id !== r.id && states.includes(p.status),
+      )
+      .flatMap((p) => p.items ?? []);
+  // Validate quantities, and price returns from the approved ones only.
+  function checkReturn(o: Row, pending: string[]) {
+    const done = approvedReturns(db, o.id),
+      held = [...done, ...peers(pending)];
+    r.items = items().map((i) => {
+      const line = o.lines![i.index];
+      ensure(
+        line && db[line.sku]?.nature !== "Dịch vụ",
+        "Dòng dịch vụ không trả số lượng.",
+      );
+      ensure(
+        i.qty <= line.delivered - lineQty(held, i.index) + 1e-9,
+        "Số trả vượt số đã giao.",
+      );
+      return { ...i, value: returnValue(o, done, i.index, i.qty) };
+    });
+    r.amount = sum(r.items, (i) => i.value);
+  }
+  const otherRefunds = () =>
+    sum(
+      list(db, "refund").filter(
+        (p) =>
+          p.order === r.order &&
+          p.id !== r.id &&
+          ["Nháp", "Chờ duyệt"].includes(p.status),
+      ),
+      (p) => p.amount ?? 0,
+    );
+  const checkRefund = () =>
+    ensure(
+      r.amount && r.amount <= overpaid(order()) - otherRefunds(),
+      "Số hoàn vượt phần đã thu dư.",
+    );
+  function checkInvoice(o: Row) {
+    ensure(
+      deliveries(o).some((d) => d.code === r.shipment),
+      "Chọn phiếu giao của đơn.",
+    );
+    ensure(
+      !list(db, "invoice").some(
+        (p) =>
+          p.id !== r.id &&
+          p.order === o.id &&
+          p.shipment === r.shipment &&
+          !["Hủy", "Trả lại"].includes(p.status),
+      ),
+      "Lần giao này đã có đề nghị hóa đơn.",
+    );
+    for (const i of items())
+      ensure(
+        i.qty <= invoiceable(db, o, r.shipment!, i.index, r.id) + 1e-9,
+        "Số đề nghị vượt số còn được lập.",
+      );
+  }
+  function checkStockout(o: Row) {
+    const held = peers(["Chờ xử lý", "Đã chuẩn bị"]);
+    for (const i of items()) {
+      const line = o.lines![i.index];
+      ensure(
+        line &&
+          i.qty <=
+            quantity(line) - line.delivered - lineQty(held, i.index) + 1e-9,
+        "Số chờ xuất và đã giao vượt số đặt.",
+      );
+    }
+  }
+  const approver = () => {
+    state("Chờ duyệt");
+    ensure(
+      role !== r.creator && role !== r.sender,
+      "Không được tự duyệt. Cần người khác lập.",
+    );
+    ensure(
+      kind === "refund" || r.creator === "manager"
+        ? role === "director"
+        : leader,
+      "Phiếu này cần cấp duyệt khác.",
+    );
+  };
+
+  if (a === "save") {
+    if (kind === "note" && !x.created)
+      ensure(leader || r.creator === role, "Chỉ người viết được sửa.");
+    else if (kind !== "lead")
+      ensure(
+        x.created || ["Nháp", "Trả lại"].includes(r.status),
+        "Phiếu đã khóa.",
+      );
+    if (kind === "return" || kind === "refund")
+      ensure(role !== "director", "Giám đốc không lập phiếu này.");
+    for (const key of fields[kind]!.split(" "))
+      if (Object.hasOwn(data, key))
+        Object.assign(r, { [key]: Reflect.get(data, key) });
+    r.team = receiving[kind];
+    if (r.order) {
+      const o = order();
+      r.customer = o.customer;
+      r.rep = o.rep;
+    }
+    if (kind === "return" || kind === "refund") {
+      ensure(r.reason, "Cần chọn lý do.");
+      r.status = "Nháp";
+      if (kind === "return") checkReturn(order(), ["Chờ duyệt"]);
+      else checkRefund();
+      r.name = (kind === "return" ? "Trả hàng " : "Hoàn tiền ") + r.order;
+    }
+    if (kind === "invoice") {
+      const o = order();
+      checkInvoice(o);
+      r.org ||= db[r.customer!].name;
+      r.status = "Nháp";
+      r.name = "Đề nghị hóa đơn " + o.id;
+    }
+    if (kind === "stockout") {
+      checkStockout(order());
+      r.status = "Chờ xử lý";
+      r.name = "Yêu cầu xuất kho " + r.order;
+    }
+    if (kind === "warranty") {
+      const o = order(),
+        [i] = items(),
+        line = o.lines![i.index],
+        sent = deliveries(o).find(
+          (d) => d.code === r.shipment && d.index === i.index,
+        );
+      ensure(line && sent, "Chọn dòng đã giao.");
+      ensure(
+        db[line.sku]?.nature !== "Dịch vụ" &&
+          i.qty <=
+            Math.min(
+              sent.qty,
+              line.delivered - lineQty(approvedReturns(db, o.id), i.index),
+            ),
+        "Số bảo hành vượt số đã giao.",
+      );
+      ensure(r.note, "Mô tả lỗi.");
+      const months = sent.months ?? db[line.sku]?.warranty ?? 0;
+      r.from = sent.date;
+      r.until = warrantyEnd(sent.date, months);
+      r.status = "Mới";
+      r.name = "Bảo hành " + line.sku + " · " + o.id;
+    }
+    if (kind === "care") {
+      const client = own(r.customer, "customer");
+      ensure(careTypes.includes(r.group ?? ""), "Chọn loại phiếu.");
+      if (!r.order) r.rep = client.rep;
+      const limit = db.settings.service ?? serviceDays;
+      r.respond = plus(day, limit.respond);
+      r.due = plus(day, limit.resolve);
+      r.status = "Mới";
+    }
+    if (kind === "purchase") {
+      ensure(
+        r.parts?.length &&
+          r.parts.every((p) => db[p.sku]?.nature === "Hàng hóa"),
+        "Chọn mã hàng cần mua.",
+      );
+      if (!r.order) r.rep = role === "sale" ? reps[0] : r.rep;
+      r.status = "Chờ duyệt";
+      r.name =
+        "Yêu cầu mua " + (r.order ?? r.parts.map((p) => p.sku).join(", "));
+    }
+    if (kind === "lead") {
+      ensure(x.created || r.status !== "Đã chuyển", "Tiềm năng đã chuyển đổi.");
+      r.status ||= "Mới";
+      if (role === "sale") r.rep = reps[0];
+      ensure(!r.rep || reps.includes(r.rep), "Chọn nhân viên.");
+    }
+    if (kind === "note") {
+      const target = r.target ? db[r.target] : undefined;
+      ensure(target && (leader || target.rep === reps[0]), "Chọn hồ sơ.");
+      ensure(r.note, "Nhập nội dung ghi chú.");
+      r.rep = target.rep;
+      r.name = "Ghi chú " + target.id;
+    }
+    if (!leader && kind !== "note")
+      ensure(r.rep === reps[0], "Chỉ được thao tác cho Hoàng Anh.");
+    return;
+  }
+
+  if (a === "pin") {
+    ensure(kind === "note", "Thao tác không hợp lệ.");
+    r.pinned = !r.pinned;
+  } else if (a === "submit") {
+    ensure(["return", "refund", "invoice"].includes(kind), "Không cần trình.");
+    state("Nháp");
+    r.sender = role;
+    if (kind === "return") checkReturn(order(), ["Chờ duyệt"]);
+    if (kind === "refund") checkRefund();
+    if (kind === "invoice") checkInvoice(order());
+    r.status = kind === "invoice" ? "Chờ xử lý" : "Chờ duyệt";
+  } else if (a === "approve") {
+    ensure(["return", "refund", "purchase"].includes(kind), "Không cần duyệt.");
+    approver();
+    if (kind === "return") {
+      const o = structuredClone(order());
+      checkReturn(o, []);
+      o.returns = [
+        ...(o.returns ?? []),
+        {
+          id: r.id,
+          date: day,
+          amount: r.amount!,
+          booked: !!o.recorded,
+          items: r.items!.map((i) => ({ index: i.index, value: i.value })),
+        },
+      ];
+      put(o);
+      for (const bill of list(db, "invoice"))
+        if (
+          bill.order === o.id &&
+          bill.invoiceNo &&
+          bill.items?.some((i) => r.items!.some((j) => j.index === i.index))
+        )
+          put({ ...bill, adjust: true });
+    }
+    if (kind === "refund") {
+      const o = structuredClone(order());
+      ensure(r.amount! <= overpaid(o), "Số hoàn vượt phần đã thu dư.");
+      o.refunds = [
+        ...(o.refunds ?? []),
+        { id: r.id, date: day, amount: r.amount! },
+      ];
+      put(o);
+    }
+    r.status = "Đã duyệt";
+    r.approver = role;
+    r.handled = day;
+  } else if (a === "reject") {
+    requireReason();
+    if (kind === "invoice") {
+      lead();
+      other();
+      state("Chờ xử lý", "Đã tiếp nhận");
+      r.status = "Trả lại";
+    } else if (kind === "stockout") {
+      lead();
+      state("Chờ xử lý", "Đã chuẩn bị");
+      r.status = "Từ chối";
+    } else {
+      ensure(["return", "refund", "purchase"].includes(kind), "Không hợp lệ.");
+      approver();
+      r.status = "Từ chối";
+    }
+    r.reason = reason;
+  } else if (a === "cancel") {
+    requireReason();
+    ensure(leader || r.creator === role, "Chỉ người lập được hủy.");
+    if (kind === "return" || kind === "refund") state("Nháp", "Chờ duyệt");
+    else if (kind === "invoice") state("Nháp", "Chờ xử lý", "Trả lại");
+    else if (kind === "stockout") state("Chờ xử lý");
+    else if (kind === "purchase") state("Chờ duyệt");
+    else ensure(false, "Phiếu này không hủy.");
+    r.status = "Hủy";
+    r.reason = reason;
+  } else if (a === "restock") {
+    ensure(kind === "return", "Thao tác không hợp lệ.");
+    lead();
+    state("Đã duyệt");
+    const o = structuredClone(order());
+    o.restock = [
+      ...(o.restock ?? []),
+      ...r.items!.flatMap((i) =>
+        components(o.lines![i.index])
+          .filter((p) => db[p.sku]?.nature === "Hàng hóa")
+          .map((p) => ({
+            sku: p.sku,
+            qty: i.qty * p.qty,
+            defect: i.condition === "Hàng lỗi",
+          })),
+      ),
+    ];
+    put(o);
+    r.status = "Đã nhận hàng";
+  } else if (a === "finish") {
+    ensure(kind === "return", "Thao tác không hợp lệ.");
+    lead();
+    state("Đã nhận hàng");
+    r.status = "Hoàn tất";
+  } else if (a === "accept") {
+    ensure(kind === "invoice", "Thao tác không hợp lệ.");
+    lead();
+    other();
+    state("Chờ xử lý");
+    r.status = "Đã tiếp nhận";
+  } else if (a === "number") {
+    ensure(kind === "invoice", "Thao tác không hợp lệ.");
+    lead();
+    other();
+    state("Đã tiếp nhận");
+    ensure(data.invoiceNo && data.invoiceDate, "Nhập số và ngày hóa đơn.");
+    checkInvoice(order());
+    r.invoiceNo = data.invoiceNo;
+    r.invoiceDate = data.invoiceDate;
+    r.status = "Đã ghi số hóa đơn";
+  } else if (a === "prepare" || a === "issue") {
+    ensure(kind === "stockout", "Thao tác không hợp lệ.");
+    lead();
+    if (a === "prepare") {
+      state("Chờ xử lý");
+      r.status = "Đã chuẩn bị";
+    } else {
+      state("Đã chuẩn bị");
+      const o = structuredClone(order());
+      for (const i of items()) x.ship(o, i.index, i.qty);
+      put(o);
+      r.status = "Đã xuất";
+    }
+  } else if (a === "advance") {
+    const next = data.status ?? "";
+    if (kind === "purchase") {
+      lead();
+      ensure(
+        (r.status === "Đã duyệt" && next === "Đã đặt") ||
+          (r.status === "Đã đặt" && next === "Đã nhận"),
+        "Không chuyển được trạng thái.",
+      );
+    } else if (kind === "lead") {
+      ensure(
+        r.status !== "Đã chuyển" &&
+          next !== "Đã chuyển" &&
+          leadStates.includes(next),
+        "Không chuyển được trạng thái.",
+      );
+    } else {
+      ensure(kind === "warranty" || kind === "care", "Thao tác không hợp lệ.");
+      const flow: Record<string, string[]> = {
+        Mới: ["Đang xử lý"],
+        "Đang xử lý": ["Chờ khách", "Hoàn thành"],
+        "Chờ khách": ["Đang xử lý", "Hoàn thành"],
+      };
+      ensure(flow[r.status]?.includes(next), "Không chuyển được trạng thái.");
+      if (next === "Hoàn thành") {
+        requireReason();
+        r.result = reason;
+        r.handled = day;
+        if (kind === "care" && data.score) r.score = data.score;
+      }
+    }
+    r.status = next;
+  } else if (a === "assign") {
+    ensure(kind === "lead", "Thao tác không hợp lệ.");
+    lead();
+    ensure(c.rep && reps.includes(c.rep), "Chọn nhân viên.");
+    r.rep = c.rep;
+  } else if (a === "convert") {
+    ensure(kind === "lead", "Thao tác không hợp lệ.");
+    ensure(
+      r.status !== "Đã chuyển" && r.status !== "Không phù hợp",
+      "Tiềm năng này không chuyển đổi được.",
+    );
+    ensure(r.rep, "Phân công người phụ trách trước.");
+    let client: Row;
+    if (data.customer) {
+      client = own(data.customer, "customer");
+      ensure(client.active, "Khách hàng đã ngừng theo dõi.");
+    } else {
+      client = {
+        kind: "customer",
+        id: x.next("customer"),
+        name: r.org || r.name,
+        rep: r.rep,
+        status: "",
+        date: day,
+        active: true,
+        group: data.group || "Doanh nghiệp",
+        city: r.city,
+        phone: r.phone,
+        email: r.email,
+        source: r.source,
+      };
+      put(client);
+    }
+    const contact = x.next("contact");
+    put({
+      kind: "contact",
+      id: contact,
+      name: r.name,
+      customer: client.id,
+      rep: client.rep,
+      status: "",
+      date: day,
+      active: true,
+      job: r.job,
+      phone: r.phone,
+      email: r.email,
+      main: !list(db, "contact").some(
+        (p) => p.customer === client.id && p.main && p.active,
+      ),
+    });
+    const deal = x.next("deal");
+    put({
+      kind: "deal",
+      id: deal,
+      name: client.name,
+      customer: client.id,
+      rep: client.rep,
+      status: "Đang mở",
+      date: day,
+      entered: day,
+      step: 1,
+      active: true,
+      creator: role,
+      source: r.source,
+      note: r.note,
+    });
+    Object.assign(r, {
+      customer: client.id,
+      contact,
+      deal,
+      status: "Đã chuyển",
+      handled: day,
+    });
+  } else ensure(false, "Lệnh không hợp lệ.");
+}

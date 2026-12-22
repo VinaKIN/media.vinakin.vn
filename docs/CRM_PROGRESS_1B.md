@@ -22,17 +22,17 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 
 ## Tiêu chí
 
-- [ ] K1 Trả 2 SP-04: 3.801.600; trước duyệt không đổi; sau duyệt doanh số T12 4.884.710.400, nợ đơn 14.710.400, nợ T12 1.154.710.400, toàn công ty 1.814.710.400.
-- [ ] K2 Tồn chỉ tăng khi nhận hàng; hàng lỗi không tăng khả dụng.
-- [ ] K3 Đã thu đủ: hoàn tối đa 3.801.600; Giám đốc duyệt thì thực thu giảm đúng số; hoàn lần hai bị chặn.
-- [ ] K4 Trả nhiều lần đến hết: tổng giá trị trả bằng đúng tổng đơn.
-- [ ] K5 Ghi tháng 11, duyệt trả tháng 12: T11 giữ nguyên, T12 giảm, âm vẫn đúng.
-- [ ] K6 Giao 4 và 6: hai đề nghị hóa đơn, không vượt; trả trước làm giảm số được đề nghị.
-- [ ] K7 Đã xuất từ yêu cầu xuất kho chỉ trừ tồn một lần.
+- [x] K1 Trả 2 SP-04: 3.801.600; trước duyệt không đổi; sau duyệt doanh số T12 4.884.710.400, nợ đơn 14.710.400, nợ T12 1.154.710.400, toàn công ty 1.814.710.400.
+- [x] K2 Tồn chỉ tăng khi nhận hàng; hàng lỗi không tăng khả dụng.
+- [x] K3 Đã thu đủ: hoàn tối đa 3.801.600; Giám đốc duyệt thì thực thu giảm đúng số; hoàn lần hai bị chặn.
+- [x] K4 Trả nhiều lần đến hết: tổng giá trị trả bằng đúng tổng đơn.
+- [x] K5 Ghi tháng 11, duyệt trả tháng 12: T11 giữ nguyên, T12 giảm, âm vẫn đúng.
+- [x] K6 Giao 4 và 6: hai đề nghị hóa đơn, không vượt; trả trước làm giảm số được đề nghị.
+- [x] K7 Đã xuất từ yêu cầu xuất kho chỉ trừ tồn một lần.
 - [ ] K8 Gộp khách: tổng công ty không đổi, liên kết cũ dẫn sang hồ sơ mới, Sale không gộp được.
 - [ ] K9 Đơn ngày 01, 11, 31: chu kỳ 15 ngày, dự kiến ngày 15 tháng sau. Một đơn: "Chưa đủ dữ liệu".
-- [ ] K10 Giao 31/08 bảo hành 6 tháng: hết hạn 28/02 năm không nhuận.
-- [ ] K11 Tự duyệt, sai cấp, trả vượt, hoàn vượt bị chặn ở lệnh nghiệp vụ.
+- [x] K10 Giao 31/08 bảo hành 6 tháng: hết hạn 28/02 năm không nhuận.
+- [x] K11 Tự duyệt, sai cấp, trả vượt, hoàn vượt bị chặn ở lệnh nghiệp vụ.
 - [ ] B1 Doanh số T12: 8 đơn, 4.860.000.000; theo nhân viên 1.520 / 1.300 / 1.140 / 900 triệu; theo loại 2.820 / 1.140 / 640 / 260 triệu.
 - [ ] B2 Tuổi nợ 820, 500, 240, 150, 90 triệu; thẻ Còn phải thu T12 vẫn 1.140 triệu, có giải thích.
 - [ ] B3 Dự kiến thu 220 / 440 / 160 triệu; quá hạn 980 triệu để riêng.
@@ -43,7 +43,7 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 - [ ] B8 Mở popup dưới 200 ms; di chuột không tính lại toàn bộ.
 - [ ] Q1 Sale mở thẳng, tìm kiếm, CSV không thấy hồ sơ người khác, kể cả số đếm.
 - [ ] S1 Bản lưu đợt 1 mở được; hai thẻ không ghi đè; tùy chỉnh hỏng về mặc định.
-- [ ] N1 Số ban đầu không đổi: 4.860 / 3.720 / 1.140 / 320 triệu, dự báo 2.671 triệu, 40 khách, 120 hoạt động, 150 đơn.
+- [x] N1 Số ban đầu không đổi: 4.860 / 3.720 / 1.140 / 320 triệu, dự báo 2.671 triệu, 40 khách, 120 hoạt động, 150 đơn.
 - [ ] U1 Dòng → ngăn → trang đầy đủ → từng tab → quay lại đúng chỗ.
 - [ ] U2 Popup dùng bàn phím, Esc, 390px; hỏi trước khi bỏ dở; không tràn ngang, không lỗi console.
 - [ ] R1 Test cũ đạt không sửa; Trình bày không đổi; preview:static hai lần không đổi.
@@ -51,3 +51,16 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 ## Nhật ký
 
 - P0 · Từ M8: lint, typecheck, 48/48 test, preview:static đạt, cây sạch. `build` chưa chạy được: máy chủ xem trước cổng 3182 (không do đợt này mở) giữ `.next/standalone`.
+
+- P1 · Mô hình, công thức, lệnh sau bán, tiềm năng, ghi chú, gộp khách và dữ liệu giả. 61/61 test (48 cũ không sửa, 13 mới trong tests/after-sales.test.ts), lint, typecheck đạt; preview:static hai lần cho cùng kết quả. Trên bản tĩnh: số ban đầu không đổi, không lỗi console. `build` vẫn bị máy chủ cổng 3182 chặn.
+- K8, K9 mới đạt ở lệnh và công thức; liên kết dẫn sang hồ sơ mới và dòng "Chưa đủ dữ liệu" chờ giao diện (P2, P4). Chưa phiếu sau bán nào có màn hình (P5).
+
+## Giả định thêm ở P1
+
+- Mã đề nghị hóa đơn là `HDN-`, phiếu chăm sóc là `CSKH-`, vì `HD-` đang là hoạt động và `CS-` đang là chính sách giá.
+- Số còn được đề nghị hóa đơn = đã giao − đã đề nghị − đã trả, đúng như đề; trả hàng đã đề nghị thì gắn cảnh báo điều chỉnh.
+- Phiếu trả đã duyệt không hủy được.
+
+## Chờ hỏi
+
+- Sale hiện vẫn lập được phiếu giao trực tiếp như đợt 1; đề ghi "giữ cách lập trực tiếp cho QLKD, Giám đốc".

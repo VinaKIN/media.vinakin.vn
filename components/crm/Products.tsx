@@ -19,7 +19,6 @@ import { type Row, warehouses, buyers } from "../../lib/crm/sales-model";
 import {
   area,
   retailValue,
-  productValue,
   mul,
   trialPoints,
   trialDiscount,
@@ -32,11 +31,13 @@ import {
   short,
   confirmed,
   descendants,
-  total,
   makeLine,
   reprice,
   totals,
   ensure,
+  productSales,
+  saleValue,
+  monthKey,
 } from "../../lib/crm/sales-calc";
 import { type Command } from "../../lib/crm/sales-store";
 import { searchKey } from "../../lib/crm/customer-demo";
@@ -568,12 +569,15 @@ function ProductDetail({ row: r }: { row: Row }) {
             items={Array.from({ length: 12 }, (_, i) => [
               "Tháng " + (i + 1),
               cash(
-                sum(
-                  links.filter(
-                    (x) =>
-                      x.recorded && Number(x.recorded.slice(5, 7)) === i + 1,
-                  ),
-                  (x) => productValue(x, [r.id]),
+                sum(links, (x) =>
+                  x.kind === "order"
+                    ? productSales(
+                        x,
+                        [r.id],
+                        monthKey(i) + "-01",
+                        monthKey(i) + "-31",
+                      )
+                    : 0,
                 ),
               ),
             ])}
@@ -954,8 +958,8 @@ function Points() {
     [id, pick] = useState("KH-101"),
     [value, amount] = useState(10000000);
   const revenue = sum(
-    m.rows("order").filter((o) => o.recorded && o.customer === id),
-    total,
+    m.rows("order").filter((o) => o.customer === id),
+    (o) => saleValue(o),
   );
   const type = m.params.section || "CKTL",
     base = type === "CKTL" ? revenue : value;
@@ -1317,7 +1321,7 @@ export function Rules() {
   const revenue = (r: Row) =>
     sum(
       sold(r).filter((o) => o.recorded),
-      (o) => productValue(o, codes(r)),
+      (o) => productSales(o, codes(r)),
     );
   const status = (r: Row) =>
     !r.active
@@ -1350,12 +1354,7 @@ export function Rules() {
         ],
         [
           "Doanh số gồm VAT",
-          short(
-            sum(
-              orders.filter((o) => o.recorded),
-              total,
-            ),
-          ),
+          short(sum(orders, (o) => saleValue(o))),
           (r) => revenue(r) > 0,
         ],
       ]
