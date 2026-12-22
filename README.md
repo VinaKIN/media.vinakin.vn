@@ -13,3 +13,19 @@ Bản web tĩnh của Command Center để lãnh đạo xem tổng quan và tr�
 - Không chứa khóa API, token, kho mã hóa hay dữ liệu khách hàng.
 
 Bản chạy thật là `server.py` (Python) chạy riêng, có đăng nhập và kho khóa mã hóa; không đặt lên GitHub Pages.
+
+## VinaKIN Group
+
+Xem [kịch bản đại lý, thiết kế, chat và phiên bản media](VINAKIN_GROUP.md). Nút chín ô chuyển giữa CRM Marketing, CRM Kinh doanh và [VINAKIN CHAT](chat.html). Chat có giao diện độc lập tại /crm/chat hoặc tệp chat.html. Mở Cổng đại lý và Kho media từ Bàn làm việc. Các góc nhìn Giám đốc, QLKD, Sale và Đại lý dùng chung dữ liệu công trình giả định trên trình duyệt.
+
+## CRM Kinh doanh
+
+Mở `index.html`, chọn nút chín ô cạnh logo VinaKIN rồi chọn **CRM KINH DOANH**. Bản tĩnh [business.html](business.html) hoạt động độc lập. Để chạy Next.js tại gốc repo, dùng `npm ci` rồi `npm run dev` và mở [Bàn làm việc](http://localhost:3000/crm/workspace). Sau khi sửa giao diện, chạy `npm run preview:static` để cập nhật bản tĩnh.
+
+Chọn **Trình bày** để xem 5 trang minh họa. Dùng phím ← và → để chuyển trang, Esc để quay lại. Xem [kịch bản báo cáo ba phút](TRINH_BAY_CRM.md). Toàn bộ tên khách hàng, giao dịch, giá bán và chỉ tiêu trong Kinh doanh đều giả định, chốt tại ngày 18/12/2026. Các chỉ số được tính từ lib/crm/presentation.ts và không truy cập API nghiệp vụ.
+
+Trong **Khách hàng**, bấm **Thêm khách hàng** hoặc **Dán từ Excel**. Chỉ tên khách hàng là bắt buộc. Mỗi lần dán tối đa 100 dòng theo thứ tự tên, điện thoại, người liên hệ, email, tỉnh/thành và nguồn. Bỏ tiêu đề và giữ ô trống cho cột còn thiếu. Chọn hồ sơ vừa nhập để sửa hoặc xóa. Nếu có người liên hệ, số điện thoại hoặc email, thông tin cũng hiện trong **Liên hệ**.
+
+Chỉ nhập dữ liệu giả định. Danh sách lưu bằng localStorage tại `vk.crm.demo.customers.v1`, dùng chung giữa những người mở cùng địa chỉ trong cùng hồ sơ trình duyệt. Xóa dữ liệu trang sẽ mất các mục đã nhập. Bản mở từ tệp và bản chạy qua Next.js có vùng lưu riêng. Không gửi hồ sơ lên máy chủ, không thay đổi KPI minh họa.
+
+Trang đích mô tả 13 phân hệ và 34 thẻ. Chưa vận hành bán hàng, gửi tin hoặc đồng bộ thật. Xem [danh mục, quyền và dữ liệu chờ xác minh](CRM_TAGS.md) cùng [hướng dẫn kiểm thử và vận hành](CLAUDE.md).

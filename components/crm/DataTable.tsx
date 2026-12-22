@@ -1,0 +1,141 @@
+import { useState, useRef, type ReactNode } from "react";
+import { ChevronRight, Search, X, Pencil } from "lucide-react";
+import type { DemoTable, TableRow } from "../../lib/crm/presentation";
+import { searchKey } from "../../lib/crm/customer-demo";
+
+export function DataTable({
+  data,
+  compact = false,
+  actions,
+  notice,
+  onEdit,
+}: {
+  data: DemoTable;
+  compact?: boolean;
+  actions?: ReactNode;
+  notice?: ReactNode;
+  onEdit?: (code: string) => void;
+}) {
+  const [search, filter] = useState("");
+  const [selected, select] = useState<TableRow>();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const keyword = searchKey(search);
+  const rows = data.rows.filter((r) =>
+    searchKey([...r.cells, r.search].join(" ")).includes(keyword),
+  );
+  return (
+    <section className="panel data-table">
+      <div className="section-title">
+        <h2>
+          {data.heading} <span className="count">{rows.length}</span>
+        </h2>
+        <div className="table-actions">
+          {!compact && (
+            <label className="finder">
+              <Search size={15} />
+              <input
+                type="search"
+                placeholder={
+                  onEdit
+                    ? "Tên, mã, điện thoại, email…"
+                    : "Tìm trong danh sách…"
+                }
+                aria-label={"Tìm trong " + data.heading}
+                value={search}
+                onChange={(e) => filter(e.target.value)}
+              />
+            </label>
+          )}
+          {actions}
+        </div>
+      </div>
+      {notice}
+      <div className="scroll">
+        <table>
+          <thead>
+            <tr>
+              {data.headers.map((h) => (
+                <th key={h}>{h}</th>
+              ))}
+              <th aria-label="Chi tiết" />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr
+                key={r.localCode ?? r.cells.join("|")}
+                onClick={() => {
+                  if (r.localCode && onEdit) return onEdit(r.localCode);
+                  select(r);
+                  dialog.current?.showModal();
+                }}
+              >
+                {r.cells.map((v, i) => (
+                  <td key={i}>
+                    {i === 0 ? (
+                      <button type="button" className="record">
+                        <span>{v}</span>
+                        {r.caption && <small>{r.caption}</small>}
+                      </button>
+                    ) : /^(Đã giao|Đàm phán|Trong hạn)/.test(v) ? (
+                      <span className="status green">{v}</span>
+                    ) : /^(Khẩn|Quá hạn)/.test(v) ? (
+                      <span className="status red">{v}</span>
+                    ) : /^(Đang giao|Chờ |Báo giá|Cao)/.test(v) ? (
+                      <span className="status gold">{v}</span>
+                    ) : (
+                      v
+                    )}
+                  </td>
+                ))}
+                <td>
+                  {r.localCode ? (
+                    <Pencil size={15} aria-label="Chỉnh sửa" />
+                  ) : (
+                    <ChevronRight size={15} />
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!rows.length && (
+        <p className="no-results">Không tìm thấy dữ liệu phù hợp.</p>
+      )}
+      <dialog
+        className="panel"
+        aria-label="Chi tiết minh họa"
+        ref={dialog}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) dialog.current?.close();
+        }}
+      >
+        {selected && (
+          <div>
+            <div className="section-title">
+              <span className="demo-tag">Dữ liệu giả định</span>
+              <button
+                className="round"
+                aria-label="Đóng"
+                onClick={() => dialog.current?.close()}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <h2>{selected.cells[0]}</h2>
+            <dl>
+              {selected.cells.slice(1).map((v, i) => (
+                <div key={i}>
+                  <dt>{data.headers[i + 1]}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <p>{selected.more}</p>
+          </div>
+        )}
+      </dialog>
+    </section>
+  );
+}

@@ -1,0 +1,53 @@
+name: CRM checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      pg:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['127.0.0.1:5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7
+        ports: ['127.0.0.1:6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      TEST_PG_URL: postgres://postgres@127.0.0.1:5432/postgres
+      TEST_REDIS_URL: redis://127.0.0.1:6379
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci
+      - run: npm run lint && npm run typecheck && npm test
+      - run: npm --prefix chatbot-worker test
+      - run: npm run integration
+      - run: npm run preview:static && git diff --exit-code -- business.html chat.html index.html
+      - run: npm run build
+      - run: docker compose -f docker-compose.staging.yml config -q && docker build -t crm:test .
+      - run: |
+          docker run -d --name vk-crm -p 127.0.0.1:3100:3000 crm:test
+          curl --retry 10 --retry-connrefused --fail http://127.0.0.1:3100/api/health
+          curl --fail http://127.0.0.1:3100/crm/workspace > /dev/null
+          docker stop vk-crm
+  release-verify:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci
+      - run: npm run release:verify
+  deployment-gate:
+    needs: release-verify
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Verification succeeded. Deployment is not enabled."

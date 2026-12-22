@@ -1,0 +1,188 @@
+:root {
+  --bg-exec-navy: #0b2545;
+  --bg-surface-light: #f7f9fc;
+  --vk-primary: #165095;
+  --vk-gold: #f0d799;
+  --vk-radius: 12px;
+  --vk-shadow: 0 4px 20px -10px #223c6026;
+  --vk-font: Arimo, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --vk-canvas:
+    radial-gradient(90% 78% at -6% 23%, #2068ca 0%, transparent 75%),
+    radial-gradient(88% 95% at 105% 18%, #0d609c, transparent 68%),
+    linear-gradient(160deg, #163a91 0%, #0b2366 58%, #071740 100%);
+  --vk-fg: #eef4ff;
+  --vk-soft: #bbceef;
+  --vk-muted: #9db5de;
+  --vk-line: rgba(155, 194, 255, 0.22);
+  --vk-surface: #0e245e;
+  --vk-card: linear-gradient(150deg, #152b66f7, #091843f7);
+  --vk-wash: #b4d0ff10;
+  --vk-hover: #b4d0ff20;
+  --vk-active: var(--vk-gold);
+  --vk-edge: var(--vk-gold);
+  --vk-selected: #c8a96a1c;
+}
+html[data-theme="light"],
+.shell.light,
+.vc-app.vc-day {
+  --vk-canvas: var(--bg-surface-light);
+  --vk-fg: var(--bg-exec-navy);
+  --vk-soft: #40577c;
+  --vk-muted: #596f90;
+  --vk-line: #82a5d356;
+  --vk-surface: white;
+  --vk-card: white;
+  --vk-wash: #5c9af011;
+  --vk-hover: #699fff21;
+  --vk-active: var(--vk-primary);
+  --vk-edge: #c41230;
+  --vk-selected: #e8f1ff;
+}
+button.vk-switch {
+  box-sizing: border-box;
+  display: inline-flex;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+  width: 58px;
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0;
+  cursor: pointer;
+  border: 1px solid #bcd4ff63;
+  border-radius: 9px;
+  background: #d5e7ff18;
+  color: #eff6ff;
+  margin-left: auto;
+  box-shadow: inset 0 1px #ffffff14;
+  transition: background 0.16s;
+}
+button.vk-switch:hover,
+body:has(#vk-picker:popover-open) button.vk-switch {
+  background: #d5e7ff33;
+  color: #ffe09f;
+  border-color: #f6d58b99;
+}
+button.vk-switch:focus-visible,
+#vk-picker :focus-visible {
+  outline: 2px solid #ffc661;
+  outline-offset: 2px;
+}
+#vk-picker {
+  position: fixed;
+  inset: 60px auto auto 16px;
+  box-sizing: border-box;
+  width: min(282px, calc(100vw - 32px));
+  max-height: calc(100dvh - 112px);
+  overflow: auto;
+  padding: 10px;
+  margin: 0;
+  border-radius: 14px;
+  border: 1px solid #98bbf257;
+  background: linear-gradient(130deg, #183872, #0b1e51);
+  color: #eff4ff;
+  box-shadow: 0 16px 42px #03143766;
+  font: 14px/1.4 var(--vk-font);
+}
+#vk-picker p {
+  padding: 5px 9px 11px;
+  margin: 0;
+  font-weight: 600;
+  font-size: 13px;
+}
+#vk-picker a,
+#vk-picker button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+  background: transparent;
+  font: inherit;
+  padding: 11px 10px;
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+#vk-picker .vk-picker-icon {
+  display: grid;
+  place-items: center;
+  background: #76b4fa30;
+  color: #92d3ff;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+#vk-picker :last-child > .vk-picker-icon {
+  color: var(--vk-gold);
+  background: #f0d79922;
+}
+#vk-picker strong {
+  letter-spacing: 0;
+  display: block;
+  font-size: 14px;
+  color: inherit;
+}
+#vk-picker small {
+  display: block;
+  letter-spacing: 0;
+  font-size: 12px;
+  color: #b4c8ea;
+  margin-top: 2px;
+}
+#vk-picker button > svg {
+  margin-left: auto;
+  color: #f9d892;
+}
+#vk-picker button[aria-current] {
+  background: #98bbf21c;
+}
+#vk-picker a:hover,
+#vk-picker button:hover {
+  background: #98bbf234;
+}
+html[data-theme="light"] button.vk-switch,
+.light button.vk-switch,
+.vc-day button.vk-switch {
+  background: #e1edff;
+  color: #265281;
+  border-color: #b3ccee;
+}
+html[data-theme="light"] #vk-picker,
+#vk-picker.vk-light {
+  color: #192d4c;
+  background: white;
+  border-color: #cbdbf2;
+}
+html[data-theme="light"] #vk-picker small,
+#vk-picker.vk-light small {
+  color: #526c92;
+}
+html[data-theme="light"] #vk-picker :last-child > .vk-picker-icon,
+#vk-picker.vk-light :last-child > .vk-picker-icon {
+  background: #e1edff;
+}
+html[data-theme="light"] #vk-picker svg,
+#vk-picker.vk-light svg {
+  color: #21589d;
+}
+.top .vk-switch {
+  display: none;
+}
+@media (max-width: 760px) {
+  .top .vk-switch {
+    display: inline-flex;
+    order: -1;
+    width: 38px;
+    margin: 0 auto 0 0;
+  }
+  .top .vk-switch svg + svg {
+    display: none;
+  }
+  #vk-picker {
+    inset: 54px auto auto 10px;
+  }
+}

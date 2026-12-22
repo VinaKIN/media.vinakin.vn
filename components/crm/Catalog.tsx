@@ -1,0 +1,478 @@
+"use client";
+import { useState, useEffect, Fragment } from "react";
+import { menu, type ModuleSlug } from "../../config/business-menu.config";
+import {
+  extensions,
+  isExtension,
+  type PageSlug,
+} from "../../config/group.config";
+import { GroupWorkspace } from "./GroupWorkspace";
+import { SalesMetrics } from "./SalesMetrics";
+import { useDemoRole } from "./useGroup";
+import { tags } from "../../config/crm-tags.config";
+import { screenState, getTagsByModule } from "../../lib/crm/tag-helpers";
+import { BusinessMenuIcon, MenuLink } from "./BusinessMenuIcon";
+import { ThemeButton, useSetting, useTheme } from "./Appearance";
+import { LauncherButton, LauncherMenu } from "./Launcher";
+import { intro, presentationSteps, Progress, Summary } from "./SalesDemo";
+import {
+  Bell,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Grid3X3,
+  Layers,
+  LayoutGrid,
+  Menu,
+  MousePointerClick,
+  PanelLeft,
+  Presentation,
+  Search,
+  UserRoundPlus,
+  X,
+} from "lucide-react";
+import { tables } from "../../lib/crm/presentation";
+const groups: Record<number, string> = {
+  10: "Tổng quan",
+  20: "Kinh doanh",
+  80: "Sản phẩm",
+  110: "Phân tích & hệ thống",
+};
+type Props = {
+  slug: PageSlug;
+  live?: boolean;
+  path: string;
+  selected?: string;
+  portable?: boolean;
+  view?: string;
+};
+export default function Catalog({
+  slug,
+  path,
+  selected,
+  portable = false,
+  live = false,
+  view,
+}: Props) {
+  const [mini, collapse] = useSetting("vk.crm.mini", "1", "0"),
+    [preference, toggle] = useTheme();
+  const [mobile, show] = useState(false);
+  const [slide, move] = useState<number | null>(null);
+  const presenting = slide !== null;
+  const active = presenting ? presentationSteps[slide] : slug;
+  const light = !presenting && preference;
+  const role = useDemoRole(live);
+  const workspace = active === "crm-workspace";
+  const group =
+    !presenting &&
+    (workspace ||
+      isExtension(active) ||
+      active === "crm-orders" ||
+      active === "crm-quotes");
+  const showLegacy =
+    !live &&
+    !isExtension(active) &&
+    (presenting || !workspace || role === "director");
+  const current =
+    [...menu, ...extensions].find((m) => m.slug === active) ?? menu[0];
+  const all = active === "crm-all";
+  const href = (id: PageSlug) => (portable ? "#" + id : "/crm/" + id.slice(4));
+  const hero = isExtension(active) ? null : intro(active);
+  function step(next: number | null) {
+    move(next);
+    window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    const keyboard = (e: KeyboardEvent) => {
+      if (
+        document.querySelector("dialog[open],:popover-open") ||
+        e.target instanceof HTMLInputElement
+      )
+        return;
+      if (e.key === "Escape") {
+        show(false);
+        if (presenting) step(null);
+      }
+      if (slide !== null) {
+        if (e.key === "ArrowRight" && slide < presentationSteps.length - 1)
+          step(slide + 1);
+        if (e.key === "ArrowLeft" && slide > 0) step(slide - 1);
+      }
+    };
+    document.addEventListener("keydown", keyboard);
+    return () => document.removeEventListener("keydown", keyboard);
+  }, [presenting, slide]);
+  return (
+    <div
+      className={[
+        "shell",
+        light ? "light" : "executive",
+        mini ? "mini" : "",
+        mobile ? "expanded" : "",
+        presenting ? "presenting" : "",
+      ].join(" ")}
+    >
+      <LauncherMenu portable={portable} light={light} />
+      {mobile && (
+        <button
+          className="scrim"
+          aria-label="Đóng thanh điều hướng"
+          onClick={() => show(false)}
+        />
+      )}
+      <aside>
+        <div className="brand">
+          <span className="brand-logo" />
+          <b>VinaKIN</b>
+          <LauncherButton />
+        </div>
+        <nav aria-label="CRM Kinh doanh">
+          {menu
+            .filter(
+              (m) =>
+                !live ||
+                ["crm-workspace", "crm-orders", "crm-quotes"].includes(m.slug),
+            )
+            .map((item) => (
+              <Fragment key={item.slug}>
+                {groups[item.order] && (
+                  <div className="group-label">{groups[item.order]}</div>
+                )}
+                <MenuLink
+                  item={item}
+                  collapsed={mini && !mobile}
+                  path={path}
+                  href={href(item.slug)}
+                />
+              </Fragment>
+            ))}
+          <div className="group-label">Cộng tác</div>
+          {extensions
+            .filter((e) => e.slug === "crm-design")
+            .map((e) => (
+              <MenuLink
+                key={e.slug}
+                path={path}
+                collapsed={mini && !mobile}
+                href={href(e.slug)}
+                item={{
+                  ...e,
+                  iconMode: "lucide",
+                  activeIcon: e.icon,
+                  tooltip: e.label,
+                }}
+              />
+            ))}
+        </nav>
+        <button
+          className="collapse"
+          aria-label={mini ? "Mở rộng menu" : "Thu gọn menu"}
+          aria-expanded={!mini}
+          onClick={collapse}
+        >
+          <PanelLeft size={17} />
+          {!mini && "Thu gọn menu"}
+        </button>
+        <button className="drawer-close" onClick={() => show(false)}>
+          <X size={16} />
+          Đóng menu
+        </button>
+      </aside>
+      <main>
+        <header className="bar">
+          <button
+            className="drawer-open"
+            aria-label="Mở menu"
+            aria-expanded={mobile}
+            onClick={() => show(true)}
+          >
+            <Menu size={19} />
+          </button>
+          <h1>{current.label}</h1>
+          <div className="toolbar">
+            <LauncherButton />
+            {presenting ? (
+              <div className="deck">
+                <button
+                  className="round"
+                  aria-label="Trang trước"
+                  disabled={slide === 0}
+                  onClick={() => step(slide - 1)}
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <span aria-live="polite">
+                  {slide + 1} / {presentationSteps.length}
+                </span>
+                <button
+                  className="round"
+                  aria-label="Trang sau"
+                  disabled={slide === presentationSteps.length - 1}
+                  onClick={() => step(slide + 1)}
+                >
+                  <ChevronRight size={18} />
+                </button>
+                <button
+                  className="round"
+                  aria-label="Thoát trình bày"
+                  title="Thoát (Esc)"
+                  onClick={() => step(null)}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            ) : (
+              <>
+                {!live && (
+                  <button
+                    className="play"
+                    title="Trình bày 5 trang"
+                    aria-label="Trình bày 5 trang"
+                    onClick={() => step(0)}
+                  >
+                    <Presentation size={17} />
+                    <span>Trình bày</span>
+                  </button>
+                )}
+                <ThemeButton
+                  className="round theme"
+                  light={light}
+                  toggle={toggle}
+                />
+                {!live && (
+                  <>
+                    <button
+                      className="round"
+                      aria-label="Xem việc ưu tiên"
+                      popoverTarget="vk-notifications"
+                    >
+                      <Bell size={16} />
+                      <em>{tables["crm-ai-center"]?.rows.length}</em>
+                    </button>
+                    <span className="avatar" aria-label="Hồ sơ mẫu">
+                      H
+                    </span>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        </header>
+        {!live && (
+          <div popover="auto" id="vk-notifications" className="panel">
+            <h2>Việc ưu tiên</h2>
+            {tables["crm-ai-center"]?.rows.map((r) => (
+              <a key={r.cells[1]} href={href("crm-ai-center")}>
+                {r.cells[1]}
+                <small>
+                  {r.cells[2]} · {r.cells[3]}
+                </small>
+              </a>
+            ))}
+          </div>
+        )}
+        <div className="sheet" key={active}>
+          {showLegacy && hero && (
+            <section className="hero">
+              <Progress />
+              <h2>{hero.title}</h2>
+              <p>{hero.subtitle}</p>
+              <div className="hero-options">
+                <span className="demo-tag">Dữ liệu giả định (demo)</span>
+                {active === "crm-workspace" && !presenting && (
+                  <a
+                    className="customer-button primary"
+                    href={href("crm-customers") + "?view=new"}
+                  >
+                    <UserRoundPlus size={16} />
+                    Thêm khách hàng
+                  </a>
+                )}
+              </div>
+              <svg className="circuit" aria-hidden="true" viewBox="0 0 340 120">
+                <path d="M340 20H250L230 40H170M340 60H280L262 78H200L186 92H120M340 100H300L290 110H230" />
+                <circle cx="170" cy="40" r="3" />
+                <circle cx="120" cy="92" r="3" />
+                <circle cx="230" cy="110" r="3" />
+              </svg>
+              <div className="mascot" aria-hidden="true" />
+            </section>
+          )}
+          {showLegacy && !presenting && !isExtension(active) && selected && (
+            <TagDetail
+              key={selected}
+              slug={active}
+              selected={selected}
+              back={href(active)}
+            />
+          )}
+          {group && (
+            <GroupWorkspace
+              slug={active}
+              href={href}
+              selected={view}
+              live={live}
+            />
+          )}
+          {showLegacy && !isExtension(active) && (
+            <>
+              <Summary
+                slug={active}
+                href={href}
+                view={presenting ? undefined : view}
+              />
+              {!presenting &&
+                (all ? (
+                  <TagGrid slug={active} href={href(active)} />
+                ) : (
+                  <details className="tools-list">
+                    <summary>Chức năng liên quan</summary>
+                    <TagGrid slug={active} href={href(active)} />
+                  </details>
+                ))}
+            </>
+          )}
+          <footer>
+            VinaKIN · CRM Kinh doanh{" "}
+            <span>
+              {live
+                ? "VinaKIN Group"
+                : "Minh họa đến ngày 18/12/2026 · Đơn vị VND"}
+            </span>
+          </footer>
+        </div>
+      </main>
+    </div>
+  );
+}
+const tagGroups = [
+  { kind: "all", title: "Tất cả thẻ", icon: Grid3X3 },
+  { kind: "module", title: "Phân hệ", icon: LayoutGrid },
+  { kind: "action", title: "Thao tác", icon: MousePointerClick },
+  { kind: "subfeature", title: "Chức năng chi tiết", icon: Layers },
+] as const;
+
+function TagGrid({ slug, href }: { slug: ModuleSlug; href: string }) {
+  const [q, query] = useState("");
+  const [kind, choose] = useState<(typeof tagGroups)[number]["kind"]>("all");
+  const rows = slug === "crm-all" ? tags : getTagsByModule(slug);
+  const map = screenState();
+  const matching = rows.filter((t) =>
+    [t.label, t.kind, t.slug, "alias" in t ? t.alias : ""]
+      .join(" ")
+      .toLowerCase()
+      .includes(q.trim().toLowerCase()),
+  );
+  const result = matching.filter((t) => kind === "all" || t.kind === kind);
+  return (
+    <section className="tag-catalog">
+      {slug === "crm-all" && (
+        <SalesMetrics
+          label="Lọc theo nhóm thẻ"
+          items={tagGroups.map((group) => ({
+            ...group,
+            value:
+              group.kind === "all"
+                ? matching.length
+                : matching.filter((t) => t.kind === group.kind).length,
+            pressed: kind === group.kind,
+            select: () => choose(group.kind),
+          }))}
+        />
+      )}
+      <div className="section-title">
+        <h2 aria-live="polite">{result.length} thẻ chức năng</h2>
+        <label className="finder">
+          <Search size={16} />
+          <input
+            type="search"
+            aria-label="Tìm chức năng"
+            placeholder="Tên, nhóm, mã thẻ…"
+            value={q}
+            onChange={(e) => query(e.target.value)}
+          />
+        </label>
+      </div>
+      <div className="tag-grid">
+        {result.map((t) => (
+          <a className="panel" key={t.slug} href={href + "?tag=" + t.slug}>
+            <span className="tag-icon">
+              <BusinessMenuIcon name={t.iconKey} />
+            </span>
+            <div>
+              <h3>{t.label}</h3>
+              <p>{t.description}</p>
+              <small>
+                {"alias" in t && t.alias ? t.alias + " · " : ""}
+                {t.slug}
+              </small>
+            </div>
+            <ChevronRight size={15} aria-hidden />
+          </a>
+        ))}
+      </div>
+      {!result.length && <p>Không tìm thấy chức năng.</p>}
+      <p className="map-status" role="status">
+        {map.status === "unconfigured"
+          ? "Chưa cấu hình bản đồ màn hình MISA"
+          : map.status === "invalid"
+            ? "Sai bản đồ tại vị trí " + map.positions.join(", ")
+            : "Đã đối chiếu bản đồ màn hình"}
+      </p>
+    </section>
+  );
+}
+function TagDetail({
+  slug,
+  selected,
+  back,
+}: {
+  slug: ModuleSlug;
+  selected: string;
+  back: string;
+}) {
+  const [notice, notify] = useState("");
+  const detail = (slug === "crm-all" ? tags : getTagsByModule(slug)).find(
+    (t) => t.slug === selected,
+  );
+  if (!detail) return <p>Thẻ không thuộc phân hệ này.</p>;
+  return (
+    <section className="detail panel" aria-label="Chi tiết thẻ">
+      <div className="section-title">
+        <span className="tag-icon">
+          <BusinessMenuIcon name={detail.iconKey} />
+        </span>
+        <h2>{detail.label}</h2>
+        <a className="round" aria-label="Đóng chi tiết thẻ" href={back}>
+          <X size={17} />
+        </a>
+      </div>
+      <p>{detail.description}</p>
+      <div className="tag-code">
+        <code>{detail.slug}</code>
+        <button
+          className="customer-button"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(detail.slug);
+              notify("Đã sao chép");
+            } catch {
+              notify("Hãy chọn mã thẻ để sao chép");
+            }
+          }}
+        >
+          <Copy size={16} /> Sao chép
+        </button>
+        <span role="status">{notice}</span>
+      </div>
+      <details>
+        <summary>Thông tin thẻ</summary>
+        <p>Quyền yêu cầu · {detail.permissions.join(", ")}</p>
+        {detail.acceptanceCriteria.map((x) => (
+          <p key={x}>{x}</p>
+        ))}
+        <p>Đang phát triển · Nguồn đối chiếu chờ xác minh</p>
+      </details>
+    </section>
+  );
+}

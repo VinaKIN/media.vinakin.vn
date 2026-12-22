@@ -1,0 +1,33 @@
+import { createRoot } from "react-dom/client";
+import Catalog from "../components/crm/Catalog";
+import { extensions } from "../config/group.config";
+import { menu } from "../config/business-menu.config";
+const node = document.getElementById("root");
+if (!node) throw Error("Missing preview root");
+const root = createRoot(node);
+function showPage() {
+  const [key, search] = location.hash.slice(1).split("?");
+  const [slug, legacyTag] = key.split("/");
+  if (slug === "crm-chat") {
+    const oldView = new URLSearchParams(search).get("view");
+    location.replace(
+      "chat.html" + (oldView ? "?view=" + encodeURIComponent(oldView) : ""),
+    );
+    return;
+  }
+  const item = [...menu, ...extensions].find((m) => m.slug === slug) ?? menu[0];
+  const params = new URLSearchParams(search);
+  root.render(
+    <Catalog
+      portable
+      key={location.hash}
+      slug={item.slug}
+      path={item.route}
+      view={params.get("view") ?? undefined}
+      selected={params.get("tag") ?? legacyTag}
+    />,
+  );
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", showPage);
+showPage();
