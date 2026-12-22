@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import Catalog from "../components/crm/Catalog";
+import { Reason } from "../components/crm/People";
+import { SalesProvider } from "../components/crm/useSales";
 import { menu } from "../config/business-menu.config";
 import { extensions } from "../config/group.config";
 import { demoNow } from "../lib/group/demo";
@@ -102,6 +104,23 @@ test("only the role whose turn it is sees a quote waiting for approval", () => {
   assert.equal(ids("director", { approved: ["manager"] }), 1);
   assert.equal(ids("manager", { creator: "manager" }), 0);
   assert.equal(ids("manager", { status: "Đã duyệt" }), 0);
+});
+
+test("closing a reminder names the task it closes", () => {
+  const row = list(db, "activity").find((x) => x.customer)!;
+  const props = {
+    role: "director" as const,
+    slug: "crm-activities" as const,
+    portable: true,
+    initial: {},
+    children: createElement(Reason, {
+      row,
+      action: "finish",
+      title: "Hoàn thành",
+    }),
+  };
+  const html = renderToStaticMarkup(createElement(SalesProvider, props));
+  assert.ok(html.includes(row.id + " · " + row.name));
 });
 
 test("the stock lookup lists goods on sale only", () => {

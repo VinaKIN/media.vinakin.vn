@@ -665,10 +665,13 @@ a.sx-jump:hover {
   color: var(--gold);
 }
 .sx-tag[data-color="Xanh lá"] {
-  color: #3fa36b;
+  color: var(--green);
 }
 .sx-tag[data-color="Xanh dương"] {
-  color: #5b8fd9;
+  color: #8fb8f5;
+}
+.light .sx-tag[data-color="Xanh dương"] {
+  color: #2b5cab;
 }
 .sx-dialog header h2 {
   margin-right: auto;
@@ -1205,6 +1208,63 @@ html[data-theme="light"] .cx-chart {
 }
 .cx-pick .cx-on > td {
   background: var(--hover);
+  color: var(--fg);
+}
+/* On paper: plain blocks, so a table running onto the next page pushes what
+   follows, and the chart and buying line keep their marks. */
+@media print {
+  .shell :is(.cx-overview, .cx-main, .cx-side, .cx-overview section) {
+    display: block;
+  }
+  .shell :is(.cx-main, .cx-side) > * {
+    margin-bottom: 16px;
+  }
+  .shell .cx-overview section > * + * {
+    margin-top: 10px;
+  }
+  .shell .cx-overview :is(.cx-tiles, .vz-plot, tr, li) {
+    break-inside: avoid;
+  }
+  .shell .cx-overview h3 {
+    break-after: avoid;
+  }
+  .shell .cx-overview :is(.cx-line *, .cx-keys span, .vz-track, .vz-track i) {
+    print-color-adjust: exact;
+  }
+  .shell .cx-overview :is(.cx-line i, .vz-track i),
+  .shell .cx-overview .cx-keys .cx-k-buy::before {
+    background: #b8860b !important;
+  }
+  .shell .cx-overview .cx-line em,
+  .shell .cx-overview .cx-keys .cx-k-next::before {
+    border-color: #b8860b !important;
+    background: white !important;
+  }
+  .shell .cx-overview .cx-line .cx-rail {
+    background: #bbb !important;
+  }
+  .shell .cx-overview .cx-line b,
+  .shell .cx-overview .cx-keys .cx-k-now::before {
+    background: #0b2545 !important;
+  }
+  .shell .cx-overview .vz-columns button {
+    display: grid !important;
+  }
+  .shell .cx-overview .red[role="status"] {
+    display: block !important;
+  }
+  .shell .cx-overview .vz-track {
+    border-bottom: 1px solid;
+  }
+  .shell .cx-overview select {
+    appearance: none;
+    border: 0;
+    padding: 0;
+  }
+  .shell .cx-overview .vz-readout,
+  .shell .sx-record a.customer-button {
+    display: none !important;
+  }
 }
 @media (min-width: 1180px) {
   .sx-record .cx-overview {

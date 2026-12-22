@@ -59,6 +59,10 @@ const width: Record<string, number> = {
   "vk-notifications": 400,
   "vk-help": 400,
 };
+// Opened by a button, the browser focuses this field as the panel appears, so
+// the first keystrokes are kept. autoFocus covers the keyboard shortcut.
+const focusFirst = (input: HTMLInputElement | null) =>
+  input?.setAttribute("autofocus", "");
 const hide = (id: string) => document.getElementById(id)?.hidePopover();
 
 // Panels open below the button that owns them, or below "Khác" when the bar is
@@ -109,7 +113,9 @@ function Panel({
       aria-label={label}
       className="panel qb-panel"
       onBeforeToggle={(e) => {
-        if (e.newState === "open") place(e.currentTarget);
+        if (e.newState !== "open") return;
+        place(e.currentTarget);
+        show(true);
       }}
       onToggle={(e) => show(e.newState === "open")}
       onClick={(e) => {
@@ -201,6 +207,7 @@ function SearchPanel() {
         <Search size={17} aria-hidden />
         <input
           autoFocus
+          ref={focusFirst}
           type="search"
           role="combobox"
           aria-label="Tìm trong toàn bộ CRM"
@@ -270,6 +277,7 @@ function StockPanel() {
           <Search size={17} aria-hidden />
           <input
             autoFocus
+            ref={focusFirst}
             type="search"
             aria-label="Tìm hàng hóa"
             placeholder="Mã, tên hoặc màu…"

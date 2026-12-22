@@ -1,4 +1,4 @@
-import { SavedFilters } from "./record/SavedFilters";
+import { keepInside, SavedFilters } from "./record/SavedFilters";
 import {
   useEffect,
   useRef,
@@ -630,7 +630,7 @@ export function Grid({
                 ))}
             </select>
           ))}
-          <details>
+          <details onToggle={keepInside}>
             <summary>
               <TableProperties size={16} /> Cột
             </summary>

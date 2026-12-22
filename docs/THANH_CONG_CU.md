@@ -24,3 +24,18 @@ Mã: `components/crm/QuickBar.tsx`, `lib/crm/quick-find.ts`, `app/quick-bar.css`
 - Màn hình hẹp: từ 1240px trở xuống các icon ít dùng chuyển vào "Khác", từ 980px ô tìm kiếm thu thành icon, từ 640px chỉ còn tìm kiếm và "Khác".
 
 Không có gửi thông báo ra ngoài, chuông hẹn giờ của trình duyệt, đăng nhập hay đăng xuất thật.
+
+## Kiểm định 22/12/2026
+
+Đã kiểm trên bản HTML tĩnh:
+
+- Bàn phím: đi bằng Tab qua danh sách khách (90 điểm dừng), trang chi tiết (100) và biểu mẫu thêm khách (45); điểm nào cũng có viền focus. Esc đóng bảng và trả focus về đúng nút. Mở tìm kiếm rồi gõ ngay không mất chữ.
+- Nhãn trợ năng: 17 trang, 7 thẻ khách, 9 bảng. Không thiếu nhãn, không trùng id, mỗi trang một `h1`.
+- Tương phản: chữ và nhãn màu đạt từ 4,5:1 ở nền tối và nền sáng.
+- Vai trò QLKD: 72 liên kết trong các bảng mở đúng trang, 14 trang không lỗi.
+- Test Worker: 38/38.
+
+Chưa kiểm tra:
+
+- `npm run integration`: máy này không có PostgreSQL 17 và Redis thử. Không thay bằng mock.
+- Trình đọc màn hình thật (NVDA, VoiceOver) và máy in thật.

@@ -372,3 +372,8 @@
     display: none;
   }
 }
+@media print {
+  .bar:has(.qb) :is(.toolbar, .qb-panel) {
+    display: none;
+  }
+}

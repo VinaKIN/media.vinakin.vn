@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { type SyntheticEvent, useState, useSyncExternalStore } from "react";
 import { useSales } from "../useSales";
 
 const key = "vk.crm.filters.v1";
@@ -39,6 +39,17 @@ function parse(raw: string): Saved[] {
   }
 }
 
+// A menu opens leftwards from its button. When the button has wrapped to the
+// left edge, shift the menu so it does not cover the sidebar.
+export function keepInside(e: SyntheticEvent<HTMLDetailsElement>) {
+  const menu = e.currentTarget.querySelector<HTMLElement>(".sx-pop"),
+    page = e.currentTarget.closest("main");
+  if (!menu || !page || !e.currentTarget.open) return;
+  menu.style.translate = "";
+  const over =
+    page.getBoundingClientRect().left + 12 - menu.getBoundingClientRect().left;
+  if (over > 0) menu.style.translate = over + "px 0";
+}
 export function SavedFilters() {
   const m = useSales(),
     all = parse(useSyncExternalStore(subscribe, read, () => "[]")),
@@ -65,7 +76,7 @@ export function SavedFilters() {
     type("");
   };
   return (
-    <details>
+    <details onToggle={keepInside}>
       <summary>Bộ lọc đã lưu</summary>
       <div className="sx-pop panel">
         {mine.map((x) => (
