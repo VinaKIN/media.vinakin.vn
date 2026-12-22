@@ -34,8 +34,8 @@ Không có gửi thông báo ra ngoài, chuông hẹn giờ của trình duyệt
 - Tương phản: chữ và nhãn màu đạt từ 4,5:1 ở nền tối và nền sáng.
 - Vai trò QLKD: 72 liên kết trong các bảng mở đúng trang, 14 trang không lỗi.
 - Test Worker: 38/38.
+- `npm run integration`: 9/9, chạy 5 lần liên tiếp với PostgreSQL 17.8 và Redis 7.4.11 thật, cụm thử riêng ở loopback, đã xóa sau khi chạy.
 
 Chưa kiểm tra:
 
-- `npm run integration`: máy này không có PostgreSQL 17 và Redis thử. Không thay bằng mock.
 - Trình đọc màn hình thật (NVDA, VoiceOver) và máy in thật.
