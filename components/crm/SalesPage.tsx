@@ -3,8 +3,16 @@ import { People } from "./People";
 import { Quotes } from "./Quotes";
 import { Orders } from "./Orders";
 import { useSales } from "./useSales";
-import { Summary } from "./SalesDemo";
+import { Header, Reports, Dashboard, Advisor, ResetSales } from "./Reports";
 export function SalesPage() {
+  return (
+    <>
+      <Header />
+      <Body />
+    </>
+  );
+}
+function Body() {
   const m = useSales();
   if (m.slug === "crm-orders") return <Orders />;
   if (m.slug === "crm-quotes") return <Quotes />;
@@ -17,5 +25,8 @@ export function SalesPage() {
   if (m.slug === "crm-products") return <Products />;
   if (m.slug === "crm-product-categories" || m.slug === "crm-pricing-policy")
     return <Rules />;
-  return <Summary slug={m.slug} href={m.href} view={m.params.view} />;
+  if (m.slug === "crm-workspace") return <Dashboard />;
+  if (m.slug === "crm-reports") return <Reports />;
+  if (m.slug === "crm-ai-center") return <Advisor />;
+  return <ResetSales />;
 }

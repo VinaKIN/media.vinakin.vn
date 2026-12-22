@@ -480,3 +480,100 @@ dialog.sx-dialog.side {
     break-inside: avoid;
   }
 }
+
+.shell:not(.presenting) .hero {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  min-height: 142px;
+}
+.shell:not(.presenting) .hero > div:first-child {
+  flex: 1 1 320px;
+}
+.shell:not(.presenting) .hero .customer-button {
+  flex-shrink: 0;
+}
+.sx-filters b {
+  margin-right: auto;
+}
+.sx-filters select {
+  max-width: 100%;
+}
+.sx-chart {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(1px, 0.5vw, 10px);
+  height: 185px;
+  background: repeating-linear-gradient(
+    0deg,
+    var(--line) 0 1px,
+    transparent 1px 38px
+  );
+}
+.sx .sx-chart button:not(.primary) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: none;
+  background: none;
+  justify-content: flex-end;
+  font-size: 11px;
+  height: 100%;
+  min-width: 0;
+}
+.sx-chart span {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  height: 145px;
+  gap: 2px;
+}
+.sx-chart i {
+  width: 36%;
+  border-radius: 4px 4px 0 0;
+  background: var(--gold);
+}
+.sx-chart i + i {
+  background: #7194c9;
+}
+.sx-chart button:hover i {
+  opacity: 0.65;
+}
+.sx-jump {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+a.sx-jump:hover {
+  color: var(--gold);
+}
+.sx-stack {
+  align-content: start;
+}
+.sx .gold {
+  color: var(--gold);
+}
+@media (max-width: 760px) {
+  .shell:not(.presenting) .hero {
+    gap: 10px;
+  }
+  .shell:not(.presenting) .hero h2 {
+    overflow-wrap: anywhere;
+  }
+  .shell:not(.presenting) .hero .customer-button {
+    white-space: normal;
+    max-width: 100%;
+  }
+  .sx-chart span {
+    gap: 1px;
+  }
+  .sx-filters input {
+    max-width: 46%;
+  }
+}

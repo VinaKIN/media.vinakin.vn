@@ -36,3 +36,5 @@ Mỗi mốc kiểm tra bằng `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.
 - M5 · 45 test và các bước kiểm tra đạt, đã bỏ import thừa và kiểm lại lint. Ảnh M5 bản thứ hai BG-124 chờ QLKD.
 
 - M6 · 45 test và các bước kiểm tra đạt. Đã xem M6, ĐH-1204 hiển thị đã thu 320 triệu và nợ quá hạn 320 triệu.
+
+- M7 · 45 test và các bước kiểm tra đạt. Đã xem ảnh Bàn làm việc 1440 px. Chrome ngoại tuyến 104 lượt kiểm bố cục, không phát hiện tràn trang hoặc lỗi console.

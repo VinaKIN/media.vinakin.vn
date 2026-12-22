@@ -32,7 +32,6 @@ import {
   PanelLeft,
   Presentation,
   Search,
-  UserRoundPlus,
   X,
 } from "lucide-react";
 import { tables } from "../../lib/crm/presentation";
@@ -310,22 +309,12 @@ export default function Catalog({
               </a>
             </section>
           )}
-          {showLegacy && hero && (
+          {showLegacy && presenting && hero && (
             <section className="hero">
               <Progress />
               <h2>{hero.title}</h2>
               <p>{hero.subtitle}</p>
-              <div className="hero-options">
-                {active === "crm-workspace" && !presenting && (
-                  <a
-                    className="customer-button primary"
-                    href={href("crm-customers") + "?view=new"}
-                  >
-                    <UserRoundPlus size={16} />
-                    Thêm khách hàng
-                  </a>
-                )}
-              </div>
+
               <svg className="circuit" aria-hidden="true" viewBox="0 0 340 120">
                 <path d="M340 20H250L230 40H170M340 60H280L262 78H200L186 92H120M340 100H300L290 110H230" />
                 <circle cx="170" cy="40" r="3" />
@@ -341,18 +330,6 @@ export default function Catalog({
               slug={active}
               selected={selected}
               back={href(active)}
-            />
-          )}
-          {group && !dealer && (
-            <GroupWorkspace
-              slug={active}
-              href={href}
-              selected={
-                view && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(view)
-                  ? view
-                  : undefined
-              }
-              live={live}
             />
           )}
           {showLegacy && !isExtension(active) && (
@@ -384,6 +361,18 @@ export default function Catalog({
                 ))}
             </>
           )}
+          {group && !dealer && (
+            <GroupWorkspace
+              slug={active}
+              href={href}
+              selected={
+                view && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(view)
+                  ? view
+                  : undefined
+              }
+              live={live}
+            />
+          )}
           <footer>
             VinaKIN · CRM Kinh doanh{" "}
             <span>
@@ -404,6 +393,36 @@ const tagGroups = [
   { kind: "subfeature", title: "Chức năng chi tiết", icon: Layers },
 ] as const;
 
+function target(slug: string, context: ModuleSlug, portable: boolean) {
+  const root = (code: string) => (portable ? "#crm-" : "/crm/") + code;
+  const local = context.slice(4);
+  const aliases: Record<string, string> = {
+    "action-create": (local === "all" ? "customers" : local) + "?view=new",
+    "action-import":
+      (local === "products" ? "products" : "customers") + "?op=paste",
+    "action-convert-lead": "deals?view=new",
+    "action-from-customer": "customers",
+    "action-from-deal": "deals?metric=0",
+    "action-filter": "products",
+    "action-search": local === "all" ? "customers" : local,
+    "action-ai-ad-image": "products?layout=cards&source=art",
+    "action-ai-report": "ai-center",
+    "report-debt": "reports?period=Năm&tab=Công nợ",
+    "report-inventory": "reports?tab=Hàng hóa",
+    "report-pipeline-pool": "deals?tab=Ao cơ hội",
+    "report-promotion": "reports?tab=Báo giá&source=promo",
+    "report-ecommerce": "reports?source=shop",
+    "activity-task": "activities?view=new&type=Nhiệm vụ",
+    "activity-call": "activities?view=new&type=Cuộc gọi",
+    "activity-route": "activities?view=new&type=Đi tuyến",
+    "activity-meeting": "activities?view=new&type=Lịch hẹn",
+    "product-discount-accumulated":
+      "products?tab=Chiết khấu %26 điểm&section=CKTL",
+    "product-discount-order": "products?tab=Chiết khấu %26 điểm&section=CKĐH",
+    "product-points": "products?tab=Chiết khấu %26 điểm&section=DOIDIEM",
+  };
+  return root(aliases[slug] ?? slug.slice(4));
+}
 function TagGrid({ slug, href }: { slug: ModuleSlug; href: string }) {
   const [q, query] = useState("");
   const [kind, choose] = useState<(typeof tagGroups)[number]["kind"]>("all");
@@ -447,7 +466,16 @@ function TagGrid({ slug, href }: { slug: ModuleSlug; href: string }) {
       </div>
       <div className="tag-grid">
         {result.map((t) => (
-          <a className="panel" key={t.slug} href={href + "?tag=" + t.slug}>
+          <a
+            className="panel"
+            key={t.slug}
+            href={href + "?tag=" + t.slug}
+            onClick={(e) => {
+              if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+              e.preventDefault();
+              location.assign(target(t.slug, slug, href.startsWith("#")));
+            }}
+          >
             <span className="tag-icon">
               <BusinessMenuIcon name={t.iconKey} />
             </span>
@@ -500,6 +528,12 @@ function TagDetail({
         </a>
       </div>
       <p>{detail.description}</p>
+      <a
+        className="text-link"
+        href={target(selected, slug, back.startsWith("#"))}
+      >
+        Mở chức năng →
+      </a>
       <div className="tag-code">
         <code>{detail.slug}</code>
         <button

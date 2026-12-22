@@ -330,3 +330,128 @@ export const csv = (rows: string[][]) =>
         .join(","),
     )
     .join("\r\n");
+
+export function period(today: string, p: Record<string, string>) {
+  const key = p.period || "Tháng",
+    year = today.slice(0, 4),
+    month = Number(today.slice(5, 7));
+  let from = today.slice(0, 8) + "01",
+    to = today;
+  if (key === "Hôm nay") from = today;
+  if (key === "Tuần")
+    from = plus(today, -((new Date(today).getUTCDay() + 6) % 7));
+  if (key === "Quý")
+    from =
+      year +
+      "-" +
+      String(Math.floor((month - 1) / 3) * 3 + 1).padStart(2, "0") +
+      "-01";
+  if (key === "Năm") from = year + "-01-01";
+  if (key === "Tùy chọn") {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(p.start)) from = p.start;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(p.end)) to = p.end;
+  }
+  return { from, to, key };
+}
+export const ratio = (a: number, b: number) =>
+  b ? num((100 * a) / b) + "%" : "Chưa đủ dữ liệu";
+export const monthKey = (i: number) => "2026-" + String(i + 1).padStart(2, "0");
+export function monthlyStats(
+  rows: Row[],
+  config: Row,
+  today: string,
+  weight = 1,
+) {
+  return Array.from({ length: 12 }, (_, i) => {
+    const key = monthKey(i);
+    return {
+      month: key,
+      goal: Math.round((config.goals?.[i] ?? 0) * weight),
+      ...stats(rows, key, key + "-31", today),
+    };
+  });
+}
+export function datedGoal(
+  config: Row,
+  from: string,
+  to: string,
+  weight: number,
+) {
+  return Math.round(
+    sum(
+      (config.goals ?? []).map((goal, i) => ({ goal, key: monthKey(i) })),
+      (x) =>
+        x.key >= from.slice(0, 7) && x.key <= to.slice(0, 7) ? x.goal : 0,
+    ) * weight,
+  );
+}
+export function signals(
+  db: DB,
+  today: string,
+  stock: ReturnType<typeof inventory>,
+) {
+  const result: {
+    id: string;
+    record: Row;
+    title: string;
+    info: string;
+    priority: string;
+  }[] = [];
+  function push(record: Row, title: string, info: string, priority = "Cao") {
+    result.push({ id: record.id + "-" + title, record, title, info, priority });
+  }
+  for (const r of list(db, "order")) {
+    const late = sum(
+      dues(r).filter((x) => x.date < today),
+      (x) => x.amount,
+    );
+    if (late) push(r, "Công nợ quá hạn", cash(late) + " cần thu", "Khẩn");
+  }
+  for (const r of list(db, "deal")) {
+    const n = days(r.entered ?? r.date, today),
+      limit = db.settings.deadlines?.[(r.step ?? 1) - 1] ?? 0;
+    if (r.status === "Đang mở" && n > limit)
+      push(
+        r,
+        "Cơ hội đứng lâu",
+        n + " ngày tại bước " + r.step + " · hạn " + limit + " ngày",
+      );
+  }
+  for (const r of list(db, "quote")) {
+    if (r.status === "Đã gửi" && r.sent && days(r.sent, today) > 5)
+      push(
+        r,
+        "Báo giá chờ phản hồi",
+        days(r.sent, today) + " ngày chưa phản hồi",
+      );
+    const pct = totals(r.lines ?? [], r.discount).rate;
+    if (r.status === "Chờ duyệt" && pct > (r.limits?.manager ?? 0))
+      push(r, "Kiểm tra chiết khấu", num(pct) + "% ngoài giá chuẩn");
+  }
+  for (const r of list(db, "product"))
+    if (
+      r.active &&
+      r.nature === "Hàng hóa" &&
+      stock(r.id).available < (r.minStock ?? 0)
+    )
+      push(
+        r,
+        "Tồn thấp",
+        num(stock(r.id).available) + " / " + r.minStock + " " + r.unit,
+      );
+  for (const r of list(db, "customer")) {
+    const dates = list(db, "order")
+      .filter((o) => o.customer === r.id && confirmed(o))
+      .map((o) => o.date)
+      .sort();
+    const last = dates.at(-1);
+    if (last && days(last, today) >= 60)
+      push(
+        r,
+        "Đến kỳ chăm sóc",
+        days(last, today) + " ngày từ lần mua cuối",
+        "Vừa",
+      );
+  }
+  return result;
+}
