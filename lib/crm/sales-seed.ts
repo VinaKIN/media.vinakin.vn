@@ -533,9 +533,9 @@ export function seed(now: string): DB {
     const n = Number(p.id.slice(3)),
       target = products[n - 1]
         ? Number(products[n - 1].stock)
-        : n < 10
+        : n < 9
           ? 0
-          : n < 13
+          : n < 12
             ? 6
             : 50 + random(140);
     const other = Math.floor(target * 0.1);

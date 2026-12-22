@@ -28,3 +28,5 @@ Mỗi mốc kiểm tra bằng `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.
 - M1 · 44 test đạt. D1–D5, T1–T6 trong tests/sales.test.ts kiểm tra số liệu, giao dịch, xung đột và kịch bản 28.512.000 đ. Lint, typecheck, preview, build đạt. Đã xem ảnh M1.
 
 - M2 · 44 test, lint, typecheck, preview, build đạt. Đã xem ảnh M2. Hai kiểm tra nhãn theo phê duyệt. Xác nhận giao diện Khách hàng không có nhãn ở banner.
+
+- M3 · 45 test, lint, typecheck, preview, build đạt. Ảnh M3 giúp phát hiện lệch số mã hết hàng. Đã sửa và bổ sung test đúng 3 thấp, 2 hết.

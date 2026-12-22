@@ -393,3 +393,16 @@ test("Q2 age cutoffs and spreadsheet protection", () => {
   assert.equal(text.charCodeAt(0), 65279);
   assert.equal(text.split("'").length, 5);
 });
+
+test("Stock alerts distinguish 3 low from 2 out of stock", () => {
+  const stock = inventory(db),
+    items = list(db, "product").filter((p) => p.nature === "Hàng hóa");
+  assert.equal(items.filter((p) => stock(p.id).available === 0).length, 2);
+  assert.equal(
+    items.filter(
+      (p) =>
+        stock(p.id).available > 0 && stock(p.id).available < (p.minStock ?? 0),
+    ).length,
+    3,
+  );
+});

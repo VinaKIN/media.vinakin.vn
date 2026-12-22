@@ -36,7 +36,8 @@ export function DataTable({
     const c = controls;
     return (
       <div className="scroll">
-        <table aria-label={data.heading}>
+        <table>
+          <caption className="sx-sr">{data.heading}</caption>
           <thead>
             <tr>
               {data.headers.map((h, i) => (
