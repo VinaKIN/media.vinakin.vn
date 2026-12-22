@@ -578,8 +578,16 @@ a.sx-jump:hover {
   }
 }
 
-.sx-thumb { display:inline-flex; margin-right:8px; vertical-align:middle; }
-.sx-thumb .sx-drawing { width:34px; height:34px; border-radius:6px; }
+.sx-thumb {
+  display: inline-flex;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.sx-thumb .sx-drawing {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+}
 
 .sx-list:not([hidden]) {
   display: contents;
@@ -667,6 +675,24 @@ a.sx-jump:hover {
 
 .sx-body {
   grid-auto-rows: max-content;
+}
+.sx-report {
+  display: inline-flex;
+}
+.sx .sx-report button:not(.primary) + button {
+  margin-left: -1px;
+  padding-inline: 10px;
+}
+.sx-goals {
+  min-width: 720px;
+}
+.sx-goals input {
+  width: 100%;
+  min-width: 88px;
+  text-align: right;
+}
+.sx-goals :is(td, th) {
+  padding: 4px 6px;
 }
 .sx-calendar {
   display: grid;
@@ -832,8 +858,13 @@ html[data-theme="light"] .vz-grid {
   gap: 12px;
   padding: 16px;
 }
-.vz-wide {
-  grid-column: span 2;
+.vz-block {
+  display: grid;
+  min-width: 0;
+  grid-column: span var(--w3);
+}
+.vz-block > * {
+  min-width: 0;
 }
 .vz-card h3 {
   font-size: 15px;
@@ -870,7 +901,8 @@ html[data-theme="light"] .vz-grid {
   position: relative;
   display: block;
   height: 160px;
-  background: linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat,
+  background:
+    linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat,
     linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat,
     linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat;
 }
@@ -1061,12 +1093,15 @@ html[data-theme="light"] .vz-grid {
   .vz-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .vz-block {
+    grid-column: span var(--w2);
+  }
 }
 @media (max-width: 720px) {
   .vz-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .vz-wide {
+  .vz-block {
     grid-column: auto;
   }
 }
@@ -1164,10 +1199,6 @@ html[data-theme="light"] .shell .sx-dialog {
   text-decoration: underline;
 }
 @media (max-width: 1100px) {
-  .vz-pair > .vz-card,
-  .vz-grid > .vz-card:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
 }
 @media (max-width: 720px) {
   .vz-board {
@@ -1177,8 +1208,131 @@ html[data-theme="light"] .shell .sx-dialog {
     min-height: 40px;
   }
 }
-.vz-pair > .vz-card:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
+.vz-goal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--fg);
+}
+.vz-legend span.vz-none::before {
+  display: none;
+}
+.sx .vz-tools button:not(.primary) {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.vz-matrix {
+  display: grid;
+  gap: 4px;
+  align-items: end;
+  font-size: 12px;
+}
+.vz-matrix > span {
+  align-self: center;
+}
+.sx .vz-matrix button:not(.primary) {
+  display: grid;
+  gap: 2px;
+  align-content: end;
+  justify-items: stretch;
+  text-align: center;
+  height: 52px;
+  min-height: 52px;
+  padding: 4px 2px;
+  border-color: transparent;
+  border-bottom-color: var(--line);
+  border-radius: 0;
+  background: none;
+}
+.vz-matrix i {
+  margin: 0 auto;
+  width: min(70%, 28px);
+  border-radius: 3px 3px 0 0;
+  background: var(--vz-1);
+}
+.vz-watch {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+}
+.vz-watch > div {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.sx .vz-watch > div > button:not(.primary) {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+}
+.vz-watch > div > button > span {
+  display: grid;
+  gap: 2px;
+}
+.vz-watch > div > button > span + span {
+  text-align: right;
+}
+.vz-watch strong {
+  font-variant-numeric: tabular-nums;
+}
+.metric small.metric-change {
+  color: var(--soft);
+}
+.metric-spark {
+  width: 100%;
+  height: 24px;
+  margin-top: auto;
+  overflow: visible;
+}
+.metric-spark polyline {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.sx .sx-board-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sx-arrange {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.sx-arrange li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: grab;
+}
+.sx-arrange li[data-held] {
+  opacity: 0.5;
+}
+.sx-arrange li > label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sx .sx-arrange li > select {
+  width: auto;
+}
+.sx-said {
+  min-height: 1.4em;
+  margin: 0;
 }
 
 /* Printing a record: only the record itself, black on white, in either theme.
@@ -1226,7 +1380,16 @@ html[data-theme="light"] .shell .sx-dialog {
     box-shadow: none !important;
   }
   :is(.sx-record, .sx-dialog.side)
-    :is(button, .sx-link, .sx-tabs, .sx-quick, .sx-actions, .sx-open, summary, [role="status"]) {
+    :is(
+      button,
+      .sx-link,
+      .sx-tabs,
+      .sx-quick,
+      .sx-actions,
+      .sx-open,
+      summary,
+      [role="status"]
+    ) {
     display: none !important;
   }
   .sx-record .panel {

@@ -1,6 +1,7 @@
 // One source for every dashboard figure: a chart and its popup read the same
 // entries, so their totals cannot drift apart.
-import { salesBrands, type DB, type Row } from "./sales-model";
+import type { ModuleSlug } from "../../config/business-menu.config";
+import { salesBrands, steps, type DB, type Row } from "./sales-model";
 import {
   confirmed,
   dealLane,
@@ -35,6 +36,8 @@ export type Panel = {
   how: string;
   unit: "money" | "count";
   everything?: boolean;
+  // Where the full list lives, when it is not a report.
+  page?: ModuleSlug;
   report: Record<string, string>;
   slices: Slice[];
 };
@@ -252,38 +255,42 @@ export function panels(b: Board): Record<string, Panel> {
 
   const open = b.deals.filter((d) => d.status === "Đang mở");
 
-  const categories = new Map<string, Map<string, [string, number][]>>();
-  for (const o of sold)
-    for (const e of saleLines(o, from, to)) {
-      if (!ofBrand(o, e.index)) continue;
-      const item = db[o.lines![e.index].sku];
-      const name = db[item?.parent ?? ""]?.name || "Khác";
-      const byOrder =
-        categories.get(name) ?? new Map<string, [string, number][]>();
-      byOrder.set(o.id, [...(byOrder.get(o.id) ?? []), [e.date, e.amount]]);
-      categories.set(name, byOrder);
+  // Five biggest groups of sold lines, then everything else together.
+  const topFive = (group: (item: Row | undefined, sku: string) => string) => {
+    const groups = new Map<string, Map<string, [string, number][]>>();
+    for (const o of sold)
+      for (const e of saleLines(o, from, to)) {
+        if (!ofBrand(o, e.index)) continue;
+        const sku = o.lines![e.index].sku,
+          name = group(db[sku], sku);
+        const byOrder =
+          groups.get(name) ?? new Map<string, [string, number][]>();
+        byOrder.set(o.id, [...(byOrder.get(o.id) ?? []), [e.date, e.amount]]);
+        groups.set(name, byOrder);
+      }
+    const ranked = [...groups]
+      .map(([name, byOrder]): Slice => ({
+        key: name,
+        label: name,
+        entries: [...byOrder].map(([id, points]) => entry(id, points)),
+      }))
+      .sort(
+        (a, b) =>
+          sum(b.entries, (e) => e.amount) - sum(a.entries, (e) => e.amount),
+      );
+    const top = ranked.slice(0, 5);
+    if (ranked.length > 5) {
+      const rest = new Map<string, [string, number][]>();
+      for (const e of ranked.slice(5).flatMap((s) => s.entries))
+        rest.set(e.id, [...(rest.get(e.id) ?? []), ...e.points]);
+      top.push({
+        key: "Còn lại",
+        label: "Còn lại",
+        entries: [...rest].map(([id, points]) => entry(id, points)),
+      });
     }
-  const ranked = [...categories]
-    .map(([name, byOrder]): Slice => ({
-      key: name,
-      label: name,
-      entries: [...byOrder].map(([id, points]) => entry(id, points)),
-    }))
-    .sort(
-      (a, b) =>
-        sum(b.entries, (e) => e.amount) - sum(a.entries, (e) => e.amount),
-    );
-  const top = ranked.slice(0, 5);
-  if (ranked.length > 5) {
-    const rest = new Map<string, [string, number][]>();
-    for (const e of ranked.slice(5).flatMap((s) => s.entries))
-      rest.set(e.id, [...(rest.get(e.id) ?? []), ...e.points]);
-    top.push({
-      key: "Còn lại",
-      label: "Còn lại",
-      entries: [...rest].map(([id, points]) => entry(id, points)),
-    });
-  }
+    return top;
+  };
 
   const monday = plus(today, -((new Date(today).getUTCDay() + 6) % 7));
   const weeks = [0, 1, 2, 3].map((i) => {
@@ -398,6 +405,22 @@ export function panels(b: Board): Record<string, Panel> {
         ),
       })),
     },
+    buoc: {
+      name: "Cơ hội theo bước",
+      how: "Giá trị các cơ hội đang mở ở từng bước trong 10 bước.",
+      unit: "money",
+      everything: true,
+      report: { tab: "Cơ hội" },
+      slices: steps.map((label, i) => ({
+        key: String(i + 1),
+        label: i + 1 + ". " + label,
+        entries: part(
+          open
+            .filter((d) => (d.step ?? 1) === i + 1)
+            .map((d) => entry(d.id, [[d.date, total(d)]])),
+        ),
+      })),
+    },
     "nhan-vien": {
       name: "Xếp hạng kinh doanh",
       how: "Doanh số gồm VAT ghi nhận trong kỳ theo người phụ trách đơn.",
@@ -424,7 +447,14 @@ export function panels(b: Board): Record<string, Panel> {
       how: "Phần doanh số của các dòng hàng thuộc loại này trong mỗi đơn.",
       unit: "money",
       report: { tab: "Doanh số", by: "Loại" },
-      slices: top,
+      slices: topFive((item) => db[item?.parent ?? ""]?.name || "Khác"),
+    },
+    ma: {
+      name: "Mã bán chạy",
+      how: "Phần doanh số của các dòng hàng có mã này trong mỗi đơn.",
+      unit: "money",
+      report: { tab: "Doanh số", by: "Mã hàng" },
+      slices: topFive((_, sku) => sku),
     },
     hang: {
       name: "Doanh số theo thương hiệu",

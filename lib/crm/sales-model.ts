@@ -76,7 +76,7 @@ export const lineSchema = part.extend({
   delivered: z.number().nonnegative().default(0),
 });
 export type Line = z.infer<typeof lineSchema>;
-const roles = z.enum(["director", "manager", "sale", "dealer"]);
+export const roles = z.enum(["director", "manager", "sale", "dealer"]);
 const prices = z.object({
   from: date,
   price: money,
@@ -256,6 +256,8 @@ export const entity = z.strictObject({
   odds: z.array(pct).length(10).optional(),
   deadlines: z.array(money.positive()).length(10).optional(),
   goals: z.array(money).length(12).optional(),
+  // Monthly targets by person; without them the company target is shared out.
+  repGoals: z.record(text, z.array(money).length(12)).optional(),
 });
 export type Row = z.infer<typeof entity>;
 export type DB = Record<string, Row>;

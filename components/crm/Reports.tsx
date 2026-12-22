@@ -1,27 +1,14 @@
-import { salesBrands } from "../../lib/crm/sales-model";
-import { sliceValue } from "../../lib/crm/dashboard";
 import { useState } from "react";
 import { useSales } from "./useSales";
-import { DashboardCharts } from "./charts/DashboardCharts";
-import { Popup, useOpenPanel } from "./charts/Popup";
-import { panels } from "../../lib/crm/dashboard";
-import { SalesMetrics } from "./SalesMetrics";
-import {
-  ChartColumn,
-  Clock3,
-  CheckCircle2,
-  CircleDollarSign,
-} from "lucide-react";
+import { boardOf } from "../../lib/crm/workspace";
 import { type Row, type Kind, steps } from "../../lib/crm/sales-model";
 import {
   ages,
-  employeeShare,
+  goalsFor,
   quantity,
   days,
   sum,
-  stats,
   signals,
-  period,
   ratio,
   datedGoal,
   paid,
@@ -36,22 +23,14 @@ import {
   pipeline,
   saleValue,
   saleLines,
-  monthKey,
-  plus,
 } from "../../lib/crm/sales-calc";
 import { reps } from "../../lib/crm/presentation";
 import { menu, type ModuleSlug } from "../../config/business-menu.config";
-import {
-  Grid,
-  Dialog,
-  Field,
-  read,
-  Tabs,
-  Metrics,
-  type Column,
-  type KPI,
-} from "./SalesUI";
+import { Grid, Dialog, Metrics, type Column, type KPI } from "./SalesUI";
 import { Progress } from "./SalesDemo";
+import { Goals } from "./reports/Goals";
+import { ReportLibrary, reportNames } from "./reports/Library";
+import { returnReport, serviceReport } from "../../lib/crm/after-report";
 import { UserRoundPlus, ArrowUpRight } from "lucide-react";
 
 const route: Partial<Record<Kind, ModuleSlug>> = {
@@ -62,38 +41,13 @@ const route: Partial<Record<Kind, ModuleSlug>> = {
   quote: "crm-quotes",
   order: "crm-orders",
   activity: "crm-activities",
+  return: "crm-orders",
+  warranty: "crm-orders",
+  care: "crm-orders",
 };
 function useBoard() {
-  const m = useSales(),
-    p = m.params,
-    { key, from, to } = period(m.today, p),
-    mine = m.role === "sale" || p.scope === "Của tôi",
-    own = (r: Row) => !mine || r.rep === reps[0],
-    weight = mine ? employeeShare(0) : 1;
-  const orders = m.rows("order").filter(own),
-    data = stats(orders, from, to, m.today),
-    config = m.db.settings;
-  const deals = m.rows("deal").filter(own),
-    f = pipeline(deals, config),
-    goal = datedGoal(config, from, to, weight);
-  return {
-    key,
-    from,
-    to,
-    own,
-    weight,
-    orders,
-    data,
-    config,
-    deals,
-    f,
-    goal,
-    scope: mine
-      ? "Của tôi"
-      : m.role === "manager"
-        ? "Cả nhóm"
-        : p.scope || "Toàn công ty",
-  };
+  const m = useSales();
+  return boardOf(m.db, m.role, m.today, m.params);
 }
 export function Header() {
   const m = useSales(),
@@ -139,7 +93,9 @@ export function Header() {
     "crm-quotes":
       m.rows("quote").filter((q) => q.status === "Chờ duyệt").length +
       " báo giá chờ duyệt · Theo dõi phản hồi theo phiên bản.",
-    "crm-reports": "7 nhóm báo cáo · Chọn chỉ số để xem giao dịch chi tiết.",
+    "crm-reports":
+      reportNames.length +
+      " báo cáo theo thư mục · Chọn chỉ số để xem giao dịch chi tiết.",
     "crm-ai-center": "Gợi ý theo quy tắc, không gọi AI",
     "crm-all": "34 thẻ · 13 phân hệ, 9 thao tác và 12 chức năng chi tiết.",
   };
@@ -197,7 +153,7 @@ export function Header() {
     </section>
   );
 }
-function Filters({ brands }: { brands?: string[] }) {
+export function Filters({ brands }: { brands?: string[] }) {
   const m = useSales(),
     { from, to, key, scope } = useBoard();
   return (
@@ -285,7 +241,7 @@ function useIndicators() {
   ];
   return { items, metric: items[Number(m.params.metric)] };
 }
-function Links({ rows }: { rows: Row[] }) {
+export function Links({ rows }: { rows: Row[] }) {
   const m = useSales();
   return (
     <div className="sx-stack">
@@ -297,9 +253,7 @@ function Links({ rows }: { rows: Row[] }) {
         >
           <span>
             {r.id} · {r.name}
-            <small>
-              {r.status} · {r.rep}
-            </small>
+            <small>{[r.status, r.rep].filter(Boolean).join(" · ")}</small>
           </span>
           <ArrowUpRight size={16} />
         </a>
@@ -308,205 +262,29 @@ function Links({ rows }: { rows: Row[] }) {
     </div>
   );
 }
-export function Dashboard() {
-  const m = useSales(),
-    p = m.params,
-    { key, orders, from, to, data, deals, config, weight, own } = useBoard(),
-    { items } = useIndicators();
-  const brand = salesBrands.includes(p.brand) ? p.brand : "";
-  const open = useOpenPanel();
-  const tasks = m
-    .rows("activity")
-    .filter((a) => own(a) && a.status !== "Hoàn thành" && a.date <= m.today)
-    .sort((a, b) => a.date.localeCompare(b.date));
-  const approvals = [...m.rows("quote"), ...orders].filter(
-    (r) =>
-      own(r) &&
-      r.creator !== m.role &&
-      ((r.status === "Chờ duyệt" &&
-        r.approval?.[r.approved?.length ?? 0] === m.role) ||
-        (r.recognition === "Đề nghị ghi" &&
-          m.leader &&
-          r.requested !== m.role)),
-  );
-  const board = panels({
-    db: m.db,
-    orders,
-    deals,
-    reps: [...reps],
-    approvals,
-    tasks,
-    from,
-    to,
-    today: m.today,
-    period: key,
-    brand,
-  });
-  const cards = ["doanh-so", "don-hang", "da-thu", "con-phai-thu"];
-  const scope = m.leader ? p.scope || "Toàn công ty" : "Của tôi";
-  const [picked, pickedKey] = (p.pick ?? "").split("~");
-  const slice = board[picked]?.slices.find((s) => s.key === pickedKey);
-  const listed = new Set(slice?.entries.map((e) => e.id));
-  const filter = (panel: string, sliceKey: string) => {
-    const done = { panel: "", key: "", pt: "", row: "", page: "" };
-    if (panel === "hang") m.set({ ...done, pick: "", brand: sliceKey }, true);
-    else if (panel === "thang" || panel === "luy-ke") {
-      const month = monthKey(Number(sliceKey) - 1);
-      m.set(
-        {
-          ...done,
-          pick: "",
-          period: "Tùy chọn",
-          start: panel === "thang" ? month + "-01" : from,
-          end:
-            panel === "luy-ke"
-              ? sliceKey
-              : month === m.today.slice(0, 7)
-                ? m.today
-                : plus(monthKey(Number(sliceKey)) + "-01", -1),
-        },
-        true,
-      );
-    } else m.set({ ...done, pick: panel + "~" + sliceKey }, true);
-  };
-  const count = orders.filter(confirmed).length - data.count;
-  return (
-    <>
-      <Filters brands={salesBrands} />
-      <SalesMetrics
-        label="Xem chi tiết chỉ số"
-        items={items.map(([, value, , info], i) => ({
-          title: board[cards[i]].name,
-          // One brand has no target of its own, so the card shows its figure only.
-          ...(brand
-            ? {
-                value:
-                  i === 1
-                    ? board[cards[i]].slices[0].entries.length
-                    : short(
-                        sliceValue(board[cards[i]], board[cards[i]].slices[0]),
-                      ),
-                info: "Phần của " + brand,
-              }
-            : { value, info }),
-          icon: [ChartColumn, Clock3, CheckCircle2, CircleDollarSign][i],
-          select: () => open(cards[i]),
-        }))}
-      />
-      {(brand || slice || p.period === "Tùy chọn") && (
-        <div className="panel sx sx-line">
-          <b>
-            Đang lọc:{" "}
-            {[
-              brand && "Thương hiệu " + brand,
-              slice
-                ? board[picked].name + " · " + slice.label
-                : p.period === "Tùy chọn" && vi(from) + " – " + vi(to),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </b>
-          <button
-            type="button"
-            onClick={() =>
-              m.set({
-                pick: "",
-                brand: "",
-                period: "",
-                start: "",
-                end: "",
-                page: "",
-              })
-            }
-          >
-            Bỏ lọc
-          </button>
-        </div>
-      )}
-      {slice && (
-        <Grid
-          rows={orders
-            .concat(deals, m.rows("quote"))
-            .filter((r) => listed.has(r.id))}
-          title={board[picked].name + " · " + slice.label}
-          hideMetrics
-          cols={[
-            ["Mã", (r) => r.id],
-            ["Khách hàng", (r) => r.name],
-            ["Phụ trách", (r) => r.rep],
-            [
-              "Phần tính vào",
-              (r) => slice.entries.find((e) => e.id === r.id)?.amount ?? 0,
-              (r) =>
-                cash(slice.entries.find((e) => e.id === r.id)?.amount ?? 0),
-            ],
-          ]}
-          open={(r) =>
-            location.assign(m.href(route[r.kind] ?? "crm-all", { view: r.id }))
-          }
-        />
-      )}
-      {!data.count && (
-        <div className="panel sx sx-line">
-          Không có đơn trong kỳ này. Có {count} đơn ở kỳ khác.
-          <button onClick={() => m.set({ period: "Năm" })}>
-            Mở rộng cả năm
-          </button>
-        </div>
-      )}
-      <DashboardCharts
-        panels={board}
-        orders={orders}
-        config={config}
-        weight={weight}
-        from={from}
-        to={to}
-        placedCount={data.count}
-        open={open}
-        brand={brand}
-      >
-        <section className="panel vz-card" aria-label="Cần xử lý">
-          <h3>Đề nghị chờ duyệt · {approvals.length}</h3>
-          <Links rows={approvals.slice(0, 3)} />
-          {approvals.length > 0 && (
-            <button type="button" onClick={() => open("cho-duyet")}>
-              Duyệt trong popup
-            </button>
-          )}
-          <h3>Công việc cần xử lý · {tasks.length}</h3>
-          <Links rows={tasks.slice(0, 3)} />
-        </section>
-      </DashboardCharts>
-      {p.panel && (
-        <Popup
-          panels={board}
-          period={vi(from) + " – " + vi(to)}
-          scope={brand ? scope + " · " + brand : scope}
-          brand={brand}
-          onFilter={filter}
-        />
-      )}
-    </>
-  );
-}
-const groups = [
-  "Doanh số",
-  "Cơ hội",
-  "Báo giá",
-  "Công nợ",
-  "Hàng hóa",
-  "Khách hàng",
-  "Nhân viên",
-];
+// What a report can be grouped by; the first one is the usual way.
+const groupings: Record<string, string[]> = {
+  "Doanh số": [
+    "Thời gian",
+    "Nhân viên",
+    "Khách hàng",
+    "Tỉnh",
+    "Loại",
+    "Mã hàng",
+  ],
+  "Trả hàng": ["Lý do", "Nhân viên", "Khách hàng", "Mã hàng"],
+  "Bảo hành & chăm sóc": ["Loại phiếu", "Nhân viên", "Khách hàng"],
+};
 export function Reports() {
   const m = useSales(),
     p = m.params,
-    tab = p.tab || groups[0],
-    { from, to, orders, data, config, own, deals } = useBoard(),
+    tab = reportNames.includes(p.tab) ? p.tab : reportNames[0],
+    { from, to, orders, data, config, own, mine, deals } = useBoard(),
     { items, metric } = useIndicators();
   const [detail, choose] = useState<string>();
   const within = (r: Row) => r.date >= from && r.date <= to;
-  const by = p.by || "Thời gian",
+  const dimensions = groupings[tab] ?? [""],
+    by = dimensions.includes(p.by) ? p.by : dimensions[0],
     debtByRep = p.debtBy === "rep";
   const buckets = new Map<string, Row[]>(),
     cells = new Map<string, string[]>();
@@ -570,7 +348,7 @@ export function Reports() {
           buckets.set(name, []);
     for (const [k, rows] of buckets) {
       const amount = amounts.get(k) ?? 0,
-        goal = datedGoal(config, from, to, employeeShare(reps.indexOf(k)));
+        goal = datedGoal(goalsFor(config, k), from, to);
       cells.set(k, [
         String(rows.length),
         cash(amount),
@@ -724,12 +502,35 @@ export function Reports() {
               : "Khách mới",
       ]);
     }
+  } else if (tab === "Trả hàng") {
+    const report = returnReport(m.db, orders, from, to, by);
+    headers = [by, ...report.head];
+    for (const x of report.rows) {
+      buckets.set(x.key, x.docs);
+      cells.set(x.key, x.cells);
+    }
+  } else if (tab === "Bảo hành & chăm sóc") {
+    const report = serviceReport(m.db, own, from, to, m.today, by);
+    headers = [by, ...report.head];
+    for (const x of report.rows) {
+      buckets.set(x.key, x.docs);
+      cells.set(x.key, x.cells);
+    }
   }
   const rows = Array.from(cells.keys()).map((k) => ({
     ...config,
     id: k,
     name: k,
   }));
+  if (tab === "Mục tiêu" && !metric)
+    return (
+      <>
+        <Filters />
+        <Metrics items={items} />
+        <ReportLibrary tab={tab} />
+        <Goals orders={orders} names={mine ? [reps[0]] : reps} />
+      </>
+    );
   const cols: Column[] = headers.map((label, i) => [
     label,
     (r) => (i ? (cells.get(r.id)?.[i - 1] ?? "") : r.name),
@@ -738,7 +539,7 @@ export function Reports() {
     <>
       <Filters />
       <Metrics items={items} />
-      <Tabs names={groups} />
+      <ReportLibrary tab={tab} />
       {tab === "Công nợ" && (
         <div className="sx sx-line">
           <b>Công nợ toàn kỳ đã chọn {cash(data.debt)}</b>
@@ -767,27 +568,22 @@ export function Reports() {
         cols={cols}
         tools={
           <>
-            {tab === "Doanh số" && (
+            {!metric && dimensions.length > 1 && (
               <select
                 aria-label="Nhóm theo"
                 value={by}
                 onChange={(e) => m.set({ by: e.target.value, page: "" })}
               >
-                {[
-                  "Thời gian",
-                  "Nhân viên",
-                  "Khách hàng",
-                  "Tỉnh",
-                  "Loại",
-                  "Mã hàng",
-                ].map((x) => (
+                {dimensions.map((x) => (
                   <option key={x}>{x}</option>
                 ))}
               </select>
             )}
-            {tab === "Nhân viên" && m.role === "director" && (
-              <button onClick={() => m.set({ op: "goals" })}>
-                Sửa mục tiêu
+            {tab === "Nhân viên" && (
+              <button
+                onClick={() => m.set({ tab: "Mục tiêu", page: "", saved: "" })}
+              >
+                Xem mục tiêu
               </button>
             )}
           </>
@@ -797,37 +593,6 @@ export function Reports() {
       {detail && (
         <Dialog side title={detail} onClose={() => choose(undefined)}>
           <Links rows={buckets.get(detail) ?? []} />
-        </Dialog>
-      )}
-      {p.op === "goals" && m.role === "director" && (
-        <Dialog
-          title="Mục tiêu năm 2026"
-          onSave={(f) => {
-            if (
-              m.run({
-                id: "settings",
-                action: "save",
-                data: {
-                  goals: config.goals!.map((_, i) => Number(read(f, "g" + i))),
-                },
-              })
-            )
-              m.close();
-          }}
-        >
-          <div className="sx-fields">
-            {config.goals?.map((n, i) => (
-              <Field
-                key={i}
-                type="number"
-                step={1}
-                label={"Tháng " + (i + 1) + " (đ)"}
-                value={n}
-                name={"g" + i}
-                required
-              />
-            ))}
-          </div>
         </Dialog>
       )}
     </>

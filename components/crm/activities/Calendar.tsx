@@ -17,7 +17,16 @@ export const calendarTabs: Record<string, CalendarMode> = {
 const names = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 const hours = Array.from({ length: 14 }, (_, i) => i + 7);
 
-export function Calendar({ mode, rows }: { mode: CalendarMode; rows: Row[] }) {
+export function Calendar({
+  mode,
+  rows,
+  away = false,
+}: {
+  mode: CalendarMode;
+  rows: Row[];
+  // On another page, records open on the activities page.
+  away?: boolean;
+}) {
   const m = useSales(),
     anchor = isDay(m.params.day) ? m.params.day : m.today,
     days = calendarDays(anchor, mode);
@@ -27,8 +36,11 @@ export function Calendar({ mode, rows }: { mode: CalendarMode; rows: Row[] }) {
       .sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
   const go = (day: string, tab?: string) =>
     m.set({ day, page: "", ...(tab ? { tab } : {}) });
-  const create = (day: string, time = "") =>
-    m.set({ view: "new", day, time, type: "", from: "", edit: "" });
+  const show = (values: Record<string, string>) =>
+    away
+      ? location.assign(m.href("crm-activities", values))
+      : m.set({ type: "", from: "", section: "", op: "", edit: "", ...values });
+  const create = (day: string, time = "") => show({ view: "new", day, time });
   const late = (r: Row) => r.status !== "Hoàn thành" && r.date < m.today;
   const event = (r: Row) => (
     <button
@@ -38,7 +50,7 @@ export function Calendar({ mode, rows }: { mode: CalendarMode; rows: Row[] }) {
       title={[r.group, r.name, m.db[r.customer ?? ""]?.name, r.rep]
         .filter(Boolean)
         .join(" · ")}
-      onClick={() => m.set({ view: r.id, section: "", op: "", edit: "" })}
+      onClick={() => show({ view: r.id })}
     >
       <b>
         {r.allDay ? "Cả ngày" : r.time} {r.name}

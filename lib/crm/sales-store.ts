@@ -142,7 +142,10 @@ export function scope(db: DB, role: Role): DB {
               name: "Cơ hội chưa giao",
               rep: "",
             }
-          : r,
+          : r.repGoals
+            ? // Other people's targets stay with the managers.
+              { ...r, repGoals: { [reps[0]]: r.repGoals[reps[0]] } }
+            : r,
       ]),
   );
 }
@@ -248,7 +251,7 @@ const keys: Record<Row["kind"], string> = {
   quote: "name customer deal lines discount until note",
   order:
     "name customer quote lines discount due eta note warehouse address receiver",
-  config: "odds deadlines goals limits service",
+  config: "odds deadlines goals repGoals limits service",
   // After-sales kinds keep their own field lists in sales-after.
   return: "",
   refund: "",
@@ -426,6 +429,17 @@ export function execute(
         t.director === null || t.director >= (t.manager ?? 0),
         "Ngưỡng Giám đốc phải từ mức QLKD trở lên.",
       );
+      const staff = r.repGoals;
+      if (staff)
+        ensure(
+          Object.keys(staff).length === reps.length &&
+            reps.every((n) => staff[n]) &&
+            r.goals?.every(
+              (goal, i) =>
+                goal === reps.reduce((all, n) => all + staff[n][i], 0),
+            ),
+          "Tổng mục tiêu nhân viên phải bằng mục tiêu công ty ở từng tháng.",
+        );
     }
     if (kind === "customer" && before && before.rep !== r.rep)
       ensure(leader, "Chỉ quản lý được phân công.");
@@ -894,6 +908,7 @@ export function execute(
     if (a === "finish") {
       r.result = reason;
       r.status = "Hoàn thành";
+      r.handled = day;
       if (r.repeat === "Tuần" || r.repeat === "Tháng") {
         const d = new Date(r.date);
         if (r.repeat === "Tuần") d.setUTCDate(d.getUTCDate() + 7);
@@ -909,6 +924,7 @@ export function execute(
           id: nextCode(db, "activity"),
           date: d.toISOString().slice(0, 10),
           result: undefined,
+          handled: undefined,
           status: "Cần làm",
         });
       }

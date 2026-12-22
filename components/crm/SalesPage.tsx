@@ -6,8 +6,11 @@ import { leadTab } from "../../lib/crm/after-view";
 import { Quotes } from "./Quotes";
 import { Orders } from "./Orders";
 import { useSales } from "./useSales";
-import { Header, Reports, Dashboard, Advisor, ResetSales } from "./Reports";
-import { signals } from "../../lib/crm/sales-calc";
+import { Header, Reports, Advisor, ResetSales } from "./Reports";
+import { Dashboard } from "./workspace/Dashboard";
+import { usePinAlerts } from "./workspace/usePins";
+import { shown } from "./workspace/Watching";
+import { signals, vi } from "../../lib/crm/sales-calc";
 const subscribeHydration = () => () => {};
 export function SalesPage() {
   // Recreate form defaults once after SSR, when the saved browser state is available.
@@ -17,10 +20,25 @@ export function SalesPage() {
     () => false,
   );
   const m = useSales();
-  const tasks = signals(m.db, m.today, m.stock);
+  const tasks = signals(m.db, m.today, m.stock),
+    { alerts, seen } = usePinAlerts();
   return (
     <>
       <div popover="auto" id="vk-notifications" className="panel">
+        {alerts.length > 0 && <h2>Nhắc nhở · {alerts.length}</h2>}
+        {alerts.map((x) => (
+          <div key={x.pin.id} className="sx">
+            <b>{x.label}</b>
+            <small>
+              {x.pin.alert === "above" ? "Cao hơn" : "Thấp hơn"} mức{" "}
+              {shown(x, x.pin.level ?? 0)} · lúc báo{" "}
+              {shown(x, x.pin.told!.value)} · {vi(x.pin.told!.at)}
+            </small>
+            <button type="button" onClick={() => seen(x.pin.id)}>
+              Đã xem
+            </button>
+          </div>
+        ))}
         <h2>Việc ưu tiên · {tasks.length}</h2>
         {tasks.slice(0, 4).map((t) => (
           <a key={t.id} href={m.href("crm-ai-center", { q: t.record.id })}>

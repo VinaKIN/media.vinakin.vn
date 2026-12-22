@@ -23,25 +23,21 @@ import {
   total,
   vi,
 } from "../../../lib/crm/sales-calc";
-import type { ModuleSlug } from "../../../config/business-menu.config";
-import type { Kind, Row } from "../../../lib/crm/sales-model";
+import type { Row } from "../../../lib/crm/sales-model";
+import { pinId, type Conditions } from "../../../lib/crm/workspace";
+import { recordPages } from "../workspace/Watching";
+import { usePins, useRecordPin } from "../workspace/usePins";
 
-const routes: Partial<Record<Kind, ModuleSlug>> = {
-  order: "crm-orders",
-  quote: "crm-quotes",
-  deal: "crm-deals",
-  activity: "crm-activities",
-};
-const cleared = { panel: "", key: "", pt: "", row: "" };
+const cleared = { panel: "", key: "", pt: "", row: "", with: "" };
 
 // A new history entry, so the browser Back button closes the popup.
 export function useOpenPanel() {
   const m = useSales();
-  return (panel: string, key = "all") => {
+  return (panel: string, key = "all", conditions = "") => {
     history.pushState(
       { ...history.state, vkPanel: true },
       "",
-      m.href(m.slug, { ...m.params, ...cleared, panel, key }),
+      m.href(m.slug, { ...m.params, ...cleared, panel, key, with: conditions }),
     );
     window.dispatchEvent(new Event("vk-sales"));
   };
@@ -49,12 +45,14 @@ export function useOpenPanel() {
 
 export function Popup({
   panels,
+  conditions,
   period,
   scope,
   brand,
   onFilter,
 }: {
   panels: Record<string, Panel>;
+  conditions: Conditions;
   period: string;
   scope: string;
   brand: string;
@@ -65,6 +63,7 @@ export function Popup({
     panel = panels[p.panel],
     index = Math.max(0, panel?.slices.findIndex((s) => s.key === p.key) ?? 0),
     slice = panel?.slices[index];
+  const pins = usePins();
   const [updated, stamp] = useState(() => new Date()),
     [fresh, flash] = useState(false);
   useEffect(() => {
@@ -109,7 +108,8 @@ export function Popup({
     value = sliceValue(panel, slice),
     show = (n: number) => (money ? cash(n) : String(n)),
     tab = p.pt || "Danh sách",
-    row = m.db[p.row];
+    row = m.db[p.row],
+    pinned = pinId(p.panel, slice.key, conditions);
   const change =
     slice.prior === undefined || slice.prior === null
       ? "Chưa có kỳ so sánh"
@@ -129,9 +129,30 @@ export function Popup({
           <button type="button" onClick={() => onFilter(p.panel, slice.key)}>
             Lọc bàn làm việc theo mục này
           </button>
+          {/* A day passes, so only lasting figures can be watched. */}
+          {!["luy-ke", "bay-ngay"].includes(p.panel) && (
+            <button
+              type="button"
+              aria-pressed={pins.has(pinned)}
+              onClick={() =>
+                pins.has(pinned)
+                  ? pins.remove(pinned)
+                  : pins.add("metric", pinned, value)
+              }
+            >
+              {pins.has(pinned) ? "Bỏ theo dõi chỉ số" : "Theo dõi chỉ số"}
+            </button>
+          )}
           {!brand && (
-            <a className="sx-link" href={m.href("crm-reports", panel.report)}>
-              Mở báo cáo đầy đủ
+            <a
+              className="sx-link"
+              href={
+                panel.page
+                  ? m.href(panel.page, panel.report)
+                  : m.href("crm-reports", { ...conditions, ...panel.report })
+              }
+            >
+              {panel.page ? "Mở danh sách đầy đủ" : "Mở báo cáo đầy đủ"}
             </a>
           )}
         </>
@@ -255,23 +276,30 @@ export function EntryList({
     now = Math.min(page, pages);
   // Show the whole value as well whenever only part of it counts here.
   const partial = money && all.some((e) => e.amount !== total(e.row));
+  // Customers, contacts and tasks have no value, but a task has a subject.
+  const valued = money || all.some((e) => total(e.row)),
+    named = all.some((e) =>
+      ["activity", "contact", "care", "warranty"].includes(e.row.kind),
+    );
   const head = [
     "Mã",
     "Khách hàng",
+    ...(named ? ["Nội dung"] : []),
     "Phụ trách",
     "Trạng thái",
     "Ngày",
     ...(partial ? ["Giá trị hồ sơ"] : []),
-    partial ? "Phần tính vào" : "Giá trị",
+    ...(valued ? [partial ? "Phần tính vào" : "Giá trị"] : []),
   ];
   const cells = (e: (typeof found)[number]) => [
     e.id,
     who(e.row),
+    ...(named ? [e.row.name] : []),
     e.row.rep || "Chưa giao",
-    e.row.status,
+    e.row.status || (e.row.active ? "Theo dõi" : "Ngừng theo dõi"),
     vi(e.row.date),
     ...(partial ? [cash(total(e.row))] : []),
-    cash(money ? e.amount : total(e.row)),
+    ...(valued ? [cash(money ? e.amount : total(e.row))] : []),
   ];
   const listed = sum(found, (e) => (money ? e.amount : total(e.row)));
   return (
@@ -351,7 +379,8 @@ export function EntryList({
                   {/* Kept in view while a narrow screen scrolls sideways. */}
                   <span className="vz-total">
                     Tổng {found.length} hồ sơ
-                    {found.length < all.length && " (đang lọc)"}: {cash(listed)}
+                    {found.length < all.length && " (đang lọc)"}
+                    {valued && ": " + cash(listed)}
                   </span>
                 </th>
               </tr>
@@ -455,7 +484,11 @@ function QuickView({ row, back }: { row: Row; back: () => void }) {
   const m = useSales();
   const [quick, act] = useState<QuickKind>(),
     [extra, open] = useState<"note" | "handoff" | "reject" | "return">();
-  const client = m.db[resolveCustomer(m.db, row.customer ?? "")];
+  const pin = useRecordPin(row);
+  const client =
+    row.kind === "customer"
+      ? row
+      : m.db[resolveCustomer(m.db, row.customer ?? "")];
   const owner = row.kind === "deal" ? row : client;
   const next = row.approval?.[row.approved?.length ?? 0];
   const pending =
@@ -468,7 +501,7 @@ function QuickView({ row, back }: { row: Row; back: () => void }) {
     m.leader &&
     m.role !== row.creator &&
     m.role !== row.requested;
-  const slug = routes[row.kind] ?? "crm-all";
+  const slug = recordPages[row.kind] ?? "crm-all";
   return (
     <div className="sx-stack">
       <div className="sx-line">
@@ -487,9 +520,11 @@ function QuickView({ row, back }: { row: Row; back: () => void }) {
         items={[
           ["Khách hàng", client?.name],
           ["Phụ trách", row.rep || "Chưa giao"],
-          ["Trạng thái", row.status],
+          ["Trạng thái", row.status || (row.active ? "Theo dõi" : "Ngừng")],
           ["Ngày", vi(row.date)],
-          ["Giá trị gồm VAT", cash(total(row))],
+          ...(total(row)
+            ? ([["Giá trị gồm VAT", cash(total(row))]] as [string, string][])
+            : []),
           ["Ghi chú", row.note],
         ]}
       />
@@ -507,6 +542,11 @@ function QuickView({ row, back }: { row: Row; back: () => void }) {
         <button type="button" onClick={() => open("note")}>
           Ghi chú
         </button>
+        {pin && (
+          <button type="button" aria-pressed={pin.on} onClick={pin.toggle}>
+            {pin.on ? "Bỏ ghim" : "Ghim lên bàn làm việc"}
+          </button>
+        )}
         {m.leader && owner && (
           <button type="button" onClick={() => open("handoff")}>
             Bàn giao {owner.kind === "deal" ? "cơ hội" : "khách hàng"}

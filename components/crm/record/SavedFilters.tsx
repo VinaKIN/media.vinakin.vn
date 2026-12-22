@@ -2,8 +2,15 @@ import { useState, useSyncExternalStore } from "react";
 import { useSales } from "../useSales";
 
 const key = "vk.crm.filters.v1";
-type Saved = { slug: string; name: string; query: Record<string, string> };
-const kept = /^(q|f\d|sort|desc|metric|hide|layout|mode|tab)$/;
+type Saved = {
+  slug: string;
+  name: string;
+  query: Record<string, string>;
+  folder?: string;
+  role?: string;
+};
+const kept =
+  /^(q|f\d|sort|desc|metric|hide|layout|mode|tab|period|start|end|scope|by|debtBy|span)$/;
 
 const subscribe = (notify: () => void) => {
   window.addEventListener("storage", notify);
@@ -31,6 +38,7 @@ function parse(raw: string): Saved[] {
             typeof x.slug === "string" &&
             typeof x.name === "string" &&
             !!x.query &&
+            (x.folder === undefined || typeof x.folder === "string") &&
             Object.values(x.query).every((v) => typeof v === "string"),
         )
       : [];
@@ -39,31 +47,47 @@ function parse(raw: string): Saved[] {
   }
 }
 
-export function SavedFilters() {
+// Saved conditions of this page and role. Older ones carry no role.
+export function useSavedFilters() {
   const m = useSales(),
-    all = parse(useSyncExternalStore(subscribe, read, () => "[]")),
-    mine = all.filter((x) => x.slug === m.slug);
-  const [name, type] = useState(""),
-    [picked, pick] = useState("");
+    all = parse(useSyncExternalStore(subscribe, read, () => "[]"));
+  const ours = (x: Saved) =>
+    x.slug === m.slug && (!x.role || x.role === m.role);
   const write = (list: Saved[]) => {
     try {
       localStorage.setItem(key, JSON.stringify(list));
       window.dispatchEvent(new Event(key));
+      return true;
     } catch {
       m.warn("Trình duyệt chặn ghi nên chưa lưu được bộ lọc.");
+      return false;
     }
   };
-  const save = () => {
+  const save = (name: string, folder = "") => {
     const query = Object.fromEntries(
       Object.entries(m.params).filter(([k, v]) => v && kept.test(k)),
     ) as Record<string, string>;
-    write([
-      ...all.filter((x) => x.slug !== m.slug || x.name !== name.trim()),
-      { slug: m.slug, name: name.trim(), query },
+    return write([
+      ...all.filter((x) => !ours(x) || x.name !== name),
+      {
+        slug: m.slug,
+        name,
+        query,
+        role: m.role,
+        ...(folder ? { folder } : {}),
+      },
     ]);
-    pick(name.trim());
-    type("");
   };
+  const remove = (name: string) =>
+    write(all.filter((x) => !ours(x) || x.name !== name));
+  return { mine: all.filter(ours), save, remove };
+}
+
+export function SavedFilters() {
+  const m = useSales(),
+    { mine, save, remove } = useSavedFilters();
+  const [name, type] = useState(""),
+    [picked, pick] = useState("");
   return (
     <details>
       <summary>Bộ lọc đã lưu</summary>
@@ -88,16 +112,20 @@ export function SavedFilters() {
           value={name}
           onChange={(e) => type(e.target.value)}
         />
-        <button type="button" disabled={!name.trim()} onClick={save}>
+        <button
+          type="button"
+          disabled={!name.trim()}
+          onClick={() => {
+            if (save(name.trim())) {
+              pick(name.trim());
+              type("");
+            }
+          }}
+        >
           Lưu bộ lọc hiện tại
         </button>
         {mine.some((x) => x.name === picked) && (
-          <button
-            type="button"
-            onClick={() =>
-              write(all.filter((x) => x.slug !== m.slug || x.name !== picked))
-            }
-          >
+          <button type="button" onClick={() => remove(picked)}>
             Bỏ “{picked}”
           </button>
         )}

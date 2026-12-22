@@ -241,7 +241,12 @@ function DialogContent({
       <form
         method="dialog"
         onSubmit={submit}
-        onChange={(e) => mine(e) && mark(true)}
+        onChange={(e) => {
+          if (!mine(e)) return;
+          mark(true);
+          // The complaint was about the values before this change.
+          if (m.error) m.warn("");
+        }}
         onClick={(e) => {
           if (
             onSave &&
@@ -490,6 +495,7 @@ const fieldNames: Record<string, string> = {
   odds: "Tỷ lệ thắng từng bước",
   deadlines: "Hạn từng bước",
   goals: "Mục tiêu tháng",
+  repGoals: "Mục tiêu nhân viên",
   items: "Dòng hàng",
   shipment: "Phiếu giao",
   team: "Bộ phận nhận",
@@ -520,19 +526,21 @@ function changed(before: string, after: string) {
           ? v
             ? "Có"
             : "Không"
-          : typeof v === "number"
-            ? v.toLocaleString("vi-VN")
-            : /^\d{4}-\d\d-\d\d$/.test(String(v))
-              ? vi(String(v))
-              : roleName(String(v)).slice(0, 80);
-  return [...new Set([...Object.keys(a), ...Object.keys(b)])]
-    // Fields without a name are internal bookkeeping.
-    .filter(
-      (k) => fieldNames[k] && JSON.stringify(a[k]) !== JSON.stringify(b[k]),
-    )
-    .map(
-      (k) => fieldNames[k] + ": " + show(a[k]) + " → " + show(b[k]),
-    );
+          : v && typeof v === "object"
+            ? Object.keys(v).length + " mục"
+            : typeof v === "number"
+              ? v.toLocaleString("vi-VN")
+              : /^\d{4}-\d\d-\d\d$/.test(String(v))
+                ? vi(String(v))
+                : roleName(String(v)).slice(0, 80);
+  return (
+    [...new Set([...Object.keys(a), ...Object.keys(b)])]
+      // Fields without a name are internal bookkeeping.
+      .filter(
+        (k) => fieldNames[k] && JSON.stringify(a[k]) !== JSON.stringify(b[k]),
+      )
+      .map((k) => fieldNames[k] + ": " + show(a[k]) + " → " + show(b[k]))
+  );
 }
 const eventNames: Record<string, string> = {
   handoff: "Bàn giao",
