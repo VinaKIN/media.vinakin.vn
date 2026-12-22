@@ -29,7 +29,7 @@ export function ChartCard({
       aria-label={title}
     >
       <div>
-        <h2>{title}</h2>
+        <h3>{title}</h3>
         <small>{unit}</small>
       </div>
       {children}
@@ -61,7 +61,7 @@ export function ChartCard({
 }
 
 // The full figure of whatever is hovered, focused or tapped.
-function useReadout(hint: string) {
+function useReadout() {
   const [text, show] = useState("");
   return {
     on: (value: string) => ({
@@ -72,7 +72,7 @@ function useReadout(hint: string) {
     }),
     line: (
       <p className="vz-readout" aria-live="polite">
-        {text || hint}
+        {text}
       </p>
     ),
   };
@@ -100,7 +100,7 @@ export function Columns({
   onPick?: (key: string) => void;
   names?: string[];
 }) {
-  const read = useReadout("Chạm hoặc rê vào cột để xem số đầy đủ.");
+  const read = useReadout();
   const max = ceiling(items.flatMap((x) => [x.value, x.target ?? 0]));
   const targets = items.some((x) => x.target !== undefined);
   return (
@@ -214,7 +214,7 @@ export function Lines({
   full: (n: number) => string;
   onPick?: (key: string) => void;
 }) {
-  const read = useReadout("Chạm hoặc rê vào mốc để xem số đầy đủ.");
+  const read = useReadout();
   if (!items.length) return <p>Chưa có dữ liệu.</p>;
   const max = ceiling(items.flatMap((x) => [x.value, x.prior ?? 0]));
   const x = (i: number) =>

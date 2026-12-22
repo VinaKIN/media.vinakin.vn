@@ -426,22 +426,19 @@ export function Dashboard() {
         to={to}
         placedCount={data.count}
         open={open}
-      />
-      <div className="two-col sx">
-        <section className="panel sx-stack">
-          <h2>Chờ tôi duyệt · {approvals.length}</h2>
-          <Links rows={approvals.slice(0, 5)} />
+      >
+        <section className="panel vz-card" aria-label="Cần xử lý">
+          <h3>Chờ tôi duyệt · {approvals.length}</h3>
+          <Links rows={approvals.slice(0, 3)} />
           {approvals.length > 0 && (
             <button type="button" onClick={() => open("cho-duyet")}>
               Duyệt trong popup
             </button>
           )}
+          <h3>Việc cần làm · {tasks.length}</h3>
+          <Links rows={tasks.slice(0, 3)} />
         </section>
-        <section className="panel sx-stack">
-          <h2>Việc cần làm · {tasks.length}</h2>
-          <Links rows={tasks.slice(0, 4)} />
-        </section>
-      </div>
+      </DashboardCharts>
       {p.panel && (
         <Popup
           panels={board}
