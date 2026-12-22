@@ -192,7 +192,11 @@ function Size({ row }: { row: Row }) {
 }
 function ProductFiles({ brand }: { brand?: string }) {
   const { current, error } = useGroup(false, false);
-  const files = current?.media.filter((f) => f.brand === brand) ?? [];
+  // The media library writes the same brands in mixed case.
+  const files =
+    current?.media.filter(
+      (f) => f.brand.toUpperCase() === brand?.toUpperCase(),
+    ) ?? [];
   return (
     <>
       <h3>{brand || "Chưa chọn thương hiệu"}</h3>

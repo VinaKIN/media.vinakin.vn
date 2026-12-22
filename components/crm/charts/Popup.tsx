@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useSales } from "../useSales";
 import { Dialog, Facts, download } from "../SalesUI";
@@ -549,33 +548,23 @@ function QuickView({ row, back }: { row: Row; back: () => void }) {
           </>
         )}
       </div>
-      {(quick || extra) &&
-        createPortal(
-          <>
-            {quick && (
-              <QuickDialog
-                row={row}
-                kind={quick}
-                close={() => act(undefined)}
-              />
-            )}
-            {extra === "note" && (
-              <NoteForm row={row} doc={false} close={() => open(undefined)} />
-            )}
-            {extra === "handoff" && owner && (
-              <Handoff row={owner} close={() => open(undefined)} />
-            )}
-            {(extra === "reject" || extra === "return") && (
-              <Reason
-                row={row}
-                action={extra}
-                title={"Trả lại " + row.id}
-                exit={() => open(undefined)}
-              />
-            )}
-          </>,
-          document.querySelector(".shell") ?? document.body,
-        )}
+      {quick && (
+        <QuickDialog row={row} kind={quick} close={() => act(undefined)} />
+      )}
+      {extra === "note" && (
+        <NoteForm row={row} doc={false} close={() => open(undefined)} />
+      )}
+      {extra === "handoff" && owner && (
+        <Handoff row={owner} close={() => open(undefined)} />
+      )}
+      {(extra === "reject" || extra === "return") && (
+        <Reason
+          row={row}
+          action={extra}
+          title={"Trả lại " + row.id}
+          exit={() => open(undefined)}
+        />
+      )}
     </div>
   );
 }

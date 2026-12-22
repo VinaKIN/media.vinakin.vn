@@ -63,6 +63,8 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 
 - P6 (popup) · Một popup dùng chung cho 4 thẻ số và các biểu đồ; biểu đồ và popup đọc cùng `lib/crm/dashboard.ts`. 67/67 test, lint, typecheck đạt. Trên bản tĩnh: tổng 4 thẻ khớp; B5 đạt (500 → 400 triệu, giữ ô tìm, mô phỏng thẻ khác bằng sự kiện storage); Back đóng popup giữ vị trí cuộn; Sale chỉ thấy đơn của mình; QLKD duyệt trong popup; 390px không tràn. Chưa làm: ghim "Theo dõi" và ngưỡng báo, đo B8 (<200ms), CSV chưa mở tệp kiểm tra.
 
+- Kiểm tra bổ sung P2 trên bản tĩnh · Đã mở từng tab đơn, báo giá, hàng hóa; nhiệm vụ, soạn tin, ghi chú, tài liệu, trùng lịch, nền sáng, bố cục in (bật kiểu in trên màn hình, chưa in ra giấy hay PDF). Đã sửa: ghi chú và tài liệu không lưu được khi mở từ ngăn kéo (form lồng form); in từ trang đầy đủ ra trang trắng; in hồ sơ khách còn nền tối; Lịch sử hiện tên trường tiếng Anh; tab Tài liệu của hàng hóa trống sau khi đổi thương hiệu. `npm run build` đạt trên bản sao; thư mục gốc còn bị máy chủ cổng 3182 giữ.
+
 ## Giả định thêm ở P6
 
 - Thương hiệu CMECH, ROMADIO, GERTIO, CIVRO, WINBOSS: số giả định, chia từ số mẫu hiện có theo mã hàng (SP-01, 06, 03, 02, 04 mỗi mã một hãng; mã còn lại xoay vòng). Tiền thu, công nợ, cơ hội chia theo tỷ lệ giá trị dòng hàng.

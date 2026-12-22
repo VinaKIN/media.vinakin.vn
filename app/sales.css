@@ -606,6 +606,8 @@ a.sx-jump:hover {
   align-items: start;
 }
 .sx-record-cols > aside {
+  position: static;
+  height: auto;
   padding: 14px;
 }
 .sx-record .sx-body {
@@ -660,11 +662,6 @@ a.sx-jump:hover {
 @media (max-width: 860px) {
   .sx-record-cols {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media print {
-  .shell:has(.sx-record):not(:has(.sx-document)) :is(nav, aside, .hero, .toolbar) {
-    display: none;
   }
 }
 
@@ -1071,4 +1068,61 @@ html[data-theme="light"] .shell .sx-dialog {
 }
 .vz-pair > .vz-card:last-child:nth-child(odd) {
   grid-column: 1 / -1;
+}
+
+/* Printing a record: only the record itself, black on white, in either theme.
+   A quote or order prints its document; other records print what is shown. */
+@media print {
+  body:has(.sx-record, .sx-dialog.side) {
+    background: white;
+  }
+  .shell:has(.sx-record)
+    :not(:has(.sx-record)):not(.sx-record):not(.sx-record *),
+  .sx-record:has(.sx-document)
+    :not(:has(.sx-document)):not(.sx-document):not(.sx-document *),
+  .shell:has(.sx-dialog.side):not(:has(.sx-record))
+    :not(:has(.sx-dialog.side)):not(.sx-dialog.side):not(.sx-dialog.side *) {
+    display: none !important;
+  }
+  .shell:has(.sx-record, .sx-dialog.side),
+  .shell :has(.sx-record, .sx-dialog.side),
+  .shell .sx-record,
+  .shell .sx-record-cols,
+  .sx-record :has(.sx-document),
+  .shell .sx-dialog.side,
+  .sx-dialog.side > form,
+  .shell :is(.sx-record, .sx-dialog.side) .sx-body {
+    position: static;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: white;
+    box-shadow: none;
+  }
+  .sx-dialog.side::backdrop {
+    display: none;
+  }
+  .shell :is(.sx-record, .sx-dialog.side) * {
+    color: #0b2545 !important;
+    border-color: #bbb !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  :is(.sx-record, .sx-dialog.side)
+    :is(button, .sx-link, .sx-tabs, .sx-quick, .sx-actions, .sx-open, summary, [role="status"]) {
+    display: none !important;
+  }
+  .sx-record .panel {
+    padding: 0 0 12px;
+    border: 0;
+  }
+}
+html:has(.shell.light) {
+  color-scheme: light;
 }

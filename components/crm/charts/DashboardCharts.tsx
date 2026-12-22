@@ -169,7 +169,7 @@ export function DashboardCharts({
           </ChartCard>
           <ChartCard
             title="Xếp hạng nhân viên kinh doanh"
-            unit={brand ? "Doanh số " + brand : "Vạch trắng là mục tiêu"}
+            unit={brand ? "Doanh số " + brand : "Vạch đứng là mục tiêu"}
             table={{
               head: ["Nhân viên", "Doanh số", "Mục tiêu"],
               rows: staff.map((s) => [
