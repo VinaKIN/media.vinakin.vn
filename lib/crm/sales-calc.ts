@@ -1,0 +1,332 @@
+import {
+  type DB,
+  type Row,
+  type Line,
+  type Role,
+  lineSchema,
+  list,
+  warehouses,
+} from "./sales-model";
+const dayMs = 86400000;
+export const localDay = (instant: string) =>
+  new Date(Date.parse(instant) + 7 * 3600000).toISOString().slice(0, 10);
+export const plus = (day: string, n: number) =>
+  new Date(Date.parse(day) + n * dayMs).toISOString().slice(0, 10);
+export const days = (from: string, to: string) =>
+  Math.round((Date.parse(to) - Date.parse(from)) / dayMs);
+export const vi = (d?: string) =>
+  d ? d.slice(0, 10).split("-").reverse().join("/") : "—";
+export const num = (n: number) =>
+  n.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
+export const cash = (n: number) => num(n) + " đ";
+export const short = (n: number) =>
+  n >= 1e9
+    ? num(n / 1e9) + " tỷ"
+    : n >= 1e6
+      ? num(n / 1e6) + " triệu"
+      : cash(n);
+export const sum = <T>(rows: T[], f: (r: T) => number) =>
+  rows.reduce((s, r) => s + f(r), 0);
+export function ensure(value: unknown, msg: string): asserts value {
+  if (!value) throw Error(msg);
+}
+export function area(width: number, height: number, qty: number, minimum = 0) {
+  const single = Math.round((width * height) / 10000);
+  return {
+    actual: single * qty,
+    billed: Math.max(single, minimum) * qty,
+    minimum: single < minimum,
+  };
+}
+export function quantity(l: Line) {
+  return l.width
+    ? area(l.width, l.height, l.qty, l.minimum).billed / 100
+    : l.qty;
+}
+const mul = (a: number, b: number) => Math.round(a * b);
+export function totals(lines: Line[], discount = 0) {
+  const gross = lines.map((l) => mul(quantity(l), l.price));
+  const nets = gross.map(
+    (n, i) => n - Math.round((n * lines[i].discount) / 100),
+  );
+  const subtotal = sum(nets, (n) => n),
+    cut = Math.round((subtotal * discount) / 100);
+  ensure(
+    Number.isSafeInteger(subtotal) && subtotal >= 0,
+    "Số tiền vượt giới hạn.",
+  );
+  const portions = nets.map((n, i) => {
+    const v = BigInt(n) * BigInt(cut),
+      d = BigInt(subtotal || 1);
+    return { i, value: Number(v / d), rest: Number(v % d) };
+  });
+  const missing = cut - sum(portions, (p) => p.value);
+  [...portions]
+    .sort((a, b) => b.rest - a.rest || a.i - b.i)
+    .slice(0, missing)
+    .forEach((p) => p.value++);
+  const breakdown = lines.map((l, i) => {
+    const net = nets[i] - portions[i].value,
+      tax = Math.round((net * l.vat) / 100);
+    return { net, tax, amount: net + tax, cut: portions[i].value };
+  });
+  const net = subtotal - cut,
+    tax = sum(breakdown, (x) => x.tax),
+    standard = sum(lines, (l) => mul(quantity(l), l.base)),
+    catalog = sum(lines, (l) => mul(quantity(l), l.list));
+  ensure(Number.isSafeInteger(net + tax), "Số tiền vượt giới hạn.");
+  return {
+    catalog,
+    standard,
+    net,
+    tax,
+    amount: net + tax,
+    policy: catalog - standard,
+    extra: standard - net,
+    rate: standard ? ((standard - net) * 100) / standard : 0,
+    breakdown,
+  };
+}
+export const total = (r: Row) =>
+  r.lines?.length ? totals(r.lines, r.discount).amount : (r.amount ?? 0);
+export const confirmed = (r: Row) =>
+  r.kind === "order" &&
+  ["Đã xác nhận", "Đang giao", "Giao một phần", "Đã giao"].includes(r.status);
+export const paid = (r: Row, from = "", to = "9999") =>
+  sum(r.payments ?? [], (p) =>
+    !p.void && p.date >= from && p.date <= to ? p.amount : 0,
+  );
+export const debt = (r: Row) => (confirmed(r) ? total(r) - paid(r) : 0);
+export function dues(r: Row) {
+  let remaining = paid(r);
+  const amount = total(r),
+    plan = [...(r.schedule ?? [])],
+    other = amount - sum(plan, (p) => p.amount);
+  if (other > 0) plan.push({ date: r.due ?? r.date, amount: other });
+  if (!confirmed(r)) return [];
+  return plan
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((p) => {
+      const used = Math.min(p.amount, remaining);
+      remaining -= used;
+      return { ...p, amount: p.amount - used };
+    })
+    .filter((p) => p.amount > 0);
+}
+export function ages(orders: Row[], today: string) {
+  const buckets = [0, 0, 0, 0, 0];
+  for (const p of orders.flatMap(dues)) {
+    const n = days(p.date, today);
+    buckets[n <= 0 ? 0 : n <= 30 ? 1 : n <= 60 ? 2 : n <= 90 ? 3 : 4] +=
+      p.amount;
+  }
+  return buckets;
+}
+export function stats(orders: Row[], from: string, to: string, today: string) {
+  const all = orders.filter(confirmed),
+    placed = all.filter((o) => o.date >= from && o.date <= to),
+    booked = all.filter(
+      (o) => o.recorded && o.recorded >= from && o.recorded <= to,
+    );
+  const outstanding = sum(placed, debt);
+  return {
+    sales: sum(booked, total),
+    count: placed.length,
+    ordered: sum(placed, total),
+    paid: sum(all, (o) => paid(o, from, to)),
+    debt: outstanding,
+    late: outstanding - ages(placed, today)[0],
+    placed,
+    booked,
+  };
+}
+export function pipeline(deals: Row[], config: Row) {
+  const active = deals.filter((r) => r.status === "Đang mở"),
+    won = deals.filter((r) => r.status === "Thắng").length,
+    closed = won + deals.filter((r) => r.status === "Thua").length;
+  return {
+    active,
+    potential: sum(active, total),
+    forecast: sum(active, (r) =>
+      Math.round((total(r) * (config.odds?.[(r.step ?? 1) - 1] ?? 0)) / 100),
+    ),
+    win: closed ? num((100 * won) / closed) + "%" : "Chưa đủ dữ liệu",
+  };
+}
+export function approvals(rate: number, limits: NonNullable<Row["limits"]>) {
+  const queue: Exclude<Role, "dealer">[] = [];
+  if (rate > (limits.manager ?? 0)) queue.push("manager");
+  if (limits.director !== null && rate > limits.director)
+    queue.push("director");
+  return queue;
+}
+export function descendants(db: DB, root: string) {
+  const ids = new Set([root]);
+  for (let i = 0; i < 3; i++)
+    for (const c of list(db, "category"))
+      if (c.parent && ids.has(c.parent)) ids.add(c.id);
+  return ids;
+}
+export const tariff = (p: Row, day: string) =>
+  p.prices
+    ?.filter((v) => v.from <= day)
+    .sort((a, b) => b.from.localeCompare(a.from))[0];
+export function price(p: Row, group: string, day: string) {
+  const t = tariff(p, day);
+  ensure(t, "Chưa có giá có hiệu lực cho " + p.id);
+  const custom =
+    group === "Đại lý"
+      ? t.dealer
+      : group === "Nhà thầu"
+        ? t.builder
+        : ["Chủ đầu tư", "Dự án"].includes(group)
+          ? t.project
+          : undefined;
+  return {
+    unit: custom ?? t.price,
+    why: custom === undefined ? "Niêm yết" : "Giá " + group,
+  };
+}
+export function makeLine(
+  p: Row,
+  qty: number,
+  day: string,
+  width = 0,
+  height = 0,
+) {
+  const base = price(p, "", day).unit;
+  return lineSchema.parse({
+    sku: p.id,
+    qty,
+    price: base,
+    list: base,
+    base,
+    vat: p.tax ?? 8,
+    width,
+    height,
+    minimum: p.minimum ?? 0,
+    parts: p.parts ?? [],
+  });
+}
+export function reprice(db: DB, lines: Line[], customer: string, day: string) {
+  const group = db[customer]?.group ?? "";
+  const units = lines.map((l) => price(db[l.sku], group, day));
+  const rules = list(db, "policy")
+    .filter(
+      (r) =>
+        r.active &&
+        (!r.group || r.group === group) &&
+        (!r.from || r.from <= day) &&
+        (!r.until || day <= r.until),
+    )
+    .sort(
+      (a, b) =>
+        (b.priority ?? 0) - (a.priority ?? 0) ||
+        (b.discount ?? 0) - (a.discount ?? 0),
+    );
+  const valid = rules
+    .map((r) => {
+      const categories = r.parent ? descendants(db, r.parent) : null;
+      const applicable = lines.filter(
+        (l) =>
+          (!r.sku || r.sku === l.sku) &&
+          (!categories || categories.has(db[l.sku].parent ?? "")),
+      );
+      return { r, applicable };
+    })
+    .filter(
+      ({ r, applicable: a }) =>
+        sum(a, quantity) >= (r.minQty ?? 0) &&
+        sum(a, (l) => mul(quantity(l), units[lines.indexOf(l)].unit)) >=
+          (r.threshold ?? 0),
+    );
+  return lines.map((l, i) => {
+    const item = db[l.sku],
+      u = units[i],
+      r = valid.find((x) => x.applicable.includes(l))?.r;
+    const base = Math.round((u.unit * (100 - (r?.discount ?? 0))) / 100);
+    return {
+      ...l,
+      list: u.unit,
+      base,
+      price: l.price === l.base ? base : l.price,
+      why: u.why + (r ? " · " + r.name + " −" + r.discount + "%" : ""),
+      minimum: item.minimum ?? 0,
+      parts: item.parts ?? [],
+    };
+  });
+}
+export function components(l: Line) {
+  return l.parts.length ? l.parts : [{ sku: l.sku, qty: 1 }];
+}
+export function inventory(db: DB) {
+  type Stock = {
+    actual: number;
+    held: number;
+    available: number;
+    orders: Record<string, number>;
+  };
+  const bins = new Map<string, Stock>();
+  function get(sku: string, wh: string) {
+    const key = sku + "|" + wh;
+    let s = bins.get(key);
+    if (!s) {
+      s = { actual: 0, held: 0, available: 0, orders: {} };
+      bins.set(key, s);
+    }
+    return s;
+  }
+  for (const m of list(db, "movement")) {
+    const s = get(m.sku!, m.warehouse!);
+    s.actual += m.qty ?? 0;
+    if (m.to) get(m.sku!, m.to).actual -= m.qty ?? 0;
+  }
+  for (const o of list(db, "order").filter(confirmed))
+    for (const l of o.lines ?? [])
+      for (const c of components(l)) {
+        if (db[c.sku]?.nature !== "Hàng hóa") continue;
+        const s = get(c.sku, o.warehouse!),
+          n = (quantity(l) - l.delivered) * c.qty;
+        s.actual -= l.delivered * c.qty;
+        s.held += n;
+        if (n > 0) s.orders[o.id] = (s.orders[o.id] ?? 0) + n;
+      }
+  function stock(sku: string, wh = ""): Stock {
+    if (!wh) {
+      const all = warehouses.map((w) => stock(sku, w));
+      return {
+        actual: sum(all, (s) => s.actual),
+        held: sum(all, (s) => s.held),
+        available: sum(all, (s) => s.available),
+        orders: Object.assign({}, ...all.map((s) => s.orders)),
+      };
+    }
+    const p = db[sku];
+    if (p?.nature === "Combo" && p.parts?.length) {
+      const available = Math.min(
+        ...p.parts.map((c) =>
+          Math.floor((get(c.sku, wh).actual - get(c.sku, wh).held) / c.qty),
+        ),
+      );
+      return { available, actual: available, held: 0, orders: {} };
+    }
+    const s = get(sku, wh);
+    return { ...s, available: Math.round((s.actual - s.held) * 100) / 100 };
+  }
+  return stock;
+}
+export const csv = (rows: string[][]) =>
+  "\uFEFF" +
+  rows
+    .map((r) =>
+      r
+        .map(
+          (v) =>
+            '"' +
+            (/^[\s\u0000-\u001f]*[=+@-]/.test(v) ? "'" : "") +
+            v.replaceAll('"', '""') +
+            '"',
+        )
+        .join(","),
+    )
+    .join("\r\n");

@@ -1,0 +1,787 @@
+import {
+  type Changes,
+  type Row,
+  type DB,
+  type Role,
+  changes,
+  empty,
+  entity,
+  idFor,
+  list,
+  reasons,
+  salesKey,
+  warehouses,
+} from "./sales-model";
+import {
+  approvals,
+  confirmed,
+  components,
+  debt,
+  ensure,
+  inventory,
+  localDay,
+  paid,
+  plus,
+  quantity,
+  reprice,
+  sum,
+  total,
+  totals,
+} from "./sales-calc";
+import { reps } from "./presentation";
+import type { Directory } from "./customer-demo";
+export function loadChanges(raw: string | null | undefined) {
+  if (raw === null) return empty();
+  try {
+    if (raw) {
+      const v = changes.parse(JSON.parse(raw));
+      if (
+        Object.entries(v.rows).every(
+          ([id, r]) => r.id === id && !Object.hasOwn(Object.prototype, id),
+        )
+      )
+        return v;
+    }
+  } catch {}
+  return undefined;
+}
+export function writeChanges(
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem">,
+  raw: string | null | undefined,
+  next: Changes | null,
+) {
+  ensure(loadChanges(raw), "Dữ liệu lỗi. Đã khóa ghi để bảo vệ dữ liệu.");
+  ensure(
+    storage.getItem(salesKey) === raw,
+    "Thẻ khác đã sửa dữ liệu. Tải lại trước khi lưu.",
+  );
+  const data = next ? JSON.stringify(changes.parse(next)) : null;
+  try {
+    if (data) storage.setItem(salesKey, data);
+    else storage.removeItem(salesKey);
+  } catch {
+    throw Error(
+      "Không đủ dung lượng hoặc trình duyệt chặn ghi. Dữ liệu cũ vẫn được giữ.",
+    );
+  }
+}
+export function mergeDirectory(
+  base: DB,
+  data: Directory | undefined,
+  day: string,
+): DB {
+  const db = { ...base };
+  for (const c of data?.rows ?? []) {
+    db[c.code] = entity.parse({
+      kind: "customer",
+      id: c.code,
+      name: c.name,
+      date: day,
+      rep: c.rep,
+      group: c.type,
+      city: c.city,
+      address: c.address,
+      phone: c.phone,
+      email: c.email,
+      source: c.source,
+      taxId: c.taxId,
+      note: c.notes,
+      contact: c.contact,
+    });
+    if (c.contact || c.phone || c.email) {
+      const id = "LH-" + c.code;
+      db[id] = entity.parse({
+        kind: "contact",
+        id,
+        customer: c.code,
+        name: c.contact || c.name,
+        main: true,
+        rep: c.rep,
+        job: c.role,
+        phone: c.phone,
+        email: c.email,
+        date: day,
+      });
+    }
+  }
+  return db;
+}
+// Browser presentation scopes only. Never use these roles to authorize server data.
+const shared = ["product", "category", "policy", "config"];
+export function visible(row: Row, role: Role) {
+  return (
+    role !== "dealer" &&
+    (role !== "sale" ||
+      shared.includes(row.kind) ||
+      row.rep === reps[0] ||
+      (row.kind === "deal" && !row.rep))
+  );
+}
+export function scope(db: DB, role: Role): DB {
+  if (role === "dealer") return {};
+  if (role !== "sale") return db;
+  return Object.fromEntries(
+    Object.entries(db)
+      .filter(([, r]) => visible(r, role))
+      .map(([id, r]) => [
+        id,
+        r.kind === "deal" && !r.rep
+          ? {
+              kind: r.kind,
+              id,
+              date: r.date,
+              status: r.status,
+              active: true,
+              name: "Cơ hội chưa giao",
+              rep: "",
+            }
+          : r,
+      ]),
+  );
+}
+export function latest(db: DB, q: Row) {
+  return !list(db, "quote").some(
+    (x) =>
+      x.series === q.series && x.sent && (x.version ?? 1) > (q.version ?? 1),
+  );
+}
+export function nextCode(db: DB, kind: Row["kind"]) {
+  const [prefix, start] = (
+    {
+      deal: ["CH-", 253],
+      product: ["SP-", 37],
+      customer: ["KH-", 113],
+      contact: ["LH-", 61],
+      quote: ["BG-", 126],
+      order: ["ĐH-", 1211],
+      activity: ["HD-", 121],
+      category: ["LHM-", 1],
+      policy: ["CS-", 4],
+      movement: ["K-", 1],
+      config: ["CFG-", 1],
+    } as const
+  )[kind];
+  let n: number = start;
+  for (const key of Object.keys(db))
+    if (key.startsWith(prefix) && /^\d+$/.test(key.slice(prefix.length)))
+      n = Math.max(n, Number(key.slice(prefix.length)) + 1);
+  return idFor(prefix, n, kind === "product" ? 2 : 3);
+}
+export type Action =
+  | "save"
+  | "toggle"
+  | "submit"
+  | "approve"
+  | "reject"
+  | "send"
+  | "agree"
+  | "decline"
+  | "version"
+  | "confirm"
+  | "ship"
+  | "receive"
+  | "void"
+  | "cancel"
+  | "request"
+  | "record"
+  | "return"
+  | "move"
+  | "lose"
+  | "reopen"
+  | "assign"
+  | "finish"
+  | "reschedule"
+  | "plan";
+export type Command = {
+  action: Action;
+  id: string;
+  data?: Partial<Row>;
+  reason?: string;
+  index?: number;
+  qty?: number;
+  date?: string;
+  step?: number;
+  rep?: string;
+};
+const keys: Record<Row["kind"], string> = {
+  customer:
+    "name rep group city address phone email taxId source note credit days contact",
+  contact: "name customer phone email main job channel birthday note",
+  deal: "name customer rep note lines next verification proposal stockCheck eta feedback amount",
+  product:
+    "name parent unit brand origin color spec nature convert ratio length width height radius weight density mode minimum prices tax minStock warranty terms keywords description warehouse parts note",
+  category: "name parent note",
+  activity:
+    "name customer deal order rep date time group priority repeat points note",
+  policy: "name parent sku group minQty threshold priority from until discount",
+  movement: "name sku warehouse to qty note",
+  quote: "name customer deal lines discount until note",
+  order:
+    "name customer quote lines discount due eta note warehouse address receiver",
+  config: "odds deadlines goals limits",
+};
+export function execute(
+  base: DB,
+  delta: Changes,
+  role: Role,
+  c: Command,
+  now: string,
+) {
+  ensure(role !== "dealer", "Đại lý chỉ sử dụng Cổng đại lý.");
+  const db: DB = { ...base, ...delta.rows },
+    day = localDay(now),
+    before = db[c.id],
+    reason = c.reason?.trim() ?? "",
+    a = c.action,
+    data = c.data ?? {};
+  ensure(
+    !Object.hasOwn(Object.prototype, c.id) &&
+      /^[\p{L}\d_~-]{1,60}$/u.test(c.id),
+    "Mã không hợp lệ.",
+  );
+  const kind = before?.kind ?? data.kind;
+  ensure(
+    kind && (before || a === "save") && (!data.kind || kind === data.kind),
+    "Không tìm thấy hồ sơ.",
+  );
+  ensure(!before || visible(before, role), "Ngoài phạm vi phụ trách.");
+  const leader = role !== "sale";
+  ensure(
+    leader || (!shared.includes(kind) && kind !== "movement"),
+    "Bạn chỉ có quyền xem.",
+  );
+  if (kind === "config")
+    ensure(role === "director", "Chỉ Giám đốc được đổi cấu hình.");
+  if (before?.kind === "deal" && !before.rep)
+    ensure(a === "assign", "Hãy nhận cơ hội trước.");
+  const output: Changes = {
+    rows: { ...delta.rows },
+    log: [...delta.log],
+    revision: delta.revision + 1,
+  };
+  function put(row: Row) {
+    const old = db[row.id],
+      value = entity.parse(row);
+    output.log.push({
+      at: now,
+      role,
+      action: a,
+      id: value.id,
+      reason: reason || data.note || "",
+      before: JSON.stringify(old ?? null),
+      after: JSON.stringify(value),
+    });
+    db[row.id] = output.rows[row.id] = value;
+  }
+  const r: Row = before
+    ? structuredClone(before)
+    : {
+        kind,
+        id: c.id,
+        name: data.name || c.id,
+        status: "",
+        date: day,
+        rep: "",
+        active: true,
+        creator: role,
+      };
+  const must = (...k: Row["kind"][]) =>
+    ensure(k.includes(kind), "Thao tác không hợp lệ.");
+  const requireReason = () => ensure(reason, "Cần nhập lý do.");
+  const own = (id: string | undefined, k: Row["kind"]) => {
+    const row = id ? db[id] : undefined;
+    ensure(
+      row?.kind === k && visible(row, role),
+      "Liên kết không hợp lệ hoặc ngoài phạm vi.",
+    );
+    return row;
+  };
+  if (a === "save") {
+    ensure(!before || before.active, "Hãy mở lại theo dõi.");
+    if (!before)
+      ensure(
+        !Object.keys(db).some((id) => id.toUpperCase() === c.id.toUpperCase()),
+        "Mã đã tồn tại.",
+      );
+    for (const key of keys[kind].split(" "))
+      if (Object.hasOwn(data, key))
+        Object.assign(r, { [key]: Reflect.get(data, key) });
+    if (kind === "config") {
+      const t = r.limits!;
+      ensure(
+        t.director === null || t.director >= (t.manager ?? 0),
+        "Ngưỡng Giám đốc phải từ mức QLKD trở lên.",
+      );
+    }
+    if (kind === "customer" && before && before.rep !== r.rep)
+      ensure(leader, "Chỉ quản lý được phân công.");
+    if (r.customer) {
+      const client = own(r.customer, "customer");
+      ensure(client.active, "Khách hàng đã ngừng theo dõi.");
+      if (kind !== "deal" || r.rep === undefined) r.rep = client.rep;
+    }
+    if (["quote", "order", "contact", "activity", "deal"].includes(kind))
+      ensure(r.customer, "Chọn khách hàng.");
+    if (!leader && !shared.includes(kind))
+      ensure(r.rep === reps[0], "Chỉ được thao tác cho Hoàng Anh.");
+    if (r.deal)
+      ensure(
+        own(r.deal, "deal").customer === r.customer,
+        "Sai khách hàng của cơ hội.",
+      );
+    if (r.order)
+      ensure(
+        own(r.order, "order").customer === r.customer,
+        "Sai khách hàng của đơn.",
+      );
+    if (kind === "activity") {
+      r.status ||= "Cần làm";
+      ensure(r.status !== "Hoàn thành", "Việc đã hoàn thành.");
+    }
+    if (kind === "deal") {
+      r.status ||= "Đang mở";
+      ensure(r.status === "Đang mở", "Cơ hội đã đóng.");
+      r.step ??= 1;
+      r.entered ??= day;
+    }
+    if (kind === "contact") {
+      ensure(
+        !before || before.customer === r.customer,
+        "Không đổi đơn vị liên hệ.",
+      );
+      const others = list(db, "contact").filter(
+        (v) => v.customer === r.customer && v.id !== r.id && v.active,
+      );
+      if (!others.length) r.main = true;
+      if (r.main) {
+        for (const x of others.filter((v) => v.main))
+          put({ ...x, main: false });
+      } else
+        ensure(
+          others.some((v) => v.main),
+          "Phải có một liên hệ chính.",
+        );
+    }
+    if (kind === "category") {
+      const tree = { ...db, [r.id]: r };
+      for (const item of list(tree, "category")) {
+        let p = item;
+        let depth = 1;
+        while (p.parent) {
+          ensure(
+            tree[p.parent]?.kind === "category" && ++depth <= 3,
+            "Cây tối đa 3 cấp, không tạo vòng lặp.",
+          );
+          p = tree[p.parent];
+        }
+      }
+    }
+    if (kind === "product") {
+      ensure(
+        r.parent &&
+          db[r.parent]?.kind === "category" &&
+          r.unit &&
+          r.prices?.length,
+        "Thiếu loại, đơn vị hoặc giá.",
+      );
+      if (before)
+        ensure(
+          before.nature === r.nature,
+          "Không đổi tính chất của mã đã tạo.",
+        );
+      if (r.nature === "Combo")
+        ensure(
+          r.parts?.length &&
+            r.parts.every(
+              (x) => db[x.sku]?.nature === "Hàng hóa" && db[x.sku].active,
+            ) &&
+            new Set(r.parts.map((x) => x.sku)).size === r.parts.length,
+          "Chọn thành phần hàng hóa khác nhau.",
+        );
+      else r.parts = [];
+    }
+    if (kind === "policy") {
+      ensure(
+        r.from && r.until && r.from <= r.until,
+        "Kiểm tra thời hạn áp dụng.",
+      );
+      if (r.parent) own(r.parent, "category");
+      if (r.sku) own(r.sku, "product");
+    }
+    if (kind === "movement") {
+      ensure(
+        !before &&
+          r.qty &&
+          r.note &&
+          warehouses.includes(r.warehouse ?? "") &&
+          own(r.sku, "product").nature === "Hàng hóa",
+        "Phiếu cần mã hàng, kho, số lượng và lý do.",
+      );
+      if (r.to)
+        ensure(
+          r.qty < 0 && warehouses.includes(r.to) && r.to !== r.warehouse,
+          "Kiểm tra kho chuyển.",
+        );
+      ensure(
+        inventory(db)(r.sku!, r.warehouse).available + r.qty >= 0,
+        "Tồn khả dụng không đủ.",
+      );
+    }
+    if (kind === "order" && r.quote) {
+      const q = own(r.quote, "quote");
+      ensure(
+        q.status === "Đồng ý" &&
+          q.customer === r.customer &&
+          latest(db, q) &&
+          (!q.until || q.until >= day),
+        "Cần đúng bản báo giá đã đồng ý, còn hiệu lực.",
+      );
+      ensure(
+        !list(db, "order").some(
+          (o) => o.quote === q.id && o.status !== "Đã hủy" && o.id !== r.id,
+        ),
+        "Báo giá đã có đơn.",
+      );
+      Object.assign(r, { lines: q.lines, discount: q.discount, deal: q.deal });
+    }
+    if (kind === "quote" || kind === "order") {
+      ensure(
+        !before || ["Nháp", "Trả lại"].includes(before.status),
+        "Hồ sơ đã khóa. Hãy lập phiên bản mới.",
+      );
+      ensure(r.lines?.length, "Cần ít nhất một dòng hàng.");
+      r.status = "Nháp";
+      r.creator = before?.creator ?? role;
+      if (kind === "quote") {
+        r.series ??= r.id;
+        r.version ??= 1;
+        ensure(r.until && r.until >= day, "Báo giá đã hết hiệu lực.");
+      }
+      if (!r.quote) {
+        for (const l of r.lines)
+          ensure(
+            db[l.sku]?.active &&
+              db[l.sku]?.kind === "product" &&
+              !l.delivered &&
+              ((!l.width && !l.height) ||
+                (l.width > 0 && l.height > 0 && Number.isInteger(l.qty))),
+            "Kiểm tra dòng hàng và kích thước.",
+          );
+        r.lines = reprice(db, r.lines, r.customer!, day);
+      }
+      ensure(total(r) > 0, "Giá trị phải lớn hơn 0.");
+    }
+  } else if (a === "toggle") {
+    must("customer", "product", "policy", "category", "contact");
+    if (r.active) {
+      requireReason();
+      if (kind === "contact") ensure(!r.main, "Chọn người chính khác trước.");
+      if (kind === "category")
+        ensure(
+          !Object.values(db).some((x) => x.parent === r.id && x.active),
+          "Nhóm còn dữ liệu.",
+        );
+    }
+    r.active = !r.active;
+    r.reason = reason;
+  } else if (a === "assign") {
+    must("deal", "customer");
+    ensure(
+      leader || (!r.rep && kind === "deal" && c.rep === reps[0]),
+      "Không được giao lại.",
+    );
+    ensure(c.rep && reps.includes(c.rep), "Chọn nhân viên.");
+    r.rep = c.rep;
+    if (kind === "customer")
+      for (const x of list(db, "contact").filter((x) => x.customer === r.id))
+        put({ ...x, rep: r.rep });
+  } else if (a === "submit") {
+    must("quote", "order");
+    ensure(r.status === "Nháp" && !r.quote, "Chỉ trình bản nháp.");
+    ensure(!r.until || r.until >= day, "Hết hiệu lực.");
+    r.limits = db.settings.limits!;
+    r.approval = approvals(totals(r.lines!, r.discount).rate, r.limits);
+    r.approved = [];
+    r.sender = role;
+    r.status = r.approval.length ? "Chờ duyệt" : "Đã duyệt";
+  } else if (a === "approve" || a === "reject") {
+    must("quote", "order");
+    ensure(
+      r.status === "Chờ duyệt" &&
+        r.approval?.[r.approved?.length ?? 0] === role,
+      "Chưa đến lượt duyệt.",
+    );
+    ensure(
+      role !== r.creator && role !== r.sender && !r.approved?.includes(role),
+      "Không được tự duyệt. Cần người khác lập.",
+    );
+    if (a === "reject") {
+      requireReason();
+      r.status = "Trả lại";
+      r.reason = reason;
+    } else {
+      r.approved = [...(r.approved ?? []), role];
+      if (r.approved.length === r.approval.length) r.status = "Đã duyệt";
+    }
+  } else if (a === "version") {
+    must("quote");
+    ensure(
+      ["Đã duyệt", "Đã gửi", "Đồng ý", "Từ chối"].includes(r.status),
+      "Chưa thể tạo phiên bản.",
+    );
+    const version =
+      Math.max(
+        ...list(db, "quote")
+          .filter((q) => q.series === r.series)
+          .map((q) => q.version ?? 1),
+      ) + 1;
+    Object.assign(r, {
+      id: r.series + "~" + version,
+      version,
+      status: "Nháp",
+      approved: [],
+      approval: [],
+      sender: undefined,
+      creator: role,
+      sent: undefined,
+      response: undefined,
+      date: day,
+      until: plus(day, 30),
+    });
+  } else if (a === "send" || a === "agree" || a === "decline") {
+    must("quote");
+    ensure(
+      (!r.until || r.until >= day) && latest(db, r),
+      "Bản cũ hoặc hết hiệu lực.",
+    );
+    if (a === "send") {
+      ensure(r.status === "Đã duyệt", "Cần duyệt trước khi gửi.");
+      r.sent = day;
+      r.status = "Đã gửi";
+    } else {
+      ensure(r.status === "Đã gửi", "Chưa gửi báo giá.");
+      r.response = day;
+      r.status = a === "agree" ? "Đồng ý" : "Từ chối";
+    }
+  } else if (a === "confirm") {
+    must("order");
+    ensure(
+      r.status === "Đã duyệt" ||
+        (r.status === "Nháp" &&
+          (r.quote ||
+            !approvals(totals(r.lines!, r.discount).rate, db.settings.limits!)
+              .length)),
+      "Cần duyệt chiết khấu trước.",
+    );
+    ensure(
+      r.receiver &&
+        r.address &&
+        r.due &&
+        warehouses.includes(r.warehouse ?? ""),
+      "Nhập người nhận, địa chỉ, hạn thu và kho.",
+    );
+    if (r.quote) {
+      const q = own(r.quote, "quote");
+      ensure(
+        latest(db, q) && q.status === "Đồng ý",
+        "Báo giá không còn hiệu lực.",
+      );
+    }
+    r.status = "Đã xác nhận";
+    r.recognition = "Chưa đề nghị";
+    r.date = day;
+    const check = inventory({ ...db, [r.id]: r });
+    const needed = new Set(r.lines!.flatMap(components).map((p) => p.sku));
+    if ([...needed].some((s) => check(s, r.warehouse).available < 0))
+      ensure(r.eta && r.eta >= day, "Thiếu hàng. Nhập ngày dự kiến.");
+    if (r.deal) {
+      const d = own(r.deal, "deal");
+      ensure(
+        d.step === 9 && d.status === "Đang mở",
+        "Chuyển cơ hội sang bước 9 trước khi xác nhận.",
+      );
+      put({ ...d, step: 10, status: "Thắng", entered: day });
+    }
+  } else if (a === "cancel") {
+    must("order");
+    requireReason();
+    ensure(
+      r.status !== "Đã hủy" &&
+        !r.recorded &&
+        !paid(r) &&
+        !r.lines?.some((l) => l.delivered),
+      "Đơn đã giao, đã thu, đã ghi hoặc đã hủy.",
+    );
+    r.status = "Đã hủy";
+    r.reason = reason;
+  } else if (a === "ship") {
+    must("order");
+    const line = r.lines?.[c.index ?? -1];
+    ensure(
+      confirmed(r) &&
+        line &&
+        c.qty &&
+        c.qty > 0 &&
+        line.delivered + c.qty <= quantity(line),
+      "Số giao vượt phần còn lại.",
+    );
+    const stock = inventory(db);
+    for (const part of components(line))
+      if (db[part.sku].nature === "Hàng hóa")
+        ensure(
+          stock(part.sku, r.warehouse).actual >= c.qty * part.qty,
+          "Thiếu tồn thực.",
+        );
+    line.delivered += c.qty;
+    r.shipments = [
+      ...(r.shipments ?? []),
+      { date: day, index: c.index!, qty: c.qty },
+    ];
+    r.status = r.lines!.every((l) => l.delivered === quantity(l))
+      ? "Đã giao"
+      : "Giao một phần";
+  } else if (a === "plan") {
+    must("order");
+    ensure(
+      confirmed(r) &&
+        c.qty &&
+        c.qty > 0 &&
+        c.date &&
+        c.qty + sum(r.schedule ?? [], (p) => p.amount) <= total(r),
+      "Kiểm tra lịch thu và số tiền.",
+    );
+    r.schedule = [...(r.schedule ?? []), { date: c.date, amount: c.qty }];
+  } else if (a === "receive") {
+    must("order");
+    ensure(c.qty && c.qty > 0 && c.qty <= debt(r), "Số thu vượt số còn lại.");
+    ensure(
+      !c.date || (c.date <= day && c.date >= r.date),
+      "Ngày thu không hợp lệ.",
+    );
+    r.payments = [
+      ...(r.payments ?? []),
+      { date: c.date || day, amount: c.qty },
+    ];
+  } else if (a === "void") {
+    must("order");
+    requireReason();
+    const p = r.payments?.[c.index ?? -1];
+    ensure(leader && p && !p.void, "Không được hủy khoản thu.");
+    p.void = reason;
+  } else if (a === "request" || a === "record" || a === "return") {
+    must("order");
+    ensure(confirmed(r) && !r.recorded, "Đơn chưa xác nhận hoặc đã ghi.");
+    if (a === "request") {
+      ensure(r.recognition !== "Đề nghị ghi", "Đang chờ.");
+      r.requested = role;
+      r.recognition = "Đề nghị ghi";
+    } else {
+      ensure(
+        leader &&
+          r.requested !== role &&
+          r.creator !== role &&
+          r.recognition === "Đề nghị ghi",
+        "Cần quản lý khác người lập và đề nghị.",
+      );
+      if (a === "return") {
+        requireReason();
+        r.reason = reason;
+        r.recognition = "Trả lại";
+      } else {
+        r.recognition = "Đã ghi";
+        r.recorded = day;
+      }
+    }
+  } else if (a === "move") {
+    must("deal");
+    const s = r.step!,
+      next = c.step!;
+    ensure(
+      r.status === "Đang mở" && next !== s && next >= 1 && next <= 9,
+      "Không chuyển được bước này.",
+    );
+    if (next < s) requireReason();
+    else {
+      if (next !== s + 1) {
+        ensure(s === 7 && next === 9, "Không được nhảy bước.");
+        requireReason();
+      }
+      const quotes = list(db, "quote").filter(
+        (q) => q.deal === r.id && latest(db, q),
+      );
+      const ok = [
+        false,
+        r.customer && r.rep && r.note,
+        r.verification,
+        r.proposal && r.lines?.length,
+        r.stockCheck &&
+          (!r.lines?.some(
+            (l) => inventory(db)(l.sku).available < quantity(l),
+          ) ||
+            r.eta),
+        quotes.some((q) => q.sent),
+        r.feedback,
+        quotes.some((q) => q.status === "Đồng ý"),
+        true,
+      ][s];
+      ensure(
+        ok,
+        "Thiếu điều kiện chuyển bước. Kiểm tra thông tin, tồn kho và báo giá.",
+      );
+      if (next === 9)
+        ensure(
+          list(db, "order").some(
+            (o) => o.deal === r.id && o.status !== "Đã hủy",
+          ),
+          "Cần tạo đơn trước.",
+        );
+    }
+    r.step = next;
+    r.entered = day;
+    r.reason = reason;
+  } else if (a === "lose" || a === "reopen") {
+    must("deal");
+    requireReason();
+    ensure(
+      a === "lose"
+        ? r.status === "Đang mở" && reasons.includes(reason)
+        : r.status === "Thua",
+      "Không thể đổi trạng thái.",
+    );
+    r.status = a === "lose" ? "Thua" : "Đang mở";
+    r.reason = reason;
+    r.entered = day;
+  } else if (a === "finish" || a === "reschedule") {
+    must("activity");
+    requireReason();
+    ensure(r.status !== "Hoàn thành", "Đã hoàn thành.");
+    if (a === "finish") {
+      r.result = reason;
+      r.status = "Hoàn thành";
+      if (r.repeat === "Tuần" || r.repeat === "Tháng") {
+        const d = new Date(r.date);
+        if (r.repeat === "Tuần") d.setUTCDate(d.getUTCDate() + 7);
+        else {
+          const n = d.getUTCDate();
+          d.setUTCMonth(d.getUTCMonth() + 1, 1);
+          const end = new Date(d);
+          end.setUTCMonth(end.getUTCMonth() + 1, 0);
+          d.setUTCDate(Math.min(n, end.getUTCDate()));
+        }
+        put({
+          ...r,
+          id: nextCode(db, "activity"),
+          date: d.toISOString().slice(0, 10),
+          result: undefined,
+          status: "Cần làm",
+        });
+      }
+    } else {
+      ensure(c.date, "Chọn ngày.");
+      r.date = c.date;
+      r.reason = reason;
+    }
+  } else throw Error("Lệnh không hợp lệ.");
+  put(r);
+  return output;
+}
