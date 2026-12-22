@@ -104,7 +104,8 @@ test("both entry points have the same switch and all 13 routes have a nonempty d
     const html = renderToStaticMarkup(
       createElement(Catalog, { slug: item.slug, path: item.route }),
     );
-    assert.ok(html.includes("Dữ liệu giả định (demo)"));
+    assert.match(html, /<footer>[\s\S]*Dữ liệu giả định[\s\S]*<\/footer>/);
+    assert.doesNotMatch(html.replace(/<footer>[\s\S]*?<\/footer>/g, "").replace(/\sclass="[^"]*"/g, ""), /\bdemo\b|Dữ liệu giả định/i);
     assert.ok(html.includes('href="/index.html"') && html.includes(button));
     assert.ok(!html.includes("Chưa kết nối dữ liệu"));
     if (item.slug === "crm-workspace")

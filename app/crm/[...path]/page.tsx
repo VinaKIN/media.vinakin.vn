@@ -7,7 +7,7 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ path: string[] }>;
-  searchParams: Promise<{ tag?: string; view?: string }>;
+  searchParams: Promise<Record<string,string>>;
 }) {
   const { path } = await params;
   const item = [...menu, ...extensions].find(
@@ -23,6 +23,7 @@ export default async function Page({
       }
       slug={item.slug}
       path={"/crm/" + path.join("/")}
+      query={await searchParams}
       selected={(await searchParams).tag}
       view={(await searchParams).view}
     />

@@ -1,0 +1,364 @@
+.shell .sx-role {
+  display: flex;
+  justify-content: flex-end;
+  color: var(--soft);
+  font-size: 13px;
+}
+.sx-role select,
+.sx :is(select, input:not([type="checkbox"]), textarea) {
+  color: var(--fg);
+  background: var(--ink);
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 11px;
+  min-width: 0;
+  max-width: 100%;
+}
+.sx-role select {
+  margin-left: 8px;
+  min-width: 130px;
+}
+.sx {
+  font-size: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sx :is(p, small, label, dt) {
+  color: var(--soft);
+}
+.sx small {
+  display: block;
+  font-size: 12px;
+}
+.sx :is(button:not(.primary), .sx-link, summary),
+.sx-tabs button,
+.sx-notice button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--fg);
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  background: var(--wash);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 36px;
+  max-width: 100%;
+}
+.sx :is(button:not(.primary), .sx-link, summary):hover,
+.sx button[aria-pressed="true"],
+.sx-tabs button[aria-pressed="true"] {
+  background: var(--hover);
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.sx :is(input, textarea, select, button):focus-visible,
+.sx-tabs button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.sx-tabs,
+.sx-line,
+.sx-actions,
+.sx-dialog header,
+.sx-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.sx-tabs {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.sx-grid,
+.sx-stack,
+.sx-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.sx-grid .scroll {
+  margin: 0;
+  padding-bottom: 5px;
+}
+.sx-grid :is(td, th) {
+  white-space: nowrap;
+  max-width: 300px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  padding: 10px;
+}
+.sx-grid :is(td, th):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--ink);
+  max-width: 210px;
+}
+.sx-grid :is(td, th) button:not(.primary) {
+  display: inline-block;
+  min-height: 30px;
+  border: 0;
+  background: none;
+  padding: 3px;
+  text-align: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.sx-grid th button:not(.primary) {
+  color: var(--soft);
+  font-size: 12px;
+}
+.sx-grid .sx-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sx input[type="checkbox"] {
+  accent-color: var(--vk-primary);
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+  margin-right: 7px;
+}
+.sx details {
+  position: relative;
+}
+.sx-pop {
+  position: absolute;
+  display: grid;
+  gap: 8px;
+  top: 100%;
+  right: 0;
+  min-width: 180px;
+  max-height: 270px;
+  overflow: auto;
+  z-index: 5;
+}
+.sx .finder {
+  padding: 0 8px;
+}
+.sx .finder input[type="search"] {
+  background: none;
+  border: 0;
+  width: 190px;
+}
+.sx-pager,
+.sx-actions {
+  justify-content: flex-end;
+}
+.sx-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  gap: 12px;
+}
+.sx .sx-cards button:not(.primary) {
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  padding: 15px;
+  justify-content: flex-start;
+}
+.sx-empty {
+  text-align: center;
+  padding: 22px;
+}
+.sx-empty p {
+  margin-bottom: 12px;
+}
+.sx-notice {
+  padding: 10px 16px;
+  justify-content: space-between;
+}
+dialog.sx-dialog {
+  width: min(710px, 96vw);
+  max-width: none;
+  max-height: 94dvh;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--fg);
+}
+dialog.sx-dialog.wide {
+  width: min(1050px, 96vw);
+}
+dialog.sx-dialog.side {
+  width: min(600px, 100vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  border-radius: 0;
+}
+.sx-dialog form {
+  display: flex;
+  flex-direction: column;
+  max-height: 94dvh;
+  height: 100%;
+  min-height: 0;
+}
+.sx-dialog.side form {
+  max-height: 100dvh;
+}
+.sx-dialog header,
+.sx-actions {
+  padding: 14px 20px;
+  background: var(--card);
+  flex-shrink: 0;
+}
+.sx-dialog header {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.sx-dialog header h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.sx-actions {
+  border-top: 1px solid var(--line);
+}
+.sx-body {
+  padding: 20px;
+  overflow: auto;
+  align-content: start;
+  flex: 1 1 auto;
+}
+.sx-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.sx-fields label,
+.sx-label {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  font-weight: 500;
+  min-width: 0;
+}
+.sx-fields textarea {
+  resize: vertical;
+}
+.sx-error {
+  background: var(--wash);
+  padding: 12px;
+  color: var(--red) !important;
+  max-height: 100px;
+  overflow: auto;
+}
+.sx-event {
+  display: grid;
+  gap: 5px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+.sx dl {
+  margin: 0;
+}
+.sx dt {
+  min-width: 32%;
+}
+.sx b,
+.sx strong {
+  overflow-wrap: anywhere;
+}
+.sx .amount {
+  font-size: 22px;
+  color: var(--gold);
+}
+.sx .sx-line > select {
+  width: auto;
+  max-width: 220px;
+}
+.sx .sx-line > label {
+  min-width: 0;
+}
+.sx .sx-line > .finder {
+  max-width: 100%;
+}
+.sx-dialog .sx-line label {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 125px;
+}
+.sx .panel {
+  box-shadow: none;
+}
+.sx-body > h3 {
+  color: var(--gold);
+}
+.sx textarea {
+  width: 100%;
+}
+@media (max-width: 760px) {
+  dialog.sx-dialog,
+  dialog.sx-dialog.wide {
+    height: 100dvh;
+    max-height: 100dvh;
+    width: 100vw;
+    margin: 0;
+    border-radius: 0;
+  }
+  .sx-dialog form {
+    max-height: 100dvh;
+  }
+  .sx-body,
+  .sx-dialog header,
+  .sx-actions {
+    padding: 12px;
+  }
+  .sx-grid :is(td, th):first-child {
+    max-width: 140px;
+  }
+  .sx-grid :is(th, td):first-child button {
+    max-width: 100px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .shell .sx :is(button, select, summary, .sx-link),
+  .sx-tabs button,
+  .shell .toolbar button,
+  .shell .drawer-open,
+  .shell .toolbar .vk-switch,
+  .shell nav a {
+    min-height: 40px;
+  }
+  .shell .toolbar :is(button, .vk-switch),
+  .shell .drawer-open {
+    min-width: 40px;
+  }
+  .sx .sx-pop {
+    position: static;
+  }
+  .sx .finder input[type="search"] {
+    width: 100%;
+  }
+  .sx .sx-line > select {
+    max-width: 100%;
+  }
+  .sx-actions {
+    max-height: 28dvh;
+    overflow: auto;
+  }
+}
+@media (max-width: 530px) {
+  .sx-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sx-line .finder {
+    width: 100%;
+  }
+  .sx .sx-line > select {
+    flex: auto;
+    max-width: 100%;
+  }
+  .sx-body .sx-line {
+    align-items: stretch;
+  }
+}

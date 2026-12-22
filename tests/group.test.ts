@@ -25,7 +25,8 @@ test("13 original modules and a separate design view, no demo identity in authen
     const html = renderToStaticMarkup(
       createElement(Catalog, { slug: page.slug, path: page.route }),
     );
-    assert.ok(html.includes("Dữ liệu giả định (demo)"));
+    assert.match(html, /<footer>[\s\S]*Dữ liệu giả định[\s\S]*<\/footer>/);
+    assert.doesNotMatch(html.replace(/<footer>[\s\S]*?<\/footer>/g, "").replace(/\sclass="[^"]*"/g, ""), /\bdemo\b|Dữ liệu giả định/i);
     assert.equal(
       html
         .split('<nav aria-label="CRM Kinh doanh">')[1]

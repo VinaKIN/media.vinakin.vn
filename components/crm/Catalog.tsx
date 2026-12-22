@@ -8,6 +8,10 @@ import {
 } from "../../config/group.config";
 import { GroupWorkspace } from "./GroupWorkspace";
 import { SalesMetrics } from "./SalesMetrics";
+import { SalesProvider } from "./useSales";
+import { SalesPage } from "./SalesPage";
+import { positions, titles } from "../../lib/group/model";
+import { roleKey } from "../../lib/group/demo";
 import { useDemoRole } from "./useGroup";
 import { tags } from "../../config/crm-tags.config";
 import { screenState, getTagsByModule } from "../../lib/crm/tag-helpers";
@@ -45,6 +49,7 @@ type Props = {
   selected?: string;
   portable?: boolean;
   view?: string;
+  query?: Record<string, string>;
 };
 export default function Catalog({
   slug,
@@ -53,6 +58,7 @@ export default function Catalog({
   portable = false,
   live = false,
   view,
+  query = {},
 }: Props) {
   const [mini, collapse] = useSetting("vk.crm.mini", "1", "0"),
     [preference, toggle] = useTheme();
@@ -62,6 +68,7 @@ export default function Catalog({
   const active = presenting ? presentationSteps[slide] : slug;
   const light = !presenting && preference;
   const role = useDemoRole(live);
+  const dealer = !live && role === "dealer" && !isExtension(slug);
   const workspace = active === "crm-workspace";
   const group =
     !presenting &&
@@ -69,15 +76,12 @@ export default function Catalog({
       isExtension(active) ||
       active === "crm-orders" ||
       active === "crm-quotes");
-  const showLegacy =
-    !live &&
-    !isExtension(active) &&
-    (presenting || !workspace || role === "director");
+  const showLegacy = !live && !isExtension(active) && !dealer;
   const current =
     [...menu, ...extensions].find((m) => m.slug === active) ?? menu[0];
   const all = active === "crm-all";
   const href = (id: PageSlug) => (portable ? "#" + id : "/crm/" + id.slice(4));
-  const hero = isExtension(active) ? null : intro(active);
+  const hero = live || isExtension(active) || dealer ? null : intro(active);
   function step(next: number | null) {
     move(next);
     window.scrollTo(0, 0);
@@ -223,7 +227,7 @@ export default function Catalog({
               </div>
             ) : (
               <>
-                {!live && (
+                {!live && !dealer && role === "director" && (
                   <button
                     className="play"
                     title="Trình bày 5 trang"
@@ -239,7 +243,7 @@ export default function Catalog({
                   light={light}
                   toggle={toggle}
                 />
-                {!live && (
+                {!live && !dealer && role !== "sale" && (
                   <>
                     <button
                       className="round"
@@ -258,7 +262,7 @@ export default function Catalog({
             )}
           </div>
         </header>
-        {!live && (
+        {!live && !dealer && role !== "sale" && (
           <div popover="auto" id="vk-notifications" className="panel">
             <h2>Việc ưu tiên</h2>
             {tables["crm-ai-center"]?.rows.map((r) => (
@@ -271,14 +275,47 @@ export default function Catalog({
             ))}
           </div>
         )}
-        <div className="sheet" key={active}>
+        <div className="sheet" key={active + role}>
+          {!live && !presenting && !isExtension(active) && (
+            <div className="sx-role">
+              <label>
+                Vai trò{" "}
+                <select
+                  aria-label="Vai trò"
+                  value={role}
+                  onChange={(e) => {
+                    try {
+                      sessionStorage.setItem(roleKey, e.target.value);
+                      window.dispatchEvent(new Event("vk-group"));
+                    } catch {
+                      show(false);
+                    }
+                  }}
+                >
+                  {positions.map((p) => (
+                    <option key={p} value={p}>
+                      {titles[p]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+          {dealer && (
+            <section className="panel">
+              <h2>Cổng đại lý</h2>
+              <p>Đăng ký công trình và theo dõi đơn của bạn tại Cổng đại lý.</p>
+              <a className="customer-button primary" href={href("crm-dealer")}>
+                Mở Cổng đại lý
+              </a>
+            </section>
+          )}
           {showLegacy && hero && (
             <section className="hero">
               <Progress />
               <h2>{hero.title}</h2>
               <p>{hero.subtitle}</p>
               <div className="hero-options">
-                <span className="demo-tag">Dữ liệu giả định (demo)</span>
                 {active === "crm-workspace" && !presenting && (
                   <a
                     className="customer-button primary"
@@ -306,21 +343,36 @@ export default function Catalog({
               back={href(active)}
             />
           )}
-          {group && (
+          {group && !dealer && (
             <GroupWorkspace
               slug={active}
               href={href}
-              selected={view}
+              selected={
+                view && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(view)
+                  ? view
+                  : undefined
+              }
               live={live}
             />
           )}
           {showLegacy && !isExtension(active) && (
             <>
-              <Summary
-                slug={active}
-                href={href}
-                view={presenting ? undefined : view}
-              />
+              {presenting ? (
+                <Summary slug={active} href={href} />
+              ) : (
+                <SalesProvider
+                  role={role}
+                  slug={active}
+                  portable={portable}
+                  initial={{
+                    ...query,
+                    ...(view ? { view } : {}),
+                    ...(selected ? { tag: selected } : {}),
+                  }}
+                >
+                  <SalesPage />
+                </SalesProvider>
+              )}
               {!presenting &&
                 (all ? (
                   <TagGrid slug={active} href={href(active)} />
@@ -337,7 +389,7 @@ export default function Catalog({
             <span>
               {live
                 ? "VinaKIN Group"
-                : "Minh họa đến ngày 18/12/2026 · Đơn vị VND"}
+                : "Dữ liệu giả định · 18/12/2026 · Đơn vị VND"}
             </span>
           </footer>
         </div>
@@ -471,7 +523,7 @@ function TagDetail({
         {detail.acceptanceCriteria.map((x) => (
           <p key={x}>{x}</p>
         ))}
-        <p>Đang phát triển · Nguồn đối chiếu chờ xác minh</p>
+        <p>Nguồn đối chiếu chờ xác minh</p>
       </details>
     </section>
   );

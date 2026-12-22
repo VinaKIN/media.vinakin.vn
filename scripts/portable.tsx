@@ -24,6 +24,7 @@ function showPage() {
       slug={item.slug}
       path={item.route}
       view={params.get("view") ?? undefined}
+      query={Object.fromEntries(params)}
       selected={params.get("tag") ?? legacyTag}
     />,
   );

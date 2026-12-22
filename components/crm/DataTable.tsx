@@ -9,12 +9,21 @@ export function DataTable({
   actions,
   notice,
   onEdit,
+  controls,
 }: {
   data: DemoTable;
   compact?: boolean;
   actions?: ReactNode;
   notice?: ReactNode;
   onEdit?: (code: string) => void;
+  controls?: {
+    ids: string[];
+    selected: string[];
+    numeric: boolean[];
+    select?: (ids: string[], on: boolean) => void;
+    order: (i: number) => void;
+    open: (i: number) => void;
+  };
 }) {
   const [search, filter] = useState("");
   const [selected, select] = useState<TableRow>();
@@ -23,6 +32,73 @@ export function DataTable({
   const rows = data.rows.filter((r) =>
     searchKey([...r.cells, r.search].join(" ")).includes(keyword),
   );
+  if (controls) {
+    const c = controls;
+    return (
+      <div className="scroll">
+        <table aria-label={data.heading}>
+          <thead>
+            <tr>
+              {data.headers.map((h, i) => (
+                <th key={h} className={c.numeric[i] ? "sx-number" : ""}>
+                  {!i && c.select && (
+                    <input
+                      type="checkbox"
+                      aria-label="Chọn cả trang"
+                      checked={
+                        !!c.ids.length &&
+                        c.ids.every((id) => c.selected.includes(id))
+                      }
+                      onChange={(e) => c.select?.(c.ids, e.target.checked)}
+                    />
+                  )}
+                  <button onClick={() => c.order(i)}>{h} ↕</button>
+                </th>
+              ))}
+              <th aria-label="Mở" />
+            </tr>
+          </thead>
+          <tbody>
+            {data.rows.map((r, i) => (
+              <tr key={c.ids[i]} onClick={() => c.open(i)}>
+                {r.cells.map((v, j) => (
+                  <td key={j} className={c.numeric[j] ? "sx-number" : ""}>
+                    {!j ? (
+                      <>
+                        {c.select && (
+                          <input
+                            aria-label={"Chọn " + c.ids[i]}
+                            type="checkbox"
+                            checked={c.selected.includes(c.ids[i])}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) =>
+                              c.select?.([c.ids[i]], e.target.checked)
+                            }
+                          />
+                        )}
+                        <button className="record">{v}</button>
+                      </>
+                    ) : /^(Đã |Thắng|Hoàn thành|Đồng ý|Còn hàng)/.test(v) ? (
+                      <span className="status green">{v}</span>
+                    ) : /^(Quá hạn|Hết hàng|Thua|Trả lại|Từ chối)/.test(v) ? (
+                      <span className="status red">{v}</span>
+                    ) : /^(Chờ|Nháp|Tồn thấp|Đang )/.test(v) ? (
+                      <span className="status gold">{v}</span>
+                    ) : (
+                      v
+                    )}
+                  </td>
+                ))}
+                <td>
+                  <ChevronRight size={15} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
   return (
     <section className="panel data-table">
       <div className="section-title">
@@ -114,7 +190,7 @@ export function DataTable({
         {selected && (
           <div>
             <div className="section-title">
-              <span className="demo-tag">Dữ liệu giả định</span>
+              <span>Thông tin chi tiết</span>
               <button
                 className="round"
                 aria-label="Đóng"

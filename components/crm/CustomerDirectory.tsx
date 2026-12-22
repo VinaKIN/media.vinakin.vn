@@ -394,7 +394,7 @@ function CustomerEditor({
           <div>
             <h2 id="customer-title">{title}</h2>
             <p id="local-info">
-              Chỉ dùng dữ liệu giả định. Hồ sơ lưu riêng trên trình duyệt này.
+              Hồ sơ lưu riêng trên trình duyệt này.
             </p>
           </div>
           <button

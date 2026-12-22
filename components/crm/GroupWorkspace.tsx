@@ -177,7 +177,7 @@ export function GroupWorkspace({
               : slug === "crm-media"
                 ? "media.vinakin.vn"
                 : "VinaKIN Group"}{" "}
-            · {live ? "Phiên xác thực" : "Dữ liệu giả định (demo)"}
+            {live ? "· Phiên xác thực" : ""}
           </small>
           <h2>{title}</h2>
         </div>
@@ -195,9 +195,9 @@ export function GroupWorkspace({
               <Store size={15} />
               Đại lý
             </span>
-          ) : (
+          ) : !home && !ledger ? (
             <label className="gh-role">
-              Vai trò demo
+              Vai trò
               <select
                 value={v.position}
                 onChange={(e) => {
@@ -212,7 +212,7 @@ export function GroupWorkspace({
                 ))}
               </select>
             </label>
-          )}
+          ) : null}
         </div>
       </div>
       <div className="gh-tabs">

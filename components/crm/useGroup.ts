@@ -22,7 +22,7 @@ import {
   initialDemo,
   roleKey,
 } from "../../lib/group/demo";
-const seed = initialDemo();
+
 function subscribe(f: () => void) {
   window.addEventListener("storage", f);
   window.addEventListener("vk-group", f);
@@ -79,13 +79,14 @@ export function useGroup(live: boolean, portal: boolean, sessionKey = roleKey) {
     }
   }, [portal, live, sessionKey]);
   const local = useMemo(() => {
-    if (raw === null) return seed;
+    if (live) return undefined;
+    if (raw === null) return initialDemo();
     try {
       return raw ? snapshot.safeParse(JSON.parse(raw)).data : undefined;
     } catch {
       return undefined;
     }
-  }, [raw]);
+  }, [raw, live]);
   const current = live ? remote : local ? demoView(local, role) : undefined;
   useEffect(() => {
     if (!live) return;
@@ -172,9 +173,7 @@ export function useGroup(live: boolean, portal: boolean, sessionKey = roleKey) {
         window.dispatchEvent(new Event("vk-group"));
       } else throw Error("stale");
       setError("");
-      setNotice(
-        live ? "Đã cập nhật." : "Đã lưu trong bản demo trên trình duyệt.",
-      );
+      setNotice(live ? "Đã cập nhật." : "Đã lưu trên trình duyệt.");
       return true;
     } catch {
       setError(
@@ -192,7 +191,7 @@ export function useGroup(live: boolean, portal: boolean, sessionKey = roleKey) {
     switchRole,
     error:
       !live && !local
-        ? "Không đọc được bản demo. Đã khóa ghi để bảo vệ dữ liệu."
+        ? "Không đọc được dữ liệu. Đã khóa ghi để bảo vệ dữ liệu."
         : error,
     notice,
     busy,
