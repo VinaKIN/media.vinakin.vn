@@ -1069,3 +1069,6 @@ html[data-theme="light"] .shell .sx-dialog {
     min-height: 40px;
   }
 }
+.vz-pair > .vz-card:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}

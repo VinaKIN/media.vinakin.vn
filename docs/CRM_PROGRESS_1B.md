@@ -65,6 +65,9 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 
 ## Giả định thêm ở P6
 
+- Thương hiệu CMECH, ROMADIO, GERTIO, CIVRO, WINBOSS: số giả định, chia từ số mẫu hiện có theo mã hàng (SP-01, 06, 03, 02, 04 mỗi mã một hãng; mã còn lại xoay vòng). Tiền thu, công nợ, cơ hội chia theo tỷ lệ giá trị dòng hàng.
+- Không có mục tiêu theo thương hiệu; lọc hãng thì ẩn mục tiêu và nút mở báo cáo (Báo cáo chưa lọc theo hãng).
+
 - "Lọc bàn làm việc theo mục này": chọn tháng hoặc mốc lũy kế thì đổi kỳ; các mục khác hiện danh sách hồ sơ của mục đó kèm nhãn "Đang lọc".
 - Nợ không có số kỳ trước vì bản lưu không giữ nợ theo thời điểm: hiện "Chưa có kỳ so sánh".
 - Thao tác trên một dòng nằm trong phần xem nhanh của popup.

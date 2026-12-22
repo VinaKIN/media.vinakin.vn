@@ -282,3 +282,5 @@ export function list(db: DB, kind: Kind) {
 }
 export const idFor = (prefix: string, n: number, width = 3) =>
   prefix + String(n).padStart(width, "0");
+
+export const salesBrands = ["CMECH", "ROMADIO", "GERTIO", "CIVRO", "WINBOSS"];

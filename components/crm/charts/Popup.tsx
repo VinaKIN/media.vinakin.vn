@@ -5,14 +5,14 @@ import { useSales } from "../useSales";
 import { Dialog, Facts, download } from "../SalesUI";
 import { Reason } from "../People";
 import { Columns, Bars } from "./Charts";
-import { QuickDialog, quickLabels, type QuickKind } from "../record/QuickActions";
+import {
+  QuickDialog,
+  quickLabels,
+  type QuickKind,
+} from "../record/QuickActions";
 import { NoteForm } from "../record/RecordTabs";
 import { Handoff } from "../record/MenuDialogs";
-import {
-  sliceValue,
-  type Entry,
-  type Panel,
-} from "../../../lib/crm/dashboard";
+import { sliceValue, type Entry, type Panel } from "../../../lib/crm/dashboard";
 import { searchKey } from "../../../lib/crm/customer-demo";
 import {
   cash,
@@ -52,11 +52,13 @@ export function Popup({
   panels,
   period,
   scope,
+  brand,
   onFilter,
 }: {
   panels: Record<string, Panel>;
   period: string;
   scope: string;
+  brand: string;
   onFilter: (panel: string, key: string) => void;
 }) {
   const m = useSales(),
@@ -121,24 +123,18 @@ export function Popup({
   return (
     <Dialog
       wide
-      title={
-        panel.name + (panel.slices.length > 1 ? " · " + slice.label : "")
-      }
+      title={panel.name + (panel.slices.length > 1 ? " · " + slice.label : "")}
       onClose={close}
       bar={
         <>
-          <button
-            type="button"
-            onClick={() => onFilter(p.panel, slice.key)}
-          >
+          <button type="button" onClick={() => onFilter(p.panel, slice.key)}>
             Lọc bàn làm việc theo mục này
           </button>
-          <a
-            className="sx-link"
-            href={m.href("crm-reports", panel.report)}
-          >
-            Mở báo cáo đầy đủ
-          </a>
+          {!brand && (
+            <a className="sx-link" href={m.href("crm-reports", panel.report)}>
+              Mở báo cáo đầy đủ
+            </a>
+          )}
         </>
       }
     >
@@ -356,8 +352,7 @@ export function EntryList({
                   {/* Kept in view while a narrow screen scrolls sideways. */}
                   <span className="vz-total">
                     Tổng {found.length} hồ sơ
-                    {found.length < all.length && " (đang lọc)"}:{" "}
-                    {cash(listed)}
+                    {found.length < all.length && " (đang lọc)"}: {cash(listed)}
                   </span>
                 </th>
               </tr>
@@ -367,7 +362,11 @@ export function EntryList({
       )}
       {pages > 1 && (
         <div className="sx-line sx-pager">
-          <button type="button" disabled={now <= 1} onClick={() => turn(now - 1)}>
+          <button
+            type="button"
+            disabled={now <= 1}
+            onClick={() => turn(now - 1)}
+          >
             Trang trước
           </button>
           {now} / {pages}
@@ -397,7 +396,9 @@ function Trend({ entries, money }: { entries: Entry[]; money: boolean }) {
   const items = [...groups]
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([k, value]) => ({
-      key: byDay ? k.slice(8) + "/" + k.slice(5, 7) : k.slice(5) + "/" + k.slice(2, 4),
+      key: byDay
+        ? k.slice(8) + "/" + k.slice(5, 7)
+        : k.slice(5) + "/" + k.slice(2, 4),
       label: byDay ? vi(k) : "Tháng " + k.slice(5) + "/" + k.slice(0, 4),
       value,
     }));
@@ -552,22 +553,26 @@ function QuickView({ row, back }: { row: Row; back: () => void }) {
         createPortal(
           <>
             {quick && (
-        <QuickDialog row={row} kind={quick} close={() => act(undefined)} />
-      )}
-      {extra === "note" && (
-        <NoteForm row={row} doc={false} close={() => open(undefined)} />
-      )}
-      {extra === "handoff" && owner && (
-        <Handoff row={owner} close={() => open(undefined)} />
-      )}
-      {(extra === "reject" || extra === "return") && (
-        <Reason
-          row={row}
-          action={extra}
-          title={"Trả lại " + row.id}
-          exit={() => open(undefined)}
-        />
-      )}
+              <QuickDialog
+                row={row}
+                kind={quick}
+                close={() => act(undefined)}
+              />
+            )}
+            {extra === "note" && (
+              <NoteForm row={row} doc={false} close={() => open(undefined)} />
+            )}
+            {extra === "handoff" && owner && (
+              <Handoff row={owner} close={() => open(undefined)} />
+            )}
+            {(extra === "reject" || extra === "return") && (
+              <Reason
+                row={row}
+                action={extra}
+                title={"Trả lại " + row.id}
+                exit={() => open(undefined)}
+              />
+            )}
           </>,
           document.querySelector(".shell") ?? document.body,
         )}

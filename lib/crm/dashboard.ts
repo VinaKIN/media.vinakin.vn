@@ -1,6 +1,6 @@
 // One source for every dashboard figure: a chart and its popup read the same
 // entries, so their totals cannot drift apart.
-import type { DB, Row } from "./sales-model";
+import { salesBrands, type DB, type Row } from "./sales-model";
 import {
   confirmed,
   dealLane,
@@ -12,9 +12,9 @@ import {
   plus,
   saleEntries,
   saleLines,
-  saleValue,
   sum,
   total,
+  totals,
   vi,
 } from "./sales-calc";
 
@@ -54,6 +54,8 @@ export type Board = {
   to: string;
   today: string;
   period: string;
+  // One brand only; empty means every brand.
+  brand?: string;
 };
 
 const entry = (id: string, points: [string, number][]): Entry => ({
@@ -63,13 +65,6 @@ const entry = (id: string, points: [string, number][]): Entry => ({
 });
 const inside = (date: string, from: string, to: string) =>
   date >= from && date <= to;
-const sales = (orders: Row[], from: string, to: string) =>
-  orders.filter(confirmed).flatMap((o) => {
-    const points = saleEntries(o)
-      .filter((e) => inside(e.date, from, to))
-      .map((e) => [e.date, e.amount] as [string, number]);
-    return points.length ? [entry(o.id, points)] : [];
-  });
 const receipts = (orders: Row[], from: string, to: string) =>
   orders.filter(confirmed).flatMap((o) => {
     if (!paid(o, from, to)) return [];
@@ -77,27 +72,40 @@ const receipts = (orders: Row[], from: string, to: string) =>
       ...(o.payments ?? [])
         .filter((p) => !p.void)
         .map((p) => [p.date, p.amount] as [string, number]),
-      ...(o.refunds ?? []).map(
-        (p) => [p.date, -p.amount] as [string, number],
-      ),
+      ...(o.refunds ?? []).map((p) => [p.date, -p.amount] as [string, number]),
     ].filter((p) => inside(p[0], from, to));
     return [{ id: o.id, points, amount: paid(o, from, to) }];
   });
 const placedIn = (orders: Row[], from: string, to: string) =>
   orders.filter((o) => confirmed(o) && inside(o.date, from, to));
-const whole = (o: Row) => entry(o.id, [[o.date, total(o)]]);
+
+// A brand's part of an amount that belongs to a whole record. The cut points are
+// cumulative, so the five brands always add back to the original to the đồng.
+export function brandPart(db: DB, r: Row, brand: string) {
+  const lines = totals(r.lines ?? [], r.discount).breakdown;
+  const all = sum(lines, (l) => l.amount) || 1;
+  const upTo = (count: number) => {
+    const names = salesBrands.slice(0, count);
+    return (
+      lines.reduce(
+        (n, l, i) =>
+          names.includes(db[r.lines![i].sku]?.brand ?? "") ? n + l.amount : n,
+        0,
+      ) / all
+    );
+  };
+  const n = salesBrands.indexOf(brand);
+  const low = upTo(n),
+    high = upTo(n + 1);
+  return (amount: number) =>
+    Math.round(amount * high) - Math.round(amount * low);
+}
 
 // The matching elapsed part of the period before, or null before the data starts.
 export function priorRange(from: string, to: string, period: string) {
   const length = days(from, to) + 1,
     months =
-      period === "Năm"
-        ? 12
-        : period === "Quý"
-          ? 3
-          : period === "Tháng"
-            ? 1
-            : 0;
+      period === "Năm" ? 12 : period === "Quý" ? 3 : period === "Tháng" ? 1 : 0;
   const prev = new Date(from);
   if (months) prev.setUTCMonth(prev.getUTCMonth() - months);
   else prev.setUTCDate(prev.getUTCDate() - (period === "Tuần" ? 7 : length));
@@ -140,6 +148,30 @@ export const statusRows: [string, string, string[], (o: Row) => number][] = [
 export function panels(b: Board): Record<string, Panel> {
   const { db, orders, from, to, today } = b;
   const prior = priorRange(from, to, b.period);
+  const brand = b.brand ?? "";
+  const ofBrand = (r: Row, index: number) =>
+    !brand || db[r.lines![index].sku]?.brand === brand;
+  // Sales follow the order lines; money and pipeline are shared out by value.
+  const part = (list: Entry[]): Entry[] =>
+    !brand
+      ? list
+      : list.flatMap((e) => {
+          const cut = brandPart(db, db[e.id], brand);
+          const points = e.points
+            .map(([date, amount]) => [date, cut(amount)] as [string, number])
+            .filter((point) => point[1]);
+          return points.length ? [entry(e.id, points)] : [];
+        });
+  const sales = (list: Row[], start: string, end: string): Entry[] =>
+    list.filter(confirmed).flatMap((o) => {
+      const points = (
+        brand
+          ? saleLines(o, start, end).filter((e) => ofBrand(o, e.index))
+          : saleEntries(o).filter((e) => inside(e.date, start, end))
+      ).map((e) => [e.date, e.amount] as [string, number]);
+      return points.length ? [entry(o.id, points)] : [];
+    });
+  const whole = (o: Row) => entry(o.id, [[o.date, total(o)]]);
   const placed = placedIn(orders, from, to),
     booked = sales(orders, from, to),
     sold = orders.filter(confirmed);
@@ -147,8 +179,10 @@ export function panels(b: Board): Record<string, Panel> {
     { key: "all", label: "Toàn bộ", entries, prior: value },
   ];
   const debts = (list: Row[]) =>
-    list.flatMap((o) =>
-      debt(o) ? [{ id: o.id, amount: debt(o), points: duePoints(o) }] : [],
+    part(
+      list.flatMap((o) =>
+        debt(o) ? [{ id: o.id, amount: debt(o), points: duePoints(o) }] : [],
+      ),
     );
   const duePoints = (o: Row) =>
     dues(o)
@@ -161,10 +195,12 @@ export function panels(b: Board): Record<string, Panel> {
   ): Slice => ({
     key,
     label,
-    entries: sold.flatMap((o) => {
-      const points = duePoints(o).filter((p) => test(p[0]));
-      return points.length ? [entry(o.id, points)] : [];
-    }),
+    entries: part(
+      sold.flatMap((o) => {
+        const points = duePoints(o).filter((p) => test(p[0]));
+        return points.length ? [entry(o.id, points)] : [];
+      }),
+    ),
   });
 
   const months = Array.from({ length: 12 }, (_, i) => {
@@ -219,6 +255,7 @@ export function panels(b: Board): Record<string, Panel> {
   const categories = new Map<string, Map<string, [string, number][]>>();
   for (const o of sold)
     for (const e of saleLines(o, from, to)) {
+      if (!ofBrand(o, e.index)) continue;
       const item = db[o.lines![e.index].sku];
       const name = db[item?.parent ?? ""]?.name || "Khác";
       const byOrder =
@@ -259,6 +296,19 @@ export function panels(b: Board): Record<string, Panel> {
     );
   });
 
+  const brands: Slice[] = salesBrands.map((name) => {
+    const byOrder = new Map<string, [string, number][]>();
+    for (const o of sold)
+      for (const e of saleLines(o, from, to))
+        if (db[o.lines![e.index].sku]?.brand === name)
+          byOrder.set(o.id, [...(byOrder.get(o.id) ?? []), [e.date, e.amount]]);
+    return {
+      key: name,
+      label: name,
+      entries: [...byOrder].map(([id, points]) => entry(id, points)),
+    };
+  });
+
   return {
     "doanh-so": {
       name: "Doanh số",
@@ -273,50 +323,52 @@ export function panels(b: Board): Record<string, Panel> {
       ),
     },
     "don-hang": {
-      name: "Đơn hàng",
+      name: "Đơn đã chốt",
       how: "Số đơn đã xác nhận có ngày đặt trong kỳ.",
       unit: "count",
       report: { tab: "Doanh số" },
       slices: one(
-        placed.map(whole),
-        prior ? placedIn(orders, prior.from, prior.to).length : null,
+        part(placed.map(whole)),
+        prior
+          ? part(placedIn(orders, prior.from, prior.to).map(whole)).length
+          : null,
       ),
     },
     "da-thu": {
-      name: "Đã thu",
+      name: "Đã thu tiền",
       how: "Tiền thu theo ngày thu trong kỳ, trừ tiền hoàn.",
       unit: "money",
       report: { tab: "Doanh số" },
       slices: one(
-        receipts(orders, from, to),
+        part(receipts(orders, from, to)),
         prior
-          ? sum(receipts(orders, prior.from, prior.to), (e) => e.amount)
+          ? sum(part(receipts(orders, prior.from, prior.to)), (e) => e.amount)
           : null,
       ),
     },
     "con-phai-thu": {
-      name: "Còn phải thu",
+      name: "Công nợ khách",
       how: "Nợ còn lại của các đơn đặt trong kỳ.",
       unit: "money",
       report: { tab: "Công nợ" },
       slices: one(debts(placed), null),
     },
     thang: {
-      name: "Doanh số theo tháng",
+      name: "Tiến độ chỉ tiêu",
       how: "Doanh số gồm VAT ghi nhận trong tháng.",
       unit: "money",
       report: { tab: "Doanh số", period: "Năm" },
       slices: months,
     },
     "luy-ke": {
-      name: "Doanh số lũy kế",
+      name: "So doanh số với kỳ trước",
       how: "Cộng dồn doanh số từ đầu kỳ đến ngày đang xem.",
       unit: "money",
       report: { tab: "Doanh số" },
       slices: running,
     },
     "tuoi-no": {
-      name: "Tuổi nợ",
+      name: "Công nợ theo số ngày quá hạn",
       how: "Toàn bộ nợ trong phạm vi, xếp theo số ngày quá hạn đến hôm nay.",
       unit: "money",
       everything: true,
@@ -324,12 +376,14 @@ export function panels(b: Board): Record<string, Panel> {
       slices: ageBuckets.map(([key, label], i) =>
         dueSlice(key, label, (date) => {
           const n = days(date, today);
-          return (n <= 0 ? 0 : n <= 30 ? 1 : n <= 60 ? 2 : n <= 90 ? 3 : 4) === i;
+          return (
+            (n <= 0 ? 0 : n <= 30 ? 1 : n <= 60 ? 2 : n <= 90 ? 3 : 4) === i
+          );
         }),
       ),
     },
     "co-hoi": {
-      name: "Cơ hội đang mở",
+      name: "Cơ hội đang theo đuổi",
       how: "Giá trị các cơ hội đang mở ở từng giai đoạn.",
       unit: "money",
       everything: true,
@@ -337,13 +391,15 @@ export function panels(b: Board): Record<string, Panel> {
       slices: lanes.map((label, i) => ({
         key: String(i),
         label,
-        entries: open
-          .filter((d) => dealLane(d.step!) === i)
-          .map((d) => entry(d.id, [[d.date, total(d)]])),
+        entries: part(
+          open
+            .filter((d) => dealLane(d.step!) === i)
+            .map((d) => entry(d.id, [[d.date, total(d)]])),
+        ),
       })),
     },
     "nhan-vien": {
-      name: "Doanh số nhân viên",
+      name: "Xếp hạng kinh doanh",
       how: "Doanh số gồm VAT ghi nhận trong kỳ theo người phụ trách đơn.",
       unit: "money",
       report: { tab: "Nhân viên" },
@@ -353,21 +409,32 @@ export function panels(b: Board): Record<string, Panel> {
         entries: booked.filter((e) => db[e.id].rep === rep),
         prior: prior
           ? sum(
-              sold.filter((o) => o.rep === rep),
-              (o) => saleValue(o, prior.from, prior.to),
+              sales(
+                sold.filter((o) => o.rep === rep),
+                prior.from,
+                prior.to,
+              ),
+              (e) => e.amount,
             )
           : null,
       })),
     },
     loai: {
-      name: "Doanh số theo loại hàng",
+      name: "Doanh số theo dòng sản phẩm",
       how: "Phần doanh số của các dòng hàng thuộc loại này trong mỗi đơn.",
       unit: "money",
       report: { tab: "Doanh số", by: "Loại" },
       slices: top,
     },
+    hang: {
+      name: "Doanh số theo thương hiệu",
+      how: "Phần doanh số của các dòng hàng thuộc thương hiệu này.",
+      unit: "money",
+      report: { tab: "Doanh số" },
+      slices: brands,
+    },
     "du-kien-thu": {
-      name: "Dự kiến thu",
+      name: "Kế hoạch thu tiền",
       how: "Các đợt thu còn lại theo hạn; khoản đã quá hạn tính riêng.",
       unit: "money",
       everything: true,
@@ -375,7 +442,7 @@ export function panels(b: Board): Record<string, Panel> {
       slices: [dueSlice("qua-han", "Quá hạn", (d) => d < today), ...weeks],
     },
     "trang-thai": {
-      name: "Tình trạng đơn hàng",
+      name: "Tiến độ đơn hàng",
       how: "Đơn đặt trong kỳ, chia theo tiến độ từng việc.",
       unit: "count",
       report: { tab: "Doanh số" },
@@ -383,12 +450,12 @@ export function panels(b: Board): Record<string, Panel> {
         names.map((name, i) => ({
           key: id + "-" + i,
           label: title + ": " + name,
-          entries: placed.filter((o) => test(o) === i).map(whole),
+          entries: part(placed.filter((o) => test(o) === i).map(whole)),
         })),
       ),
     },
     "cho-duyet": {
-      name: "Chờ tôi duyệt",
+      name: "Đề nghị chờ duyệt",
       how: "Phiếu đang chờ đúng vai trò của bạn.",
       unit: "count",
       everything: true,

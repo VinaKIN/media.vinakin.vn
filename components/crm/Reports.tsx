@@ -1,3 +1,5 @@
+import { salesBrands } from "../../lib/crm/sales-model";
+import { sliceValue } from "../../lib/crm/dashboard";
 import { useState } from "react";
 import { useSales } from "./useSales";
 import { DashboardCharts } from "./charts/DashboardCharts";
@@ -195,7 +197,7 @@ export function Header() {
     </section>
   );
 }
-function Filters() {
+function Filters({ brands }: { brands?: string[] }) {
   const m = useSales(),
     { from, to, key, scope } = useBoard();
   return (
@@ -239,6 +241,18 @@ function Filters() {
           <option>Của tôi</option>
           <option>Cả nhóm</option>
           {m.role === "director" && <option>Toàn công ty</option>}
+        </select>
+      )}
+      {brands && (
+        <select
+          aria-label="Thương hiệu"
+          value={m.params.brand ?? ""}
+          onChange={(e) => m.set({ brand: e.target.value, pick: "", page: "" })}
+        >
+          <option value="">Mọi thương hiệu</option>
+          {brands.map((b) => (
+            <option key={b}>{b}</option>
+          ))}
         </select>
       )}
       {from > to && <p className="red">Ngày kết thúc phải từ ngày bắt đầu.</p>}
@@ -299,6 +313,7 @@ export function Dashboard() {
     p = m.params,
     { key, orders, from, to, data, deals, config, weight, own } = useBoard(),
     { items } = useIndicators();
+  const brand = salesBrands.includes(p.brand) ? p.brand : "";
   const open = useOpenPanel();
   const tasks = m
     .rows("activity")
@@ -325,6 +340,7 @@ export function Dashboard() {
     to,
     today: m.today,
     period: key,
+    brand,
   });
   const cards = ["doanh-so", "don-hang", "da-thu", "con-phai-thu"];
   const scope = m.leader ? p.scope || "Toàn công ty" : "Của tôi";
@@ -333,7 +349,8 @@ export function Dashboard() {
   const listed = new Set(slice?.entries.map((e) => e.id));
   const filter = (panel: string, sliceKey: string) => {
     const done = { panel: "", key: "", pt: "", row: "", page: "" };
-    if (panel === "thang" || panel === "luy-ke") {
+    if (panel === "hang") m.set({ ...done, pick: "", brand: sliceKey }, true);
+    else if (panel === "thang" || panel === "luy-ke") {
       const month = monthKey(Number(sliceKey) - 1);
       m.set(
         {
@@ -355,29 +372,51 @@ export function Dashboard() {
   const count = orders.filter(confirmed).length - data.count;
   return (
     <>
-      <Filters />
+      <Filters brands={salesBrands} />
       <SalesMetrics
         label="Xem chi tiết chỉ số"
-        items={items.map(([title, value, , info], i) => ({
-          title,
-          value,
-          info,
+        items={items.map(([, value, , info], i) => ({
+          title: board[cards[i]].name,
+          // One brand has no target of its own, so the card shows its figure only.
+          ...(brand
+            ? {
+                value:
+                  i === 1
+                    ? board[cards[i]].slices[0].entries.length
+                    : short(
+                        sliceValue(board[cards[i]], board[cards[i]].slices[0]),
+                      ),
+                info: "Phần của " + brand,
+              }
+            : { value, info }),
           icon: [ChartColumn, Clock3, CheckCircle2, CircleDollarSign][i],
           select: () => open(cards[i]),
         }))}
       />
-      {(slice || p.period === "Tùy chọn") && (
+      {(brand || slice || p.period === "Tùy chọn") && (
         <div className="panel sx sx-line">
           <b>
             Đang lọc:{" "}
-            {slice
-              ? board[picked].name + " · " + slice.label
-              : vi(from) + " – " + vi(to)}
+            {[
+              brand && "Thương hiệu " + brand,
+              slice
+                ? board[picked].name + " · " + slice.label
+                : p.period === "Tùy chọn" && vi(from) + " – " + vi(to),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </b>
           <button
             type="button"
             onClick={() =>
-              m.set({ pick: "", period: "", start: "", end: "", page: "" })
+              m.set({
+                pick: "",
+                brand: "",
+                period: "",
+                start: "",
+                end: "",
+                page: "",
+              })
             }
           >
             Bỏ lọc
@@ -403,9 +442,7 @@ export function Dashboard() {
             ],
           ]}
           open={(r) =>
-            location.assign(
-              m.href(route[r.kind] ?? "crm-all", { view: r.id }),
-            )
+            location.assign(m.href(route[r.kind] ?? "crm-all", { view: r.id }))
           }
         />
       )}
@@ -426,16 +463,17 @@ export function Dashboard() {
         to={to}
         placedCount={data.count}
         open={open}
+        brand={brand}
       >
         <section className="panel vz-card" aria-label="Cần xử lý">
-          <h3>Chờ tôi duyệt · {approvals.length}</h3>
+          <h3>Đề nghị chờ duyệt · {approvals.length}</h3>
           <Links rows={approvals.slice(0, 3)} />
           {approvals.length > 0 && (
             <button type="button" onClick={() => open("cho-duyet")}>
               Duyệt trong popup
             </button>
           )}
-          <h3>Việc cần làm · {tasks.length}</h3>
+          <h3>Công việc cần xử lý · {tasks.length}</h3>
           <Links rows={tasks.slice(0, 3)} />
         </section>
       </DashboardCharts>
@@ -443,7 +481,8 @@ export function Dashboard() {
         <Popup
           panels={board}
           period={vi(from) + " – " + vi(to)}
-          scope={scope}
+          scope={brand ? scope + " · " + brand : scope}
+          brand={brand}
           onFilter={filter}
         />
       )}
