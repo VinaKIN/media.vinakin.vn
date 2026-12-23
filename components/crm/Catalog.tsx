@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, Fragment } from "react";
+import { useState, useEffect, Fragment, type ReactNode } from "react";
 import { menu, type ModuleSlug } from "../../config/business-menu.config";
 import {
   extensions,
@@ -8,11 +8,11 @@ import {
 } from "../../config/group.config";
 import { GroupWorkspace } from "./GroupWorkspace";
 import { SalesMetrics } from "./SalesMetrics";
-import { SalesProvider } from "./useSales";
+import { SalesProvider, type SalesScope } from "./useSales";
+import { QuickBar } from "./QuickBar";
 import { SalesPage } from "./SalesPage";
 import { positions, titles } from "../../lib/group/model";
-import { roleKey } from "../../lib/group/demo";
-import { useDemoRole } from "./useGroup";
+import { setDemoRole, useDemoRole } from "./useGroup";
 import { tags } from "../../config/crm-tags.config";
 import { screenState, getTagsByModule } from "../../lib/crm/tag-helpers";
 import { BusinessMenuIcon, MenuLink } from "./BusinessMenuIcon";
@@ -20,7 +20,6 @@ import { ThemeButton, useSetting, useTheme } from "./Appearance";
 import { LauncherButton, LauncherMenu } from "./Launcher";
 import { intro, presentationSteps, Progress, Summary } from "./SalesDemo";
 import {
-  Bell,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -76,6 +75,19 @@ export default function Catalog({
       active === "crm-orders" ||
       active === "crm-quotes");
   const showLegacy = !live && !isExtension(active) && !dealer;
+  const sales: SalesScope | undefined =
+    !showLegacy || presenting || isExtension(active)
+      ? undefined
+      : {
+          role,
+          slug: active,
+          portable,
+          initial: {
+            ...query,
+            ...(view ? { view } : {}),
+            ...(selected ? { tag: selected } : {}),
+          },
+        };
   const current =
     [...menu, ...extensions].find((m) => m.slug === active) ?? menu[0];
   const all = active === "crm-all";
@@ -181,7 +193,7 @@ export default function Catalog({
           Đóng menu
         </button>
       </aside>
-      <main>
+      <Stage key={active + role} sales={sales}>
         <header className="bar">
           <button
             className="drawer-open"
@@ -242,26 +254,15 @@ export default function Catalog({
                   light={light}
                   toggle={toggle}
                 />
-                {showLegacy && !presenting && (
-                  <>
-                    <button
-                      className="round"
-                      aria-label="Xem việc ưu tiên"
-                      popoverTarget="vk-notifications"
-                    >
-                      <Bell size={16} />
-                    </button>
-                    <span className="avatar" aria-label="Hồ sơ mẫu">
-                      H
-                    </span>
-                  </>
+                {sales && (
+                  <QuickBar chat={portable ? "chat.html" : "/crm/chat"} />
                 )}
               </>
             )}
           </div>
         </header>
 
-        <div className="sheet" key={active + role}>
+        <div className="sheet">
           {!live && !presenting && !isExtension(active) && (
             <div className="sx-role">
               <label>
@@ -269,14 +270,9 @@ export default function Catalog({
                 <select
                   aria-label="Vai trò"
                   value={role}
-                  onChange={(e) => {
-                    try {
-                      sessionStorage.setItem(roleKey, e.target.value);
-                      window.dispatchEvent(new Event("vk-group"));
-                    } catch {
-                      show(false);
-                    }
-                  }}
+                  onChange={(e) =>
+                    setDemoRole(e.target.value as (typeof positions)[number])
+                  }
                 >
                   {positions.map((p) => (
                     <option key={p} value={p}>
@@ -333,18 +329,7 @@ export default function Catalog({
               {presenting ? (
                 <Summary slug={active} href={href} />
               ) : (
-                <SalesProvider
-                  role={role}
-                  slug={active}
-                  portable={portable}
-                  initial={{
-                    ...query,
-                    ...(view ? { view } : {}),
-                    ...(selected ? { tag: selected } : {}),
-                  }}
-                >
-                  <SalesPage />
-                </SalesProvider>
+                <SalesPage />
               )}
               {!presenting &&
                 (all ? (
@@ -378,8 +363,23 @@ export default function Catalog({
             </span>
           </footer>
         </div>
-      </main>
+      </Stage>
     </div>
+  );
+}
+// The top bar and the page body read the same sales data, so one provider
+// covers both. Pages without sample sales data get no provider at all.
+function Stage({
+  sales,
+  children,
+}: {
+  sales?: SalesScope;
+  children: ReactNode;
+}) {
+  return (
+    <main>
+      {sales ? <SalesProvider {...sales}>{children}</SalesProvider> : children}
+    </main>
   );
 }
 const tagGroups = [

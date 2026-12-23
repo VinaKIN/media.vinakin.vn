@@ -30,7 +30,7 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 - [x] K6 Giao 4 và 6: hai đề nghị hóa đơn, không vượt; trả trước làm giảm số được đề nghị.
 - [x] K7 Đã xuất từ yêu cầu xuất kho chỉ trừ tồn một lần.
 - [x] K8 Gộp khách: tổng công ty không đổi, liên kết cũ dẫn sang hồ sơ mới, Sale không gộp được.
-- [ ] K9 Đơn ngày 01, 11, 31: chu kỳ 15 ngày, dự kiến ngày 15 tháng sau. Một đơn: "Chưa đủ dữ liệu". (Công thức đạt; dòng "Chưa đủ dữ liệu" nằm ở nhánh hồ sơ khách, chưa gộp.)
+- [x] K9 Đơn ngày 01, 11, 31: chu kỳ 15 ngày, dự kiến ngày 15 tháng sau. Một đơn: "Chưa đủ dữ liệu".
 - [x] K10 Giao 31/08 bảo hành 6 tháng: hết hạn 28/02 năm không nhuận.
 - [x] K11 Tự duyệt, sai cấp, trả vượt, hoàn vượt bị chặn ở lệnh nghiệp vụ.
 - [x] B1 Doanh số T12: 8 đơn, 4.860.000.000; theo nhân viên 1.520 / 1.300 / 1.140 / 900 triệu; theo loại 2.820 / 1.140 / 640 / 260 triệu.
@@ -77,10 +77,16 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 - Q1: Sale qua 16 trang, 11 tệp CSV, 9 hồ sơ mở thẳng, 3 từ khóa tìm: không lộ hồ sơ người khác. S1: ghi bằng trang M8 rồi mở bằng bản mới còn nguyên; hai thẻ cùng sửa thì thẻ sau bị chặn, giữ chữ đang nhập; bố cục hỏng về mặc định. R1: test có từ M8 không sửa; chữ trên 5 trang Trình bày giống hệt M8.
 - Đã sửa khi thử: cột Thành tiền bị ép hẹp khi in; bản in thừa hai trang trắng.
 
-## Phần nằm ở nhánh khác, chưa gộp
+## Gộp hai nhánh (23/12/2026)
 
-- `feature/crm-customer-360`: hồ sơ khách 8 tab và chỉ số mua hàng; thanh trên cùng (tìm nhanh, tra tồn kho, nhắc nhở). Nhánh này bỏ `#vk-notifications`; khi gộp cần chuyển `Reminders.tsx` và báo ngưỡng của mục ghim vào thanh đó.
-- `feature/crm-record-pages`: bố cục ba cột cho Liên hệ, Cơ hội, Báo giá, Đơn hàng; bảng màu nền sáng.
+Chủ dự án yêu cầu "Gộp hai nhánh". Đã gộp trên máy vào `feature/crm-detail-pages`, chưa push. Hai nhánh gốc và worktree vẫn giữ nguyên.
+
+- `feature/crm-record-pages`: bố cục ba cột cho Khách hàng, Liên hệ, Cơ hội, Báo giá, Đơn hàng; bảng màu nền sáng. Giữ 7 tab Cơ hội, 7 tab Báo giá, thanh 10 bước và nút ghim của nhánh này.
+- `feature/crm-customer-360`: hồ sơ khách 8 tab, chỉ số mua hàng, thanh trên cùng. Chuông 7 nhóm và báo ngưỡng của mục ghim chuyển vào bảng Thông báo (`Notices.tsx`, `lib/crm/notices.ts`, trước là `Reminders.tsx`, `reminders.ts`).
+- Sửa khi gộp: chữ trắng trên nền trắng ở các bảng của thanh trên cùng khi dùng nền sáng; nút Trình bày xuống dòng ở 1280px; thanh cuộn rỗng khi in hồ sơ cơ hội.
+- Đã kiểm: 123 test, worker 38 test, build, preview:static hai lần không đổi; 30 màn hình ở 390, 768, 1280, 1440px không tràn; 9 bảng của thanh trên cùng đọc rõ ở nền tối và sáng; 16 trang, 13 CSV và ô tìm kiếm của Sale không lộ hồ sơ người khác; 5 trang Trình bày giữ nguyên từng chữ.
+- Hoạt động quá hạn và hôm nay hiện ở cả Nhắc việc (để làm xong hoặc dời lịch) và Thông báo (để đánh dấu đã xem). Số trên "Khác" chỉ lấy của Thông báo nên không cộng hai lần.
+- Chưa chạy lại `npm run integration` vì máy không có PostgreSQL và Redis thử. Hai nhánh không đổi db/, app/api/ hay lớp quyền phía máy chủ.
 
 ## Giả định thêm ở lần rà cuối
 

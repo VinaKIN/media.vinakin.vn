@@ -5,10 +5,9 @@ import { Leads } from "./after/Leads";
 import { leadTab } from "../../lib/crm/after-view";
 import { Quotes } from "./Quotes";
 import { Orders } from "./Orders";
-import { useSales } from "./useSales";
+import { SalesNotices, useSales } from "./useSales";
 import { Header, Reports, Advisor, ResetSales } from "./Reports";
 import { Dashboard } from "./workspace/Dashboard";
-import { Reminders } from "./Reminders";
 const subscribeHydration = () => () => {};
 export function SalesPage() {
   // Recreate form defaults once after SSR, when the saved browser state is available.
@@ -19,7 +18,7 @@ export function SalesPage() {
   );
   return (
     <>
-      <Reminders />
+      <SalesNotices />
       <Header />
       <Body key={String(hydrated)} />
     </>

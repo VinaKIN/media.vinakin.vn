@@ -264,10 +264,18 @@ function useModel({ role, slug, portable, initial }: Props) {
       ),
   };
 }
+export type SalesScope = Omit<Props, "children">;
 export function SalesProvider(props: Props) {
-  const m = useModel(props);
   return (
-    <Context.Provider value={m}>
+    <Context.Provider value={useModel(props)}>
+      {props.children}
+    </Context.Provider>
+  );
+}
+export function SalesNotices() {
+  const m = useSales();
+  return (
+    <>
       {m.invalid && (
         <p className="panel red" role="alert">
           Không đọc được dữ liệu. Đã khóa ghi để bảo vệ bản lưu. Hãy kiểm tra bộ
@@ -285,7 +293,6 @@ export function SalesProvider(props: Props) {
           {m.error}
         </p>
       )}
-      {props.children}
-    </Context.Provider>
+    </>
   );
 }

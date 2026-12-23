@@ -120,15 +120,24 @@ export function Reason({
         }
       }}
     >
-      <Field
-        name="reason"
-        label={action === "finish" ? "Kết quả" : "Lý do"}
-        options={action === "lose" ? reasons : undefined}
-        required
-      />
-      {action === "reschedule" && (
-        <Field name="date" type="date" label="Ngày mới" required />
-      )}
+      <p>
+        {[row.id, row.name, m.db[row.customer!]?.name]
+          .filter(
+            (x, i, all) => x && !all.slice(0, i).some((y) => y?.includes(x)),
+          )
+          .join(" · ")}
+      </p>
+      <div className="sx-fields">
+        <Field
+          name="reason"
+          label={action === "finish" ? "Kết quả" : "Lý do"}
+          options={action === "lose" ? reasons : undefined}
+          required
+        />
+        {action === "reschedule" && (
+          <Field name="date" type="date" label="Ngày mới" required />
+        )}
+      </div>
     </Dialog>
   );
 }

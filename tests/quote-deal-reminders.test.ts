@@ -17,7 +17,7 @@ import {
 import { reps } from "../lib/crm/presentation";
 import { approvalLevels, compareQuotes } from "../lib/crm/quote";
 import { dealStats, missingToMove } from "../lib/crm/deal";
-import { note, reminders, sortReminders } from "../lib/crm/reminders";
+import { note, notices, sortNotices } from "../lib/crm/notices";
 
 const db = seed(demoNow),
   today = localDay(demoNow);
@@ -114,8 +114,8 @@ test("deal figures by person add up to the whole pipeline", () => {
     datedGoal(goalsFor(db.settings), "2026-01-01", today),
   );
 });
-test("reminders stay in scope, count unseen ones and come back when put off", () => {
-  const all = reminders(db, "manager", today);
+test("notices stay in scope, count unseen ones and come back when put off", () => {
+  const all = notices(db, "manager", today);
   assert.equal(new Set(all.map((x) => x.id)).size, all.length);
   // The two sample returns and the pending quote wait for a manager.
   assert.equal(
@@ -123,19 +123,19 @@ test("reminders stay in scope, count unseen ones and come back when put off", ()
       .length,
     2,
   );
-  const sale = reminders(scope(db, "sale"), "sale", today);
+  const sale = notices(scope(db, "sale"), "sale", today);
   assert.ok(sale.length);
   assert.ok(sale.every((x) => x.record.rep === reps[0]));
   assert.ok(!sale.some((x) => x.group === "Chờ tôi duyệt"));
-  assert.deepEqual(reminders(scope(db, "dealer"), "dealer", today), []);
+  assert.deepEqual(notices(scope(db, "dealer"), "dealer", today), []);
 
   const [a, b] = all;
   let noted = note([], [a.id], all);
   noted = note(noted, [b.id], all, plus(today, 3));
-  const now = sortReminders(all, noted, today);
+  const now = sortNotices(all, noted, today);
   assert.equal(now.listed.length, all.length - 1);
   assert.equal(now.fresh.length, all.length - 2);
-  const later = sortReminders(all, noted, plus(today, 3));
+  const later = sortNotices(all, noted, plus(today, 3));
   assert.equal(later.listed.length, all.length);
   assert.ok(later.fresh.some((x) => x.id === b.id));
   assert.equal(note(noted, [], [a]).length, 1);

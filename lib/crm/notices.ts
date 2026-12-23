@@ -1,9 +1,10 @@
-// Reminders come from the records in the role's scope, never from a fixed list.
+// Notices come from the records in the role's scope, never from a fixed list.
 import { list, type DB, type Role, type Row } from "./sales-model";
 import { cash, days, debt, dues, sum, vi } from "./sales-calc";
+import { awaiting } from "./quick-find";
 import { docKinds, docLabels, nextSteps, overdue } from "./after-view";
 
-export const reminderGroups = [
+export const noticeGroups = [
   "Chờ tôi duyệt",
   "Công nợ quá hạn",
   "Đơn đến hạn thu",
@@ -12,21 +13,21 @@ export const reminderGroups = [
   "Bảo hành quá hẹn",
   "Chăm sóc quá hạn",
 ] as const;
-export type Reminder = {
+export type Notice = {
   id: string;
-  group: (typeof reminderGroups)[number];
+  group: (typeof noticeGroups)[number];
   record: Row;
   title: string;
   info: string;
 };
-// Seen, or put off until a day. A new due date makes a new reminder.
+// Seen, or put off until a day. A new due date makes a new notice.
 export type Noted = { id: string; until?: string };
 
-export function reminders(db: DB, role: Role, today: string): Reminder[] {
+export function notices(db: DB, role: Role, today: string): Notice[] {
   if (role === "dealer") return [];
-  const result: Reminder[] = [];
+  const result: Notice[] = [];
   const push = (
-    group: Reminder["group"],
+    group: Notice["group"],
     record: Row,
     title: string,
     info: string,
@@ -39,19 +40,14 @@ export function reminders(db: DB, role: Role, today: string): Reminder[] {
       title,
       info,
     });
-  for (const q of list(db, "quote"))
-    if (
-      q.status === "Chờ duyệt" &&
-      q.approval?.[q.approved?.length ?? 0] === role &&
-      ![q.creator, q.sender, ...(q.approved ?? [])].includes(role)
-    )
-      push(
-        "Chờ tôi duyệt",
-        q,
-        "Báo giá " + q.id,
-        q.name,
-        String(q.approved?.length ?? 0),
-      );
+  for (const q of awaiting(db, role))
+    push(
+      "Chờ tôi duyệt",
+      q,
+      "Báo giá " + q.id,
+      q.name,
+      String(q.approved?.length ?? 0),
+    );
   for (const kind of docKinds)
     for (const r of list(db, kind)) {
       if (nextSteps(r, role).some((s) => s.action === "approve"))
@@ -109,7 +105,7 @@ export function reminders(db: DB, role: Role, today: string): Reminder[] {
   }
   return result;
 }
-export function sortReminders(all: Reminder[], noted: Noted[], today: string) {
+export function sortNotices(all: Notice[], noted: Noted[], today: string) {
   const known = new Map(noted.map((n) => [n.id, n]));
   // Put off: out of the list until its day. Seen: listed, but not counted.
   const listed = all.filter((x) => (known.get(x.id)?.until ?? "") <= today);
@@ -121,11 +117,11 @@ export function sortReminders(all: Reminder[], noted: Noted[], today: string) {
     }),
   };
 }
-// Marks of reminders that no longer exist are dropped.
+// Marks of notices that no longer exist are dropped.
 export const note = (
   noted: Noted[],
   ids: string[],
-  all: Reminder[],
+  all: Notice[],
   until?: string,
 ): Noted[] => [
   ...noted.filter((n) => !ids.includes(n.id) && all.some((x) => x.id === n.id)),
