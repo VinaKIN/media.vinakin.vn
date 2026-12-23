@@ -5,7 +5,6 @@ import {
   CircleDollarSign,
   Clock3,
   Settings2,
-  UserRoundPlus,
 } from "lucide-react";
 import { useSales } from "../useSales";
 import { useLayout } from "../useLayout";
@@ -152,12 +151,6 @@ export function Dashboard() {
             · {overview["con-phai-thu"].info}.
           </p>
         </div>
-        <a
-          className="customer-button primary"
-          href={m.href("crm-customers", { view: "new" })}
-        >
-          <UserRoundPlus size={16} /> Thêm khách hàng
-        </a>
         <div className="mascot" aria-hidden="true" />
       </section>
       <div className="ws-toolbar">

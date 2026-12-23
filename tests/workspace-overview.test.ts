@@ -38,7 +38,8 @@ test("Web and offline use the four overview charts and one customer-list create 
       assert.ok(match);
       return match[0];
     };
-    assert.match(hero(workspace), /Thêm khách hàng/);
+    assert.match(hero(workspace), /Điều hành kinh doanh/);
+    assert.doesNotMatch(hero(workspace), /Thêm khách hàng|customers\?view=new/);
     const customers = render("crm-customers");
     assert.match(hero(customers), /Khách hàng/);
     assert.doesNotMatch(hero(customers), /Thêm khách hàng/);

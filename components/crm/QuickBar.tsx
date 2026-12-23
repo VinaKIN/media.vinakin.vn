@@ -86,10 +86,12 @@ function place(panel: HTMLElement) {
 function Panel({
   id,
   label,
+  eager = false,
   children,
 }: {
   id: string;
   label: string;
+  eager?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -119,7 +121,7 @@ function Panel({
         if ((e.target as Element).closest("a")) hide(id);
       }}
     >
-      {open && children}
+      {(open || eager) && children}
     </div>
   );
 }
@@ -694,7 +696,7 @@ export function QuickBar({ chat }: { chat: string }) {
       <Panel id="vk-reminders" label="Nhắc việc">
         <ReminderPanel />
       </Panel>
-      <Panel id="vk-create" label="Thêm nhanh">
+      <Panel id="vk-create" label="Thêm nhanh" eager={m.slug === "crm-workspace"}>
         <CreatePanel />
       </Panel>
       <Panel id="vk-notifications" label="Thông báo">
