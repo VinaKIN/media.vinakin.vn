@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import {
+  ArrowUpRight,
   ChartColumn,
   CheckCircle2,
   CircleDollarSign,
   Clock3,
   Settings2,
-  UserRoundPlus,
 } from "lucide-react";
 import { useSales } from "../useSales";
 import { useLayout } from "../useLayout";
@@ -151,13 +151,25 @@ export function Dashboard() {
                 : "Chưa đặt mục tiêu")}{" "}
             · {overview["con-phai-thu"].info}.
           </p>
+          <div className="ws-shortcuts">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => open("cho-duyet")}
+            >
+              {f.approvals.length} chờ duyệt
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => open("viec-xu-ly")}
+            >
+              {f.tasks.length} việc cần xử lý
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </button>
+          </div>
         </div>
-        <a
-          className="customer-button primary"
-          href={m.href("crm-customers", { view: "new" })}
-        >
-          <UserRoundPlus size={16} /> Thêm khách hàng
-        </a>
         <div className="mascot" aria-hidden="true" />
       </section>
       <div className="ws-toolbar">

@@ -38,7 +38,18 @@ test("Web and offline use the four overview charts and one customer-list create 
       assert.ok(match);
       return match[0];
     };
-    assert.match(hero(workspace), /Thêm khách hàng/);
+    assert.match(hero(workspace), /Điều hành kinh doanh/);
+    assert.doesNotMatch(hero(workspace), /Thêm khách hàng|customers\?view=new/);
+    const shortcuts = Array.from(
+      hero(workspace).matchAll(
+        /<button [^>]*aria-haspopup="dialog"[^>]*>([^<]+)/g,
+      ),
+      (match) => match[1].trim(),
+    );
+    assert.deepEqual(shortcuts, [
+      all.panels["cho-duyet"].slices[0].entries.length + " chờ duyệt",
+      all.panels["viec-xu-ly"].slices[0].entries.length + " việc cần xử lý",
+    ]);
     const customers = render("crm-customers");
     assert.match(hero(customers), /Khách hàng/);
     assert.doesNotMatch(hero(customers), /Thêm khách hàng/);
