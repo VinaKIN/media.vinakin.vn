@@ -3,6 +3,8 @@ import { list, type DB, type Role, type Row } from "./sales-model";
 import { cash, days, debt, dues, sum, vi } from "./sales-calc";
 import { awaiting } from "./quick-find";
 import { docKinds, docLabels, nextSteps, overdue } from "./after-view";
+import { answerDue, answerText } from "./web-view";
+import { lateLot } from "./lots";
 
 export const noticeGroups = [
   "Chờ tôi duyệt",
@@ -12,6 +14,8 @@ export const noticeGroups = [
   "Đến giờ hôm nay",
   "Bảo hành quá hẹn",
   "Chăm sóc quá hạn",
+  "Khách web quá hạn phản hồi",
+  "Lô hàng về trễ",
 ] as const;
 export type Notice = {
   id: string;
@@ -23,7 +27,12 @@ export type Notice = {
 // Seen, or put off until a day. A new due date makes a new notice.
 export type Noted = { id: string; until?: string };
 
-export function notices(db: DB, role: Role, today: string): Notice[] {
+export function notices(
+  db: DB,
+  role: Role,
+  today: string,
+  now?: string,
+): Notice[] {
   if (role === "dealer") return [];
   const result: Notice[] = [];
   const push = (
@@ -103,6 +112,25 @@ export function notices(db: DB, role: Role, today: string): Notice[] {
       a.date + (a.time ?? ""),
     );
   }
+  for (const r of now ? list(db, "lead") : [])
+    if ((answerDue(db, r, now!) ?? 0) < 0)
+      push(
+        "Khách web quá hạn phản hồi",
+        r,
+        r.name + " · " + r.id,
+        [answerText(db, r, now!), r.rep || "Chưa giao"].join(" · "),
+        "",
+      );
+  if (role !== "sale")
+    for (const r of list(db, "lot"))
+      if (lateLot(r, today))
+        push(
+          "Lô hàng về trễ",
+          r,
+          "Lô " + r.id,
+          (r.org ?? "") + " · hẹn " + vi(r.eta),
+          r.eta!,
+        );
   return result;
 }
 export function sortNotices(all: Notice[], noted: Noted[], today: string) {

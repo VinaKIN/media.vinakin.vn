@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Position } from "../group/model";
+import { forms, purposes, sources } from "../web/contract";
 export type Role = Position;
 export const warehouses = ["Hà Nội", "Đà Nẵng", "TP.HCM"];
 export const steps = [
@@ -75,6 +76,13 @@ export const kinds = [
   "purchase",
   "lead",
   "note",
+  "site",
+  "dossier",
+  "request",
+  "event",
+  "lot",
+  "closing",
+  "notice",
 ] as const;
 export type Kind = (typeof kinds)[number];
 const money = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
@@ -121,6 +129,109 @@ const item = z.object({
 export type Item = z.infer<typeof item>;
 const tier = z.object({ manager: pct.nullable(), director: pct.nullable() });
 const actor = roles.exclude(["dealer"]);
+const moment = z.iso.datetime({ offset: true });
+const source = z.enum(sources);
+const rank = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
+const levels = z.tuple([money, money, money]);
+// What a website sent about one person. The contract in lib/web checks it first.
+const webLead = z.object({
+  source,
+  submission: text.min(1),
+  form: z.enum(forms),
+  received: moment,
+  responded: moment.optional(),
+  party: text.optional(),
+  topic: text.optional(),
+  building: text.optional(),
+  door: text.optional(),
+  systems: z.array(text).optional(),
+  bestTime: text.optional(),
+  visit: z.object({ date, slot: text, people: money }).optional(),
+  project: text.optional(),
+  area: z.number().positive().optional(),
+  // A reference only. CRM never keeps the drawing or a public address of it.
+  file: z.object({ ref: text, type: text, expires: moment }).optional(),
+  page: text.optional(),
+  campaign: text.optional(),
+});
+const consentEntry = z.object({
+  purpose: z.enum(purposes),
+  granted: z.boolean(),
+  at: moment,
+  notice: text.default(""),
+});
+const dossier = z.object({
+  source,
+  code: text.min(1),
+  dealer: text.min(1),
+  // Empty while the value the website sent (raw) has no standard stage yet.
+  stage: text,
+  raw: text,
+  revision: money.positive(),
+  since: moment,
+  updated: moment,
+  url: z.url({ protocol: /^https$/ }),
+  value: money.nullable(),
+  groups: z.array(text).default([]),
+  deliverables: z.array(text).default([]),
+  approach: text.optional(),
+  pending: money.default(0),
+});
+const webEvent = z.object({
+  source,
+  uuid: text,
+  type: text,
+  occurred: moment,
+  received: moment,
+  result: z.enum(["Đã nhận", "Trùng", "Đến muộn", "Chờ đối chiếu", "Lỗi"]),
+  code: text.default(""),
+  body: z.string().max(40000).default(""),
+});
+const project = z.object({
+  investor: text.default(""),
+  ownerPhone: text.default(""),
+  architect: text.default(""),
+  contractor: text.default(""),
+  dealer: text.default(""),
+  // Who may follow the site, and until when.
+  from: date,
+  until: date,
+  // The manager's answer when two parties follow the same site.
+  verdict: z.object({ keep: z.boolean(), reason: text, date }).optional(),
+});
+export const dealerStates = ["Đang hợp tác", "Tạm dừng"] as const;
+const dealerProfile = z.object({
+  code: text,
+  area: text,
+  joined: date,
+  state: z.enum(dealerStates).default("Đang hợp tác"),
+  accounts: z.array(z.object({ source, ref: text.min(1) })).default([]),
+});
+const intake = z.object({
+  minutes: money.positive(),
+  start: money,
+  end: money.max(1440),
+  days: z.array(z.number().int().min(0).max(6)).min(1),
+  areas: z.record(text, z.array(text)),
+  leadMonths: money.positive(),
+  eraseDays: money.positive(),
+  stages: z.record(text, z.record(text, text)).default({}),
+});
+export const rankScopes = [
+  "Gộp mọi thương hiệu",
+  "Tách theo thương hiệu",
+] as const;
+const tiers = z.object({
+  scope: z.enum(rankScopes),
+  grace: money.max(365),
+  growth: pct,
+  active: z.number().int().min(1).max(3),
+  // Largest share of the ranked revenue that rank-keeping goods may fill.
+  share: pct.nullable(),
+  apply: z.boolean(),
+  history: z.array(z.object({ from: date, levels })).min(1),
+  perks: z.tuple([text, text, text]),
+});
 export const entity = z.strictObject({
   kind: z.enum(kinds),
   id: text.min(1),
@@ -286,6 +397,49 @@ export const entity = z.strictObject({
   goals: z.array(money).length(12).optional(),
   // Monthly targets by person; without them the company target is shared out.
   repGoals: z.record(text, z.array(money).length(12)).optional(),
+  web: webLead.optional(),
+  consents: z.array(consentEntry).optional(),
+  erase: z.object({ asked: date, due: date }).optional(),
+  dossier: dossier.optional(),
+  event: webEvent.optional(),
+  // The site a deal, order or web dossier belongs to.
+  site: text.optional(),
+  project: project.optional(),
+  dealer: dealerProfile.optional(),
+  inlet: z
+    .object({ source, ref: text, received: moment, sale: text.optional() })
+    .optional(),
+  cargo: z
+    .array(
+      z.object({
+        sku: text.min(1),
+        qty: z.number().positive().max(1e6),
+        received: z.number().nonnegative().default(0),
+      }),
+    )
+    .optional(),
+  etas: z
+    .array(z.object({ at: date, from: date, to: date, reason: text }))
+    .optional(),
+  levels: levels.optional(),
+  ranks: z
+    .array(
+      z.object({
+        customer: text,
+        brand: text.default(""),
+        revenue: z.number().int(),
+        before: rank,
+        rank,
+        // A lower rank waits until this day.
+        from: date.optional(),
+      }),
+    )
+    .optional(),
+  rank: rank.optional(),
+  // Goods a dealer may order on its own to keep a rank.
+  keep: z.boolean().optional(),
+  intake: intake.optional(),
+  tiers: tiers.optional(),
 });
 export type Row = z.infer<typeof entity>;
 export type DB = Record<string, Row>;

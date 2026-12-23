@@ -2,7 +2,13 @@ import { useSyncExternalStore } from "react";
 import { Products, Rules } from "./Products";
 import { People } from "./People";
 import { Leads } from "./after/Leads";
+import { Dealers } from "./web/Dealers";
+import { Connect } from "./web/Connect";
+import { Sites } from "./web/Sites";
+import { connectTab } from "./web/names";
 import { leadTab } from "../../lib/crm/after-view";
+import { dealerTab } from "../../lib/crm/dealers";
+import { siteTab } from "../../lib/crm/web-view";
 import { Quotes } from "./Quotes";
 import { Orders } from "./Orders";
 import { SalesNotices, useSales } from "./useSales";
@@ -33,6 +39,21 @@ function Body() {
     (m.params.tab === leadTab || m.db[m.params.view]?.kind === "lead")
   )
     return <Leads />;
+  if (m.slug === "crm-customers") {
+    const kind = m.db[m.params.view]?.kind;
+    if (m.leader && (m.params.tab === connectTab || kind === "event"))
+      return <Connect />;
+    if (
+      m.params.tab === dealerTab ||
+      ["dossier", "request", "notice"].includes(kind)
+    )
+      return <Dealers />;
+  }
+  if (
+    m.slug === "crm-deals" &&
+    (m.params.tab === siteTab || m.db[m.params.view]?.kind === "site")
+  )
+    return <Sites />;
   if (
     ["crm-customers", "crm-contacts", "crm-deals", "crm-activities"].includes(
       m.slug,

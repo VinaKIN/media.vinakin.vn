@@ -168,7 +168,7 @@ function SearchPanel() {
       href: m.href(g.slug, { view: h.id }),
     })),
     ...(g.count > g.hits.length
-      ? [{ key: g.kind, href: m.href(g.slug, { q }) }]
+      ? [{ key: g.kind, href: m.href(g.slug, { q, tab: g.tab ?? "" }) }]
       : []),
   ]);
   const current = links[Math.min(active, links.length - 1)]?.key;

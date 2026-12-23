@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useSales } from "../useSales";
 import {
   Dialog,
@@ -22,7 +22,7 @@ import {
   recordCounts,
 } from "../record/RecordTabs";
 import { reps } from "../../../lib/crm/presentation";
-import { buyers, idFor, type Row } from "../../../lib/crm/sales-model";
+import { buyers, idFor, list, type Row } from "../../../lib/crm/sales-model";
 import { ensure, vi } from "../../../lib/crm/sales-calc";
 import { leadStates } from "../../../lib/crm/sales-after";
 import {
@@ -33,22 +33,37 @@ import {
 } from "../../../lib/crm/after-view";
 import { parseCustomer, searchKey } from "../../../lib/crm/customer-demo";
 import { ListTabs, StepButtons } from "./AfterSales";
+import { Consents, consentTab, WebBrief, WebFacts } from "../web/LeadWeb";
+import { connectTab } from "../web/names";
+import { dealerTab, isDealer } from "../../../lib/crm/dealers";
+import {
+  answerState,
+  answerText,
+  formNames,
+  partyNames,
+} from "../../../lib/crm/web-view";
 
 const digits = (v?: string) => v?.replace(/\D/g, "") ?? "";
 const sameContact = (a: Partial<Row>, b: Row) =>
   (!!digits(a.phone) && digits(a.phone) === digits(b.phone)) ||
   (!!a.email && a.email.toLowerCase() === b.email?.toLowerCase());
 
-export function CustomerListTabs({ lead = false }: { lead?: boolean }) {
+export function CustomerListTabs({ current = "Khách hàng" }) {
   const m = useSales();
   if (m.params.full && m.db[m.params.view]) return null;
   return (
     <ListTabs
-      names={["Khách hàng", leadTab]}
-      current={lead ? leadTab : "Khách hàng"}
+      names={[
+        "Khách hàng",
+        leadTab,
+        dealerTab,
+        ...(m.leader ? [connectTab] : []),
+      ]}
+      current={current}
       counts={{
         "Khách hàng": m.rows("customer").filter((r) => !r.mergedInto).length,
         [leadTab]: m.rows("lead").length,
+        [dealerTab]: m.rows("customer").filter(isDealer).length,
       }}
     />
   );
@@ -192,7 +207,9 @@ function Convert({ row, close }: { row: Row; close: () => void }) {
     .rows("customer")
     .filter((c) => c.active && !c.mergedInto)
     .sort((a, b) => Number(alike(b)) - Number(alike(a)));
-  const [customer, pick] = useState(clients.find(alike)?.id ?? "");
+  const [customer, pick] = useState(
+    row.customer ?? clients.find(alike)?.id ?? "",
+  );
   return (
     <Dialog
       title={"Chuyển " + row.id + " thành khách"}
@@ -204,7 +221,10 @@ function Convert({ row, close }: { row: Row; close: () => void }) {
             {
               id: row.id,
               action: "convert",
-              data: customer ? { customer } : { group: read(f, "group") },
+              data: {
+                ...(customer ? { customer } : { group: read(f, "group") }),
+                ...(read(f, "site") ? { site: read(f, "site") } : {}),
+              },
             },
             "Đã chuyển " + row.id + " thành khách, liên hệ và cơ hội.",
           )
@@ -233,6 +253,21 @@ function Convert({ row, close }: { row: Row; close: () => void }) {
           required
         />
       )}
+      {row.web?.project && (
+        <Field
+          name="site"
+          label="Công trình"
+          options={[
+            ...(row.city
+              ? [["new", "Tạo mới: " + row.web.project] as const]
+              : []),
+            ...m
+              .rows("site")
+              .map((x) => [x.id, x.id + " · " + x.name] as const),
+          ]}
+          value={row.city ? "new" : ""}
+        />
+      )}
       <p>
         Một lần lưu tạo liên hệ {row.name} và một cơ hội ở bước Tiếp nhận
         {customer ? ", gắn vào khách đã chọn" : ", kèm hồ sơ khách mới"}. Hoạt
@@ -245,6 +280,7 @@ function LeadDetail({ row: r }: { row: Row }) {
   const m = useSales(),
     section = m.params.section || "Thông tin",
     [converting, convert] = useState(false),
+    [assigning, assign] = useState(false),
     turned = r.status === "Đã chuyển";
   const ready = nextSteps(r, m.role).some((s) => s.action === "convert");
   return (
@@ -252,11 +288,17 @@ function LeadDetail({ row: r }: { row: Row }) {
       row={r}
       title={r.id + " · " + r.name}
       bar={
-        !turned && (
+        !turned &&
+        r.active && (
           <>
             <button type="button" onClick={() => m.set({ edit: "1" })}>
               Sửa
             </button>
+            {m.leader && (
+              <button type="button" onClick={() => assign(true)}>
+                {r.rep ? "Chuyển người phụ trách" : "Giao phụ trách"}
+              </button>
+            )}
             {ready && (
               <button
                 type="button"
@@ -271,11 +313,19 @@ function LeadDetail({ row: r }: { row: Row }) {
       }
     >
       <Tabs
-        names={["Thông tin", activityTab, noteTab, "Lịch sử"]}
+        names={[
+          "Thông tin",
+          ...(r.web ? [consentTab] : []),
+          activityTab,
+          noteTab,
+          "Lịch sử",
+        ]}
         param="section"
         counts={recordCounts(m, r)}
       />
-      {section === activityTab ? (
+      {section === consentTab && r.web ? (
+        <Consents row={r} />
+      ) : section === activityTab ? (
         <Activities row={r} />
       ) : section === noteTab ? (
         <Notes row={r} />
@@ -305,8 +355,11 @@ function LeadDetail({ row: r }: { row: Row }) {
                   ),
               )}
             </div>
+          ) : !r.active ? (
+            <p>Dữ liệu cá nhân của khách này đã xóa.</p>
           ) : (
             <>
+              <WebBrief row={r} />
               <h3>Chuyển trạng thái</h3>
               <div className="sx-line">
                 <StepButtons row={r} skip={["convert"]} />
@@ -330,16 +383,54 @@ function LeadDetail({ row: r }: { row: Row }) {
               ["Nguồn", r.source],
               ["Tỉnh/thành", r.city],
               ["Mã bên ngoài", r.external],
+              ...(r.reason
+                ? ([["Lý do", r.reason]] as [string, string][])
+                : []),
               ["Ngày tạo", vi(r.date)],
               ...(r.handled
                 ? ([["Ngày chuyển", vi(r.handled)]] as [string, string][])
                 : []),
             ]}
           />
+          {r.web && <WebFacts row={r} />}
         </>
       )}
       {converting && <Convert row={r} close={() => convert(false)} />}
+      {assigning && <Assign rows={[r]} close={() => assign(false)} />}
     </RecordDialog>
+  );
+}
+function Assign({ rows, close }: { rows: Row[]; close: () => void }) {
+  const m = useSales(),
+    moved = rows.some((x) => x.web && x.rep);
+  return (
+    <Dialog
+      title={"Phân công " + rows.length + " tiềm năng"}
+      onClose={close}
+      onSave={(f) => {
+        if (
+          m.run(
+            rows.map((x) => ({
+              id: x.id,
+              action: "assign" as const,
+              rep: read(f, "rep"),
+              reason: read(f, "reason"),
+            })),
+            "Đã phân công.",
+          )
+        )
+          close();
+      }}
+    >
+      <Field name="rep" label="Phụ trách" options={reps} required />
+      <Field
+        name="reason"
+        type="textarea"
+        label="Lý do"
+        required={moved}
+        hint={moved ? "Có khách web đang có người phụ trách." : undefined}
+      />
+    </Dialog>
   );
 }
 export function Leads() {
@@ -352,6 +443,31 @@ export function Leads() {
     state: Column = ["Trạng thái", (x) => x.status],
     source: Column = ["Nguồn", (x) => x.source || "—"],
     city: Column = ["Tỉnh/thành", (x) => x.city || "—"];
+  // Worked out once for the list: every filter and search reads them again.
+  const { db, now, sameContact: same } = m;
+  const labels = useMemo(
+    () =>
+      new Map(
+        list(db, "lead").map((x) => {
+          const twin = x.web && !x.customer ? same(x) : undefined;
+          return [
+            x.id,
+            {
+              wait: answerText(db, x, now),
+              state: answerState(db, x, now),
+              twin: twin && twin.seen.length + twin.hidden > 0 ? "Trùng" : "—",
+            },
+          ];
+        }),
+      ),
+    // The lookup only changes together with the records.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db, now],
+  );
+  const channel: Column = ["Kênh", (x) => (x.web ? "Từ web" : "Nhập tay")],
+    form: Column = ["Biểu mẫu", (x) => (x.web ? formNames[x.web.form] : "—")],
+    party: Column = ["Đối tượng", (x) => partyNames[x.web?.party ?? ""] ?? "—"],
+    answer: Column = ["Phản hồi", (x) => labels.get(x.id)?.state ?? "—"];
   const metric = (s: string): KPI => [
     s,
     rows.filter((x) => x.status === s).length,
@@ -372,10 +488,15 @@ export function Leads() {
           city,
           state,
           owner,
+          ["Thời gian chờ", (x) => labels.get(x.id)?.wait ?? "—"],
+          form,
+          party,
+          ["Nhãn", (x) => labels.get(x.id)?.twin ?? "—"],
         ]}
-        filters={[state, source, city, owner]}
+        arrange={[0, 4, 5, 9, 8, 7, 12, 10, 11, 6, 1, 2, 3]}
+        filters={[state, source, city, owner, channel, form, party, answer]}
         metrics={leadStates.slice(0, 4).map(metric)}
-        before={<CustomerListTabs lead />}
+        before={<CustomerListTabs current={leadTab} />}
         tools={
           <>
             <button type="button" onClick={() => m.set({ op: "paste" })}>
@@ -395,25 +516,7 @@ export function Leads() {
         }
       />
       {assigning ? (
-        <Dialog
-          title={"Phân công " + assigning.length + " tiềm năng"}
-          onClose={() => assign(undefined)}
-          onSave={(f) => {
-            if (
-              m.run(
-                assigning.map((x) => ({
-                  id: x.id,
-                  action: "assign" as const,
-                  rep: read(f, "rep"),
-                })),
-                "Đã phân công.",
-              )
-            )
-              assign(undefined);
-          }}
-        >
-          <Field name="rep" label="Phụ trách" options={reps} required />
-        </Dialog>
+        <Assign rows={assigning} close={() => assign(undefined)} />
       ) : p.op === "paste" ? (
         <PasteLeads />
       ) : p.view === "new" ? (

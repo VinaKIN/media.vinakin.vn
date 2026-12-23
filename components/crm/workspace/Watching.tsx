@@ -17,6 +17,14 @@ export const recordPages: Partial<Record<Kind, ModuleSlug>> = {
   product: "crm-products",
   care: "crm-orders",
   warranty: "crm-orders",
+  purchase: "crm-orders",
+  lead: "crm-customers",
+  dossier: "crm-customers",
+  request: "crm-customers",
+  notice: "crm-customers",
+  event: "crm-customers",
+  site: "crm-deals",
+  lot: "crm-products",
 };
 export const shown = (x: Pick<Watched, "unit">, n: number) =>
   x.unit === "money" ? cash(n) : num(n);

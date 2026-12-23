@@ -107,6 +107,10 @@ export function responseRemaining(deadline: Date, now: Date, hours = defaultHour
   return Math.round(ms / 60_000);
 }
 
+/** Số phút làm việc giữa hai thời điểm. */
+export const workingMinutes = (from: Date, to: Date, hours = defaultHours) =>
+  Math.round(workingMs(from.getTime(), Math.max(from.getTime(), to.getTime()), hours) / 60_000);
+
 export type Staff = { id: string; provinces: string[]; newLeads: number };
 /** null: hàng chờ của QLKD. */
 export function assignLead(province: string | undefined, staff: readonly Staff[]) {

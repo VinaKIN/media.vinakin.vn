@@ -3,6 +3,11 @@ import { z } from "zod";
 
 export const sources = ["gertio", "romadio"] as const;
 export type Source = (typeof sources)[number];
+/** Tên miền được phép xuất hiện trong dossier_url của từng nguồn. */
+export const sourceHosts: Record<Source, string[]> = {
+  gertio: ["gertio.com", "www.gertio.com"],
+  romadio: ["romadio.com", "www.romadio.com"],
+};
 export const purposes = ["contact", "drawing", "dealer_notice", "marketing"] as const;
 export type Purpose = (typeof purposes)[number];
 export const forms = [

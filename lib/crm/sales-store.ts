@@ -31,6 +31,9 @@ import {
   netTotal,
 } from "./sales-calc";
 import { after, afterKinds, handoffTargets } from "./sales-after";
+import { checkTiers, web, webActions, webKinds } from "./sales-web";
+import { closingFor } from "./dealers";
+import { checkIntake } from "./web-view";
 import { reps } from "./presentation";
 import type { Directory } from "./customer-demo";
 export function loadChanges(raw: string | null | undefined) {
@@ -110,7 +113,7 @@ export function mergeDirectory(
   return db;
 }
 // Browser presentation scopes only. Never use these roles to authorize server data.
-const shared = ["product", "category", "policy", "config"];
+const shared = ["product", "category", "policy", "config", "lot", "closing"];
 export function visible(row: Row, role: Role) {
   return (
     role !== "dealer" &&
@@ -143,10 +146,12 @@ export function scope(db: DB, role: Role): DB {
               name: "Cơ hội chưa giao",
               rep: "",
             }
-          : r.repGoals
-            ? // Other people's targets stay with the managers.
-              { ...r, repGoals: { [reps[0]]: r.repGoals[reps[0]] } }
-            : r,
+          : r.kind === "closing"
+            ? closingFor(r, role, (id) => !!db[id] && visible(db[id], role))
+            : r.repGoals
+              ? // Other people's targets stay with the managers.
+                { ...r, repGoals: { [reps[0]]: r.repGoals[reps[0]] } }
+              : r,
       ]),
   );
 }
@@ -180,6 +185,14 @@ export function nextCode(db: DB, kind: Row["kind"]) {
       purchase: ["YM-", 1],
       lead: ["TN-", 1],
       note: ["GC-", 1],
+      site: ["CT-", 1],
+      dossier: ["HSW-", 1],
+      request: ["DK-", 1],
+      event: ["SK-", 1],
+      lot: ["LO-", 1],
+      // Periods and notices are named after their month instead.
+      closing: ["KC-", 1],
+      notice: ["TB-", 1],
     } as const
   )[kind];
   let n: number = start;
@@ -224,7 +237,17 @@ export type Action =
   | "convert"
   | "pin"
   | "handoff"
-  | "mark";
+  | "mark"
+  | "link"
+  | "consent"
+  | "followup"
+  | "enroll"
+  | "keep"
+  | "erase"
+  | "forget"
+  | "replay"
+  | "extend"
+  | "settle";
 export type Command = {
   action: Action;
   id: string;
@@ -247,12 +270,13 @@ const keys: Record<Row["kind"], string> = {
   category: "name parent note",
   activity:
     "name customer contact deal order target rep date time group priority repeat points note status duration location end attendees progress allDay",
-  policy: "name parent sku group minQty threshold priority from until discount",
+  policy:
+    "name parent sku group rank minQty threshold priority from until discount",
   movement: "name sku warehouse to qty note",
   quote: "name customer deal lines discount until note",
   order:
     "name customer quote lines discount due eta note warehouse address receiver",
-  config: "odds deadlines goals repGoals limits service",
+  config: "odds deadlines goals repGoals limits service intake tiers",
   // After-sales kinds keep their own field lists in sales-after.
   return: "",
   refund: "",
@@ -263,6 +287,14 @@ const keys: Record<Row["kind"], string> = {
   purchase: "",
   lead: "",
   note: "",
+  // Web, site, lot and rank records are handled in sales-web.
+  site: "",
+  dossier: "",
+  request: "",
+  event: "",
+  lot: "",
+  closing: "",
+  notice: "",
 };
 // The one delivery rule, shared by the delivery note and the warehouse request.
 function shipLine(
@@ -334,7 +366,14 @@ export function execute(
     "Bạn chỉ có quyền xem.",
   );
   if (kind === "config")
-    ensure(role === "director", "Chỉ Giám đốc được đổi cấu hình.");
+    ensure(
+      role === "director" ||
+        // How web leads are shared out is the sales manager's own work.
+        (role === "manager" &&
+          a === "save" &&
+          Object.keys(c.data ?? {}).join() === "intake"),
+      "Chỉ Giám đốc được đổi cấu hình.",
+    );
   if (before?.kind === "deal" && before.rep && !leader && a === "assign")
     throw Error("Chỉ quản lý được giao lại.");
   if (before?.kind === "deal" && !before.rep)
@@ -344,6 +383,7 @@ export function execute(
     log: [...delta.log],
     revision: delta.revision + 1,
   };
+  const erased: string[] = [];
   function put(row: Row) {
     const old = db[row.id],
       value = entity.parse(row);
@@ -396,6 +436,26 @@ export function execute(
         put({ ...x, rep });
     r.rep = rep;
     r.reason = reason;
+  } else if (webKinds.includes(kind) || webActions.includes(a)) {
+    if (a === "save" && !before)
+      ensure(
+        !Object.keys(db).some((id) => id.toUpperCase() === c.id.toUpperCase()),
+        "Mã đã tồn tại.",
+      );
+    if (a === "save" && data.name) r.name = data.name;
+    web({
+      db,
+      role,
+      day,
+      now,
+      command: c,
+      created: !before,
+      row: r,
+      put,
+      own,
+      next: (k) => nextCode(db, k),
+      scrub: (ids) => erased.push(...ids),
+    });
   } else if (afterKinds.includes(kind) || a === "merge" || a === "convert") {
     if (a === "save" && !before)
       ensure(
@@ -406,6 +466,7 @@ export function execute(
       db,
       role,
       day,
+      now,
       command: c,
       created: !before,
       row: r,
@@ -430,6 +491,8 @@ export function execute(
         t.director === null || t.director >= (t.manager ?? 0),
         "Ngưỡng Giám đốc phải từ mức QLKD trở lên.",
       );
+      if (data.tiers) checkTiers(db, before, r);
+      if (data.intake) checkIntake(r.intake!);
       const staff = r.repGoals;
       if (staff)
         ensure(
@@ -926,5 +989,12 @@ export function execute(
     }
   } else throw Error("Lệnh không hợp lệ.");
   put(r);
+  // Erasing a person also clears what the change log kept about them.
+  if (erased.length)
+    output.log = output.log.map((e) =>
+      erased.includes(e.id)
+        ? { ...e, reason: "Đã xóa dữ liệu", before: "null", after: "null" }
+        : e,
+    );
   return output;
 }

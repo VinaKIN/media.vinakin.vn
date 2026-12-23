@@ -14,7 +14,9 @@ import {
   customerKey,
   decodeDirectory,
 } from "../../lib/crm/customer-demo";
-import { seed } from "../../lib/crm/sales-seed";
+import { seedAll } from "../../lib/crm/sales-seed-web";
+import { incoming } from "../../lib/crm/lots";
+import { matches, siteTwins } from "../../lib/crm/web-view";
 import {
   type Row,
   type DB,
@@ -70,7 +72,7 @@ export function useSales() {
   return value;
 }
 function useModel({ role, slug, portable, initial }: Props) {
-  const [original] = useState(() => seed(demoNow));
+  const [original] = useState(() => seedAll(demoNow));
   const raw = useSyncExternalStore(
     subscribe,
     () => get(salesKey),
@@ -89,19 +91,21 @@ function useModel({ role, slug, portable, initial }: Props) {
   const params: Query = Object.fromEntries(new URLSearchParams(query));
   const [notice, say] = useState(""),
     [error, warn] = useState("");
-  const { base, delta, db, stock, valid, all } = useMemo(() => {
+  const { base, delta, db, stock, way, valid, all } = useMemo(() => {
     const directory =
         customers === undefined ? undefined : decodeDirectory(customers),
       base = mergeDirectory(original, directory, today),
       delta = loadChanges(raw);
     const all: DB = { ...base, ...delta?.rows },
-      db = scope(all, role);
+      db = scope(all, role),
+      stock = inventory(all);
     return {
       base,
       delta,
       db,
       valid: !!directory && !!delta,
-      stock: inventory(all),
+      stock,
+      way: incoming(all, stock),
       all,
     };
   }, [raw, customers, role, original]);
@@ -240,7 +244,17 @@ function useModel({ role, slug, portable, initial }: Props) {
     slug,
     params,
     today,
+    now: demoNow,
     stock,
+    way,
+    // Tells only what this role may know about the other site.
+    twins: (r: Row) => siteTwins(all, r, role),
+    // Customers with the same phone or email, and how many belong to someone else.
+    sameContact: (r: Row) => {
+      const found = matches(all, r),
+        seen = found.filter((c) => db[c.id]);
+      return { seen, hidden: found.length - seen.length };
+    },
     href,
     set,
     close,

@@ -84,6 +84,8 @@ export function close(current: Rank, computed: Rank, approvedOn: string, graceDa
 export function noticeFor(
   dealer: { name: string; consents: readonly ConsentEntry[] },
   s: ReturnType<typeof standing>,
+  /** Hạng đã được duyệt ở kỳ chốt gần nhất; bỏ trống thì dùng hạng tính theo doanh thu. */
+  approved: Rank = s.rank,
 ) {
   if (!hasConsent(dealer.consents, "dealer_notice"))
     return { eligible: false as const, reason: "Chưa đồng ý nhận thông báo hạng" };
@@ -91,12 +93,46 @@ export function noticeFor(
   const day = (d: string) => d.split("-").reverse().join("/");
   const lines = [
     `Kính gửi ${dealer.name},`,
-    `Hạng hiện tại: ${tiers[s.rank]}. Doanh thu 12 tháng: ${vnd(s.revenue)}.`,
+    `Hạng hiện tại: ${tiers[approved]}. Doanh thu 12 tháng: ${vnd(s.revenue)}.`,
   ];
+  if (approved !== s.rank)
+    lines.push(`Doanh thu đang đạt mức ${tiers[s.rank]}, áp dụng sau khi duyệt kỳ chốt.`);
   if (s.rank < 3) lines.push(`Còn thiếu ${vnd(s.toNext)} để lên ${tiers[s.rank + 1]}.`);
   if (s.toKeep > 0 && s.deadline)
     lines.push(
       `Cần mua thêm ${vnd(s.toKeep)} để giữ hạng. Nếu không, từ ${day(s.deadline)} có nguy cơ xuống hạng.`,
     );
   return { eligible: true as const, text: lines.join("\n") };
+}
+
+export type KeepInput = {
+  /** Số tiền còn thiếu, gồm VAT. */
+  missing: number;
+  /** Đơn giá đại lý gồm VAT. */
+  price: number;
+  available: number;
+  /** Số lượng đại lý đã mua mã này trong 90 ngày. */
+  sold90: number;
+  revenue: number;
+  /** Tỷ lệ tối đa trong doanh thu xét hạng; null là chưa chốt. */
+  share: number | null;
+};
+/** Gợi ý số lượng cho mức còn thiếu. Không bao giờ vượt tồn hoặc giới hạn tỷ lệ. */
+export function keepPlan(x: KeepInput) {
+  const need = x.price > 0 ? Math.ceil(x.missing / x.price) : 0;
+  const cap =
+    x.share === null || !(x.price > 0)
+      ? Infinity
+      : Math.floor(((x.revenue + x.missing) * x.share) / 100 / x.price);
+  const qty = Math.max(0, Math.min(need, Math.floor(x.available), cap));
+  const days = x.sold90 > 0 ? Math.ceil((qty * 90) / x.sold90) : null;
+  return {
+    need,
+    qty,
+    amount: qty * x.price,
+    days,
+    limited: qty < need ? (cap < Math.floor(x.available) ? ("share" as const) : ("stock" as const)) : null,
+    /** Mua nhiều hơn khả năng bán trong 90 ngày, hoặc chưa có tốc độ bán để đối chiếu. */
+    warn: qty > 0 && (days === null || days > 90),
+  };
 }

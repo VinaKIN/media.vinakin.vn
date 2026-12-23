@@ -42,6 +42,7 @@ export const boards = {
       def("trang-thai", "Tiến độ đơn hàng", "Đơn hàng, tồn kho, công việc"),
       def("sap-het", "Hàng sắp hết", "Đơn hàng, tồn kho, công việc"),
       def("xu-ly", "Đề nghị và công việc", "Đơn hàng, tồn kho, công việc"),
+      def("web-dai-ly", "Web & Đại lý", "Khách từ web và đại lý", 3),
       watch,
     ],
   },

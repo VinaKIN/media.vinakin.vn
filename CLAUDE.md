@@ -31,6 +31,13 @@ Khảo sát trước thay đổi bằng git status -sb, git ls-files, git grep -
 
 Xem VINAKIN_GROUP.md. Migration 009 tạo luồng công trình và media chung. Giữ nguyên 13 module cùng 34 thẻ. Chat chạy độc lập qua app/crm/chat/page.tsx hoặc scripts/chat.tsx, tách khỏi Catalog và GroupWorkspace. Dùng cùng kiểm tra quyền và lịch sử nhưng không gắn Chat vào menu CRM. Không lấy role từ trình duyệt vào API. Dùng guarded và kiểm quyền hub.* đã duyệt theo phiên. Kho media chỉ nhận metadata theo schema nghiêm ngặt, không nhận trường tùy ý. Khi sửa UI chạy lại preview:static. Tách quyền của phiên thực khỏi bản minh họa ngoại tuyến.
 
+## CRM đợt 2: web, công trình, hàng đang về, hạng đại lý
+
+- Mới có bản mô phỏng trên trình duyệt. Chưa có migration 010, role crm_intake hay route nhận sự kiện. Không ghi là đã nối gertio.com, romadio.com. Tiến độ và tiêu chí ở docs/CRM_PROGRESS_2.md.
+- lib/web là hàm thuần dùng chung cho mô phỏng và máy chủ sau này. Thao tác ghi của bản mô phỏng ở lib/crm/sales-web.ts. Dữ liệu giả của đợt 2 thêm qua seedAll trong lib/crm/sales-seed-web.ts, không sửa seed của đợt 1 vì test cũ khóa số liệu theo nó.
+- Giá trị hồ sơ web chỉ là dự kiến, không cộng vào doanh số hay dự báo. Hạng áp dụng chỉ đọc từ kỳ đã chốt. Rút đồng ý phải có hiệu lực ngay ở mọi chỗ nhắc liên hệ, dùng noContact trong lib/crm/web-view.ts.
+- Thông báo tháng chỉ chép hoặc xuất. Không thêm nút gửi.
+
 ## Vận hành chưa kích hoạt
 
 - CI .github/workflows/ci.yml chạy test, build và smoke Docker. Không deploy. Bật branch protection trên main, bắt buộc PR, một review độc lập, checks xanh và duyệt môi trường riêng. Không cấp secrets khi chạy PR ngoài. Docker staging cần CRM_STAGING_PG_FILE ngoài repo, tài khoản runtime riêng, Redis và bucket tách biệt. Chạy docker compose -f docker-compose.staging.yml config -q và docker build -t vinakin-crm:local . trước khi thử. Không cấp mật khẩu PostgreSQL quản trị cho web.

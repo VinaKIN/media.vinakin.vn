@@ -42,8 +42,19 @@ import {
   monthKey,
 } from "../../lib/crm/sales-calc";
 import { type Command } from "../../lib/crm/sales-store";
+import { lotTab, supplyText } from "../../lib/crm/lots";
+import { Lots } from "./web/Lots";
+import { RankRules } from "./web/Ranks";
+import { rankNames, rankTab, tiersOf } from "../../lib/crm/dealers";
 import { searchKey } from "../../lib/crm/customer-demo";
-const tabs = ["Danh mục", "Tồn kho", "Xuất nhập", "Combo", "Chiết khấu & điểm"];
+const tabs = [
+  "Danh mục",
+  "Tồn kho",
+  "Xuất nhập",
+  "Combo",
+  "Chiết khấu & điểm",
+  lotTab,
+];
 const details = [
   "Thông tin",
   "Giá",
@@ -480,6 +491,22 @@ function ProductDetail({ row: r }: { row: Row }) {
             <button type="button" onClick={() => m.set({ op: "toggle" })}>
               {r.active ? "Ngừng theo dõi" : "Mở lại"}
             </button>
+            {r.nature === "Hàng hóa" && (
+              <button
+                type="button"
+                aria-pressed={!!r.keep}
+                onClick={() =>
+                  m.run(
+                    { id: r.id, action: "keep" },
+                    r.keep
+                      ? "Đã bỏ khỏi hàng giữ hạng."
+                      : "Đã đánh dấu hàng giữ hạng.",
+                  )
+                }
+              >
+                {r.keep ? "Bỏ hàng giữ hạng" : "Đánh dấu hàng giữ hạng"}
+              </button>
+            )}
           </>
         )
       }
@@ -497,6 +524,12 @@ function ProductDetail({ row: r }: { row: Row }) {
               ["Quy cách", r.spec],
               ["Đơn vị", r.unit],
               ["Tình trạng", r.active ? "Đang bán" : "Ngừng theo dõi"],
+              ...(r.nature === "Hàng hóa"
+                ? ([
+                    ["Nguồn hàng", supplyText(m.stock, m.way, r.id)],
+                    ["Hàng giữ hạng", r.keep ? "Có" : "Không"],
+                  ] as [string, string][])
+                : []),
               ["Giá niêm yết", cash(tariff(r, day)?.price ?? 0)],
               ["Mô tả", r.description],
             ]}
@@ -1010,6 +1043,14 @@ function Points() {
   );
 }
 export function Products() {
+  const { params, db } = useSales();
+  return params.tab === lotTab || db[params.view]?.kind === "lot" ? (
+    <Lots tabs={tabs} />
+  ) : (
+    <Catalogue />
+  );
+}
+function Catalogue() {
   const m = useSales(),
     p = m.params,
     tab = p.tab || tabs[0],
@@ -1117,7 +1158,7 @@ export function Products() {
         metrics={metrics}
         before={
           <>
-            <Tabs names={tabs} />
+            <Tabs names={tabs} fresh={[lotTab]} />
             {p.source === "art" && (
               <p>Minh họa sản phẩm bằng SVG · Chưa kết nối dịch vụ tạo ảnh.</p>
             )}
@@ -1332,11 +1373,13 @@ export function Rules() {
   const status = (r: Row) =>
     !r.active
       ? "Ngừng"
-      : r.from && m.today < r.from
-        ? "Đặt lịch"
-        : r.until && m.today > r.until
-          ? "Hết hiệu lực"
-          : "Đang áp dụng";
+      : r.rank && !tiersOf(m.db).apply
+        ? "Chờ bật giá theo hạng"
+        : r.from && m.today < r.from
+          ? "Đặt lịch"
+          : r.until && m.today > r.until
+            ? "Hết hiệu lực"
+            : "Đang áp dụng";
   const overlaps = (r: Row) =>
     rows.some(
       (x) =>
@@ -1385,6 +1428,7 @@ export function Rules() {
     : [
         ["Chính sách", (r) => r.name],
         ["Nhóm", (r) => r.group || "Tất cả"],
+        ["Từ hạng", (r) => (r.rank ? rankNames[r.rank] : "—")],
         ["Ưu đãi", (r) => r.discount!, (r) => r.discount + "%"],
         ["Ưu tiên", (r) => r.priority!],
         ["Hiệu lực", (r) => vi(r.from) + " – " + vi(r.until)],
@@ -1423,7 +1467,10 @@ export function Rules() {
             </details>
           ) : (
             <>
-              <Tabs names={["Chính sách", "Thử giá", "Ngưỡng duyệt"]} />
+              <Tabs
+                names={["Chính sách", "Thử giá", "Ngưỡng duyệt", rankTab]}
+              />
+              {p.tab === rankTab && <RankRules />}
               {p.tab === "Thử giá" && <Trial />}
               {p.tab === "Ngưỡng duyệt" && (
                 <section className="panel sx">
@@ -1512,6 +1559,7 @@ export function Rules() {
                   ...(!cat
                     ? {
                         group: v("group"),
+                        rank: n("rank") as Row["rank"],
                         sku: v("sku"),
                         priority: n("priority"),
                         minQty: n("minQty"),
@@ -1542,6 +1590,12 @@ export function Rules() {
                   label="Nhóm khách"
                   options={buyers}
                   value={r?.group}
+                />
+                <Field
+                  name="rank"
+                  label="Từ hạng đại lý"
+                  options={[1, 2, 3].map((x) => [String(x), rankNames[x]])}
+                  value={r?.rank || ""}
                 />
                 <Field
                   name="sku"

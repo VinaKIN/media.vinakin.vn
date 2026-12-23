@@ -23,6 +23,7 @@ import {
 } from "./Boards";
 import { Customize } from "./Customize";
 import { recordPages, Watching } from "./Watching";
+import { WebBlock } from "../web/WebBlock";
 import { salesBrands } from "../../../lib/crm/sales-model";
 import { boardIds, boards, type BoardId } from "../../../lib/crm/layout";
 import { sliceValue } from "../../../lib/crm/dashboard";
@@ -273,6 +274,7 @@ function BusinessBoard({ f, open, extra }: BoardProps) {
             <Links rows={f.tasks.slice(0, 3)} />
           </section>
         ),
+        "web-dai-ly": <WebBlock />,
         ...extra,
       }}
     />

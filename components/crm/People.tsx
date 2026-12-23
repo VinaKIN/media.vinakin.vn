@@ -18,6 +18,9 @@ import { Toggle } from "./Products";
 import { RecordDialog } from "./record/RecordDialog";
 import { Care, QuickEdit } from "./record/ListViews";
 import { CustomerListTabs } from "./after/Leads";
+import { dealLists } from "./web/Sites";
+import { dealerTab, isDealer } from "../../lib/crm/dealers";
+import { siteTab } from "../../lib/crm/web-view";
 import {
   DealGoods,
   DealPapers,
@@ -728,6 +731,14 @@ function Profile({ r }: { r: Row }) {
   }
   if (p.op === "toggle") return <Toggle row={r} />;
   const nextStatus = r.status === "Đang mở" && !!r.rep;
+  const dealerLink = isDealer(r) && (
+    <a
+      className="sx-link"
+      href={m.href("crm-customers", { tab: dealerTab, view: r.id })}
+    >
+      Hạng đại lý
+    </a>
+  );
   return (
     <RecordDialog
       row={r}
@@ -771,6 +782,7 @@ function Profile({ r }: { r: Row }) {
               Tạo đơn
             </a>
           )}
+          {dealerLink}
           {person && r.active && company?.active && (
             <a
               className="customer-button primary"
@@ -1258,7 +1270,7 @@ export function People() {
             </>
           ) : d ? (
             <>
-              <Tabs names={["Bảng cơ hội", "Danh sách", "Ao cơ hội"]} />
+              <Tabs names={dealLists} fresh={[siteTab]} />
               <Tabs
                 names={["Xem bảng", "Chăm sóc", "Sửa nhanh"]}
                 param="mode"

@@ -2,10 +2,19 @@ import { searchKey } from "./customer-demo";
 import { cash, plus, tariff, total, vi } from "./sales-calc";
 import { list, type DB, type Kind, type Role, type Row } from "./sales-model";
 import type { ModuleSlug } from "../../config/business-menu.config";
+import { leadTab } from "./after-view";
+import { siteTab } from "./web-view";
+import { lotTab } from "./lots";
 
 // Every function here reads a database that is already limited to the current
 // role by scope(), so nothing can surface a record the lists would hide.
-export const groups: { kind: Kind; slug: ModuleSlug; label: string }[] = [
+export const groups: {
+  kind: Kind;
+  slug: ModuleSlug;
+  label: string;
+  // The list tab that shows this kind, when it is not the first one.
+  tab?: string;
+}[] = [
   { kind: "customer", slug: "crm-customers", label: "Khách hàng" },
   { kind: "contact", slug: "crm-contacts", label: "Liên hệ" },
   { kind: "deal", slug: "crm-deals", label: "Cơ hội" },
@@ -13,6 +22,9 @@ export const groups: { kind: Kind; slug: ModuleSlug; label: string }[] = [
   { kind: "order", slug: "crm-orders", label: "Đơn hàng" },
   { kind: "product", slug: "crm-products", label: "Hàng hóa" },
   { kind: "activity", slug: "crm-activities", label: "Hoạt động" },
+  { kind: "lead", slug: "crm-customers", label: leadTab, tab: leadTab },
+  { kind: "site", slug: "crm-deals", label: siteTab, tab: siteTab },
+  { kind: "lot", slug: "crm-products", label: lotTab, tab: lotTab },
 ];
 const join = (...parts: (string | undefined | false)[]) =>
   parts.filter(Boolean).join(" · ");
@@ -24,6 +36,12 @@ function describe(db: DB, r: Row, today: string) {
   switch (r.kind) {
     case "customer":
       return join(r.city, r.phone, r.rep);
+    case "lead":
+      return join(r.status, r.phone, r.rep || "Chưa giao");
+    case "site":
+      return join(r.group, r.city, r.rep);
+    case "lot":
+      return join(r.org, r.status, "dự kiến " + vi(r.eta));
     case "contact":
       return join(buyer, r.job, r.phone);
     case "deal":

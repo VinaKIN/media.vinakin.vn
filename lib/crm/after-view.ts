@@ -73,6 +73,7 @@ export function nextSteps(r: Row, role: Role): Step[] {
     if (when) result.push(...items);
   };
   if (r.kind === "lead") {
+    if (!r.active) return result;
     add(!["Đã chuyển", "Không phù hợp"].includes(s) && !!r.rep, {
       action: "convert",
       label: "Chuyển thành khách",
@@ -161,7 +162,8 @@ export function nextSteps(r: Row, role: Role): Step[] {
       status: "Đã đặt",
       primary: true,
     });
-    add(leader && s === "Đã đặt", {
+    // With a lot on the way, the goods are received from the lot.
+    add(leader && s === "Đã đặt" && !r.target, {
       action: "advance",
       label: "Đã nhận",
       status: "Đã nhận",

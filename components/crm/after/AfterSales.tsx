@@ -35,16 +35,20 @@ import {
   type Step,
 } from "../../../lib/crm/after-view";
 import { titles } from "../../../lib/group/model";
+import { lotTab } from "../../../lib/crm/lots";
 
 // Tabs that swap the whole list: filters of the old list would not fit the new one.
 export function ListTabs({
   names,
   current,
   counts,
+  within,
 }: {
   names: string[];
   current: string;
   counts?: Record<string, number>;
+  // The list tab these are parts of; then they switch "mode" inside it.
+  within?: string;
 }) {
   const m = useSales();
   return (
@@ -54,7 +58,15 @@ export function ListTabs({
           key={name}
           type="button"
           aria-pressed={current === name}
-          onClick={() => m.set({ tab: i ? name : "" }, false, true)}
+          onClick={() =>
+            m.set(
+              within
+                ? { tab: within, mode: i ? name : "" }
+                : { tab: i ? name : "" },
+              false,
+              true,
+            )
+          }
         >
           {name}
           {counts?.[name] !== undefined && (
@@ -476,6 +488,29 @@ export function AfterDetail({ row: r }: { row: Row }) {
             </button>
           )}
           <StepButtons row={r} />
+          {kind === "purchase" &&
+            (m.db[r.target ?? ""] ? (
+              <a
+                className="sx-link"
+                href={m.href("crm-products", { tab: lotTab, view: r.target! })}
+              >
+                Lô {r.target}
+              </a>
+            ) : (
+              m.leader &&
+              r.status === "Đã duyệt" && (
+                <a
+                  className="sx-link"
+                  href={m.href("crm-products", {
+                    tab: lotTab,
+                    view: "new",
+                    from: r.id,
+                  })}
+                >
+                  Tạo lô nhập
+                </a>
+              )
+            ))}
         </>
       }
     >

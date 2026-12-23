@@ -19,10 +19,13 @@ const delays: [string, number][] = [
 
 // The number on the bell counts what is not yet seen.
 export function useNotices() {
-  const { db, role, today } = useSales(),
+  const { db, role, today, now } = useSales(),
     { layout, change } = useLayout(),
     { alerts, seen } = usePinAlerts();
-  const all = useMemo(() => notices(db, role, today), [db, role, today]),
+  const all = useMemo(
+      () => notices(db, role, today, now),
+      [db, role, today, now],
+    ),
     { listed, fresh } = sortNotices(all, layout.noted, today);
   const mark = (ids: string[], until?: string) =>
     change((now) => ({ noted: note(now.noted, ids, all, until) }));

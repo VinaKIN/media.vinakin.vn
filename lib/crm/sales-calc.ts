@@ -6,6 +6,7 @@ import {
   type Role,
   lineSchema,
   list,
+  rankScopes,
   warehouses,
 } from "./sales-model";
 import { reps } from "./presentation";
@@ -276,6 +277,17 @@ export function makeLine(
     parts: p.parts ?? [],
   });
 }
+// The rank a dealer holds today, from the closed periods alone.
+export function dealerRank(db: DB, id: string, today: string, brand = "") {
+  let held = 0;
+  for (const c of list(db, "closing").sort((a, b) =>
+    (a.until ?? "").localeCompare(b.until ?? ""),
+  )) {
+    const x = c.ranks?.find((r) => r.customer === id && r.brand === brand);
+    if (x) held = x.from && x.from > today ? x.before : x.rank;
+  }
+  return held;
+}
 export function reprice(db: DB, lines: Line[], customer: string, day: string) {
   const group = db[customer]?.group ?? "";
   const units = lines.map((l) => price(db[l.sku], group, day));
@@ -284,6 +296,8 @@ export function reprice(db: DB, lines: Line[], customer: string, day: string) {
       (r) =>
         r.active &&
         (!r.group || r.group === group) &&
+        // Prices by rank stay off until the director turns them on.
+        (!r.rank || !!db.settings?.tiers?.apply) &&
         (!r.from || r.from <= day) &&
         (!r.until || day <= r.until),
     )
@@ -297,6 +311,15 @@ export function reprice(db: DB, lines: Line[], customer: string, day: string) {
       const categories = r.parent ? descendants(db, r.parent) : null;
       const applicable = lines.filter(
         (l) =>
+          (!r.rank ||
+            dealerRank(
+              db,
+              customer,
+              day,
+              db.settings.tiers!.scope === rankScopes[0]
+                ? ""
+                : (db[l.sku].brand ?? ""),
+            ) >= r.rank) &&
           (!r.sku || r.sku === l.sku) &&
           (!categories || categories.has(db[l.sku].parent ?? "")),
       );
