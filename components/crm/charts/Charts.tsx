@@ -157,7 +157,7 @@ export function Bars({
   empty = "Chưa có dữ liệu.",
   onPick,
 }: {
-  items: (Point & { display?: string; tone?: "warn" })[];
+  items: (Point & { display?: string; tone?: "warn" | "late" })[];
   format: (n: number) => string;
   empty?: string;
   onPick?: (key: string) => void;
@@ -175,7 +175,13 @@ export function Bars({
             </span>
             <span className="vz-rail">
               <i
-                className={x.tone === "warn" ? "vz-warn" : ""}
+                className={
+                  x.tone === "late"
+                    ? "vz-warn vz-late"
+                    : x.tone === "warn"
+                      ? "vz-warn"
+                      : ""
+                }
                 style={{ width: (100 * x.value) / max + "%" }}
               />
               {x.target !== undefined && (

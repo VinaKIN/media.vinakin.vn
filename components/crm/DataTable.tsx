@@ -2,6 +2,7 @@ import { useState, useRef, type ReactNode } from "react";
 import { ChevronRight, Search, X, Pencil } from "lucide-react";
 import type { DemoTable, TableRow } from "../../lib/crm/presentation";
 import { searchKey } from "../../lib/crm/customer-demo";
+import { statusTone } from "../../lib/crm/tone";
 
 export function DataTable({
   data,
@@ -87,12 +88,14 @@ export function DataTable({
                           {v}
                         </button>
                       </>
-                    ) : /^(Đã |Thắng|Hoàn thành|Đồng ý|Còn hàng)/.test(v) ? (
-                      <span className="status green">{v}</span>
-                    ) : /^(Quá hạn|Hết hàng|Thua|Trả lại|Từ chối)/.test(v) ? (
-                      <span className="status red">{v}</span>
-                    ) : /^(Chờ|Nháp|Tồn thấp|Đang )/.test(v) ? (
-                      <span className="status gold">{v}</span>
+                    ) : /^(Đỏ|Vàng|Xanh lá|Xanh dương)(, |$)/.test(v) ? (
+                      v.split(", ").map((tag) => (
+                        <span key={tag} className="sx-tag" data-color={tag}>
+                          {tag}
+                        </span>
+                      ))
+                    ) : statusTone(v) ? (
+                      <span className={"status " + statusTone(v)}>{v}</span>
                     ) : (
                       v
                     )}

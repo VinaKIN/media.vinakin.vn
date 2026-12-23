@@ -463,7 +463,7 @@ dialog.sx-dialog.side {
     box-shadow: none;
   }
   .sx-dialog:has(.sx-document)
-    :is(header, .sx-actions, .sx-body > :not(.sx-document)) {
+    :is(header, .sx-actions, .sx-body > :not(.sx-document, .cx-overview)) {
     display: none;
   }
   .shell .sx-document,
@@ -617,6 +617,12 @@ a.sx-jump:hover {
   position: static;
   height: auto;
   padding: 14px;
+  /* Stay below the top bar instead of covering it. */
+  top: 60px;
+  height: auto;
+  max-height: calc(100dvh - 72px);
+  overflow: auto;
+  z-index: 1;
 }
 .sx-record .sx-body {
   overflow: visible;
@@ -641,10 +647,17 @@ a.sx-jump:hover {
   align-items: flex-start;
 }
 .sx-quick .sx-pop {
-  left: 0;
-  right: auto;
   min-width: 220px;
   max-height: 340px;
+}
+/* Alone on its line the menu opens to the right, after buttons to the left. */
+.sx-quick > details:first-child .sx-pop {
+  left: 0;
+  right: auto;
+}
+.sx-record > header .sx-pop {
+  min-width: 240px;
+  max-height: min(420px, 70dvh);
 }
 .sx-tag {
   border: 1px solid currentColor;
@@ -670,6 +683,14 @@ a.sx-jump:hover {
 @media (max-width: 860px) {
   .sx-record-cols {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .sx-record-cols > aside {
+    position: static;
+    max-height: none;
+  }
+  /* The rest is in the "Thông tin" tab; keep the page itself near the top. */
+  .sx-record-cols > aside dl > div:nth-child(n + 8) {
+    display: none;
   }
 }
 
@@ -848,9 +869,9 @@ a.sx-jump:hover {
 }
 .shell.light .vz-grid,
 html[data-theme="light"] .vz-grid {
-  --vz-1: #2a6bc4;
-  --vz-2: #b06f00;
-  --vz-3: #0f8a68;
+  --vz-1: #1f66bd;
+  --vz-2: #b86e00;
+  --vz-3: #0b7a5c;
 }
 .vz-card {
   display: flex;
@@ -1509,4 +1530,401 @@ html[data-theme="light"] .shell .sx-dialog {
 }
 html:has(.shell.light) {
   color-scheme: light;
+}
+
+/* Customer page: figures, buying rhythm, tables and the care view. */
+.cx-overview,
+.cx-main,
+.cx-side,
+.cx-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-content: start;
+}
+.cx-overview section,
+.cx-info section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+.cx-overview h3,
+.cx-info h3,
+.sx-care h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.cx-overview p {
+  margin: 0;
+}
+.cx-overview .section-title {
+  margin: 0;
+}
+.sx-record .cx-contact {
+  display: none;
+}
+.cx-overview .red,
+.cx-tile .red {
+  color: var(--red);
+}
+.cx-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--line);
+}
+.cx-main,
+.cx-care > .panel {
+  container-type: inline-size;
+}
+@container (min-width: 620px) {
+  .cx-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.cx-tile {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  padding: 12px;
+  background: var(--ink);
+}
+.cx-tile span {
+  color: var(--soft);
+  font-size: 12px;
+}
+.cx-tile strong {
+  font-size: 18px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.sx .cx-check > summary {
+  justify-content: flex-start;
+  color: var(--gold);
+}
+.cx-check {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.cx-check ul {
+  margin: 10px 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 5px;
+}
+.cx-check a,
+.cx-table td a,
+.cx-info a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cx-line {
+  position: relative;
+  height: 28px;
+  margin: 0 8px;
+}
+.cx-line > * {
+  position: absolute;
+}
+.cx-rail {
+  top: 13px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--line);
+}
+.cx-line i,
+.cx-line em {
+  top: 8px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+}
+.cx-line i,
+.cx-k-buy::before {
+  background: var(--gold);
+}
+.cx-line em,
+.cx-k-next::before {
+  border: 2px dashed var(--gold);
+  background: var(--ink);
+}
+.cx-line b {
+  top: 2px;
+  width: 2px;
+  height: 24px;
+  margin-left: -1px;
+}
+.cx-line b,
+.cx-k-now::before {
+  background: var(--fg);
+}
+.cx-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 12px;
+}
+.cx-keys span::before {
+  content: "";
+  display: inline-block;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+.cx-keys .cx-k-now::before {
+  width: 2px;
+  border-radius: 0;
+}
+.cx-chart {
+  --vz-1: #b8860b;
+}
+.shell.light .cx-chart,
+html[data-theme="light"] .cx-chart {
+  --vz-1: #1f66bd;
+}
+.cx-table {
+  margin: 0;
+}
+.cx-table :is(td, th) {
+  padding: 9px 10px;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cx-table th {
+  color: var(--soft);
+  font-size: 12px;
+}
+.cx-table .sx-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cx-copy,
+.cx-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.cx-ship {
+  display: grid;
+  gap: 6px;
+}
+.cx-range {
+  margin-right: auto;
+  color: var(--soft);
+}
+.sx-care.cx-care {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.cx-pick {
+  max-height: 72vh;
+}
+.sx .cx-pick td button:not(.primary) {
+  display: block;
+  border: 0;
+  background: none;
+  padding: 3px;
+  text-align: left;
+}
+.cx-pick tr {
+  cursor: pointer;
+}
+.cx-pick .cx-on > td {
+  background: var(--hover);
+}
+@media (min-width: 1180px) {
+  .sx-record .cx-overview {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 270px);
+    gap: 24px;
+  }
+  .sx-record .cx-info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+@media (max-width: 1100px) {
+  .sx-care.cx-care {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cx-pick {
+    max-height: 300px;
+  }
+}
+
+/* Record pages: identity, round quick actions, progress and page parts. */
+.sx-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sx-who b {
+  font-size: 16px;
+}
+.sx-face {
+  display: grid;
+  place-items: center;
+  flex: 0 0 52px;
+  height: 52px;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  background: var(--wash);
+  color: var(--gold);
+  font-size: 17px;
+  font-weight: 600;
+}
+.sx-acts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  flex: 0 1 340px;
+}
+.sx .sx-act:not(.primary) {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--soft);
+}
+.sx-act span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--wash);
+  color: var(--fg);
+}
+.sx .sx-act:not(.primary):hover {
+  color: var(--gold);
+}
+.sx-act:hover span {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.sx-record-cols > aside :is(.sx-acts, .sx-brief) {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.sx-brief h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.cx-go {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cx-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cx-bars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 24px;
+}
+.cx-bar {
+  display: grid;
+  gap: 6px;
+  color: var(--soft);
+}
+.cx-bar b {
+  color: var(--fg);
+}
+.cx-track {
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--line);
+}
+.cx-track i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+@media print {
+  .cx-overview:has(.sx-document),
+  .cx-main:has(.sx-document),
+  .sx-record-cols:has(.sx-document) {
+    display: block;
+  }
+  .cx-overview:has(.sx-document) > .cx-side,
+  .cx-main:has(.sx-document) > :not(.sx-document),
+  .sx-body:has(.sx-document) > :not(.sx-document, .cx-overview),
+  .sx-record:has(.sx-document) > header,
+  .sx-record-cols:has(.sx-document) > aside,
+  .shell:has(.sx-record .sx-document) :is(nav, .hero, .toolbar) {
+    display: none;
+  }
+}
+
+.shell.light .vz-late {
+  --vz-2: var(--vk-late);
+}
+
+/* Nền sáng: hồ sơ chi tiết dùng cùng màu ý nghĩa với thẻ số liệu. */
+.shell.light .sx-grid th:first-child {
+  background: #e3ecf8;
+}
+.shell.light .cx-tile[data-tone] strong {
+  color: var(--tone);
+}
+.shell.light .sx-face {
+  color: white;
+  background: var(--vk-band);
+  border-color: var(--vk-band);
+}
+.shell.light .sx-act span {
+  color: var(--vk-base);
+  background: var(--vk-base-bg);
+  border-color: transparent;
+}
+.shell.light .sx-act:hover span {
+  color: white;
+  background: var(--vk-band);
+}
+
+.shell.light .sx-tag {
+  border-color: transparent;
+  color: var(--tag);
+  background: var(--tag-bg);
+}
+.shell.light .sx-tag[data-color="Đỏ"] {
+  --tag: var(--vk-late);
+  --tag-bg: var(--vk-late-bg);
+}
+.shell.light .sx-tag[data-color="Vàng"] {
+  --tag: var(--vk-wait);
+  --tag-bg: var(--vk-wait-bg);
+}
+.shell.light .sx-tag[data-color="Xanh lá"] {
+  --tag: var(--vk-good);
+  --tag-bg: var(--vk-good-bg);
+}
+.shell.light .sx-tag[data-color="Xanh dương"] {
+  --tag: var(--vk-base);
+  --tag-bg: var(--vk-base-bg);
 }

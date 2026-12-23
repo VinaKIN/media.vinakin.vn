@@ -8,9 +8,6 @@
   --card: linear-gradient(140deg, #15385a, #0a2443);
   --gold: var(--vk-gold);
 }
-.light aside {
-  background: white;
-}
 .shell .panel {
   border-radius: var(--vk-radius);
 }
@@ -197,7 +194,7 @@
 }
 .light .gh-btn.major,
 .light .gh-btn[aria-pressed="true"] {
-  background: var(--vk-primary);
+  background: var(--vk-cta);
   color: white;
 }
 .gh-btn:hover:not(:disabled) {

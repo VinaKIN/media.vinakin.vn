@@ -149,8 +149,8 @@ function RecordPage({
       </header>
       <div className="sx-record-cols">
         <aside className="panel sx-stack">
-          {summary}
           {tools}
+          {summary}
         </aside>
         <div className="panel sx-body">{children}</div>
       </div>
@@ -337,7 +337,14 @@ export function Tabs({
           type="button"
           key={n}
           aria-pressed={current === n}
-          onClick={() => m.set({ [param]: n, page: "", metric: "" })}
+          onClick={() =>
+            m.set(
+              // Only list tabs restart the list; record tabs keep its place.
+              ["tab", "mode"].includes(param)
+                ? { [param]: n, page: "", metric: "" }
+                : { [param]: n },
+            )
+          }
         >
           {n}
           {counts[n] !== undefined && (
@@ -466,7 +473,7 @@ const fieldNames: Record<string, string> = {
   attendees: "Người tham gia",
   progress: "Tiến độ (%)",
   allDay: "Cả ngày",
-  parent: "Thuộc loại",
+  parent: "Trực thuộc",
   unit: "Đơn vị",
   brand: "Thương hiệu",
   origin: "Xuất xứ",
@@ -510,6 +517,11 @@ const fieldNames: Record<string, string> = {
   org: "Tổ chức",
   zalo: "Zalo",
   external: "Mã bên ngoài",
+  shortName: "Tên viết tắt",
+  industry: "Ngành nghề",
+  legal: "Loại hình",
+  scale: "Quy mô doanh thu",
+  shipping: "Địa chỉ giao hàng",
 };
 const roleName = (v: string) => titles[v as keyof typeof titles] ?? v;
 function changed(before: string, after: string) {
@@ -538,7 +550,10 @@ function changed(before: string, after: string) {
     [...new Set([...Object.keys(a), ...Object.keys(b)])]
       // Fields without a name are internal bookkeeping.
       .filter(
-        (k) => fieldNames[k] && JSON.stringify(a[k]) !== JSON.stringify(b[k]),
+        (k) =>
+          // A field left empty in the form is not a change.
+          fieldNames[k] &&
+          JSON.stringify(a[k] || "") !== JSON.stringify(b[k] || ""),
       )
       .map((k) => fieldNames[k] + ": " + show(a[k]) + " → " + show(b[k]))
   );
@@ -629,6 +644,7 @@ export function NewButton({ label }: { label: string }) {
     </button>
   );
 }
+const pageSizes = [20, 50, 100];
 export function Grid({
   title,
   rows,
@@ -644,6 +660,7 @@ export function Grid({
   hideMetrics = false,
   body,
   whole,
+  arrange,
 }: {
   title: string;
   rows: Row[];
@@ -660,12 +677,17 @@ export function Grid({
   body?: (rows: Row[]) => ReactNode;
   // Shows every matching row at once, without pages.
   whole?: (rows: Row[]) => ReactNode;
+  // Display order of the columns. Saved links keep using their position in cols.
+  arrange?: number[];
 }) {
   const m = useSales(),
     p = m.params;
   const [selected, select] = useState<string[]>([]);
   const hidden = (p.hide || "").split(",").filter(Boolean);
-  const columns = cols.filter((c, i) => !i || !hidden.includes(String(i)));
+  const order = arrange ?? cols.map((_, i) => i);
+  const columns = order
+    .filter((i) => !i || !hidden.includes(String(i)))
+    .map((i) => cols[i]);
   const metric = metrics?.[Number(p.metric)];
   const keyword = searchKey(p.q || "");
   const found = rows.filter(
@@ -692,9 +714,10 @@ export function Grid({
           numeric: true,
         }) * (p.desc ? -1 : 1),
     );
-  const pages = Math.max(1, Math.ceil(found.length / 20)),
+  const size = pageSizes.find((n) => String(n) === p.size) ?? pageSizes[0];
+  const pages = Math.max(1, Math.ceil(found.length / size)),
     page = Math.min(pages, Math.max(1, Math.floor(Number(p.page) || 1)));
-  const slice = found.slice(20 * (page - 1), page * 20);
+  const slice = found.slice(size * (page - 1), page * size);
   const values = (r: Row) =>
     columns.map(([, f, render]) => (render ? render(r) : String(f(r))));
   const chosen = found.filter((r) => selected.includes(r.id));
@@ -702,7 +725,11 @@ export function Grid({
     open ?? ((r: Row) => m.set({ view: r.id, section: "", op: "", edit: "" }));
   const reset = () => {
     select([]);
-    m.set({ tab: p.tab || "", mode: p.mode || "" }, true, true);
+    m.set(
+      { tab: p.tab || "", mode: p.mode || "", size: p.size || "" },
+      true,
+      true,
+    );
   };
   return (
     <div className="sx-list" hidden={!!(p.full && m.db[p.view])}>
@@ -746,8 +773,8 @@ export function Grid({
               <TableProperties size={16} /> Cột
             </summary>
             <div className="sx-pop panel">
-              {cols.map(([name], i) => (
-                <label key={name}>
+              {order.map((i) => (
+                <label key={i}>
                   <input
                     type="checkbox"
                     disabled={!i}
@@ -761,7 +788,7 @@ export function Grid({
                       })
                     }
                   />
-                  {name}
+                  {cols[i][0]}
                 </label>
               ))}
             </div>
@@ -855,8 +882,31 @@ export function Grid({
             <button onClick={reset}>Xem lại danh sách</button>
           </div>
         )}
-        {pages > 1 && !whole && (
+        {found.length > pageSizes[0] && !whole && (
           <div className="sx-line sx-pager">
+            <span className="cx-range">
+              {size * (page - 1) + 1}–{Math.min(found.length, size * page)}{" "}
+              trong {found.length}
+            </span>
+            <select
+              aria-label="Số dòng mỗi trang"
+              value={size}
+              onChange={(e) =>
+                m.set({
+                  size:
+                    e.target.value === String(pageSizes[0])
+                      ? ""
+                      : e.target.value,
+                  page: "",
+                })
+              }
+            >
+              {pageSizes.map((n) => (
+                <option key={n} value={n}>
+                  {n} dòng
+                </option>
+              ))}
+            </select>
             <button
               aria-label="Trang trước"
               disabled={page <= 1}

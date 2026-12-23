@@ -8,6 +8,7 @@ import {
   Dialog,
   Facts,
   Timeline,
+  options,
   read,
   Missing,
   type Column,
@@ -18,17 +19,31 @@ import { RecordDialog } from "./record/RecordDialog";
 import { Care, QuickEdit } from "./record/ListViews";
 import { CustomerListTabs } from "./after/Leads";
 import {
-  DealFacts,
   DealGoods,
   DealPapers,
   DealPeople,
   DealStats,
-  StepBar,
   dealTabs,
   useMissing,
 } from "./record/DealTabs";
 import { ActivityForm } from "./activities/ActivityForm";
 import { Calendar, calendarTabs } from "./activities/Calendar";
+import { CustomerCare } from "./record/CustomerCare";
+import { CustomerOverview } from "./record/CustomerOverview";
+import {
+  clientOf,
+  ContactInfo,
+  ContactOverview,
+  DealOverview,
+} from "./record/RecordOverviews";
+import {
+  CustomerContacts,
+  CustomerInfo,
+  CustomerSales,
+  CustomerSupport,
+  customerCounts,
+  customerTabs,
+} from "./record/CustomerTabs";
 import {
   Activities,
   Notes,
@@ -36,22 +51,29 @@ import {
   noteTab,
   recordCounts,
 } from "./record/RecordTabs";
-import { buyers, reasons, steps, type Row } from "../../lib/crm/sales-model";
+import {
+  buyers,
+  industries,
+  legalForms,
+  payTerms,
+  reasons,
+  scales,
+  steps,
+  type Row,
+} from "../../lib/crm/sales-model";
 import {
   cash,
   short,
   vi,
   sum,
   ensure,
-  debt,
-  confirmed,
-  days,
   makeLine,
   total,
   pipeline,
   dealLane,
   resolveCustomer,
 } from "../../lib/crm/sales-calc";
+import { figuresOf } from "../../lib/crm/customer-360";
 import { reps } from "../../lib/crm/presentation";
 import {
   parseSheet,
@@ -204,6 +226,16 @@ function PeopleForm({
                 days: Number(get("days")),
                 contact: get("contact"),
                 taxId: get("taxId"),
+                shortName: get("shortName"),
+                legal: get("legal"),
+                industry: get("industry"),
+                scale: get("scale"),
+                shipping: get("shipping"),
+                terms: get("terms"),
+                // Keep a parent the current role cannot see.
+                parent:
+                  get("parent") ||
+                  (r?.parent && !m.db[r.parent] ? r.parent : undefined),
               }
             : kind === "contact"
               ? {
@@ -242,6 +274,13 @@ function PeopleForm({
             m.addCustomers([parsed.data], {
               credit: data.credit,
               days: data.days,
+              shortName: data.shortName,
+              legal: data.legal,
+              industry: data.industry,
+              scale: data.scale,
+              shipping: data.shipping,
+              terms: data.terms,
+              parent: data.parent,
             })
           ) {
             if (more) {
@@ -335,14 +374,72 @@ function PeopleForm({
               options={buyers}
             />
             <Field
+              name="legal"
+              label="Loại hình"
+              value={source?.legal}
+              options={legalForms}
+            />
+            <Field
+              name="shortName"
+              label="Tên viết tắt"
+              value={source?.shortName}
+            />
+            <Field name="taxId" label="Mã số thuế" value={source?.taxId} />
+            <Field
+              name="industry"
+              label="Ngành nghề"
+              value={source?.industry}
+              options={industries}
+            />
+            <Field
+              name="scale"
+              label="Quy mô doanh thu"
+              value={source?.scale}
+              options={scales}
+            />
+            <Field
+              name="parent"
+              label="Công ty mẹ"
+              value={source?.parent}
+              options={options(
+                m.rows("customer").filter((x) => x.id !== id && !x.mergedInto),
+              )}
+            />
+            <Field
               name="contact"
               label="Người liên hệ"
               value={source?.contact}
             />
             <Field name="city" label="Tỉnh/thành" value={source?.city} />
             <Field name="source" label="Nguồn" value={source?.source} />
-            <Field name="address" label="Địa chỉ" value={source?.address} />
-            <Field name="taxId" label="Mã số thuế" value={source?.taxId} />
+            <Field
+              name="address"
+              label="Địa chỉ hóa đơn"
+              value={source?.address}
+            />
+            <div className="cx-ship">
+              <Field
+                name="shipping"
+                label="Địa chỉ giao hàng"
+                value={source?.shipping}
+              />
+              <button
+                type="button"
+                onClick={(e) => {
+                  const box = e.currentTarget.form!.elements,
+                    at = (k: string) => box.namedItem(k) as HTMLInputElement;
+                  at("shipping").value = at("address").value;
+                }}
+              >
+                Chép từ địa chỉ hóa đơn
+              </button>
+            </div>
+            <Field
+              name="terms"
+              label="Điều khoản thanh toán"
+              value={source?.terms}
+              options={payTerms}
+            />
             <Field
               name="credit"
               type="number"
@@ -531,19 +628,9 @@ function Profile({ r }: { r: Row }) {
   // Merged customer records are read through their link.
   const mine = (x: Row) => resolveCustomer(m.db, x.customer ?? "") === id;
   const quotes = m.rows("quote").filter((q) => (d ? q.deal === r.id : mine(q))),
-    orders = m.rows("order").filter((o) => (d ? o.deal === r.id : mine(o))),
-    sold = orders.filter(confirmed),
-    balance = sum(sold, debt);
+    orders = m.rows("order").filter((o) => (d ? o.deal === r.id : mine(o)));
   const tabs = c
-    ? [
-        "Tổng quan",
-        "Liên hệ",
-        activityTab,
-        "Giao dịch",
-        "Hàng đã mua",
-        noteTab,
-        "Lịch sử",
-      ]
+    ? customerTabs
     : a
       ? ["Tổng quan", noteTab, "Lịch sử"]
       : d
@@ -556,8 +643,19 @@ function Profile({ r }: { r: Row }) {
             noteTab,
             "Lịch sử",
           ]
-        : ["Tổng quan", activityTab, noteTab, "Lịch sử"];
-  const missing = useMissing(r);
+        : r.kind === "contact"
+          ? [
+              "Tổng quan",
+              "Thông tin",
+              "Bán hàng",
+              activityTab,
+              noteTab,
+              "Lịch sử",
+            ]
+          : ["Tổng quan", activityTab, noteTab, "Lịch sử"];
+  const missing = useMissing(r),
+    person = r.kind === "contact",
+    company = person ? clientOf(m, r) : undefined;
   const section = p.section || tabs[0],
     view = (
       slug: Parameters<typeof m.href>[0],
@@ -625,8 +723,53 @@ function Profile({ r }: { r: Row }) {
     <RecordDialog
       row={r}
       title={r.id + " · " + r.name}
+      facts={
+        c
+          ? [
+              ["Mã số thuế", r.taxId],
+              ["Điện thoại", r.phone],
+              ["Email", r.email],
+              ["Loại hình", r.legal],
+              ["Ngành nghề", r.industry],
+              ["Quy mô doanh thu", r.scale],
+              ["Phân nhóm", r.group],
+              ["Tỉnh/thành", r.city],
+              ["Nguồn", r.source],
+            ]
+          : person
+            ? [
+                ["Chức danh", r.job],
+                ["Điện thoại", r.phone],
+                ["Email", r.email],
+                ["Kênh ưu tiên", r.channel],
+                ["Sinh nhật", r.birthday],
+              ]
+            : d
+              ? [
+                  ["Bước", steps[(r.step ?? 1) - 1]],
+                  ["Hẹn tiếp theo", vi(r.next)],
+                  ["Phản hồi", r.feedback],
+                ]
+              : undefined
+      }
       bar={
         <>
+          {c && r.active && (
+            <a
+              className="customer-button primary"
+              href={m.href("crm-orders", { view: "new", from: r.id })}
+            >
+              Tạo đơn
+            </a>
+          )}
+          {person && r.active && company?.active && (
+            <a
+              className="customer-button primary"
+              href={m.href("crm-quotes", { view: "new", from: r.id })}
+            >
+              Lập báo giá
+            </a>
+          )}
           {((!d && !a) || nextStatus || (a && r.status !== "Hoàn thành")) && (
             <button type="button" onClick={() => m.set({ edit: "1" })}>
               Sửa
@@ -668,12 +811,20 @@ function Profile({ r }: { r: Row }) {
       <Tabs
         names={tabs}
         param="section"
-        counts={{
-          ...recordCounts(m, r),
-          "Liên hệ": m.rows("contact").filter(mine).length,
-          [dealTabs.goods]: r.lines?.length ?? 0,
-          [dealTabs.papers]: quotes.length + orders.length,
-        }}
+        counts={
+          c
+            ? customerCounts(m, r)
+            : company
+              ? {
+                  ...recordCounts(m, r),
+                  "Bán hàng": customerCounts(m, company)["Bán hàng"],
+                }
+              : {
+                  ...recordCounts(m, r),
+                  [dealTabs.goods]: r.lines?.length ?? 0,
+                  [dealTabs.papers]: quotes.length + orders.length,
+                }
+        }
       />
       {section === "Lịch sử" ? (
         <Timeline id={r.id} />
@@ -681,113 +832,42 @@ function Profile({ r }: { r: Row }) {
         <Activities row={r} />
       ) : section === noteTab ? (
         <Notes row={r} />
+      ) : c && section === "Thông tin" ? (
+        <CustomerInfo r={r} />
+      ) : c && section === "Liên hệ" ? (
+        <CustomerContacts r={r} />
+      ) : c && section === "Bán hàng" ? (
+        <CustomerSales r={r} />
+      ) : c && section === "Hỗ trợ" ? (
+        <CustomerSupport r={r} />
+      ) : c ? (
+        <CustomerOverview r={r} />
+      ) : person && section === "Thông tin" ? (
+        <ContactInfo r={r} />
+      ) : person && section === "Bán hàng" ? (
+        company ? (
+          <>
+            <p>Đơn hàng, báo giá và cơ hội của {company.name}.</p>
+            <CustomerSales r={company} />
+          </>
+        ) : (
+          <p>Khách hàng của liên hệ này nằm ngoài phạm vi phụ trách.</p>
+        )
+      ) : person ? (
+        <ContactOverview r={r} />
       ) : section === dealTabs.goods ? (
         <DealGoods row={r} />
       ) : section === dealTabs.papers ? (
         <DealPapers row={r} />
       ) : section === dealTabs.people ? (
         <DealPeople row={r} />
-      ) : section === "Liên hệ" ? (
-        <>
-          {view("crm-contacts", "Thêm liên hệ")}
-          {m
-            .rows("contact")
-            .filter(mine)
-            .map((x) => (
-              <a
-                className="sx-link"
-                key={x.id}
-                href={m.href("crm-contacts", { view: x.id })}
-              >
-                {x.name} · {x.job} {x.main ? " · Chính" : ""}
-              </a>
-            ))}
-        </>
-      ) : section === "Giao dịch" ? (
-        <>
-          {[...orders, ...quotes, ...m.rows("deal"), ...m.rows("activity")]
-            .filter(mine)
-            .sort((a, b) => b.date.localeCompare(a.date))
-            .map((x) => (
-              <a
-                key={x.id}
-                className="sx-link"
-                href={m.href(
-                  x.kind === "order"
-                    ? "crm-orders"
-                    : x.kind === "quote"
-                      ? "crm-quotes"
-                      : x.kind === "deal"
-                        ? "crm-deals"
-                        : "crm-activities",
-                  { view: x.id },
-                )}
-              >
-                {vi(x.date)} · {x.id} · {x.name} · {x.status}
-              </a>
-            ))}
-        </>
-      ) : section === "Hàng đã mua" ? (
-        <>
-          {sold.flatMap((o) =>
-            o.lines?.map((l, i) => (
-              <p key={o.id + i}>
-                {o.id} · {m.db[l.sku]?.name} × {l.qty}
-              </p>
-            )),
-          )}
-          {!sold.length && <p>Chưa có đơn xác nhận.</p>}
-        </>
-      ) : (
-        <>
-          <Facts
-            items={[
-              ["Phụ trách", r.rep || "Chưa giao"],
-              ["Khách hàng", m.db[id]?.name],
-              ["Tình trạng", r.status || (r.active ? "Theo dõi" : "Ngừng")],
-              ["Ghi chú", r.note],
-            ]}
-          />
-          {c && (
+      ) : d ? (
+        <DealOverview
+          r={r}
+          quotes={quotes}
+          orders={orders}
+          action={
             <>
-              <Facts
-                items={[
-                  ["Điện thoại", r.phone],
-                  ["Email", r.email],
-                  ["Địa chỉ", r.address || r.city],
-                  ["Nhóm", r.group],
-                  ["Tổng mua gồm VAT", cash(sum(sold, total))],
-                  ["Còn phải thu", cash(balance)],
-                  [
-                    "Lần mua cuối",
-                    vi(
-                      sold
-                        .map((x) => x.date)
-                        .sort()
-                        .at(-1),
-                    ),
-                  ],
-                  ["Hạn mức", cash(r.credit ?? 0)],
-                  ["Số ngày nợ", r.days],
-                ]}
-              />
-              {((!!r.credit && balance > r.credit) ||
-                (!!r.days &&
-                  sold.some(
-                    (x) => debt(x) && days(x.date, m.today) > r.days!,
-                  ))) && <p className="red">Vượt hạn mức hoặc thời gian nợ.</p>}
-              <div className="sx-line">
-                {view("crm-deals", "Tạo cơ hội")}
-                {view("crm-quotes", "Lập báo giá")}
-                {!!sold.length && view("crm-orders", "Tạo đơn mua lại")}
-                {view("crm-activities", "Tạo việc")}
-              </div>
-            </>
-          )}
-          {d && (
-            <>
-              <StepBar row={r} />
-              <DealFacts row={r} />
               {!r.rep ? (
                 <button
                   type="button"
@@ -801,22 +881,18 @@ function Profile({ r }: { r: Row }) {
                 view("crm-quotes", "Lập báo giá")
               )}
             </>
-          )}
-          {r.kind === "contact" && (
-            <>
-              <Facts
-                items={[
-                  ["Chức danh", r.job],
-                  ["Kênh", r.channel],
-                  ["Sinh nhật", r.birthday],
-                  ["Điện thoại", r.phone],
-                  ["Email", r.email],
-                ]}
-              />
-              {view("crm-activities", "Tạo cuộc gọi", { type: "Cuộc gọi" })}
-              {view("crm-activities", "Tạo lịch hẹn", { type: "Lịch hẹn" })}
-            </>
-          )}
+          }
+        />
+      ) : (
+        <>
+          <Facts
+            items={[
+              ["Phụ trách", r.rep || "Chưa giao"],
+              ["Khách hàng", m.db[id]?.name],
+              ["Tình trạng", r.status || (r.active ? "Theo dõi" : "Ngừng")],
+              ["Ghi chú", r.note],
+            ]}
+          />
           {a && (
             <>
               <Facts
@@ -972,11 +1048,9 @@ export function People() {
     kind = c ? "customer" : d ? "deal" : a ? "activity" : "contact",
     title = c ? "khách hàng" : d ? "cơ hội" : a ? "hoạt động" : "liên hệ";
   const r = m.db[p.view],
+    figures = (x: Row) => figuresOf(m.db, x, m.today),
     // A merged customer is counted once, under the record that absorbed it.
-    rows = m.rows(kind).filter((x) => !x.mergedInto),
-    orders = m.rows("order").filter(confirmed);
-  const sales = (r: Row) =>
-    orders.filter((o) => resolveCustomer(m.db, o.customer ?? "") === r.id);
+    rows = m.rows(kind).filter((x) => !x.mergedInto);
   const name = (r: Row) => m.db[r.customer ?? r.target ?? ""]?.name || "—",
     rep = (r: Row) => r.rep || "Chưa giao",
     status = (r: Row) =>
@@ -997,15 +1071,26 @@ export function People() {
         ["Tỉnh/thành", (x) => x.city || "—"],
         ["Nguồn", (x) => x.source || "—"],
         owner,
-        [
-          "Công nợ",
-          (x) => sum(sales(x), debt),
-          (x) => cash(sum(sales(x), debt)),
-        ],
+        ["Công nợ", (x) => figures(x).debt, (x) => cash(figures(x).debt)],
         [
           "Tình trạng",
           (x) =>
-            !x.active ? "Ngừng" : sales(x).length ? "Đã mua" : "Chưa mua",
+            !x.active ? "Ngừng" : figures(x).count ? "Đã mua" : "Chưa mua",
+        ],
+        ["Điện thoại", (x) => x.phone || "—"],
+        ["Thẻ", (x) => x.tags?.join(", ") || "—"],
+        ["Số đơn", (x) => figures(x).count],
+        ["Doanh số", (x) => figures(x).sales, (x) => cash(figures(x).sales)],
+        [
+          "Mua gần nhất",
+          (x) => figures(x).last ?? "",
+          (x) => vi(figures(x).last),
+        ],
+        ["Kỳ mua lại", (x) => figures(x).due],
+        [
+          "Dự kiến mua lại",
+          (x) => figures(x).next ?? "",
+          (x) => vi(figures(x).next),
         ],
       ]
     : d
@@ -1037,18 +1122,37 @@ export function People() {
             owner,
             ["Người chính", (x) => (x.main ? "Chính" : "Khác")],
           ];
-  const metric = (label: string, fn: (x: Row) => boolean): KPI => [
-    label,
-    rows.filter(fn).length,
-    fn,
-  ];
+  const metric = (
+    label: string,
+    fn: (x: Row) => boolean,
+    info?: string,
+  ): KPI => [label, rows.filter(fn).length, fn, info];
   const f = pipeline(rows, m.db.settings);
   const metrics: KPI[] = c
     ? [
-        metric("Khách hàng", () => true),
-        metric("Đã mua", (x) => sales(x).length > 0),
-        metric("Còn nợ", (x) => sum(sales(x), debt) > 0),
-        metric("Chưa giao", (x) => !x.rep),
+        metric(
+          "Khách hàng",
+          () => true,
+          rows.filter((x) => figures(x).due === "Sắp đến kỳ").length +
+            " khách sắp đến kỳ mua lại",
+        ),
+        metric(
+          "Đã mua",
+          (x) => figures(x).count > 0,
+          "Doanh số " + short(sum(rows, (x) => figures(x).sales)),
+        ),
+        metric(
+          "Còn nợ",
+          (x) => figures(x).debt > 0,
+          short(sum(rows, (x) => figures(x).debt)) +
+            ", quá hạn " +
+            short(sum(rows, (x) => figures(x).late)),
+        ),
+        metric(
+          "Chưa giao",
+          (x) => !x.rep,
+          rows.some((x) => !x.rep) ? "Cần giao người phụ trách" : undefined,
+        ),
       ]
     : d
       ? [
@@ -1077,7 +1181,8 @@ export function People() {
     !(c || d) || !p.mode
       ? undefined
       : p.mode === "Chăm sóc"
-        ? (slice: Row[]) => <Care rows={slice} />
+        ? (slice: Row[]) =>
+            c ? <CustomerCare rows={slice} /> : <Care rows={slice} />
         : p.mode === "Sửa nhanh"
           ? (slice: Row[]) => <QuickEdit key={p.page} rows={slice} />
           : undefined;
@@ -1094,9 +1199,12 @@ export function People() {
         rows={pageRows}
         cols={cols}
         metrics={metrics}
+        arrange={
+          c ? [0, 9, 1, 8, 2, 3, 5, 10, 11, 6, 12, 14, 13, 7, 4] : undefined
+        }
         filters={
           c
-            ? [cols[2], cols[3], cols[4], owner, cols[7]]
+            ? [cols[2], cols[3], cols[4], owner, cols[7], cols[13]]
             : d
               ? [owner, cols[4], cols[3]]
               : a

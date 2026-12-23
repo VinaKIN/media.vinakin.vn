@@ -1,4 +1,5 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
+import { toneOf } from "@/lib/crm/tone";
 
 type Metric = {
   title: string;
@@ -51,6 +52,7 @@ export function SalesMetrics({
     <section className="metrics" aria-label={label}>
       {items.map((item) => {
         const { title, value, icon: Icon, info, plain, change, trend } = item;
+        const tone = toneOf(title, value);
         const content = (
           <>
             <span className="metric-label">
@@ -75,6 +77,7 @@ export function SalesMetrics({
             <button
               type="button"
               className="panel metric"
+              data-tone={tone}
               key={title}
               aria-pressed={item.pressed}
               onClick={item.select}
@@ -84,12 +87,17 @@ export function SalesMetrics({
           );
         if ("link" in item)
           return (
-            <a key={title} className="panel metric" href={item.link}>
+            <a
+              key={title}
+              className="panel metric"
+              data-tone={tone}
+              href={item.link}
+            >
               {content}
             </a>
           );
         return (
-          <div key={title} className="panel metric">
+          <div key={title} className="panel metric" data-tone={tone}>
             {content}
           </div>
         );

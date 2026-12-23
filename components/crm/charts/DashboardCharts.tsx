@@ -54,7 +54,7 @@ export function useBusinessBlocks(
   const trend = items("luy-ke").map((t) => ({ ...t, label: vi(t.key) }));
   const aging = items("tuoi-no").map((x, i) => ({
     ...x,
-    tone: i ? ("warn" as const) : undefined,
+    tone: i ? ("late" as const) : undefined,
   }));
   const owed = sum(aging, (x) => x.value);
 
@@ -94,7 +94,7 @@ export function useBusinessBlocks(
   const brandSales = items("hang");
   const coming = items("du-kien-thu").map((c, i) => ({
     ...c,
-    tone: i ? undefined : ("warn" as const),
+    tone: i ? undefined : ("late" as const),
   }));
   const parts = items("trang-thai");
   const statuses = statusRows.map(([id, label, names]) => ({

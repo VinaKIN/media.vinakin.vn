@@ -85,19 +85,15 @@ export function StepBar({ row: r }: { row: Row }) {
   );
 }
 
+// What the figures at the top of the page do not show.
 export function DealFacts({ row: r }: { row: Row }) {
   const m = useSales(),
-    odds = m.db.settings.odds?.[(r.step ?? 1) - 1] ?? 0,
-    open = r.status === "Đang mở",
     next = activitiesOf(m, r)
       .filter((a) => a.status !== "Hoàn thành")
       .at(-1);
   return (
     <Facts
       items={[
-        ["Giá trị", cash(total(r))],
-        ["Tỷ lệ theo bước", open ? odds + "%" : r.status],
-        ["Dự báo", open ? cash(Math.round((total(r) * odds) / 100)) : "—"],
         ["Ngày dự kiến chốt", r.due ? vi(r.due) : "Chưa nhập"],
         [
           "Việc tiếp theo",
@@ -108,8 +104,6 @@ export function DealFacts({ row: r }: { row: Row }) {
               : "Chưa có",
         ],
         ["Tuổi cơ hội", days(r.date, m.today) + " ngày"],
-        ["Phản hồi", r.feedback],
-        ["Lý do", r.reason],
       ]}
     />
   );

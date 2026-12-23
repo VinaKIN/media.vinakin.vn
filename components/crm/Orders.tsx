@@ -24,6 +24,7 @@ import {
   ServiceSettings,
 } from "./after/AfterSales";
 import { RecordDialog } from "./record/RecordDialog";
+import { OrderOverview } from "./record/RecordOverviews";
 import {
   Activities,
   Notes,
@@ -207,7 +208,7 @@ function Detail({ row: r }: { row: Row }) {
         }}
       />
       {section === "Chi tiết" ? (
-        <>
+        <OrderOverview r={r}>
           <Approval r={r} />
           {r.deal && (
             <a className="sx-link" href={m.href("crm-deals", { view: r.deal })}>
@@ -229,11 +230,10 @@ function Detail({ row: r }: { row: Row }) {
               ["Hạn thu", vi(r.due)],
               ["Đã thu", cash(paid(r))],
               ["Còn nợ", cash(debt(r))],
-              ["Ghi doanh số", r.recognition || "Chưa đề nghị"],
               ["Lý do", r.reason],
             ]}
           />
-        </>
+        </OrderOverview>
       ) : section === "Lịch sử" ? (
         <Timeline id={r.id} />
       ) : section === activityTab ? (

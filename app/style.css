@@ -92,9 +92,9 @@ svg {
   min-height: 100vh;
 }
 .shell.light {
-  --green: #097256;
-  --red: #ac2c43;
-  --aqua: #097897;
+  --green: var(--vk-good);
+  --red: var(--vk-late);
+  --aqua: #06607a;
   --shadow: var(--vk-shadow);
 }
 .shell.mini {
@@ -112,7 +112,6 @@ aside {
   border-right: 1px solid #9fcdff17;
 }
 .light aside {
-  background: #f6fbff99;
   border-right-color: var(--line);
 }
 .brand {
@@ -245,7 +244,6 @@ main {
   border-top: 1px solid #cbd6f32e;
 }
 .light .bar {
-  background: #ffffff88;
   border-bottom: 1px solid var(--line);
 }
 .bar h1 {
@@ -344,10 +342,6 @@ main {
     radial-gradient(circle, #c6d9ff47 0.8px, transparent 1.3px) 0 0/44px 44px,
     repeating-linear-gradient(90deg, #b4cfff0c 0 1px, transparent 1px 44px);
   flex-direction: column;
-}
-.light .hero {
-  background: linear-gradient(135deg, #e2eeffed, #ffffffca);
-  box-shadow: var(--shadow);
 }
 .progress-note {
   font-size: 12px;
@@ -827,8 +821,8 @@ dd {
   border-color: #f2d493;
 }
 .light .customer-button.primary {
-  background: var(--vk-primary);
-  border-color: var(--vk-primary);
+  background: var(--vk-cta);
+  border-color: var(--vk-cta);
   color: white;
 }
 .customer-button.primary:hover {
@@ -1322,4 +1316,114 @@ footer {
   .pipeline b {
     font-size: 12px;
   }
+}
+
+/* Nền sáng: khung navy, thanh tiêu đề xanh, màu số liệu theo ý nghĩa. */
+@media screen {
+  html:has(.shell.light) {
+    color-scheme: light;
+  }
+  body:has(> .shell.light, > div > .shell.light) {
+    background: var(--bg-surface-light);
+  }
+  .shell.light > aside,
+  .shell.light .bar,
+  .shell.light .hero {
+    --fg: #ffffff;
+    --soft: #d3e1f5;
+    --muted: #b4c8e6;
+    --gold: #ffdf9b;
+    --line: #ffffff38;
+    --wash: #ffffff14;
+    --hover: #ffffff26;
+    color: var(--fg);
+  }
+  .shell.light > aside {
+    background: var(--vk-rail);
+    border-right-color: #ffffff1a;
+    scrollbar-color: #ffffff40 transparent;
+  }
+  .shell.light > aside nav a[aria-current] {
+    background: #1d4a82;
+    color: white;
+    box-shadow: inset 3px 0 #ff5a72;
+  }
+  .shell.light .bar {
+    background: var(--vk-band);
+    border: 0;
+  }
+  .shell.light :is(aside, .bar) button.vk-switch {
+    background: #ffffff1c;
+    color: white;
+    border-color: #ffffff4d;
+  }
+  .shell.light .hero {
+    background: linear-gradient(120deg, #0b2f63, var(--vk-band) 60%, #1c5ba8);
+    border-color: transparent;
+  }
+  .shell.light .hero .demo-tag {
+    background: #ffffff1f;
+  }
+}
+.light .customer-button.primary:hover {
+  filter: none;
+  background: var(--vk-cta-hover);
+}
+.shell.light .metric {
+  --tone: var(--vk-base);
+  --tone-bg: var(--vk-base-bg);
+}
+.shell.light [data-tone="good"] {
+  --tone: var(--vk-good);
+  --tone-bg: var(--vk-good-bg);
+}
+.shell.light [data-tone="wait"] {
+  --tone: var(--vk-wait);
+  --tone-bg: var(--vk-wait-bg);
+}
+.shell.light [data-tone="late"] {
+  --tone: var(--vk-late);
+  --tone-bg: var(--vk-late-bg);
+}
+.shell.light .metric i {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 9px;
+  color: white;
+  background: var(--tone);
+}
+.shell.light .metric strong {
+  color: var(--tone);
+}
+.shell.light .metric small {
+  color: var(--soft);
+}
+.shell.light :is(a, button).metric:hover {
+  border-color: var(--tone);
+}
+.shell.light .metric[aria-pressed="true"] {
+  border-color: var(--tone);
+  background: var(--tone-bg);
+  box-shadow: var(--shadow);
+}
+.shell.light .status {
+  color: var(--vk-base);
+  background: var(--vk-base-bg);
+}
+.shell.light .status.green {
+  color: var(--vk-good);
+  background: var(--vk-good-bg);
+}
+.shell.light .status.gold {
+  color: var(--vk-wait);
+  background: var(--vk-wait-bg);
+}
+.shell.light .status.red {
+  color: var(--vk-late);
+  background: var(--vk-late-bg);
+}
+.shell.light th {
+  color: var(--soft);
+  background: #e3ecf8;
 }

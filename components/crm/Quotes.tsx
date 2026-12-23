@@ -1,4 +1,5 @@
 import { RecordDialog } from "./record/RecordDialog";
+import { QuoteOverview } from "./record/RecordOverviews";
 import {
   Activities,
   Notes,
@@ -193,7 +194,12 @@ export function DocumentForm({
             <Field
               name="address"
               label="Địa chỉ giao"
-              value={r?.address || selected?.address || selected?.city}
+              value={
+                r?.address ||
+                selected?.shipping ||
+                selected?.address ||
+                selected?.city
+              }
             />
             <Field
               name="due"
@@ -575,7 +581,7 @@ export function Quotes() {
           ) : p.section === quoteTabs.orders ? (
             <LinkedOrders versions={versions} />
           ) : (
-            <>
+            <QuoteOverview r={r}>
               <Approval r={r} />
               {state(r) === "Đã duyệt" && (
                 <button
@@ -624,7 +630,7 @@ export function Quotes() {
               )}
               {r.reason && <p>{r.reason}</p>}
               <PrintBody r={r} />
-            </>
+            </QuoteOverview>
           )}
         </RecordDialog>
       ) : p.view && !/^[\da-f]{8}-/.test(p.view) ? (
