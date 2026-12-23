@@ -52,6 +52,7 @@ const html = standalone("scripts/portable.tsx", "VinaKIN · CRM Kinh doanh", [
   "app/style.css",
   "app/group.css",
   "app/sales.css",
+  "app/workspace.css",
   "app/quick-bar.css",
   "app/light.css",
 ]);

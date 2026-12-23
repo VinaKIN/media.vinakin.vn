@@ -43,14 +43,21 @@ export function BoardGrid({
       {groups.map((g) => {
         const sizes = g.blocks.map((b) => b.size),
           three = pack(sizes, 3),
-          two = pack(sizes, 2);
+          two = pack(sizes, 2),
+          featured =
+            sizes.join() === "2,1" &&
+            ["thang,tuoi-no", "co-hoi,nhan-vien"].includes(
+              g.blocks.map((b) => b.id).join(),
+            );
         return (
           <section
             key={g.title}
-            className="vz-section"
+            className={featured ? "vz-section ws-pair" : "vz-section"}
             aria-label={g.title || "Các khối"}
           >
-            {g.title && g.title !== "Đang theo dõi" && <h2>{g.title}</h2>}
+            {!featured && g.title && g.title !== "Đang theo dõi" && (
+              <h2>{g.title}</h2>
+            )}
             <div className="vz-grid">
               {g.blocks.map((b, i) => (
                 <div

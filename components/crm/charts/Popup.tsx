@@ -103,6 +103,7 @@ type Extra = "note" | "handoff" | "reject" | "return";
 type Act = (id: string, what: QuickKind | Extra) => void;
 
 export function Popup({
+  overview,
   panels,
   conditions,
   period,
@@ -110,6 +111,7 @@ export function Popup({
   brand,
   onFilter,
 }: {
+  overview?: { info: string; rows: [string, number][] };
   panels: Record<string, Panel>;
   conditions: Conditions;
   period: string;
@@ -179,7 +181,7 @@ export function Popup({
   const money = panel.unit === "money",
     value = sliceValue(panel, slice),
     show = (n: number) => (money ? cash(n) : String(n)),
-    tab = p.pt || "Danh sách",
+    tab = p.pt || (overview ? "Tổng quan" : "Danh sách"),
     row = m.db[p.row],
     pinned = pinId(p.panel, slice.key, conditions);
   const change =
@@ -222,7 +224,13 @@ export function Popup({
               href={
                 panel.page
                   ? m.href(panel.page, panel.report)
-                  : m.href("crm-reports", { ...conditions, ...panel.report })
+                  : m.href("crm-reports", {
+                      ...conditions,
+                      ...panel.report,
+                      ...(slice.range
+                        ? { period: "Tùy chọn", ...slice.range }
+                        : {}),
+                    })
               }
             >
               {panel.page ? "Mở danh sách đầy đủ" : "Mở báo cáo đầy đủ"}
@@ -256,7 +264,11 @@ export function Popup({
           )}
         </div>
         <small>
-          {(panel.everything ? "Toàn bộ, không theo kỳ" : period) +
+          {(panel.everything
+            ? "Toàn bộ, không theo kỳ"
+            : slice.range
+              ? vi(slice.range.start) + " – " + vi(slice.range.end)
+              : period) +
             " · " +
             scope}
         </small>
@@ -289,7 +301,12 @@ export function Popup({
       ) : (
         <>
           <div className="sx-tabs">
-            {["Danh sách", "Diễn biến", "Phân tích"].map((name) => (
+            {[
+              ...(overview ? ["Tổng quan"] : []),
+              "Danh sách",
+              "Diễn biến",
+              "Phân tích",
+            ].map((name) => (
               <button
                 key={name}
                 type="button"
@@ -300,7 +317,19 @@ export function Popup({
               </button>
             ))}
           </div>
-          {tab === "Diễn biến" ? (
+          {tab === "Tổng quan" && overview ? (
+            <div className="ws-breakdown">
+              <h3>{overview.info}</h3>
+              <Bars
+                items={overview.rows.map(([label, value]) => ({
+                  key: label,
+                  label,
+                  value,
+                }))}
+                format={show}
+              />
+            </div>
+          ) : tab === "Diễn biến" ? (
             <Trend entries={slice.entries} money={money} />
           ) : tab === "Phân tích" ? (
             <Analysis
