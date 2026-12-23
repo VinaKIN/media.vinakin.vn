@@ -1293,8 +1293,7 @@ footer {
   .metric small {
     font-size: 11px;
   }
-  .metric-label > svg,
-  .theme ~ .round {
+  .metric-label > svg {
     display: none;
   }
   .hero {

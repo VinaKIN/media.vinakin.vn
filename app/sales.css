@@ -1146,9 +1146,18 @@ html[data-theme="light"] .vz-grid {
   height: 10px;
   border-radius: 2px;
 }
+.sx .vz-tools button:not(.primary) {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
 @media (max-width: 760px) {
   .sx .vz-bars > button:not(.primary),
-  .sx .vz-legend button:not(.primary) {
+  .sx .vz-legend button:not(.primary),
+  .sx .vz-tools button:not(.primary),
+  .sx-role select,
+  .sx input:not([type="checkbox"]),
+  .shell .tools-list > summary {
     min-height: 40px;
   }
 }
@@ -1217,11 +1226,6 @@ html[data-theme="light"] .shell .sx-dialog {
 }
 .vz-legend span.vz-none::before {
   display: none;
-}
-.sx .vz-tools button:not(.primary) {
-  min-height: 32px;
-  padding: 4px 10px;
-  font-size: 12px;
 }
 .vz-matrix {
   display: grid;

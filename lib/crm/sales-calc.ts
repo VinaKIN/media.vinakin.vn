@@ -318,12 +318,17 @@ export function reprice(db: DB, lines: Line[], customer: string, day: string) {
       list: u.unit,
       base,
       price: l.price === l.base ? base : l.price,
+      policy: r?.id ?? "",
       why: u.why + (r ? " · " + r.name + " −" + r.discount + "%" : ""),
       minimum: item.minimum ?? 0,
       parts: item.parts ?? [],
     };
   });
 }
+// Lines saved before the code was kept only name the policy in their note.
+export const usesPolicy = (l: Line, r: Row) =>
+  l.policy ? l.policy === r.id : l.why.includes(" · " + r.name + " −");
+export const policyCut = (l: Line) => mul(quantity(l), l.list - l.base);
 export function components(l: Line) {
   return l.parts.length ? l.parts : [{ sku: l.sku, qty: 1 }];
 }

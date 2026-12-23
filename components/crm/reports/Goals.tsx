@@ -188,6 +188,8 @@ function GoalsForm() {
           onClick={() => {
             const parts = total.map((v) => splitGoal(parse(v) || 0));
             setStaff(reps.map((_, r) => parts.map((x) => String(x[r] / M))));
+            // The refusal from an earlier save no longer applies.
+            m.warn("");
           }}
         >
           Chia theo tỷ lệ

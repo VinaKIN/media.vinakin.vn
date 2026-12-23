@@ -72,6 +72,7 @@ export const lineSchema = part.extend({
   height: money.default(0),
   minimum: money.default(0),
   why: text.default(""),
+  policy: text.default(""),
   parts: z.array(part).default([]),
   delivered: z.number().nonnegative().default(0),
 });

@@ -1,4 +1,5 @@
 import { RecordDialog } from "./record/RecordDialog";
+import { CategoryDetail, PolicyDetail } from "./catalog/RuleDetail";
 import { useState } from "react";
 import { useGroup } from "./useGroup";
 import { useSales } from "./useSales";
@@ -1395,7 +1396,7 @@ export function Rules() {
       .filter((x) => (x.parent || "") === parent)
       .map((x) => (
         <div key={x.id} style={{ paddingLeft: 14 }}>
-          <button onClick={() => m.set({ view: x.id })}>
+          <button onClick={() => m.set({ view: x.id, section: "" })}>
             {x.name} · {codes(x).length}
           </button>
           {tree(x.id)}
@@ -1584,36 +1585,11 @@ export function Rules() {
           </div>
         </Dialog>
       ) : r ? (
-        <Dialog
-          side
-          title={r.name}
-          bar={
-            m.leader && (
-              <>
-                <button type="button" onClick={() => m.set({ edit: "1" })}>
-                  Sửa
-                </button>
-                <button type="button" onClick={() => m.set({ op: "toggle" })}>
-                  {r.active ? "Ngừng" : "Mở lại"}
-                </button>
-              </>
-            )
-          }
-        >
-          <Facts
-            items={cols.map(([title, get, fmt]) => [
-              title,
-              fmt ? fmt(r) : get(r),
-            ])}
-          />
-          {!cat && (
-            <p>
-              Từ {cash(r.threshold ?? 0)} · {r.minQty ?? 0} đơn vị ·{" "}
-              {r.sku || m.db[r.parent ?? ""]?.name || "Toàn bộ hàng hóa"}
-            </p>
-          )}
-          <Timeline id={r.id} />
-        </Dialog>
+        cat ? (
+          <CategoryDetail key={r.id} row={r} cols={cols} />
+        ) : (
+          <PolicyDetail key={r.id} row={r} cols={cols} />
+        )
       ) : p.view ? (
         <Missing />
       ) : null}
