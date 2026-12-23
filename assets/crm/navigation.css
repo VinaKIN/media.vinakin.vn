@@ -1,6 +1,6 @@
 :root {
   --bg-exec-navy: #0b2545;
-  --bg-surface-light: #f7f9fc;
+  --bg-surface-light: #eef3fa;
   --vk-primary: #165095;
   --vk-gold: #f0d799;
   --vk-radius: 12px;
@@ -27,16 +27,30 @@ html[data-theme="light"],
 .vc-app.vc-day {
   --vk-canvas: var(--bg-surface-light);
   --vk-fg: var(--bg-exec-navy);
-  --vk-soft: #40577c;
-  --vk-muted: #596f90;
-  --vk-line: #82a5d356;
+  --vk-soft: #3a5173;
+  --vk-muted: #4f6487;
+  --vk-line: #cddaeb;
   --vk-surface: white;
   --vk-card: white;
-  --vk-wash: #5c9af011;
-  --vk-hover: #699fff21;
+  --vk-wash: #f1f6fd;
+  --vk-hover: #dfeafa;
   --vk-active: var(--vk-primary);
   --vk-edge: #c41230;
-  --vk-selected: #e8f1ff;
+  --vk-selected: #e1ecfc;
+  /* Khung navy, thanh tiêu đề xanh và nút chính đỏ của nền sáng. */
+  --vk-rail: #0b2545;
+  --vk-band: #165095;
+  --vk-cta: #c41230;
+  --vk-cta-hover: #a30f28;
+  /* Màu theo ý nghĩa: quy mô, đã xong, đang chờ, quá hạn. */
+  --vk-base: #165095;
+  --vk-base-bg: #dfeafb;
+  --vk-good: #08694e;
+  --vk-good-bg: #d8f2e7;
+  --vk-wait: #9c4f00;
+  --vk-wait-bg: #fdebc8;
+  --vk-late: #b01c38;
+  --vk-late-bg: #fbe0e5;
 }
 button.vk-switch {
   box-sizing: border-box;

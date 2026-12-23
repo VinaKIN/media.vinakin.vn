@@ -806,13 +806,13 @@ body:has(.vc-app) {
 }
 .vc-app.vc-day {
   --cw-panel: white;
-  --cw-base: #f5f8fd;
+  --cw-base: var(--bg-surface-light);
   --cw-raised: white;
   --cw-subtle: #f4f8fe;
   --cw-glass: white;
-  --cw-blue: #235fc3;
-  --cw-text: #526886;
-  --cw-line: #dce5f2;
+  --cw-blue: var(--vk-base);
+  --cw-text: var(--vk-soft);
+  --cw-line: var(--vk-line);
   --cw-shadow: 0 2px 8px #1c417e08;
 }
 .vc-app .cw-search {
@@ -1715,6 +1715,59 @@ body:has(.vc-app) {
   .vc-app .cw-search {
     flex-shrink: 0;
   }
+}
+
+/* Nền sáng: cùng khung navy, thanh tiêu đề xanh và nút chính đỏ với CRM. */
+.vc-app.vc-day {
+  color-scheme: light;
+}
+.vc-day .vc-top,
+.vc-day .cw-rail {
+  --vk-fg: #ffffff;
+  --vk-soft: #d3e1f5;
+  --vk-muted: #b4c8e6;
+  --vk-line: #ffffff38;
+  --vk-wash: #ffffff14;
+  --vk-hover: #ffffff26;
+  --vk-selected: #1d4a82;
+  --vc-ink: #ffffff;
+  --vc-muted: #d3e1f5;
+  --vc-line: #ffffff38;
+  --vc-accent: #ffdf9b;
+  --vc-selected: #ffffff1f;
+  --cw-line: #ffffff38;
+  --cw-text: #d3e1f5;
+  color: white;
+}
+.vc-day .vc-top {
+  background: var(--vk-band);
+  border-bottom: 0;
+}
+.vc-day .vc-top option {
+  color: var(--bg-exec-navy);
+  background: white;
+}
+.vc-day .vc-top button.vk-switch {
+  background: #ffffff1c;
+  color: white;
+  border-color: #ffffff4d;
+}
+.vc-day .cw-rail {
+  background: var(--vk-rail);
+  border-color: transparent;
+}
+.vc-day .cw-rail button[aria-current] {
+  color: white;
+  background: #1d4a82;
+}
+.vc-app.vc-day .vc-send,
+.vc-day .cw-shell button.cw-primary {
+  background: var(--vk-cta);
+}
+.vc-app.vc-day .vc-send:hover:not(:disabled),
+.vc-day .cw-shell button.cw-primary:hover:not(:disabled) {
+  background: var(--vk-cta-hover);
+  filter: none;
 }
 
 .ph-frame {

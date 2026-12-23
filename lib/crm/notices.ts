@@ -1,0 +1,129 @@
+// Notices come from the records in the role's scope, never from a fixed list.
+import { list, type DB, type Role, type Row } from "./sales-model";
+import { cash, days, debt, dues, sum, vi } from "./sales-calc";
+import { awaiting } from "./quick-find";
+import { docKinds, docLabels, nextSteps, overdue } from "./after-view";
+
+export const noticeGroups = [
+  "Chờ tôi duyệt",
+  "Công nợ quá hạn",
+  "Đơn đến hạn thu",
+  "Hoạt động quá hạn",
+  "Đến giờ hôm nay",
+  "Bảo hành quá hẹn",
+  "Chăm sóc quá hạn",
+] as const;
+export type Notice = {
+  id: string;
+  group: (typeof noticeGroups)[number];
+  record: Row;
+  title: string;
+  info: string;
+};
+// Seen, or put off until a day. A new due date makes a new notice.
+export type Noted = { id: string; until?: string };
+
+export function notices(db: DB, role: Role, today: string): Notice[] {
+  if (role === "dealer") return [];
+  const result: Notice[] = [];
+  const push = (
+    group: Notice["group"],
+    record: Row,
+    title: string,
+    info: string,
+    mark: string,
+  ) =>
+    result.push({
+      id: [record.id, group, mark].join("|"),
+      group,
+      record,
+      title,
+      info,
+    });
+  for (const q of awaiting(db, role))
+    push(
+      "Chờ tôi duyệt",
+      q,
+      "Báo giá " + q.id,
+      q.name,
+      String(q.approved?.length ?? 0),
+    );
+  for (const kind of docKinds)
+    for (const r of list(db, kind)) {
+      if (nextSteps(r, role).some((s) => s.action === "approve"))
+        push(
+          "Chờ tôi duyệt",
+          r,
+          docLabels[r.kind as typeof kind] + " " + r.id,
+          r.name,
+          "",
+        );
+      if (["warranty", "care"].includes(r.kind) && overdue(r, today)) {
+        const due = (r.kind === "warranty" ? r.eta : r.due)!;
+        push(
+          r.kind === "warranty" ? "Bảo hành quá hẹn" : "Chăm sóc quá hạn",
+          r,
+          [r.kind === "care" && r.group, r.id].filter(Boolean).join(" · "),
+          r.name + " · hẹn " + vi(due),
+          due,
+        );
+      }
+    }
+  for (const o of list(db, "order")) {
+    if (!debt(o)) continue;
+    const plan = dues(o).filter((x) => x.amount > 0),
+      late = plan.filter((x) => x.date < today),
+      soon = plan.filter((x) => x.date >= today && days(today, x.date) <= 7);
+    if (late.length)
+      push(
+        "Công nợ quá hạn",
+        o,
+        o.id + " · " + (db[o.customer ?? ""]?.name ?? o.name),
+        cash(sum(late, (x) => x.amount)) + " · từ " + vi(late[0].date),
+        late[0].date,
+      );
+    if (soon.length)
+      push(
+        "Đơn đến hạn thu",
+        o,
+        o.id + " · " + (db[o.customer ?? ""]?.name ?? o.name),
+        cash(sum(soon, (x) => x.amount)) + " · hạn " + vi(soon[0].date),
+        soon[0].date,
+      );
+  }
+  for (const a of list(db, "activity")) {
+    if (a.status === "Hoàn thành" || a.date > today) continue;
+    push(
+      a.date < today ? "Hoạt động quá hạn" : "Đến giờ hôm nay",
+      a,
+      a.name,
+      [a.group, a.date < today ? vi(a.date) : a.time || "Cả ngày", a.rep]
+        .filter(Boolean)
+        .join(" · "),
+      a.date + (a.time ?? ""),
+    );
+  }
+  return result;
+}
+export function sortNotices(all: Notice[], noted: Noted[], today: string) {
+  const known = new Map(noted.map((n) => [n.id, n]));
+  // Put off: out of the list until its day. Seen: listed, but not counted.
+  const listed = all.filter((x) => (known.get(x.id)?.until ?? "") <= today);
+  return {
+    listed,
+    fresh: listed.filter((x) => {
+      const n = known.get(x.id);
+      return !n || !!n.until;
+    }),
+  };
+}
+// Marks of notices that no longer exist are dropped.
+export const note = (
+  noted: Noted[],
+  ids: string[],
+  all: Notice[],
+  until?: string,
+): Noted[] => [
+  ...noted.filter((n) => !ids.includes(n.id) && all.some((x) => x.id === n.id)),
+  ...ids.map((id) => (until ? { id, until } : { id })),
+];

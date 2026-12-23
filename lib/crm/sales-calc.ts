@@ -2,11 +2,13 @@ import {
   type DB,
   type Row,
   type Line,
+  type Item,
   type Role,
   lineSchema,
   list,
   warehouses,
 } from "./sales-model";
+import { reps } from "./presentation";
 const dayMs = 86400000;
 export const localDay = (instant: string) =>
   new Date(Date.parse(instant) + 7 * 3600000).toISOString().slice(0, 10);
@@ -99,11 +101,63 @@ export const total = (r: Row) =>
 export const confirmed = (r: Row) =>
   r.kind === "order" &&
   ["Đã xác nhận", "Đang giao", "Giao một phần", "Đã giao"].includes(r.status);
+const within = (date: string, from: string, to: string) =>
+  date >= from && date <= to;
+export const returned = (r: Row) => sum(r.returns ?? [], (x) => x.amount);
+export const netTotal = (r: Row) => total(r) - returned(r);
+// Money actually collected: receipts minus refunds, each on its own date.
 export const paid = (r: Row, from = "", to = "9999") =>
   sum(r.payments ?? [], (p) =>
-    !p.void && p.date >= from && p.date <= to ? p.amount : 0,
+    !p.void && within(p.date, from, to) ? p.amount : 0,
+  ) - sum(r.refunds ?? [], (p) => (within(p.date, from, to) ? p.amount : 0));
+export const debt = (r: Row) =>
+  confirmed(r) ? Math.max(0, netTotal(r) - paid(r)) : 0;
+export const overpaid = (r: Row) =>
+  confirmed(r) ? Math.max(0, paid(r) - netTotal(r)) : 0;
+// Recognised sales never rewrite an earlier month: a return approved after
+// recognition is a negative entry on its approval date.
+export function saleEntries(r: Row) {
+  if (!r.recorded) return [];
+  const later = r.returns?.filter((x) => x.booked) ?? [];
+  const before = sum(r.returns ?? [], (x) => (x.booked ? 0 : x.amount));
+  return [
+    { date: r.recorded, amount: total(r) - before },
+    ...later.map((x) => ({ date: x.date, amount: -x.amount })),
+  ];
+}
+export const saleValue = (r: Row, from = "", to = "9999") =>
+  sum(saleEntries(r), (e) => (within(e.date, from, to) ? e.amount : 0));
+// The same entries split by order line, for product and category figures.
+export function saleLines(r: Row, from = "", to = "9999") {
+  if (!r.recorded) return [];
+  const early = (r.returns ?? [])
+    .filter((x) => !x.booked)
+    .flatMap((x) => x.items);
+  const sold = totals(r.lines ?? [], r.discount).breakdown.map((l, index) => ({
+    date: r.recorded!,
+    index,
+    amount:
+      l.amount -
+      sum(
+        early.filter((x) => x.index === index),
+        (x) => x.value,
+      ),
+  }));
+  const back = (r.returns ?? [])
+    .filter((x) => x.booked)
+    .flatMap((x) =>
+      x.items.map((i) => ({
+        date: x.date,
+        index: i.index,
+        amount: -i.value,
+      })),
+    );
+  return [...sold, ...back].filter((e) => within(e.date, from, to));
+}
+export const productSales = (r: Row, codes: string[], from = "", to = "9999") =>
+  sum(saleLines(r, from, to), (e) =>
+    codes.includes(r.lines![e.index].sku) ? e.amount : 0,
   );
-export const debt = (r: Row) => (confirmed(r) ? total(r) - paid(r) : 0);
 export function dues(r: Row) {
   let remaining = paid(r);
   const amount = total(r),
@@ -111,8 +165,15 @@ export function dues(r: Row) {
     other = amount - sum(plan, (p) => p.amount);
   if (other > 0) plan.push({ date: r.due ?? r.date, amount: other });
   if (!confirmed(r)) return [];
+  plan.sort((a, b) => a.date.localeCompare(b.date));
+  // A return reduces the latest instalments first, so overdue debt is not hidden.
+  let back = returned(r);
+  for (let i = plan.length - 1; i >= 0; i--) {
+    const cut = Math.min(plan[i].amount, back);
+    back -= cut;
+    plan[i] = { ...plan[i], amount: plan[i].amount - cut };
+  }
   return plan
-    .sort((a, b) => a.date.localeCompare(b.date))
     .map((p) => {
       const used = Math.min(p.amount, remaining);
       remaining -= used;
@@ -132,12 +193,12 @@ export function ages(orders: Row[], today: string) {
 export function stats(orders: Row[], from: string, to: string, today: string) {
   const all = orders.filter(confirmed),
     placed = all.filter((o) => o.date >= from && o.date <= to),
-    booked = all.filter(
-      (o) => o.recorded && o.recorded >= from && o.recorded <= to,
+    booked = all.filter((o) =>
+      saleEntries(o).some((e) => within(e.date, from, to)),
     );
   const outstanding = sum(placed, debt);
   return {
-    sales: sum(booked, total),
+    sales: sum(booked, (o) => saleValue(o, from, to)),
     count: placed.length,
     ordered: sum(placed, total),
     paid: sum(all, (o) => paid(o, from, to)),
@@ -257,12 +318,17 @@ export function reprice(db: DB, lines: Line[], customer: string, day: string) {
       list: u.unit,
       base,
       price: l.price === l.base ? base : l.price,
+      policy: r?.id ?? "",
       why: u.why + (r ? " · " + r.name + " −" + r.discount + "%" : ""),
       minimum: item.minimum ?? 0,
       parts: item.parts ?? [],
     };
   });
 }
+// Lines saved before the code was kept only name the policy in their note.
+export const usesPolicy = (l: Line, r: Row) =>
+  l.policy ? l.policy === r.id : l.why.includes(" · " + r.name + " −");
+export const policyCut = (l: Line) => mul(quantity(l), l.list - l.base);
 export function components(l: Line) {
   return l.parts.length ? l.parts : [{ sku: l.sku, qty: 1 }];
 }
@@ -271,6 +337,7 @@ export function inventory(db: DB) {
     actual: number;
     held: number;
     available: number;
+    defective?: number;
     shortage?: number;
     orders: Record<string, number>;
   };
@@ -301,6 +368,13 @@ export function inventory(db: DB) {
         s.held += n;
         if (n > 0) s.orders[o.id] = (s.orders[o.id] ?? 0) + n;
       }
+  // Received returns: sellable goods go back to stock, faulty ones are kept apart.
+  for (const o of list(db, "order"))
+    for (const x of o.restock ?? []) {
+      const s = get(x.sku, o.warehouse!);
+      if (x.defect) s.defective = (s.defective ?? 0) + x.qty;
+      else s.actual += x.qty;
+    }
   // Allocate only physical stock, in confirmation order. Outstanding quantities
   // with an ETA consume subsequent receipts before they become available.
   for (const bin of bins.values()) {
@@ -321,6 +395,7 @@ export function inventory(db: DB) {
         held: sum(all, (s) => s.held),
         available: sum(all, (s) => s.available),
         shortage: sum(all, (s) => s.shortage ?? 0),
+        defective: sum(all, (s) => s.defective ?? 0),
         orders: Object.assign({}, ...all.map((s) => s.orders)),
       };
     }
@@ -354,8 +429,33 @@ export const csv = (rows: string[][]) =>
     )
     .join("\r\n");
 
-export const employeeShare = (index: number) =>
-  [18, 15, 14, 13][index] / 60 || 0;
+const shares = [18, 15, 14, 13];
+export const employeeShare = (index: number) => shares[index] / 60 || 0;
+// One target shared out by the usual ratio in whole millions. The last person
+// takes the remainder, so the parts always add up to the target.
+export function splitGoal(goal: number) {
+  let weight = 0,
+    given = 0;
+  return shares.map((share, i) => {
+    weight += share;
+    const upTo =
+      i === shares.length - 1
+        ? goal
+        : Math.min(goal, Math.round((goal * weight) / 60 / 1e6) * 1e6);
+    const part = upTo - given;
+    given = upTo;
+    return part;
+  });
+}
+// Twelve monthly targets of the company, or of one person.
+export function goalsFor(config: Row, rep?: string): number[] {
+  const goals = config.goals ?? Array<number>(12).fill(0);
+  if (rep === undefined) return goals;
+  return (
+    config.repGoals?.[rep] ??
+    goals.map((goal) => splitGoal(goal)[reps.indexOf(rep)] ?? 0)
+  );
+}
 export function productValue(r: Row, codes: string[]) {
   const lines = r.lines ?? [];
   const { breakdown } = totals(lines, r.discount);
@@ -416,11 +516,7 @@ export function cumulative(
   const start = prev.toISOString().slice(0, 10);
   const rows = orders.filter((r) => confirmed(r) && r.recorded);
   const step = Math.max(1, Math.ceil(length / 6));
-  const upto = (a: string, b: string) =>
-    sum(
-      rows.filter((r) => r.recorded! >= a && r.recorded! <= b),
-      total,
-    );
+  const upto = (a: string, b: string) => sum(rows, (r) => saleValue(r, a, b));
   return Array.from({ length: Math.ceil(length / step) }, (_, i) => {
     const offset = Math.min(length, (i + 1) * step) - 1;
     const end = plus(from, offset),
@@ -436,35 +532,21 @@ export function cumulative(
 export const ratio = (a: number, b: number) =>
   b ? num((100 * a) / b) + "%" : "Chưa đủ dữ liệu";
 export const monthKey = (i: number) => "2026-" + String(i + 1).padStart(2, "0");
-export function monthlyStats(
-  rows: Row[],
-  config: Row,
-  today: string,
-  weight = 1,
-) {
+export function monthlyStats(rows: Row[], goals: number[], today: string) {
   return Array.from({ length: 12 }, (_, i) => {
     const key = monthKey(i);
     return {
       month: key,
-      goal: Math.round((config.goals?.[i] ?? 0) * weight),
+      goal: goals[i] ?? 0,
       ...stats(rows, key, key + "-31", today),
     };
   });
 }
-export function datedGoal(
-  config: Row,
-  from: string,
-  to: string,
-  weight: number,
-) {
-  return Math.round(
-    sum(
-      (config.goals ?? []).map((goal, i) => ({ goal, key: monthKey(i) })),
-      (x) =>
-        x.key >= from.slice(0, 7) && x.key <= to.slice(0, 7) ? x.goal : 0,
-    ) * weight,
+export const datedGoal = (goals: number[], from: string, to: string) =>
+  sum(
+    goals.map((goal, i) => ({ goal, key: monthKey(i) })),
+    (x) => (x.key >= from.slice(0, 7) && x.key <= to.slice(0, 7) ? x.goal : 0),
   );
-}
 export function signals(
   db: DB,
   today: string,
@@ -534,4 +616,74 @@ export function signals(
       );
   }
   return result;
+}
+
+// Every delivery has a stable code. Delivered quantities without a shipment
+// record (seed and older saves) count as one delivery on the order date.
+export function deliveries(r: Row) {
+  const logged = (r.shipments ?? []).map((s, i) => ({
+    ...s,
+    code: s.code ?? "PG-" + r.id + "-" + (i + 1),
+  }));
+  const implied = (r.lines ?? []).flatMap((l, index) => {
+    const qty =
+      l.delivered -
+      sum(
+        logged.filter((s) => s.index === index),
+        (s) => s.qty,
+      );
+    return qty > 0.001
+      ? [
+          {
+            date: r.date,
+            index,
+            qty,
+            code: "PG-" + r.id + "-0",
+            months: undefined as number | undefined,
+          },
+        ]
+      : [];
+  });
+  return [...implied, ...logged];
+}
+// Cumulative rounding: returning everything gives back exactly the line amount.
+export function returnValue(
+  order: Row,
+  previous: Item[],
+  index: number,
+  qty: number,
+) {
+  const amount = totals(order.lines!, order.discount).breakdown[index].amount;
+  const before = previous.filter((x) => x.index === index);
+  const count = sum(before, (x) => x.qty) + qty;
+  return (
+    Math.round((amount * count) / quantity(order.lines![index])) -
+    sum(before, (x) => x.value)
+  );
+}
+export function warrantyEnd(from: string, months: number) {
+  const d = new Date(from),
+    day = d.getUTCDate();
+  d.setUTCMonth(d.getUTCMonth() + months, 1);
+  const last = new Date(
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  d.setUTCDate(Math.min(day, last));
+  return d.toISOString().slice(0, 10);
+}
+export function buyingCycle(dates: string[]) {
+  const unique = [...new Set(dates)].sort();
+  if (unique.length < 2) return null;
+  const first = unique[0],
+    last = unique[unique.length - 1],
+    every = Math.round(days(first, last) / (unique.length - 1));
+  return { first, last, every, next: plus(last, every) };
+}
+export function resolveCustomer(db: DB, id: string) {
+  const seen = new Set<string>();
+  while (db[id]?.mergedInto && !seen.has(id)) {
+    seen.add(id);
+    id = db[id].mergedInto!;
+  }
+  return id;
 }

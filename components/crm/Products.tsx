@@ -1,3 +1,5 @@
+import { RecordDialog } from "./record/RecordDialog";
+import { CategoryDetail, PolicyDetail } from "./catalog/RuleDetail";
 import { useState } from "react";
 import { useGroup } from "./useGroup";
 import { useSales } from "./useSales";
@@ -19,7 +21,6 @@ import { type Row, warehouses, buyers } from "../../lib/crm/sales-model";
 import {
   area,
   retailValue,
-  productValue,
   mul,
   trialPoints,
   trialDiscount,
@@ -32,11 +33,13 @@ import {
   short,
   confirmed,
   descendants,
-  total,
   makeLine,
   reprice,
   totals,
   ensure,
+  productSales,
+  saleValue,
+  monthKey,
 } from "../../lib/crm/sales-calc";
 import { type Command } from "../../lib/crm/sales-store";
 import { searchKey } from "../../lib/crm/customer-demo";
@@ -190,7 +193,11 @@ function Size({ row }: { row: Row }) {
 }
 function ProductFiles({ brand }: { brand?: string }) {
   const { current, error } = useGroup(false, false);
-  const files = current?.media.filter((f) => f.brand === brand) ?? [];
+  // The media library writes the same brands in mixed case.
+  const files =
+    current?.media.filter(
+      (f) => f.brand.toUpperCase() === brand?.toUpperCase(),
+    ) ?? [];
   return (
     <>
       <h3>{brand || "Chưa chọn thương hiệu"}</h3>
@@ -452,8 +459,8 @@ function ProductDetail({ row: r }: { row: Row }) {
     x.lines?.some((l) => l.sku === r.id || l.parts.some((p) => p.sku === r.id)),
   );
   return (
-    <Dialog
-      side
+    <RecordDialog
+      row={r}
       title={r.id + " · " + r.name}
       bar={
         m.leader && (
@@ -568,12 +575,15 @@ function ProductDetail({ row: r }: { row: Row }) {
             items={Array.from({ length: 12 }, (_, i) => [
               "Tháng " + (i + 1),
               cash(
-                sum(
-                  links.filter(
-                    (x) =>
-                      x.recorded && Number(x.recorded.slice(5, 7)) === i + 1,
-                  ),
-                  (x) => productValue(x, [r.id]),
+                sum(links, (x) =>
+                  x.kind === "order"
+                    ? productSales(
+                        x,
+                        [r.id],
+                        monthKey(i) + "-01",
+                        monthKey(i) + "-31",
+                      )
+                    : 0,
                 ),
               ),
             ])}
@@ -610,7 +620,7 @@ function ProductDetail({ row: r }: { row: Row }) {
         </>
       )}
       {section === "Lịch sử" && <Timeline id={r.id} />}
-    </Dialog>
+    </RecordDialog>
   );
 }
 export function Toggle({ row }: { row: Row }) {
@@ -954,8 +964,8 @@ function Points() {
     [id, pick] = useState("KH-101"),
     [value, amount] = useState(10000000);
   const revenue = sum(
-    m.rows("order").filter((o) => o.recorded && o.customer === id),
-    total,
+    m.rows("order").filter((o) => o.customer === id),
+    (o) => saleValue(o),
   );
   const type = m.params.section || "CKTL",
     base = type === "CKTL" ? revenue : value;
@@ -1317,7 +1327,7 @@ export function Rules() {
   const revenue = (r: Row) =>
     sum(
       sold(r).filter((o) => o.recorded),
-      (o) => productValue(o, codes(r)),
+      (o) => productSales(o, codes(r)),
     );
   const status = (r: Row) =>
     !r.active
@@ -1350,12 +1360,7 @@ export function Rules() {
         ],
         [
           "Doanh số gồm VAT",
-          short(
-            sum(
-              orders.filter((o) => o.recorded),
-              total,
-            ),
-          ),
+          short(sum(orders, (o) => saleValue(o))),
           (r) => revenue(r) > 0,
         ],
       ]
@@ -1391,7 +1396,7 @@ export function Rules() {
       .filter((x) => (x.parent || "") === parent)
       .map((x) => (
         <div key={x.id} style={{ paddingLeft: 14 }}>
-          <button onClick={() => m.set({ view: x.id })}>
+          <button onClick={() => m.set({ view: x.id, section: "" })}>
             {x.name} · {codes(x).length}
           </button>
           {tree(x.id)}
@@ -1580,36 +1585,11 @@ export function Rules() {
           </div>
         </Dialog>
       ) : r ? (
-        <Dialog
-          side
-          title={r.name}
-          bar={
-            m.leader && (
-              <>
-                <button type="button" onClick={() => m.set({ edit: "1" })}>
-                  Sửa
-                </button>
-                <button type="button" onClick={() => m.set({ op: "toggle" })}>
-                  {r.active ? "Ngừng" : "Mở lại"}
-                </button>
-              </>
-            )
-          }
-        >
-          <Facts
-            items={cols.map(([title, get, fmt]) => [
-              title,
-              fmt ? fmt(r) : get(r),
-            ])}
-          />
-          {!cat && (
-            <p>
-              Từ {cash(r.threshold ?? 0)} · {r.minQty ?? 0} đơn vị ·{" "}
-              {r.sku || m.db[r.parent ?? ""]?.name || "Toàn bộ hàng hóa"}
-            </p>
-          )}
-          <Timeline id={r.id} />
-        </Dialog>
+        cat ? (
+          <CategoryDetail key={r.id} row={r} cols={cols} />
+        ) : (
+          <PolicyDetail key={r.id} row={r} cols={cols} />
+        )
       ) : p.view ? (
         <Missing />
       ) : null}

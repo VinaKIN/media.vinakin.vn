@@ -56,6 +56,15 @@ export function useDemoRole(live: boolean, sessionKey = roleKey) {
   );
   return positions.find((p) => p === saved) ?? "director";
 }
+export function setDemoRole(role: Position) {
+  try {
+    sessionStorage.setItem(roleKey, role);
+    window.dispatchEvent(new Event("vk-group"));
+    return true;
+  } catch {
+    return false;
+  }
+}
 export function useGroup(live: boolean, portal: boolean, sessionKey = roleKey) {
   const [remote, setRemote] = useState<View>();
   const [error, setError] = useState("");

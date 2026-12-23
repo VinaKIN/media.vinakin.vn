@@ -1,18 +1,14 @@
 import { useState } from "react";
 import { useSales } from "./useSales";
+import { boardOf } from "../../lib/crm/workspace";
 import { type Row, type Kind, steps } from "../../lib/crm/sales-model";
 import {
   ages,
-  cumulative,
-  employeeShare,
+  goalsFor,
   quantity,
   days,
   sum,
-  stats,
-  monthKey,
-  monthlyStats,
   signals,
-  period,
   ratio,
   datedGoal,
   paid,
@@ -22,25 +18,19 @@ import {
   vi,
   num,
   total,
-  plus,
   confirmed,
   totals,
   pipeline,
-  dealLane,
+  saleValue,
+  saleLines,
 } from "../../lib/crm/sales-calc";
 import { reps } from "../../lib/crm/presentation";
 import { menu, type ModuleSlug } from "../../config/business-menu.config";
-import {
-  Grid,
-  Dialog,
-  Field,
-  read,
-  Tabs,
-  Metrics,
-  type Column,
-  type KPI,
-} from "./SalesUI";
+import { Grid, Dialog, Metrics, type Column, type KPI } from "./SalesUI";
 import { Progress } from "./SalesDemo";
+import { Goals } from "./reports/Goals";
+import { ReportLibrary, reportNames } from "./reports/Library";
+import { returnReport, serviceReport } from "../../lib/crm/after-report";
 import { UserRoundPlus, ArrowUpRight } from "lucide-react";
 
 const route: Partial<Record<Kind, ModuleSlug>> = {
@@ -51,38 +41,13 @@ const route: Partial<Record<Kind, ModuleSlug>> = {
   quote: "crm-quotes",
   order: "crm-orders",
   activity: "crm-activities",
+  return: "crm-orders",
+  warranty: "crm-orders",
+  care: "crm-orders",
 };
 function useBoard() {
-  const m = useSales(),
-    p = m.params,
-    { key, from, to } = period(m.today, p),
-    mine = m.role === "sale" || p.scope === "Của tôi",
-    own = (r: Row) => !mine || r.rep === reps[0],
-    weight = mine ? employeeShare(0) : 1;
-  const orders = m.rows("order").filter(own),
-    data = stats(orders, from, to, m.today),
-    config = m.db.settings;
-  const deals = m.rows("deal").filter(own),
-    f = pipeline(deals, config),
-    goal = datedGoal(config, from, to, weight);
-  return {
-    key,
-    from,
-    to,
-    own,
-    weight,
-    orders,
-    data,
-    config,
-    deals,
-    f,
-    goal,
-    scope: mine
-      ? "Của tôi"
-      : m.role === "manager"
-        ? "Cả nhóm"
-        : p.scope || "Toàn công ty",
-  };
+  const m = useSales();
+  return boardOf(m.db, m.role, m.today, m.params);
 }
 export function Header() {
   const m = useSales(),
@@ -128,7 +93,9 @@ export function Header() {
     "crm-quotes":
       m.rows("quote").filter((q) => q.status === "Chờ duyệt").length +
       " báo giá chờ duyệt · Theo dõi phản hồi theo phiên bản.",
-    "crm-reports": "7 nhóm báo cáo · Chọn chỉ số để xem giao dịch chi tiết.",
+    "crm-reports":
+      reportNames.length +
+      " báo cáo theo thư mục · Chọn chỉ số để xem giao dịch chi tiết.",
     "crm-ai-center": "Gợi ý theo quy tắc, không gọi AI",
     "crm-all": "34 thẻ · 13 phân hệ, 9 thao tác và 12 chức năng chi tiết.",
   };
@@ -186,7 +153,7 @@ export function Header() {
     </section>
   );
 }
-function Filters() {
+export function Filters({ brands }: { brands?: string[] }) {
   const m = useSales(),
     { from, to, key, scope } = useBoard();
   return (
@@ -232,6 +199,18 @@ function Filters() {
           {m.role === "director" && <option>Toàn công ty</option>}
         </select>
       )}
+      {brands && (
+        <select
+          aria-label="Thương hiệu"
+          value={m.params.brand ?? ""}
+          onChange={(e) => m.set({ brand: e.target.value, pick: "", page: "" })}
+        >
+          <option value="">Mọi thương hiệu</option>
+          {brands.map((b) => (
+            <option key={b}>{b}</option>
+          ))}
+        </select>
+      )}
       {from > to && <p className="red">Ngày kết thúc phải từ ngày bắt đầu.</p>}
     </div>
   );
@@ -262,7 +241,7 @@ function useIndicators() {
   ];
   return { items, metric: items[Number(m.params.metric)] };
 }
-function Links({ rows }: { rows: Row[] }) {
+export function Links({ rows }: { rows: Row[] }) {
   const m = useSales();
   return (
     <div className="sx-stack">
@@ -274,9 +253,7 @@ function Links({ rows }: { rows: Row[] }) {
         >
           <span>
             {r.id} · {r.name}
-            <small>
-              {r.status} · {r.rep}
-            </small>
+            <small>{[r.status, r.rep].filter(Boolean).join(" · ")}</small>
           </span>
           <ArrowUpRight size={16} />
         </a>
@@ -285,214 +262,29 @@ function Links({ rows }: { rows: Row[] }) {
     </div>
   );
 }
-export function Dashboard() {
-  const m = useSales(),
-    { key, orders, from, to, data, deals, config, weight, own } = useBoard(),
-    { items, metric } = useIndicators();
-  const monthly = monthlyStats(orders, config, m.today, weight),
-    peak = Math.max(...monthly.map((x) => Math.max(x.sales, x.goal)), 1);
-  const active = deals.filter((r) => r.status === "Đang mở");
-  const tasks = m
-    .rows("activity")
-    .filter((a) => own(a) && a.status !== "Hoàn thành" && a.date <= m.today)
-    .sort((a, b) => a.date.localeCompare(b.date));
-  const approvals = [...m.rows("quote"), ...orders].filter(
-    (r) =>
-      own(r) &&
-      r.creator !== m.role &&
-      ((r.status === "Chờ duyệt" &&
-        r.approval?.[r.approved?.length ?? 0] === m.role) ||
-        (r.recognition === "Đề nghị ghi" &&
-          m.leader &&
-          r.requested !== m.role)),
-  );
-  const warnings = m
-    .rows("product")
-    .filter(
-      (r) =>
-        r.nature === "Hàng hóa" && m.stock(r.id).available < (r.minStock ?? 0),
-    );
-  const count = orders.filter(confirmed).length - data.count;
-  const trend = cumulative(orders, from, to, key),
-    last = trend.at(-1);
-  return (
-    <>
-      <Filters />
-      <Metrics items={items} />
-      {metric && (
-        <Grid
-          rows={orders.filter(metric[2])}
-          title={metric[0] + " · gồm VAT"}
-          cols={[
-            ["Mã đơn", (r) => r.id],
-            ["Khách hàng", (r) => r.name],
-            [
-              "Giá trị",
-              (r) => total(r),
-              (r) =>
-                cash(
-                  metric === items[2]
-                    ? paid(r, from, to)
-                    : metric === items[3]
-                      ? debt(r)
-                      : total(r),
-                ),
-            ],
-          ]}
-          open={(r) => location.assign(m.href("crm-orders", { view: r.id }))}
-        />
-      )}
-      {!data.count && (
-        <div className="panel sx sx-line">
-          Không có đơn trong kỳ này. Có {count} đơn ở kỳ khác.
-          <button onClick={() => m.set({ period: "Năm" })}>
-            Mở rộng cả năm
-          </button>
-        </div>
-      )}
-      <div className="two-col sx">
-        <section className="panel sx-stack">
-          <div className="section-title">
-            <h2>Doanh số và mục tiêu 12 tháng</h2>
-            <small>
-              Gồm VAT · Kỳ trước{" "}
-              {last?.previous == null
-                ? "chưa có dữ liệu"
-                : short(last.previous)}
-            </small>
-          </div>
-          <div className="sx-chart">
-            {monthly.map((x, i) => (
-              <button
-                key={x.month}
-                aria-label={
-                  "Tháng " +
-                  (i + 1) +
-                  " · " +
-                  cash(x.sales) +
-                  " / " +
-                  cash(x.goal)
-                }
-                title={cash(x.sales) + " / " + cash(x.goal)}
-                onClick={() =>
-                  m.set({
-                    period: "Tùy chọn",
-                    start: x.month + "-01",
-                    end: i === 11 ? m.today : plus(monthKey(i + 1) + "-01", -1),
-                  })
-                }
-              >
-                <span>
-                  <i style={{ height: (100 * x.sales) / peak + "%" }} />
-                  <i style={{ height: (100 * x.goal) / peak + "%" }} />
-                </span>
-                {i + 1}
-              </button>
-            ))}
-          </div>
-          <small>
-            <b className="gold">■ Thực tế</b>　■ Mục tiêu
-          </small>
-          {!!trend.length && (
-            <details>
-              <summary>Doanh số lũy kế · {short(data.sales)}</summary>
-              {trend.map((t) => (
-                <div key={t.end} className="sx-jump">
-                  <span>
-                    Đến {vi(t.end)} <b>{cash(t.sales)}</b>
-                  </span>
-                  <small>
-                    {t.previous === null
-                      ? "Chưa có kỳ so sánh"
-                      : vi(t.prior) + " · " + cash(t.previous)}
-                  </small>
-                </div>
-              ))}
-            </details>
-          )}
-        </section>
-        <section className="panel sx-stack">
-          <h2>Cơ hội đang mở</h2>
-          {["Khảo sát", "Tư vấn", "Báo giá", "Chốt & triển khai"].map(
-            (s, i) => {
-              const arr = active.filter((d) => dealLane(d.step!) === i);
-              return (
-                <a
-                  className="sx-jump"
-                  key={s}
-                  href={m.href("crm-deals", { metric: "0" })}
-                >
-                  <span>
-                    {s} · {arr.length}
-                  </span>
-                  <b>{short(sum(arr, total))}</b>
-                </a>
-              );
-            },
-          )}
-          <b>Dự báo {cash(pipeline(active, config).forecast)}</b>
-        </section>
-      </div>
-      <div className="two-col sx">
-        <section className="panel sx-stack">
-          <h2>Tiến độ nhân viên</h2>
-          {reps
-            .filter((x) => weight === 1 || x === reps[0])
-            .map((name, i) => (
-              <div key={name} className="sx-jump">
-                <b>{name}</b>
-                <span>
-                  {short(
-                    sum(
-                      data.booked.filter((r) => r.rep === name),
-                      total,
-                    ),
-                  )}{" "}
-                  / {short(datedGoal(config, from, to, employeeShare(i)))}
-                </span>
-              </div>
-            ))}
-          <a
-            className="text-link"
-            href={m.href("crm-reports", { tab: "Nhân viên" })}
-          >
-            Xem báo cáo →
-          </a>
-        </section>
-        <section className="panel sx-stack">
-          <h2>Chờ tôi duyệt · {approvals.length}</h2>
-          <Links rows={approvals.slice(0, 5)} />
-        </section>
-        <section className="panel sx-stack">
-          <h2>Việc cần làm · {tasks.length}</h2>
-          <Links rows={tasks.slice(0, 4)} />
-        </section>
-        <section className="panel sx-stack">
-          <h2>Cảnh báo tồn kho · {warnings.length}</h2>
-          <Links rows={warnings} />
-        </section>
-      </div>
-    </>
-  );
-}
-const groups = [
-  "Doanh số",
-  "Cơ hội",
-  "Báo giá",
-  "Công nợ",
-  "Hàng hóa",
-  "Khách hàng",
-  "Nhân viên",
-];
+// What a report can be grouped by; the first one is the usual way.
+const groupings: Record<string, string[]> = {
+  "Doanh số": [
+    "Thời gian",
+    "Nhân viên",
+    "Khách hàng",
+    "Tỉnh",
+    "Loại",
+    "Mã hàng",
+  ],
+  "Trả hàng": ["Lý do", "Nhân viên", "Khách hàng", "Mã hàng"],
+  "Bảo hành & chăm sóc": ["Loại phiếu", "Nhân viên", "Khách hàng"],
+};
 export function Reports() {
   const m = useSales(),
     p = m.params,
-    tab = p.tab || groups[0],
-    { from, to, orders, data, config, own, deals } = useBoard(),
+    tab = reportNames.includes(p.tab) ? p.tab : reportNames[0],
+    { from, to, orders, data, config, own, mine, deals } = useBoard(),
     { items, metric } = useIndicators();
   const [detail, choose] = useState<string>();
   const within = (r: Row) => r.date >= from && r.date <= to;
-  const by = p.by || "Thời gian",
+  const dimensions = groupings[tab] ?? [""],
+    by = dimensions.includes(p.by) ? p.by : dimensions[0],
     debtByRep = p.debtBy === "rep";
   const buckets = new Map<string, Row[]>(),
     cells = new Map<string, string[]>();
@@ -512,7 +304,9 @@ export function Reports() {
             ? paid(o, from, to)
             : metric === items[3]
               ? debt(o)
-              : total(o),
+              : metric === items[0]
+                ? saleValue(o, from, to)
+                : total(o),
         ),
       ]);
     }
@@ -526,12 +320,12 @@ export function Reports() {
     ];
     const amounts = new Map<string, number>();
     for (const o of data.booked) {
-      const breakdown = totals(o.lines ?? [], o.discount);
-      o.lines?.forEach((l, i) => {
+      for (const e of saleLines(o, from, to)) {
+        const l = o.lines![e.index];
         const product = m.db[l.sku];
         const k =
           dimension === "Thời gian"
-            ? o.recorded!.slice(0, 7)
+            ? e.date.slice(0, 7)
             : dimension === "Nhân viên"
               ? o.rep
               : dimension === "Khách hàng"
@@ -542,8 +336,8 @@ export function Reports() {
                     ? m.db[product.parent ?? ""]?.name || "Khác"
                     : l.sku;
         if (!buckets.get(k)?.includes(o)) add(k, o);
-        amounts.set(k, (amounts.get(k) || 0) + breakdown.breakdown[i].amount);
-      });
+        amounts.set(k, (amounts.get(k) || 0) + e.amount);
+      }
     }
     if (tab === "Nhân viên")
       for (const name of reps)
@@ -554,7 +348,7 @@ export function Reports() {
           buckets.set(name, []);
     for (const [k, rows] of buckets) {
       const amount = amounts.get(k) ?? 0,
-        goal = datedGoal(config, from, to, employeeShare(reps.indexOf(k)));
+        goal = datedGoal(goalsFor(config, k), from, to);
       cells.set(k, [
         String(rows.length),
         cash(amount),
@@ -708,12 +502,35 @@ export function Reports() {
               : "Khách mới",
       ]);
     }
+  } else if (tab === "Trả hàng") {
+    const report = returnReport(m.db, orders, from, to, by);
+    headers = [by, ...report.head];
+    for (const x of report.rows) {
+      buckets.set(x.key, x.docs);
+      cells.set(x.key, x.cells);
+    }
+  } else if (tab === "Bảo hành & chăm sóc") {
+    const report = serviceReport(m.db, own, from, to, m.today, by);
+    headers = [by, ...report.head];
+    for (const x of report.rows) {
+      buckets.set(x.key, x.docs);
+      cells.set(x.key, x.cells);
+    }
   }
   const rows = Array.from(cells.keys()).map((k) => ({
     ...config,
     id: k,
     name: k,
   }));
+  if (tab === "Mục tiêu" && !metric)
+    return (
+      <>
+        <Filters />
+        <Metrics items={items} />
+        <ReportLibrary tab={tab} />
+        <Goals orders={orders} names={mine ? [reps[0]] : reps} />
+      </>
+    );
   const cols: Column[] = headers.map((label, i) => [
     label,
     (r) => (i ? (cells.get(r.id)?.[i - 1] ?? "") : r.name),
@@ -722,7 +539,7 @@ export function Reports() {
     <>
       <Filters />
       <Metrics items={items} />
-      <Tabs names={groups} />
+      <ReportLibrary tab={tab} />
       {tab === "Công nợ" && (
         <div className="sx sx-line">
           <b>Công nợ toàn kỳ đã chọn {cash(data.debt)}</b>
@@ -751,27 +568,22 @@ export function Reports() {
         cols={cols}
         tools={
           <>
-            {tab === "Doanh số" && (
+            {!metric && dimensions.length > 1 && (
               <select
                 aria-label="Nhóm theo"
                 value={by}
                 onChange={(e) => m.set({ by: e.target.value, page: "" })}
               >
-                {[
-                  "Thời gian",
-                  "Nhân viên",
-                  "Khách hàng",
-                  "Tỉnh",
-                  "Loại",
-                  "Mã hàng",
-                ].map((x) => (
+                {dimensions.map((x) => (
                   <option key={x}>{x}</option>
                 ))}
               </select>
             )}
-            {tab === "Nhân viên" && m.role === "director" && (
-              <button onClick={() => m.set({ op: "goals" })}>
-                Sửa mục tiêu
+            {tab === "Nhân viên" && (
+              <button
+                onClick={() => m.set({ tab: "Mục tiêu", page: "", saved: "" })}
+              >
+                Xem mục tiêu
               </button>
             )}
           </>
@@ -781,37 +593,6 @@ export function Reports() {
       {detail && (
         <Dialog side title={detail} onClose={() => choose(undefined)}>
           <Links rows={buckets.get(detail) ?? []} />
-        </Dialog>
-      )}
-      {p.op === "goals" && m.role === "director" && (
-        <Dialog
-          title="Mục tiêu năm 2026"
-          onSave={(f) => {
-            if (
-              m.run({
-                id: "settings",
-                action: "save",
-                data: {
-                  goals: config.goals!.map((_, i) => Number(read(f, "g" + i))),
-                },
-              })
-            )
-              m.close();
-          }}
-        >
-          <div className="sx-fields">
-            {config.goals?.map((n, i) => (
-              <Field
-                key={i}
-                type="number"
-                step={1}
-                label={"Tháng " + (i + 1) + " (đ)"}
-                value={n}
-                name={"g" + i}
-                required
-              />
-            ))}
-          </div>
         </Dialog>
       )}
     </>
