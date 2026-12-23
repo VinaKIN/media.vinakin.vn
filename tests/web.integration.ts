@@ -3,10 +3,14 @@ import assert from "node:assert/strict";
 import { randomUUID as uuid } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
+import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from "jose";
 import { Client, Pool } from "pg";
 import { closeIntake, handleIntake } from "../lib/web/server";
 import { sign } from "../lib/web/signature";
 import { postgresStore } from "../lib/web/store";
+import { asOperator, type OperatorConfig } from "../lib/web/operator";
+import { previewImport } from "../lib/web/importer";
+import { customerFile, customerLines, importSuite, privacySuite } from "./fixtures/privacy-suite";
 import { webSuite } from "./fixtures/web-suite";
 
 function loopback(name: string) {
@@ -76,7 +80,52 @@ test("đợt 2 với PostgreSQL và Redis thật", async (t) => {
     intake = await login("_intake", ["crm_intake"], "crm_intake"),
     both = await login("_both", ["crm_intake", "crm_runtime"], "crm_intake");
 
-  await webSuite(t, { admin: db, runtime: runtime.pool, intake: intake.pool });
+  const env = { admin: db, runtime: runtime.pool, intake: intake.pool };
+  await t.test("khách web, hồ sơ, đại lý", (s) => webSuite(s, env));
+  await t.test("nhập khách", (s) => importSuite(s, env));
+  await t.test("dữ liệu cá nhân", (s) => privacySuite(s, env));
+
+  await t.test("lệnh trên máy chủ: phiên thật, đúng vai trò cơ sở dữ liệu", async () => {
+    const [org, sub, sid, thumb] = [uuid(), uuid(), uuid(), uuid() + uuid()];
+    await db.query("insert into crm.members values($1,$2,'director',null,null,true)", [org, sub]);
+    await db.query("insert into crm.role_contexts values($1,$2,'director',null,null,true)", [org, sub]);
+    await db.query(
+      "insert into crm.sessions(sid,tenant,actor,device,expires,selected_role) values($1,$2,$3,$4,now()+interval '1 hour','director')",
+      [sid, org, sub, thumb],
+    );
+    const { publicKey, privateKey } = await generateKeyPair("RS256");
+    const jwks = createLocalJWKSet({ keys: [{ ...(await exportJWK(publicKey)), alg: "RS256", kid: "t" }] });
+    const token = await new SignJWT({ sid, cnf: { "x5t#S256": thumb } })
+      .setProtectedHeader({ alg: "RS256", kid: "t" })
+      .setSubject(sub)
+      .setIssuer("https://idp.example.test")
+      .setAudience("crm")
+      .setIssuedAt()
+      .setNotBefore("0s")
+      .setExpirationTime("5m")
+      .sign(privateKey);
+    const config = (more: Partial<OperatorConfig> = {}): OperatorConfig => ({
+      CRM_OPERATOR_TOKEN: token,
+      CRM_OPERATOR_CERT_HASH: thumb,
+      CRM_ISSUER: "https://idp.example.test",
+      CRM_AUDIENCE: "crm",
+      CRM_JWKS: "https://idp.example.test/jwks",
+      CRM_DATABASE_URL: runtime.href + "?options=-c%20role%3Dcrm_runtime",
+      ...more,
+    });
+    const file = customerFile(customerLines().slice(0, 5));
+    const run = (c: OperatorConfig) => asOperator(c, (client, m) => previewImport(client, m.tenant, file), jwks);
+    await assert.rejects(run(config()), { code: "42501" });
+    await db.query(
+      "insert into crm.grants(tenant,actor,position,resource,op,reviewed) values($1,$2,'director','customer','import',true),($1,$2,'director','customer','create',true)",
+      [org, sub],
+    );
+    assert.equal((await run(config())).create.length, 5);
+    await assert.rejects(run(config({ CRM_OPERATOR_CERT_HASH: uuid() + uuid() })), /Reauthentication required/);
+    await assert.rejects(run(config({ CRM_DATABASE_URL: url.href })), /Unsafe database role/);
+    await db.query("update crm.sessions set revoked=true where sid=$1", [sid]);
+    await assert.rejects(run(config()));
+  });
 
   const tenant = uuid();
   await db.query("insert into crm.web_channels values($1,'gertio',true)", [tenant]);

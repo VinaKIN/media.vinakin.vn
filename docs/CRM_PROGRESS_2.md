@@ -2,7 +2,7 @@
 
 Nhánh `feature/crm-web-dealer`, worktree `vk-crm-web-dealer`, tách từ M8 (`c108b6c`). Không push, không deploy.
 
-Phần A (N0–N5, bản trình diễn trên trình duyệt) đã xong. Phần B: N6 đã xong, mặc định tắt, đạt `npm run integration` trên PostgreSQL 17.8 và Redis 7.4.11. Bước ghi của N7 chưa làm. Chưa nối gertio.com và romadio.com, chưa nhận dữ liệu thật.
+Phần A (N0–N5, bản trình diễn trên trình duyệt) đã xong. Phần B: N6 đã xong, mặc định tắt, đạt `npm run integration` trên PostgreSQL 17.8 và Redis 7.4.11. N7 đã có mã, mặc định tắt, đạt trên PGlite, **chưa chạy `npm run integration`**. Chưa nối gertio.com và romadio.com, chưa nhận dữ liệu thật.
 
 ## Các mốc
 
@@ -14,8 +14,8 @@ Phần A (N0–N5, bản trình diễn trên trình duyệt) đã xong. Phần B
 | N4 Hàng đang về | Xong 23/12/2026 |
 | N5 Hạng đại lý, thông báo tháng | Xong 23/12/2026 |
 | N6 Migration 010, role crm_intake, API, màn live | Xong 23/12/2026, mặc định tắt. Đạt trên PostgreSQL 17.8 và Redis 7.4.11 thật. Chủ dự án cho phép thêm tệp mới vào `db/` và `app/api/` ngày 23/12/2026; tệp cũ ở đó giữ nguyên |
-| N7 Nhập khách, đối chiếu, lưu giữ | Chạy thử và đối chiếu đã có. Bước ghi chưa làm |
-| N8 Rà soát, tài liệu | Làm sau N6, N7 |
+| N7 Nhập khách, đối chiếu, lưu giữ | Có mã 23/12/2026, mặc định tắt. Đạt trên PGlite; chưa kiểm tra trên PostgreSQL thật |
+| N8 Rà soát, tài liệu | Chưa làm |
 
 ## Màn hình mới
 
@@ -30,16 +30,22 @@ Phần A (N0–N5, bản trình diễn trên trình duyệt) đã xong. Phần B
 
 Quy tắc ghi nằm ở `lib/crm/sales-web.ts`, đọc và tính ở `dealers.ts`, `lots.ts`, `web-view.ts`. Dữ liệu giả ở `sales-seed-web.ts`; `sales-seed.ts` của đợt 1 giữ nguyên.
 
-Màn live (chỉ khi `CRM_GROUP_MODE=authenticated`): `components/crm/web/Live.tsx` ở Khách hàng, gồm Tiềm năng, Hồ sơ web, Đại lý, Chờ xét, Kết nối web. Bản tĩnh công khai không chứa màn này.
+Màn live (chỉ khi `CRM_GROUP_MODE=authenticated`): `components/crm/web/Live.tsx` ở Khách hàng, gồm Tiềm năng, Hồ sơ web, Đại lý, Chờ xét, Kết nối web, Dữ liệu cá nhân. Bản tĩnh công khai không chứa màn này.
 
-## Phần máy chủ (N6)
+## Phần máy chủ (N6, N7)
 
 | Phần | Tệp |
 |---|---|
 | Bảng, RLS, role, hàm nhận | `db/010_web_intake.sql` |
 | Đầu nhận | `app/api/intake/web/route.ts`, `lib/web/server.ts`, `lib/web/store.ts` |
 | API đọc và xử lý | `app/api/web/route.ts`, `lib/web/api.ts`, `lib/web/live.ts` |
-| Test | `tests/fixtures/web-suite.ts` (dùng chung), `web-database.test.ts`, `web-routes.test.ts`, `web.integration.ts` |
+| Nhập khách, lưu giữ, xóa: bảng và hàm | `db/011_import_privacy.sql` |
+| Nhập khách | `lib/web/import.ts` (kế hoạch), `lib/web/importer.ts` (ghi), `lib/web/operator.ts` (phiên của người chạy lệnh), `scripts/import-customers.ts` |
+| Đối chiếu Drive | `lib/web/reconcile.ts`, `scripts/reconcile-dossiers.ts` |
+| Dữ liệu cá nhân | `lib/web/privacy.ts`, `components/crm/web/LivePrivacy.tsx` |
+| Test | `tests/fixtures/web-suite.ts`, `privacy-suite.ts` (dùng chung), `web-database.test.ts`, `import-database.test.ts`, `privacy-database.test.ts`, `import-command.test.ts`, `web-routes.test.ts`, `web.integration.ts` |
+
+Hướng dẫn nhập khách, lưu giữ và xóa: [NHAP_KHACH_VA_LUU_GIU.md](NHAP_KHACH_VA_LUU_GIU.md).
 
 ## Bấm thử 10 bước
 
@@ -71,8 +77,8 @@ Muốn làm lại từ đầu: phân hệ Tất cả, **Khôi phục dữ liệu
 | W5 | Đạt | Log và câu trả lời của đầu nhận, nhật ký sự kiện không chứa tên, điện thoại, email, chữ ký, khóa. `web-database.test.ts`, `web-contract.test.ts` |
 | W6 | Đạt | Route thật: thiếu từng biến đều trả 503, dịch vụ chết cũng trả 503 (`web-routes.test.ts`). Bản tĩnh: không ghi nhận yêu cầu mạng, không chứa khóa, chỉ có số 0900 000 xxx |
 | W7 | Đạt | Bản trình diễn và PGlite: hai web trùng mã là hai hồ sơ, giai đoạn lạ vào hàng chờ |
-| C1 | Đạt | PGlite: có hiệu lực ngay, lịch sử không sửa được, rút đồng ý tới trước biểu mẫu vẫn tính. Bản trình diễn: Rút đồng ý liên hệ thì dừng đồng hồ phản hồi, cảnh báo khi gọi hoặc soạn tin, bị loại khỏi thông báo tháng, giữ lịch sử |
-| C2 | Một phần | Đọc 3.183 dòng, giữ mã, chạy lại. Chưa có bước ghi trong giao dịch |
+| C1 | Đạt | Khách hàng rút đồng ý sau khi đã chuyển đổi cũng có hiệu lực ngay ở phiếu web. PGlite: có hiệu lực ngay, lịch sử không sửa được, rút đồng ý tới trước biểu mẫu vẫn tính. Bản trình diễn: Rút đồng ý liên hệ thì dừng đồng hồ phản hồi, cảnh báo khi gọi hoặc soạn tin, bị loại khỏi thông báo tháng, giữ lịch sử |
+| C2 | Đạt trên PGlite, chưa kiểm tra trên PostgreSQL thật | `import-database.test.ts`: ghi 3.183 dòng, mã giữ từng ký tự kể cả số 0 đầu, dấu cách, hoa thường; chạy lại hoặc chạy hai lần không tạo thêm; lỗi ở dòng 2.004 thì không ghi dòng nào; sai mã xác nhận, đổi file, sai số dòng đều dừng |
 | L1 | Đạt | `web-intake.test.ts`; PGlite: chuyển hai lần chỉ tạo một khách và một cơ hội, khách trùng phải chọn |
 | L2 | Đạt ở bản trình diễn | 4.860.000.000 và 2.671.000.000 không đổi sau khi nhận hồ sơ web |
 | H1 | Đạt ở bản trình diễn | `sites-lots-ranks.test.ts` |
@@ -81,7 +87,7 @@ Muốn làm lại từ đầu: phân hệ Tất cả, **Khôi phục dữ liệu
 | R2 | Đạt ở bản trình diễn | Kỳ đã chốt không đổi khi thêm mức mới |
 | P1 | Đạt ở bản trình diễn | Test quyền; 27 màn với vai trò Sale không lộ tên người khác. Phía máy chủ đạt trên PGlite: Sale chỉ đọc và sửa khách của mình, QLKD theo nhóm, đại lý bị từ chối |
 | U1 | Đạt trên Chromium | 390, 768, 1280, 1440px không tràn; tương phản màn mới đạt ở hai nền; Enter, Tab, Esc đúng; không lỗi console. Chưa thử Safari, Firefox, trình đọc màn hình |
-| X1 | Đạt | 174/174 test, tệp test cũ không sửa. `preview:static` hai lần giống hệt |
+| X1 | Đạt | 216/216 test, tệp test của đợt 1 không sửa. `web-database.test.ts` (N6) chuyển phần dựng PGlite sang `fixtures/pglite.ts`, bài kiểm tra giữ nguyên. `preview:static` hai lần giống hệt |
 
 ## Giả định
 
@@ -107,6 +113,12 @@ Muốn làm lại từ đầu: phân hệ Tất cả, **Khôi phục dữ liệu
 - N6: khách và cơ hội tạo từ web là `crm.records` sẵn có, thêm thông tin liên hệ ở `crm.customer_profiles`. Màn live chưa có danh sách khách và cơ hội, vì bản live của đợt trước chưa có.
 - N6: hạn phản hồi dùng giờ làm việc mặc định trong `lib/web/rules.ts`; chưa có màn chỉnh cho từng tenant.
 - N6: gắn hồ sơ với cơ hội (`dossier.deal`) mới có ở API, chưa có nút trên màn live.
+- N7: chỉ Giám đốc nhập được khách. Khách không khớp người phụ trách thì chỉ Giám đốc thấy.
+- N7: khách đã có mã thì file không ghi đè thông tin, chỉ báo khớp.
+- N7: hạn xử lý yêu cầu xóa trên máy chủ là 20 ngày theo Nghị định 356/2025/NĐ-CP, Điều 5 khoản 4. Bản trình diễn vẫn để 30 ngày vì `web-intake.test.ts` khóa số này. **Cần chủ dự án quyết định có đổi bản trình diễn về 20 ngày không.**
+- N7: CRM chưa nối đơn hàng, công nợ kế toán với hồ sơ khách. Khách hàng không bao giờ vào danh sách đến hạn; khi khách yêu cầu xóa, người duyệt phải xác nhận đã xem đơn và công nợ.
+- N7: "lần liên hệ cuối" là lần muộn nhất trong: nhận phiếu, nhân viên đổi trạng thái liên hệ, khách trả lời đồng ý.
+- N7: giữ lại mã khách, tỉnh, lịch sử đồng ý và nhật ký kiểm toán sau khi xóa.
 
 ## Nhật ký
 
@@ -117,3 +129,4 @@ Muốn làm lại từ đầu: phân hệ Tất cả, **Khôi phục dữ liệu
 - 23/12/2026 · N6: migration 010, đầu nhận, API, màn live. 194/194 test, trong đó 16 bài chạy trên PostgreSQL trong tiến trình (PGlite). Bấm thử màn live với API và migration thật, phần đăng nhập giả: giao việc, chuyển cơ hội, khách trùng, duyệt đại lý, gắn hồ sơ, xử lý lại; ba vai trò; không quyền, mất kết nối, đang tải; 390 và 1440px. **Chưa chạy `npm run integration`** vì máy không có PostgreSQL và Redis.
 - 23/12/2026 · Chạy `npm run integration` với PostgreSQL 17.8 và Redis 7.4.11 thật, cụm thử riêng ở loopback, đã xóa sau khi chạy: 29/29. Lần đầu phát hiện mất kết nối giữa giao dịch gây `uncaughtException` ở đầu nhận, đã sửa trong `lib/web/store.ts`. Sao lưu và phục hồi CSDL có migration 010: `check-restore.ts` đạt, giữ chủ sở hữu thì quyền, policy, trigger như bản gốc.
 - 23/12/2026 · Sửa `transaction()` ở `lib/crm/security.ts` (4 dòng, chủ dự án cho phép riêng việc này ngày 23/12/2026): mất kết nối DB giữa giao dịch chỉ trả lỗi cho người gọi, không còn `uncaughtException` làm dừng `worker:once`. Thêm `tests/db-disconnect.test.ts`, dùng `pg` thật với máy chủ TCP giả; bỏ phần sửa thì cả hai bài đều hỏng. 196/196 test. Cách sửa đã thử trên PostgreSQL 17.8 bằng bản sao; chưa chạy lại cả bộ integration sau khi sửa tệp thật.
+- 23/12/2026 · N7: migration 011, bước ghi khi nhập khách, đối chiếu hồ sơ với CRM đang chạy, màn Dữ liệu cá nhân, danh sách đến hạn, xóa bằng ẩn danh. 216/216 test; lint, typecheck, `next build`, preview:static hai lần đạt. Thử làm hỏng 15 chốt chặn trên bản sao: test phát hiện cả 15. Test phát hiện yêu cầu xóa từng bị từ chối còn giữ lý do có tên khách, đã sửa. Bấm thử màn live với API và migration thật, đăng nhập giả: trọn luồng bằng vai Giám đốc, thử quyền với Quản lý, Sale và người chưa được cấp quyền; 390, 768, 1280, 1440px không tràn, xem cả nền tối. `web.integration.ts` và `check-restore.ts` đã thêm phần N7 nhưng **chưa chạy** vì máy không có PostgreSQL và Redis.

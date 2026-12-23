@@ -141,6 +141,8 @@ export const formActions = {
 
 export type Retention = { leadMonths: number; drawingDays: number };
 export const defaultRetention: Retention = { leadMonths: 12, drawingDays: 30 };
+/** Số ngày phải xóa xong theo yêu cầu: Nghị định 356/2025/NĐ-CP, Điều 5 khoản 4. */
+export const defaultEraseDays = 20;
 
 export function addMonths(date: Date, months: number) {
   const out = new Date(date);

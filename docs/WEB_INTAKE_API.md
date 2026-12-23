@@ -1,6 +1,6 @@
 # Đầu nhận dữ liệu web · POST /api/intake/web
 
-**Trạng thái: đã có mã, mặc định tắt.** Route, migration 010 và kho PostgreSQL đã viết. Chưa có máy chủ, khóa hay kênh nào được mở, nên chưa web nào gọi được.
+**Trạng thái: đã có mã, mặc định tắt.** Route, migration 010, 011 và kho PostgreSQL đã viết. Chưa có máy chủ, khóa hay kênh nào được mở, nên chưa web nào gọi được.
 
 Máy chủ web gọi máy chủ CRM. Trình duyệt không gọi trực tiếp: không bật CORS, yêu cầu mang header `Origin` bị từ chối.
 
@@ -131,8 +131,9 @@ Chạy qua `guarded` (phiên thật, proxy mTLS). Mọi quyền mặc định b�
 | `web.dealer` read, approve | Xem; gắn tài khoản web với đại lý |
 | `web.request` read, approve | Xem; duyệt hoặc từ chối yêu cầu đại lý |
 | `web.event` read, replay | Xem kênh và sự kiện; xử lý lại sự kiện lỗi |
+| `web.privacy` read, update, approve | Tìm và xem dữ liệu một người; sửa, ghi đồng ý, yêu cầu xóa; duyệt xóa và xem danh sách đến hạn |
 
-Sale chỉ dùng được read và update của lead, dossier, dealer, trong phạm vi khách mình giữ. Tạo khách và cơ hội còn cần quyền create của `customer` và `deal`.
+Sale chỉ dùng được read và update của lead, dossier, dealer, privacy, trong phạm vi khách mình giữ. Tạo khách và cơ hội còn cần quyền create của `customer` và `deal`.
 
-- `GET ?view=` me, leads, lead, dossiers, dossier, requests, request, dealers, channels, events. Danh sách nhận `limit` (1–100, mặc định 25) và `before` để sang trang.
-- `POST` một lệnh `op`: lead.status, lead.assign, lead.convert, lead.consent, request.accept, request.reject, dossier.link, dossier.stage, dossier.deal, event.retry. Lệnh sửa gửi kèm `version`; bản cũ bị trả 409.
+- `GET ?view=` me, leads, lead, dossiers, dossier, requests, request, dealers, channels, events, person, erasures, due. Danh sách nhận `limit` (1–100, mặc định 25) và `before` để sang trang.
+- `POST` một lệnh `op`: lead.status, lead.assign, lead.convert, lead.consent, request.accept, request.reject, dossier.link, dossier.stage, dossier.deal, event.retry, privacy.find, privacy.correct, privacy.consent, privacy.request, privacy.decide, privacy.expire. Lệnh sửa gửi kèm `version`; bản cũ bị trả 409.

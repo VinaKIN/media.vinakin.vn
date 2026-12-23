@@ -19,8 +19,8 @@ export function derive({ event, receivedAt, stages }: Incoming) {
 
 // Login phải thuộc đúng một nhóm: crm_intake.
 const safeRole = `select current_user='crm_intake' and not rolsuper and not rolbypassrls and not exists(
- select from unnest(array['crm_runtime','crm_delivery','crm_flow','cost_reader','crm_web']) r
- where pg_has_role(session_user,r,'member')) ok from pg_roles where rolname=session_user`;
+ select from pg_roles g where g.rolname in ('crm_runtime','crm_delivery','crm_flow','cost_reader','crm_web','crm_data')
+ and pg_has_role(session_user,g.oid,'member')) ok from pg_roles where rolname=session_user`;
 
 // Khi kết nối đang được mượn, pool không nghe lỗi của nó. Thiếu hàm này, mất kết nối giữa giao dịch
 // sẽ thành uncaughtException của cả tiến trình; câu lệnh đang chạy vẫn tự báo lỗi như thường.

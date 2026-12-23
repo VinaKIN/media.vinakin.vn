@@ -1,6 +1,6 @@
 // API đọc và xử lý khách web, hồ sơ, đại lý. Chỉ chạy qua guarded: phiên thật, quyền web.* đã duyệt.
 // RLS là lớp chặn chính; các kiểm tra ở đây để trả đúng mã lỗi.
-import type { PoolClient, QueryResultRow } from "pg";
+import type { PoolClient } from "pg";
 import type { z } from "zod";
 import { guarded } from "../crm/guard";
 import { failure } from "../crm/records";
@@ -9,6 +9,7 @@ import {
   channelsView,
   dealerRow,
   dossierRow,
+  erasureRow,
   eventRow,
   leadRow,
   leadView,
@@ -22,21 +23,16 @@ import {
   type WebCommand,
   type WebQuery,
 } from "./live";
+import { erasureSql, leadContact, plain, privacyCommand, readDue, readPerson, type Answer } from "./privacy";
 
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 const problem = (error: string, status: number, more: object = {}) =>
   json({ error, ...more }, status);
 
-// pg trả bigint dạng chuỗi, thời điểm dạng Date.
-const plain = (row: QueryResultRow) =>
-  Object.fromEntries(
-    Object.entries(row).map(([k, v]) => [k, v instanceof Date ? v.toISOString() : v]),
-  );
+const reply = (a: Answer) => ("error" in a ? problem(a.error, a.status) : json(a.data));
 
-// Mục đồng ý liên hệ mới nhất. Cùng thời điểm thì rút đồng ý thắng, như hasConsent.
-const contact = `(select c.granted from crm.web_consents c where c.tenant=l.tenant and c.source=l.source
- and c.subject='submission' and c.ref=l.submission_id and c.purpose='contact' order by c.at desc,c.granted limit 1)`;
+const contact = leadContact;
 const late = `(l.status='new' and l.respond_by<clock_timestamp() and ${contact} is not false)`;
 const leadSql = `select l.id,l.version,l.source,l.form,l.name,l.phone_raw,l.email,l.province,l.message,l.party,l.detail,
  l.received_at,l.respond_by,l.replied_at,l.status,l.reason,l.assignee,l.customer,l.deal,l.ordinal,${contact} contact,${late} overdue,
@@ -117,6 +113,9 @@ async function read(db: Db, m: Membership, q: WebQuery) {
     dealers: "dealer.read",
     channels: "event.read",
     events: "event.read",
+    person: "privacy.read",
+    erasures: "privacy.read",
+    due: "privacy.approve",
   } as const;
   if (!(await allowed(db, need[q.view]))) return problem("denied", 403);
 
@@ -147,6 +146,10 @@ async function read(db: Db, m: Membership, q: WebQuery) {
       }),
     );
   }
+  if (q.view === "person") return reply(await readPerson(db, t, q.kind, q.id));
+  if (q.view === "due") return reply(await readDue(db, t));
+  if (q.view === "erasures")
+    return list(db, erasureRow, erasureSql, "e", t, q, [["e.status=?", q.status]]);
   if (q.view === "dossiers")
     return list(db, dossierRow, dossierSql, "d", t, q, [
       ["d.source=?", q.source],
@@ -251,17 +254,24 @@ const needs: Record<WebCommand["op"], (typeof rightKeys)[number]> = {
   "dossier.stage": "dossier.approve",
   "dossier.deal": "dossier.update",
   "event.retry": "event.replay",
+  "privacy.find": "privacy.read",
+  "privacy.correct": "privacy.update",
+  "privacy.consent": "privacy.update",
+  "privacy.request": "privacy.update",
+  "privacy.decide": "privacy.approve",
+  "privacy.expire": "privacy.approve",
 };
 
 async function leadCommand(db: Db, m: Membership, c: Extract<WebCommand, { op: `lead.${string}` }>) {
   const t = m.tenant;
   const { rows } = await db.query(
     `select l.id,l.version,l.status,l.source,l.submission_id,l.name,l.phone_raw,l.phone,l.email,l.province,l.team,l.assignee,
-     l.customer,l.deal,l.detail->>'project_name' project,${contact} contact from crm.web_leads l where l.tenant=$1 and l.id=$2 for update of l`,
+     l.customer,l.deal,l.erased_at,l.detail->>'project_name' project,${contact} contact from crm.web_leads l where l.tenant=$1 and l.id=$2 for update of l`,
     [t, c.id],
   );
   const lead = rows[0];
   if (!lead) return problem("not_found", 404);
+  if (lead.erased_at) return problem("conflict", 409);
   if (c.op === "lead.consent") {
     await db.query(
       "insert into crm.web_consents(tenant,source,subject,ref,purpose,granted,note,actor) values($1,$2,'submission',$3,$4,$5,$6,$7)",
@@ -278,7 +288,7 @@ async function leadCommand(db: Db, m: Membership, c: Extract<WebCommand, { op: `
     if (c.status !== "rejected" && lead.contact === false) return problem("no_contact", 409);
     await db.query(
       `update crm.web_leads set status=$3,reason=$4,replied_at=case when $3='rejected' then replied_at else coalesce(replied_at,clock_timestamp()) end,
-       version=version+1 where tenant=$1 and id=$2`,
+       contacted_at=case when $3='rejected' then contacted_at else clock_timestamp() end,version=version+1 where tenant=$1 and id=$2`,
       [t, c.id, c.status, c.reason ?? null],
     );
     return json({ ok: true });
@@ -421,6 +431,15 @@ export async function webApi(req: Request, db: Db, m: Membership) {
   if (!(await allowed(db, needs[c.op]))) return problem("denied", 403);
   // Cùng khóa với crm.web_accept: gắn tài khoản không bỏ sót hồ sơ đang tới.
   await db.query("select pg_advisory_xact_lock(hashtextextended($1,10))", [m.tenant]);
+  if (
+    c.op === "privacy.find" ||
+    c.op === "privacy.correct" ||
+    c.op === "privacy.consent" ||
+    c.op === "privacy.request" ||
+    c.op === "privacy.decide" ||
+    c.op === "privacy.expire"
+  )
+    return reply(await privacyCommand(db, m, c));
   if (c.op === "event.retry") {
     const { rows } = await db.query("select crm.web_retry($1) outcome", [c.id]);
     return json({ outcome: rows[0].outcome });
