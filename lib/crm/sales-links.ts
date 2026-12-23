@@ -1,4 +1,4 @@
-import { list, type DB, type Row } from "./sales-model";
+import { list, type DB, type Line, type Role, type Row } from "./sales-model";
 import {
   components,
   confirmed,
@@ -10,7 +10,6 @@ import {
 } from "./sales-calc";
 
 import { reps } from "./presentation";
-import type { Role } from "./sales-model";
 
 export function historicalOrder(row: Row, role: Role) {
   return (
@@ -19,6 +18,15 @@ export function historicalOrder(row: Row, role: Role) {
     row.rep !== reps[0] &&
     (confirmed(row) || row.status === "Đã hủy")
   );
+}
+
+// Use the ordered components captured on the document, including old drafts.
+export function stoppedSku(db: DB, lines: Line[] = []) {
+  for (const line of lines) {
+    if (!db[line.sku]?.active) return line.sku;
+    const part = line.parts.find((p) => !db[p.sku]?.active);
+    if (part) return part.sku;
+  }
 }
 
 export function activeOrder(db: DB, quote: Row) {

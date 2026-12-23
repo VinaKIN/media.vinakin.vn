@@ -36,6 +36,7 @@ import {
   historicalOrder,
   customerWork,
   pendingProductOrders,
+  stoppedSku,
 } from "./sales-links";
 import type { Directory } from "./customer-demo";
 export function loadChanges(raw: string | null | undefined) {
@@ -259,8 +260,10 @@ export function execute(
   );
   ensure(!before || visible(before, role, db), "Ngoài phạm vi phụ trách.");
   ensure(
-    !before || !historicalOrder(before, role),
-    "Bạn chỉ được xem lịch sử và công nợ của đơn đã bàn giao.",
+    !before ||
+      !historicalOrder(before, role) ||
+      (confirmed(before) && (a === "plan" || a === "receive")),
+    "Đơn đã bàn giao chỉ cho phép xem, lập lịch thu và ghi khoản thu.",
   );
   const leader = role !== "sale";
   ensure(
@@ -326,14 +329,13 @@ export function execute(
     }
     r.rep = rep;
   };
-  const availableLines = () =>
+  const availableLines = () => {
+    const stopped = stoppedSku(db, r.lines);
     ensure(
-      r.lines?.every(
-        (l) =>
-          db[l.sku]?.active && components(l).every((p) => db[p.sku]?.active),
-      ),
-      "Đơn có mã đã ngừng bán.",
+      !stopped,
+      "Mã " + stopped + " đã ngừng bán. Kiểm tra lại dòng hàng.",
     );
+  };
   if (
     kind === "quote" &&
     before?.deal &&
@@ -542,8 +544,7 @@ export function execute(
       if (!r.quote) {
         for (const l of r.lines)
           ensure(
-            db[l.sku]?.active &&
-              db[l.sku]?.kind === "product" &&
+            db[l.sku]?.kind === "product" &&
               !l.delivered &&
               ((!l.width && !l.height) ||
                 (l.width > 0 && l.height > 0 && Number.isInteger(l.qty))),
@@ -699,6 +700,7 @@ export function execute(
     };
   } else if (a === "confirm") {
     must("order");
+    availableLines();
     ensure(
       r.status === "Đã duyệt" ||
         (r.status === "Nháp" &&

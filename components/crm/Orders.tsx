@@ -15,7 +15,11 @@ import { Approval, PrintBody, DocumentForm } from "./Quotes";
 import { Reason } from "./People";
 import { RecordLink, RelatedActivities } from "./RecordLink";
 import { Credit } from "./SalesChecks";
-import { creditStatus, historicalOrder } from "../../lib/crm/sales-links";
+import {
+  creditStatus,
+  historicalOrder,
+  stoppedSku,
+} from "../../lib/crm/sales-links";
 import {
   confirmed,
   quantity,
@@ -41,8 +45,10 @@ function Detail({ row: r }: { row: Row }) {
     active = confirmed(r);
   const deal = r.deal ? m.db[r.deal] : undefined;
   const advance = deal?.status === "Đang mở" && deal.step === 8;
-  const readOnly = historicalOrder(r, m.role);
-  if (!readOnly && p.op === "approveCredit")
+  const transferred = historicalOrder(r, m.role);
+  const canCollect = active && debt(r) > 0;
+  const stopped = !active && r.status !== "Đã hủy" && stoppedSku(m.db, r.lines);
+  if (!transferred && p.op === "approveCredit")
     return (
       <Reason row={r} action="approveCredit" title="Duyệt ngoại lệ công nợ" />
     );
@@ -53,7 +59,7 @@ function Detail({ row: r }: { row: Row }) {
     </button>
   );
   if (
-    !readOnly &&
+    !transferred &&
     (p.op === "cancel" ||
       p.op === "void" ||
       p.op === "return" ||
@@ -72,7 +78,10 @@ function Detail({ row: r }: { row: Row }) {
         }
       />
     );
-  if (!readOnly && (p.op === "ship" || p.op === "receive" || p.op === "plan")) {
+  if (
+    (!transferred && p.op === "ship") ||
+    (canCollect && (p.op === "receive" || p.op === "plan"))
+  ) {
     const action = p.op;
     return (
       <Dialog
@@ -152,7 +161,7 @@ function Detail({ row: r }: { row: Row }) {
             <button
               type="button"
               className="customer-button primary"
-              disabled={creditStatus(m.db, r, m.today).pending}
+              disabled={!!stopped || creditStatus(m.db, r, m.today).pending}
               onClick={() =>
                 m.run({ id, action: "confirm", step: advance ? 9 : undefined })
               }
@@ -160,7 +169,7 @@ function Detail({ row: r }: { row: Row }) {
               {advance ? "Chuyển bước 9 và xác nhận" : "Xác nhận đơn"}
             </button>
           )}
-          {!readOnly &&
+          {!transferred &&
             !paid(r) &&
             !r.recorded &&
             !r.lines?.some((l) => l.delivered) &&
@@ -184,6 +193,11 @@ function Detail({ row: r }: { row: Row }) {
         ]}
         param="section"
       />
+      {stopped && (
+        <p className="red" role="alert">
+          Mã {stopped} đã ngừng bán. Không thể xác nhận đơn này.
+        </p>
+      )}
       {section === "Chi tiết" ? (
         <>
           <Approval r={r} />
@@ -222,12 +236,12 @@ function Detail({ row: r }: { row: Row }) {
               </span>
             </div>
           ))}
-          {!readOnly && r.status === "Đã xác nhận" && (
+          {!transferred && r.status === "Đã xác nhận" && (
             <button type="button" onClick={() => run("dispatch")}>
               Bắt đầu giao
             </button>
           )}
-          {!readOnly &&
+          {!transferred &&
             r.status !== "Đã giao" &&
             button("Lập phiếu giao", "ship")}
           {r.shipments?.map((s, i) => (
@@ -250,7 +264,13 @@ function Detail({ row: r }: { row: Row }) {
               {s.date < m.today ? " · Quá hạn" : ""}
             </p>
           ))}
-          {!readOnly && debt(r) > 0 && (
+          {transferred && (
+            <p>
+              Doanh số vẫn tính cho {r.rep}. Bạn có thể theo dõi các khoản thu
+              của khách.
+            </p>
+          )}
+          {canCollect && (
             <div className="sx-line">
               {button("Lập lịch thu", "plan")}
               {button("Ghi khoản thu", "receive")}
@@ -286,7 +306,7 @@ function Detail({ row: r }: { row: Row }) {
               Ngày ghi {vi(r.recorded)} · Đã khóa dòng hàng, giá và người phụ
               trách.
             </p>
-          ) : readOnly ? (
+          ) : transferred ? (
             <p>Đơn thuộc lịch sử bàn giao.</p>
           ) : r.recognition !== "Đề nghị ghi" ? (
             <button type="button" onClick={() => run("request")}>

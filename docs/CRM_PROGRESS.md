@@ -48,4 +48,5 @@ Ngày 23/12/2026 · Nhánh `feature/crm-m8-links` từ `c108b6c`. Xem [bảng l�
 - [x] Viết test trước khi sửa tại `89592a3`. Trên M8 có 20 ca thất bại, 3 đối chứng đạt. Sau sửa có 29/29 ca mới đạt.
 - [x] Kiểm tra luồng liên kết, bàn giao, phê duyệt nợ, ngừng theo dõi, thẻ chức năng, số liệu D1–D5 và kịch bản 28.512.000 đ. Đã chạy Chrome bản web và tệp tĩnh.
 - [x] Lint, typecheck, tạo tĩnh hai lần và biên dịch Next.js riêng đạt.
-- [ ] Toàn bộ test và build. 76/77 đạt. T4 cũ xác nhận 1.080.000.000 đ khi hạn mức là 500.000.000 đ, thiếu bước QLKD duyệt ngoại lệ. Giữ nguyên test, dữ liệu và quy tắc ghi doanh số M8.
+- [x] Bổ sung theo quyết định chủ dự án. Kiểm thử tại `dd7a42d` có 5 ca thất bại và 1 đối chứng đạt trước sửa, sau sửa đạt 6/6. Cho Sale nhận khách lập lịch và ghi thu, giữ người tính doanh số. Chặn đơn mới và xác nhận nháp với mã ngừng bán, vẫn giao đơn đã xác nhận.
+- [ ] Toàn bộ test và build. 82/83 đạt. T4 cũ xác nhận 1.080.000.000 đ khi hạn mức là 500.000.000 đ, thiếu bước QLKD duyệt ngoại lệ. Chủ dự án chốt giữ nguyên test và dữ liệu, báo xung đột. Quy tắc ghi doanh số M8 giữ nguyên.
