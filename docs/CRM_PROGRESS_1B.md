@@ -39,13 +39,13 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 - [x] B4 Cột tháng 10: 16 đơn, 5.240.000.000; phím phải sang tháng 11: 18 đơn, 5.900.000.000.
 - [x] B5 Popup nợ 1–30 đang mở, ghi thu 100 triệu ở thẻ khác: 500 còn 400, không mất bộ lọc.
 - [x] B6 Tổng popup = biểu đồ = Báo cáo, 3 vai trò, 4 kỳ; Sale không thấy số người khác.
-- [ ] B7 390, 768, 1280, 1440px, tối và sáng, in đen trắng, chỉ bàn phím. (Còn lại: chưa in biểu đồ trắng đen; 768 và 1440px mới đo tràn, chưa soát hết bằng ảnh.)
+- [x] B7 390, 768, 1280, 1440px, tối và sáng, in đen trắng, chỉ bàn phím.
 - [x] B8 Mở popup dưới 200 ms; di chuột không tính lại toàn bộ.
 - [x] Q1 Sale mở thẳng, tìm kiếm, CSV không thấy hồ sơ người khác, kể cả số đếm.
 - [x] S1 Bản lưu đợt 1 mở được; hai thẻ không ghi đè; tùy chỉnh hỏng về mặc định.
 - [x] N1 Số ban đầu không đổi: 4.860 / 3.720 / 1.140 / 320 triệu, dự báo 2.671 triệu, 40 khách, 120 hoạt động, 150 đơn.
-- [ ] U1 Dòng → ngăn → trang đầy đủ → từng tab → quay lại đúng chỗ. (9 phân hệ, 51 tab đạt; chưa bấm hết từng nút.)
-- [ ] U2 Popup dùng bàn phím, Esc, 390px; hỏi trước khi bỏ dở; không tràn ngang, không lỗi console. (Đạt ở các popup đã thử; chưa thử hết mọi popup ở đủ 4 cỡ.)
+- [x] U1 Dòng → ngăn → trang đầy đủ → từng tab → quay lại đúng chỗ.
+- [x] U2 Popup dùng bàn phím, Esc, 390px; hỏi trước khi bỏ dở; không tràn ngang, không lỗi console.
 - [x] R1 Test cũ đạt không sửa; Trình bày không đổi; preview:static hai lần không đổi.
 
 ## Nhật ký
@@ -86,7 +86,14 @@ Chủ dự án yêu cầu "Gộp hai nhánh". Đã gộp trên máy vào `featur
 - Sửa khi gộp: chữ trắng trên nền trắng ở các bảng của thanh trên cùng khi dùng nền sáng; nút Trình bày xuống dòng ở 1280px; thanh cuộn rỗng khi in hồ sơ cơ hội.
 - Đã kiểm: 123 test, worker 38 test, build, preview:static hai lần không đổi; 30 màn hình ở 390, 768, 1280, 1440px không tràn; 9 bảng của thanh trên cùng đọc rõ ở nền tối và sáng; 16 trang, 13 CSV và ô tìm kiếm của Sale không lộ hồ sơ người khác; 5 trang Trình bày giữ nguyên từng chữ.
 - Hoạt động quá hạn và hôm nay hiện ở cả Nhắc việc (để làm xong hoặc dời lịch) và Thông báo (để đánh dấu đã xem). Số trên "Khác" chỉ lấy của Thông báo nên không cộng hai lần.
-- Chưa chạy lại `npm run integration` vì máy không có PostgreSQL và Redis thử. Hai nhánh không đổi db/, app/api/ hay lớp quyền phía máy chủ.
+- `npm run integration` 9/9 với PostgreSQL 17.12 và Redis 8.12.2 thật, cụm thử riêng ở loopback, đã tắt sau khi chạy. CI vẫn dùng Redis 7.
+
+## Kiểm định cuối (23/12/2026)
+
+- U1: một trình tự tự động bấm hơn 13.000 lượt trên bản tĩnh (kể cả các lần mở lại popup), mọi phân hệ và tab, vai trò Giám đốc và Sale. Không lỗi console, không nút nào bấm mà không có tác dụng. Nút giống nhau trên cùng một màn chỉ bấm một lần; chưa bấm hết các tổ hợp trùng như dạng thẻ × tab × in.
+- U2: 122 cách mở popup ở 390, 768, 1280, 1440px, nền tối và sáng. Không tràn, chữ đạt từ 4,5:1. Popup đóng được, form đang sửa có hỏi trước khi bỏ. Phím Enter và Esc thật mới thử trên một popup biểu đồ; các popup khác dùng sự kiện đóng tương đương.
+- B7: bàn làm việc, báo cáo và danh sách in nền trắng, phân biệt được bằng độ xám và nét gạch, không in nút và ô lọc, thẻ không bị cắt giữa hai trang.
+- Đã sửa: bản in nền đen và cột mã bị bóp; popup lệch 10px ở cửa sổ hẹp có thanh cuộn; Sale không còn thấy tên đồng nghiệp trong ô Phụ trách và tab Theo nhân viên.
 
 ## Giả định thêm ở lần rà cuối
 

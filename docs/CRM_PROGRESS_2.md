@@ -94,3 +94,4 @@ Muốn làm lại từ đầu: phân hệ Tất cả, **Khôi phục dữ liệu
 - 22/12/2026 · Phần logic và tài liệu làm trước 1B. lint, typecheck, 73/73 test, build đạt. preview:static cho đúng nội dung đã commit ở business.html và chat.html (cùng mã băm). Chưa chạy integration (không có thay đổi DB). Mã PHP chưa chạy thử vì máy không có PHP.
 - 23/12/2026 · Gộp 1B (`0b73fc6`), làm N2–N5. lint, typecheck, 174/174 test (chạy theo ba nhóm), `next build`, preview:static đạt. Không có thay đổi DB nên không chạy lại integration.
 - 23/12/2026 · Sửa chung cho mọi danh sách ở điện thoại: cột đầu từng bị bóp còn một chữ mỗi dòng, có từ đợt 1.
+- 23/12/2026 · Gộp bản sửa mới của 1B (`74078dd`): bản in, popup trên điện thoại, danh sách nhân viên của Sale. Áp dụng cùng quy tắc cho hộp Cuộc gọi, Lịch hẹn, Nhiệm vụ. Chạy lại lint, typecheck, 174/174 test, `next build`, preview:static hai lần: đạt.

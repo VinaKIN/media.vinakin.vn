@@ -120,7 +120,7 @@ function LeadForm({ row }: { row?: Row }) {
         <Field
           name="rep"
           label="Phụ trách"
-          options={reps}
+          options={m.leader ? reps : [reps[0]]}
           disabled={!m.leader}
           value={row?.rep ?? (m.leader ? "" : reps[0])}
         />
