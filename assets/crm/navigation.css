@@ -214,10 +214,13 @@ html[data-theme="light"] #vk-picker svg,
   display: none;
 }
 @media (max-width: 760px) {
+  button.vk-switch {
+    width: 40px;
+    height: 40px;
+  }
   .top .vk-switch {
     display: inline-flex;
     order: -1;
-    width: 38px;
     margin: 0 auto 0 0;
   }
   .top .vk-switch svg + svg {

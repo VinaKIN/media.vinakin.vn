@@ -2523,6 +2523,30 @@ body:has(.vc-app) {
     background: white;
   }
 }
+
+/* Điện thoại: chữ ô nhập 16px để Safari không phóng to trang, vùng bấm 40px. */
+@media screen and (max-width: 760px) {
+  .vc-app :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+    font-size: 16px !important;
+  }
+  .vc-app :is(button, select, summary, input:not([type="checkbox"])) {
+    min-width: 40px;
+    min-height: 40px !important;
+  }
+  .vc-app .vc-top {
+    gap: 4px;
+  }
+  .vc-top .vc-role {
+    padding-left: 2px;
+    border: 0;
+  }
+  .vc-top .vc-role select {
+    max-width: 104px;
+    padding-right: 16px;
+    letter-spacing: -0.02em;
+    text-overflow: ellipsis;
+  }
+}
 </style></head><body><div id="root"></div><script>"use strict";(()=>{var MT=Object.create;var qp=Object.defineProperty;var PT=Object.getOwnPropertyDescriptor;var UT=Object.getOwnPropertyNames;var ET=Object.getPrototypeOf,RT=Object.prototype.hasOwnProperty;var Ka=(e,t)=>()=>{try{return t||e((t={exports:{}}).exports,t),t.exports}catch(n){throw t=0,n}},yn=(e,t)=>{for(var n in t)qp(e,n,{get:t[n],enumerable:!0})},BT=(e,t,n,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let a of UT(t))!RT.call(e,a)&&a!==n&&qp(e,a,{get:()=>t[a],enumerable:!(r=PT(t,a))||r.enumerable});return e};var re=(e,t,n)=>(n=e!=null?MT(ET(e)):{},BT(t||!e||!e.__esModule?qp(n,"default",{value:e,enumerable:!0}):n,e));var XS=Ka(Ae=>{"use strict";/**
  * @license React
  * scheduler.production.js

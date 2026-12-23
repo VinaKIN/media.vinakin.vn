@@ -686,3 +686,27 @@
     background: white;
   }
 }
+
+/* Điện thoại: chữ ô nhập 16px để Safari không phóng to trang, vùng bấm 40px. */
+@media screen and (max-width: 760px) {
+  .vc-app :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+    font-size: 16px !important;
+  }
+  .vc-app :is(button, select, summary, input:not([type="checkbox"])) {
+    min-width: 40px;
+    min-height: 40px !important;
+  }
+  .vc-app .vc-top {
+    gap: 4px;
+  }
+  .vc-top .vc-role {
+    padding-left: 2px;
+    border: 0;
+  }
+  .vc-top .vc-role select {
+    max-width: 104px;
+    padding-right: 16px;
+    letter-spacing: -0.02em;
+    text-overflow: ellipsis;
+  }
+}

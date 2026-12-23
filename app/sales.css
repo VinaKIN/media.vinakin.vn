@@ -2314,6 +2314,7 @@ html[data-theme="light"] .cx-chart {
     overflow: visible;
   }
   .shell .sx-grid :is(td, th):has(> input[type="checkbox"]),
+  .shell .sx-grid .sx-check,
   .shell .sx-grid th svg {
     display: none;
   }

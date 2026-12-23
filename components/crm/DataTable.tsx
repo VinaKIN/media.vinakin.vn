@@ -85,15 +85,20 @@ export function DataTable({
               {data.headers.map((h, i) => (
                 <th key={h} className={c.numeric[i] ? "sx-number" : ""}>
                   {!i && c.select && (
-                    <input
-                      type="checkbox"
-                      aria-label="Chọn cả trang"
-                      checked={
-                        !!c.ids.length &&
-                        c.ids.every((id) => c.selected.includes(id))
-                      }
-                      onChange={(e) => c.select?.(c.ids, e.target.checked)}
-                    />
+                    <label
+                      className="sx-check"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="checkbox"
+                        aria-label="Chọn cả trang"
+                        checked={
+                          !!c.ids.length &&
+                          c.ids.every((id) => c.selected.includes(id))
+                        }
+                        onChange={(e) => c.select?.(c.ids, e.target.checked)}
+                      />
+                    </label>
                   )}
                   <button onClick={() => c.order(i)}>{h} ↕</button>
                 </th>
@@ -113,15 +118,20 @@ export function DataTable({
                     {!j ? (
                       <>
                         {c.select && (
-                          <input
-                            aria-label={"Chọn " + c.ids[i]}
-                            type="checkbox"
-                            checked={c.selected.includes(c.ids[i])}
+                          <label
+                            className="sx-check"
                             onClick={(e) => e.stopPropagation()}
-                            onChange={(e) =>
-                              c.select?.([c.ids[i]], e.target.checked)
-                            }
-                          />
+                          >
+                            <input
+                              aria-label={"Chọn " + c.ids[i]}
+                              type="checkbox"
+                              checked={c.selected.includes(c.ids[i])}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) =>
+                                c.select?.([c.ids[i]], e.target.checked)
+                              }
+                            />
+                          </label>
                         )}
                         <button className="record">
                           {c.preview && (
