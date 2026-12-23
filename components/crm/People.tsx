@@ -17,6 +17,16 @@ import { Toggle } from "./Products";
 import { RecordDialog } from "./record/RecordDialog";
 import { Care, QuickEdit } from "./record/ListViews";
 import { CustomerListTabs } from "./after/Leads";
+import {
+  DealFacts,
+  DealGoods,
+  DealPapers,
+  DealPeople,
+  DealStats,
+  StepBar,
+  dealTabs,
+  useMissing,
+} from "./record/DealTabs";
 import { ActivityForm } from "./activities/ActivityForm";
 import { Calendar, calendarTabs } from "./activities/Calendar";
 import {
@@ -213,6 +223,8 @@ function PeopleForm({
                   verification: get("verification"),
                   proposal: get("proposal"),
                   feedback: get("feedback"),
+                  due: get("due") || undefined,
+                  rival: get("rival"),
                   eta: get("eta") || undefined,
                   stockCheck: f.has("stockCheck"),
                   lines,
@@ -417,6 +429,13 @@ function PeopleForm({
               label="Phản hồi của khách"
               value={source?.feedback}
             />
+            <Field
+              name="due"
+              label="Ngày dự kiến chốt"
+              type="date"
+              value={source?.due}
+            />
+            <Field name="rival" label="Đối thủ" value={source?.rival} />
             {m.leader && (
               <label>
                 <input
@@ -527,7 +546,18 @@ function Profile({ r }: { r: Row }) {
       ]
     : a
       ? ["Tổng quan", noteTab, "Lịch sử"]
-      : ["Tổng quan", activityTab, noteTab, "Lịch sử"];
+      : d
+        ? [
+            "Tổng quan",
+            dealTabs.goods,
+            dealTabs.papers,
+            activityTab,
+            dealTabs.people,
+            noteTab,
+            "Lịch sử",
+          ]
+        : ["Tổng quan", activityTab, noteTab, "Lịch sử"];
+  const missing = useMissing(r);
   const section = p.section || tabs[0],
     view = (
       slug: Parameters<typeof m.href>[0],
@@ -575,9 +605,10 @@ function Profile({ r }: { r: Row }) {
         <p>
           {r.name} · {steps[r.step! - 1]}
         </p>
+        {missing && <p>Để sang bước kế còn thiếu: {missing}.</p>}
         <Field
           name="next"
-          label="Chọn bước"
+          label="Bước chuyển tới"
           options={steps
             .slice(0, 9)
             .map((k, i) => [String(i + 1), i + 1 + ". " + k])}
@@ -590,17 +621,6 @@ function Profile({ r }: { r: Row }) {
   }
   if (p.op === "toggle") return <Toggle row={r} />;
   const nextStatus = r.status === "Đang mở" && !!r.rep;
-  const required = [
-    "Khách hàng, phụ trách và nhu cầu",
-    "Ghi kết quả kiểm tra",
-    "Phương án kỹ thuật và dòng hàng",
-    "Kiểm tra tồn, nhập ngày dự kiến nếu thiếu",
-    "Lập và đánh dấu gửi báo giá",
-    "Ghi phản hồi của khách",
-    "Khách đồng ý báo giá",
-    "Tạo đơn từ báo giá",
-    "Xác nhận đơn để ghi thắng",
-  ];
   return (
     <RecordDialog
       row={r}
@@ -651,6 +671,8 @@ function Profile({ r }: { r: Row }) {
         counts={{
           ...recordCounts(m, r),
           "Liên hệ": m.rows("contact").filter(mine).length,
+          [dealTabs.goods]: r.lines?.length ?? 0,
+          [dealTabs.papers]: quotes.length + orders.length,
         }}
       />
       {section === "Lịch sử" ? (
@@ -659,6 +681,12 @@ function Profile({ r }: { r: Row }) {
         <Activities row={r} />
       ) : section === noteTab ? (
         <Notes row={r} />
+      ) : section === dealTabs.goods ? (
+        <DealGoods row={r} />
+      ) : section === dealTabs.papers ? (
+        <DealPapers row={r} />
+      ) : section === dealTabs.people ? (
+        <DealPeople row={r} />
       ) : section === "Liên hệ" ? (
         <>
           {view("crm-contacts", "Thêm liên hệ")}
@@ -758,15 +786,8 @@ function Profile({ r }: { r: Row }) {
           )}
           {d && (
             <>
-              <Facts
-                items={[
-                  ["Bước", steps[r.step! - 1]],
-                  ["Giá trị", cash(total(r))],
-                  ["Phản hồi", r.feedback],
-                  ["Lý do", r.reason],
-                ]}
-              />
-              {nextStatus && <p>Tiếp theo · {required[r.step! - 1]}</p>}
+              <StepBar row={r} />
+              <DealFacts row={r} />
               {!r.rep ? (
                 <button
                   type="button"
@@ -779,24 +800,6 @@ function Profile({ r }: { r: Row }) {
               ) : (
                 view("crm-quotes", "Lập báo giá")
               )}
-              {quotes.map((q) => (
-                <a
-                  key={q.id}
-                  className="sx-link"
-                  href={m.href("crm-quotes", { view: q.id })}
-                >
-                  {q.id} · {q.status}
-                </a>
-              ))}
-              {orders.map((o) => (
-                <a
-                  key={o.id}
-                  className="sx-link"
-                  href={m.href("crm-orders", { view: o.id })}
-                >
-                  {o.id} · {o.status}
-                </a>
-              ))}
             </>
           )}
           {r.kind === "contact" && (
@@ -1107,6 +1110,11 @@ export function People() {
                 Dán từ Excel
               </button>
             )}
+            {d && (
+              <button onClick={() => m.set({ op: "stats" })}>
+                Thống kê nhanh
+              </button>
+            )}
             {d && m.role === "director" && (
               <button onClick={() => m.set({ op: "stages" })}>
                 Cấu hình bước
@@ -1164,7 +1172,9 @@ export function People() {
           ) : null
         }
       />
-      {p.op === "assign" && m.leader ? (
+      {d && p.op === "stats" ? (
+        <DealStats close={() => m.set({ op: "" })} />
+      ) : p.op === "assign" && m.leader ? (
         <Dialog
           title="Phân công"
           onSave={(f) => {

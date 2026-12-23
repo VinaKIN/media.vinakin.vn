@@ -30,23 +30,23 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 - [x] K6 Giao 4 và 6: hai đề nghị hóa đơn, không vượt; trả trước làm giảm số được đề nghị.
 - [x] K7 Đã xuất từ yêu cầu xuất kho chỉ trừ tồn một lần.
 - [x] K8 Gộp khách: tổng công ty không đổi, liên kết cũ dẫn sang hồ sơ mới, Sale không gộp được.
-- [ ] K9 Đơn ngày 01, 11, 31: chu kỳ 15 ngày, dự kiến ngày 15 tháng sau. Một đơn: "Chưa đủ dữ liệu".
+- [ ] K9 Đơn ngày 01, 11, 31: chu kỳ 15 ngày, dự kiến ngày 15 tháng sau. Một đơn: "Chưa đủ dữ liệu". (Công thức đạt; dòng "Chưa đủ dữ liệu" nằm ở nhánh hồ sơ khách, chưa gộp.)
 - [x] K10 Giao 31/08 bảo hành 6 tháng: hết hạn 28/02 năm không nhuận.
 - [x] K11 Tự duyệt, sai cấp, trả vượt, hoàn vượt bị chặn ở lệnh nghiệp vụ.
 - [x] B1 Doanh số T12: 8 đơn, 4.860.000.000; theo nhân viên 1.520 / 1.300 / 1.140 / 900 triệu; theo loại 2.820 / 1.140 / 640 / 260 triệu.
 - [x] B2 Tuổi nợ 820, 500, 240, 150, 90 triệu; thẻ Còn phải thu T12 vẫn 1.140 triệu, có giải thích.
 - [x] B3 Dự kiến thu 220 / 440 / 160 triệu; quá hạn 980 triệu để riêng.
-- [ ] B4 Cột tháng 10: 16 đơn, 5.240.000.000; phím phải sang tháng 11: 18 đơn, 5.900.000.000.
+- [x] B4 Cột tháng 10: 16 đơn, 5.240.000.000; phím phải sang tháng 11: 18 đơn, 5.900.000.000.
 - [x] B5 Popup nợ 1–30 đang mở, ghi thu 100 triệu ở thẻ khác: 500 còn 400, không mất bộ lọc.
-- [ ] B6 Tổng popup = biểu đồ = Báo cáo, 3 vai trò, 4 kỳ; Sale không thấy số người khác.
-- [ ] B7 390, 768, 1280, 1440px, tối và sáng, in đen trắng, chỉ bàn phím.
-- [ ] B8 Mở popup dưới 200 ms; di chuột không tính lại toàn bộ.
-- [ ] Q1 Sale mở thẳng, tìm kiếm, CSV không thấy hồ sơ người khác, kể cả số đếm.
-- [ ] S1 Bản lưu đợt 1 mở được; hai thẻ không ghi đè; tùy chỉnh hỏng về mặc định.
+- [x] B6 Tổng popup = biểu đồ = Báo cáo, 3 vai trò, 4 kỳ; Sale không thấy số người khác.
+- [ ] B7 390, 768, 1280, 1440px, tối và sáng, in đen trắng, chỉ bàn phím. (Còn lại: chưa in biểu đồ trắng đen; 768 và 1440px mới đo tràn, chưa soát hết bằng ảnh.)
+- [x] B8 Mở popup dưới 200 ms; di chuột không tính lại toàn bộ.
+- [x] Q1 Sale mở thẳng, tìm kiếm, CSV không thấy hồ sơ người khác, kể cả số đếm.
+- [x] S1 Bản lưu đợt 1 mở được; hai thẻ không ghi đè; tùy chỉnh hỏng về mặc định.
 - [x] N1 Số ban đầu không đổi: 4.860 / 3.720 / 1.140 / 320 triệu, dự báo 2.671 triệu, 40 khách, 120 hoạt động, 150 đơn.
-- [ ] U1 Dòng → ngăn → trang đầy đủ → từng tab → quay lại đúng chỗ.
-- [ ] U2 Popup dùng bàn phím, Esc, 390px; hỏi trước khi bỏ dở; không tràn ngang, không lỗi console.
-- [ ] R1 Test cũ đạt không sửa; Trình bày không đổi; preview:static hai lần không đổi.
+- [ ] U1 Dòng → ngăn → trang đầy đủ → từng tab → quay lại đúng chỗ. (9 phân hệ, 51 tab đạt; chưa bấm hết từng nút.)
+- [ ] U2 Popup dùng bàn phím, Esc, 390px; hỏi trước khi bỏ dở; không tràn ngang, không lỗi console. (Đạt ở các popup đã thử; chưa thử hết mọi popup ở đủ 4 cỡ.)
+- [x] R1 Test cũ đạt không sửa; Trình bày không đổi; preview:static hai lần không đổi.
 
 ## Nhật ký
 
@@ -69,6 +69,29 @@ Nhánh `feature/crm-detail-pages`, tách từ M8 `c108b6c`. Chỉ đánh dấu k
 
 - P5 và Tiềm năng · Trang Đơn hàng có đủ 5 tab danh sách; 7 loại phiếu sau bán có biểu mẫu, ngăn, trang đầy đủ và nút theo vai trò; đơn có dải tiến độ 5 nhánh, tab "Thu & hoàn tiền", "Doanh số", "Sau bán" với "Tạo từ đơn này". Tab Tiềm năng: tạo, sửa, dán Excel, phân công, trạng thái, chuyển thành khách + liên hệ + cơ hội. Hoạt động ghi trên tiềm năng theo sang khách. 73/73 test (5 mới trong tests/after-view.test.ts: mọi nút hiện ra đều được lệnh chấp nhận, nút ẩn đều bị lệnh từ chối, với 3 vai trò), lint, typecheck, build, preview:static đạt.
 - P5 đã thử trên bản tĩnh: trả hàng, hoàn tiền, đề nghị hóa đơn, bảo hành, chăm sóc, xuất kho, mua, từ lúc lập đến lúc xong, đổi vai Sale, QLKD, Giám đốc; Sale mở thẳng phiếu và tiềm năng của người khác thì hiện thông báo chung; đại lý không vào; 390px không tràn; sáng và tối; không lỗi console. Đã sửa: hộp nhập mở từ thanh nút dưới của ngăn không lưu được (form lồng form); chuyển tiềm năng sang chính trạng thái đang có.
+
+- P4 (lịch), P6, P7 · Lịch ngày/tuần/tháng; ba bàn làm việc, Tùy chỉnh, Đang theo dõi với ngưỡng báo; Mục tiêu theo tháng và nhân viên, báo cáo trả hàng và dịch vụ, báo cáo lưu riêng; trang đầy đủ của loại hàng và chính sách giá (commit 9837f85, 1316afc, 75399f8).
+
+- Rà lại đề, làm nốt phần chưa nhánh nào có · Báo giá đủ 7 tab, so sánh hai phiên bản, hai mẫu in Rút gọn và Đầy đủ có xem trước; Cơ hội đủ 7 tab, thanh 10 bước nêu điều kiện còn thiếu, Thống kê nhanh; chuông tính từ dữ liệu, có Đã xem và Nhắc lại sau. Điều kiện hiện trên màn hình và lệnh chuyển bước đọc cùng `lib/crm/deal.ts`. 95/95 test, lint, typecheck, build đạt; preview:static hai lần cho cùng kết quả.
+- Đã thử trên bản tĩnh: chuyển bước bị chặn rồi được sau khi bổ sung; số chuông 39 → 38 → 37; Sale chỉ thấy số của mình, Đại lý không có chuông, Trình bày ẩn chuông; 16 màn hình mới ở 390px không tràn; in PDF A4 thật hai mẫu báo giá và xác nhận đơn, mỗi loại một trang.
+- Q1: Sale qua 16 trang, 11 tệp CSV, 9 hồ sơ mở thẳng, 3 từ khóa tìm: không lộ hồ sơ người khác. S1: ghi bằng trang M8 rồi mở bằng bản mới còn nguyên; hai thẻ cùng sửa thì thẻ sau bị chặn, giữ chữ đang nhập; bố cục hỏng về mặc định. R1: test có từ M8 không sửa; chữ trên 5 trang Trình bày giống hệt M8.
+- Đã sửa khi thử: cột Thành tiền bị ép hẹp khi in; bản in thừa hai trang trắng.
+
+## Phần nằm ở nhánh khác, chưa gộp
+
+- `feature/crm-customer-360`: hồ sơ khách 8 tab và chỉ số mua hàng; thanh trên cùng (tìm nhanh, tra tồn kho, nhắc nhở). Nhánh này bỏ `#vk-notifications`; khi gộp cần chuyển `Reminders.tsx` và báo ngưỡng của mục ghim vào thanh đó.
+- `feature/crm-record-pages`: bố cục ba cột cho Liên hệ, Cơ hội, Báo giá, Đơn hàng; bảng màu nền sáng.
+
+## Giả định thêm ở lần rà cuối
+
+- Tab duyệt của báo giá tên "Phê duyệt" vì AGENTS.md không cho nút "Duyệt" ở trang Báo giá.
+- Thống kê nhanh: giá trị thắng tính theo ngày đơn được xác nhận; % đạt so với mục tiêu doanh số cùng kỳ (tính trọn tháng).
+- Bước 10 chỉ đạt khi xác nhận đơn nên không bấm được trên thanh bước.
+- Chuông: đơn đến hạn trong 7 ngày; đã xem và nhắc lại lưu theo vai trò trên trình duyệt; đổi hạn thì thành nhắc nhở mới. Chuông hiện cả trên điện thoại.
+- Mục tiêu sửa theo tháng, quý và năm cộng từ tháng; cách chia mặc định 18/15/14/13.
+- Báo cáo lưu, bố cục và mục ghim lưu theo vai trò; ngưỡng báo một lần mỗi khi vượt; chỉ số theo ngày không ghim được.
+- Hoạt động xong nhưng không có ngày hoàn thành tính là đúng hạn.
+- Dòng báo giá lưu mã chính sách; dòng cũ khớp theo ghi chú.
 
 ## Giả định thêm ở P6
 

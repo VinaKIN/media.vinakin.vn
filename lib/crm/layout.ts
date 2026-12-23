@@ -97,6 +97,13 @@ const layout = z.object({
     .default({}),
   pins: z.array(pin).max(maxPins).default([]),
   stars: z.array(z.string().max(120)).max(60).default([]),
+  // Reminders already seen, or put off until a day.
+  noted: z
+    .array(
+      z.object({ id: z.string().max(300), until: z.iso.date().optional() }),
+    )
+    .max(1000)
+    .default([]),
 });
 export type Block = z.infer<typeof block>;
 export type Pin = z.infer<typeof pin>;

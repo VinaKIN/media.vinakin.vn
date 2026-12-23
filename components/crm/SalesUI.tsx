@@ -432,6 +432,7 @@ const fieldNames: Record<string, string> = {
   proposal: "Đề xuất",
   stockCheck: "Đã kiểm tồn",
   feedback: "Phản hồi",
+  rival: "Đối thủ",
   priority: "Ưu tiên",
   repeat: "Lặp lại",
   time: "Giờ",

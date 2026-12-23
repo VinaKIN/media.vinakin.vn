@@ -8,9 +8,7 @@ import { Orders } from "./Orders";
 import { useSales } from "./useSales";
 import { Header, Reports, Advisor, ResetSales } from "./Reports";
 import { Dashboard } from "./workspace/Dashboard";
-import { usePinAlerts } from "./workspace/usePins";
-import { shown } from "./workspace/Watching";
-import { signals, vi } from "../../lib/crm/sales-calc";
+import { Reminders } from "./Reminders";
 const subscribeHydration = () => () => {};
 export function SalesPage() {
   // Recreate form defaults once after SSR, when the saved browser state is available.
@@ -19,35 +17,9 @@ export function SalesPage() {
     () => true,
     () => false,
   );
-  const m = useSales();
-  const tasks = signals(m.db, m.today, m.stock),
-    { alerts, seen } = usePinAlerts();
   return (
     <>
-      <div popover="auto" id="vk-notifications" className="panel">
-        {alerts.length > 0 && <h2>Nhắc nhở · {alerts.length}</h2>}
-        {alerts.map((x) => (
-          <div key={x.pin.id} className="sx">
-            <b>{x.label}</b>
-            <small>
-              {x.pin.alert === "above" ? "Cao hơn" : "Thấp hơn"} mức{" "}
-              {shown(x, x.pin.level ?? 0)} · lúc báo{" "}
-              {shown(x, x.pin.told!.value)} · {vi(x.pin.told!.at)}
-            </small>
-            <button type="button" onClick={() => seen(x.pin.id)}>
-              Đã xem
-            </button>
-          </div>
-        ))}
-        <h2>Việc ưu tiên · {tasks.length}</h2>
-        {tasks.slice(0, 4).map((t) => (
-          <a key={t.id} href={m.href("crm-ai-center", { q: t.record.id })}>
-            {t.title} · {t.record.id}
-            <small>{t.info}</small>
-          </a>
-        ))}
-        <a href={m.href("crm-ai-center")}>Xem tất cả gợi ý</a>
-      </div>
+      <Reminders />
       <Header />
       <Body key={String(hydrated)} />
     </>

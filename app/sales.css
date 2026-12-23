@@ -1339,6 +1339,112 @@ html[data-theme="light"] .shell .sx-dialog {
   margin: 0;
 }
 
+.sx-steps {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(84px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 6px;
+  list-style: none;
+  overflow-x: auto;
+}
+.sx .sx-steps button:not(.primary) {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: 8px 6px;
+  font-size: 12px;
+  text-align: center;
+  border-width: 1px 1px 3px;
+}
+.sx .sx-steps li[data-done] button:not(.primary) {
+  border-bottom-color: var(--gold);
+}
+.sx .sx-steps button[aria-current]:not(.primary) {
+  border-color: var(--gold);
+  background: var(--hover);
+  opacity: 1;
+}
+.sx-paper {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.sx-paper table {
+  width: 100%;
+}
+.sx-paper h4 {
+  margin: 14px 0 4px;
+}
+.sx-paper ul {
+  margin: 0 0 10px;
+  padding-left: 18px;
+}
+#vk-notifications {
+  max-height: min(70vh, 620px);
+  overflow: auto;
+}
+#vk-notifications summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+.sx-remind {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+#vk-notifications .sx-remind a {
+  margin: 0;
+  padding: 0 0 6px;
+  border: 0;
+}
+@media print {
+  .sx-document .scroll {
+    overflow: visible;
+  }
+  .sx-paper {
+    padding: 0;
+    border: 0;
+  }
+  .sx-paper .scroll {
+    margin: 10px 0 12px;
+  }
+  /* The page behind the preview must not add blank sheets. */
+  .shell:has(.sx-paper) :not(:has(.sx-paper)):not(.sx-paper):not(.sx-paper *) {
+    display: none !important;
+  }
+  .shell:has(.sx-paper),
+  .shell :has(.sx-paper) {
+    position: static;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .shell .sx-paper :is(th, td) {
+    position: static;
+    width: auto;
+    padding: 6px;
+    font-size: 11px;
+    overflow-wrap: normal;
+    white-space: normal;
+    border: 1px solid #999;
+    background: white;
+  }
+  .shell .sx-paper td:not(:first-child) {
+    white-space: nowrap;
+  }
+}
+
 /* Printing a record: only the record itself, black on white, in either theme.
    A quote or order prints its document; other records print what is shown. */
 @media print {

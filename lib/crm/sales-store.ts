@@ -1,3 +1,4 @@
+import { missingToMove } from "./deal";
 import {
   type Changes,
   type Row,
@@ -240,7 +241,7 @@ const keys: Record<Row["kind"], string> = {
   customer:
     "name rep group city address phone email taxId source note credit days contact",
   contact: "name customer phone email main job channel birthday note",
-  deal: "name customer rep note lines next verification proposal stockCheck eta feedback amount",
+  deal: "name customer rep note lines next verification proposal stockCheck eta feedback amount rival due",
   product:
     "name parent unit brand origin color spec nature convert ratio length width height radius weight density mode minimum prices tax minStock warranty terms keywords description warehouse parts note",
   category: "name parent note",
@@ -856,27 +857,10 @@ export function execute(
         ensure(s === 7 && next === 9, "Không được nhảy bước.");
         requireReason();
       }
-      const quotes = list(db, "quote").filter(
-        (q) => q.deal === r.id && latest(db, q),
-      );
-      const ok = [
-        false,
-        r.customer && r.rep && r.note,
-        r.verification,
-        r.proposal && r.lines?.length,
-        r.stockCheck &&
-          (!r.lines?.some(
-            (l) => inventory(db)(l.sku).available < quantity(l),
-          ) ||
-            r.eta),
-        quotes.some((q) => q.sent),
-        r.feedback,
-        quotes.some((q) => q.status === "Đồng ý"),
-        true,
-      ][s];
+      const missing = missingToMove(db, r, (q) => latest(db, q));
       ensure(
-        ok,
-        "Thiếu điều kiện chuyển bước. Kiểm tra thông tin, tồn kho và báo giá.",
+        !missing.length,
+        "Thiếu điều kiện chuyển bước: " + missing.join(", ") + ".",
       );
       if (next === 9)
         ensure(

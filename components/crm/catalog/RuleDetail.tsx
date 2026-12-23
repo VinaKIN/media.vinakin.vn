@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useSales } from "../useSales";
 import { Facts, Tabs, Timeline, type Column } from "../SalesUI";
 import { RecordDialog } from "../record/RecordDialog";
+import { Listing } from "../record/Listing";
 import { Bars, ChartCard, Columns } from "../charts/Charts";
 import type { Row } from "../../../lib/crm/sales-model";
 import {
@@ -20,39 +21,6 @@ import {
   vi,
 } from "../../../lib/crm/sales-calc";
 
-function Listing({
-  head,
-  rows,
-  empty,
-}: {
-  head: string[];
-  rows: { key: string; cells: ReactNode[] }[];
-  empty: string;
-}) {
-  if (!rows.length) return <p>{empty}</p>;
-  return (
-    <div className="scroll">
-      <table>
-        <thead>
-          <tr>
-            {head.map((h) => (
-              <th key={h}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key}>
-              {r.cells.map((c, i) => (
-                <td key={i}>{c}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 function Actions() {
   const m = useSales(),
     r = m.db[m.params.view];

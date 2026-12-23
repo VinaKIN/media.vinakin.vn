@@ -138,6 +138,7 @@ export const entity = z.strictObject({
   proposal: text.optional(),
   stockCheck: z.boolean().optional(),
   feedback: text.optional(),
+  rival: text.optional(),
   priority: money.optional(),
   repeat: text.optional(),
   time: text.optional(),
