@@ -1,7 +1,7 @@
 // One source for every dashboard figure: a chart and its popup read the same
 // entries, so their totals cannot drift apart.
 import type { ModuleSlug } from "../../config/business-menu.config";
-import { salesBrands, steps, type DB, type Row } from "./sales-model";
+import { list, salesBrands, steps, type DB, type Row } from "./sales-model";
 import {
   confirmed,
   dealLane,
@@ -24,6 +24,8 @@ export type Entry = {
   amount: number;
   // The amount broken down by the day it belongs to, for the trend tab.
   points: [string, number][];
+  // The amount broken down by order line, when it was counted from lines.
+  goods?: [number, number][];
 };
 export type Slice = {
   key: string;
@@ -57,6 +59,7 @@ export type Board = {
   to: string;
   today: string;
   period: string;
+  stock?: (id: string) => { available: number };
   // One brand only; empty means every brand.
   brand?: string;
 };
@@ -65,6 +68,14 @@ const entry = (id: string, points: [string, number][]): Entry => ({
   id,
   points,
   amount: sum(points, (p) => p[1]),
+});
+type Sold = ReturnType<typeof saleLines>[number];
+const fromLines = (id: string, lines: Sold[]): Entry => ({
+  ...entry(
+    id,
+    lines.map((l) => [l.date, l.amount]),
+  ),
+  goods: lines.map((l) => [l.index, l.amount]),
 });
 const inside = (date: string, from: string, to: string) =>
   date >= from && date <= to;
@@ -102,6 +113,87 @@ export function brandPart(db: DB, r: Row, brand: string) {
     high = upTo(n + 1);
   return (amount: number) =>
     Math.round(amount * high) - Math.round(amount * low);
+}
+
+// What the entries of a slice are made of, by product category. Amounts add up
+// to the slice; a record counted by number is counted once in each category.
+export function byCategory(
+  db: DB,
+  entries: Entry[],
+  money: boolean,
+  brand = "",
+): [string, number][] {
+  const sums = new Map<string, number>();
+  const add = (sku: string | undefined, n: number) => {
+    const name = db[db[sku ?? ""]?.parent ?? ""]?.name || "Khác";
+    sums.set(name, (sums.get(name) ?? 0) + n);
+    return name;
+  };
+  for (const e of entries) {
+    const r = db[e.id];
+    if (!r) continue;
+    const lines = r.lines ?? [],
+      wanted = (sku: string) => !brand || db[sku]?.brand === brand;
+    if (!money) {
+      const codes =
+        r.kind === "product"
+          ? [r.id]
+          : lines.filter((l) => wanted(l.sku)).map((l) => l.sku);
+      const seen = new Set<string>();
+      for (const sku of codes) {
+        const name = db[db[sku]?.parent ?? ""]?.name || "Khác";
+        if (!seen.has(name)) seen.add(add(sku, 1));
+      }
+    } else if (e.goods) {
+      for (const [index, amount] of e.goods) add(lines[index]?.sku, amount);
+    } else {
+      // Shared out by line value; the cut points are cumulative, so nothing is
+      // lost to rounding.
+      const parts = totals(lines, r.discount)
+        .breakdown.map((l, i) => ({ sku: lines[i].sku, amount: l.amount }))
+        .filter((l) => wanted(l.sku));
+      const all = sum(parts, (l) => l.amount);
+      if (!all) {
+        add(undefined, e.amount);
+        continue;
+      }
+      let run = 0,
+        given = 0;
+      for (const l of parts) {
+        run += l.amount;
+        const upTo = Math.round((e.amount * run) / all);
+        add(l.sku, upTo - given);
+        given = upTo;
+      }
+    }
+  }
+  return [...sums];
+}
+
+// What changed in one slice between two readings of the data: records edited
+// or added to by someone, and records that no longer belong to it.
+export function compareSlice(
+  before: { db: DB; entries: Entry[] },
+  after: { db: DB; entries: Entry[] },
+) {
+  const had = new Map(before.entries.map((e) => [e.id, e.amount])),
+    now = new Set(after.entries.map((e) => e.id)),
+    touched = new Set<string>();
+  for (const r of Object.values(after.db)) {
+    const old = before.db[r.id];
+    if (old === r || (old && JSON.stringify(old) === JSON.stringify(r)))
+      continue;
+    // A new note or call also changes the record it was written for.
+    for (const id of [r.id, r.target, r.deal, r.quote, r.order, r.contact])
+      if (id) touched.add(id);
+    if (!r.deal && !r.quote && !r.order && r.customer) touched.add(r.customer);
+  }
+  return {
+    changed: after.entries
+      .filter((e) => had.get(e.id) !== e.amount || touched.has(e.id))
+      .map((e) => e.id),
+    left: before.entries.filter((e) => !now.has(e.id)),
+  };
 }
 
 // The matching elapsed part of the period before, or null before the data starts.
@@ -167,12 +259,14 @@ export function panels(b: Board): Record<string, Panel> {
         });
   const sales = (list: Row[], start: string, end: string): Entry[] =>
     list.filter(confirmed).flatMap((o) => {
-      const points = (
-        brand
-          ? saleLines(o, start, end).filter((e) => ofBrand(o, e.index))
-          : saleEntries(o).filter((e) => inside(e.date, start, end))
-      ).map((e) => [e.date, e.amount] as [string, number]);
-      return points.length ? [entry(o.id, points)] : [];
+      const lines = saleLines(o, start, end).filter((e) => ofBrand(o, e.index));
+      if (brand) return lines.length ? [fromLines(o.id, lines)] : [];
+      const points = saleEntries(o)
+        .filter((e) => inside(e.date, start, end))
+        .map((e) => [e.date, e.amount] as [string, number]);
+      return points.length
+        ? [{ ...entry(o.id, points), goods: fromLines(o.id, lines).goods }]
+        : [];
     });
   const whole = (o: Row) => entry(o.id, [[o.date, total(o)]]);
   const placed = placedIn(orders, from, to),
@@ -257,22 +351,21 @@ export function panels(b: Board): Record<string, Panel> {
 
   // Five biggest groups of sold lines, then everything else together.
   const topFive = (group: (item: Row | undefined, sku: string) => string) => {
-    const groups = new Map<string, Map<string, [string, number][]>>();
+    const groups = new Map<string, Map<string, Sold[]>>();
     for (const o of sold)
       for (const e of saleLines(o, from, to)) {
         if (!ofBrand(o, e.index)) continue;
         const sku = o.lines![e.index].sku,
           name = group(db[sku], sku);
-        const byOrder =
-          groups.get(name) ?? new Map<string, [string, number][]>();
-        byOrder.set(o.id, [...(byOrder.get(o.id) ?? []), [e.date, e.amount]]);
+        const byOrder = groups.get(name) ?? new Map<string, Sold[]>();
+        byOrder.set(o.id, [...(byOrder.get(o.id) ?? []), e]);
         groups.set(name, byOrder);
       }
     const ranked = [...groups]
       .map(([name, byOrder]): Slice => ({
         key: name,
         label: name,
-        entries: [...byOrder].map(([id, points]) => entry(id, points)),
+        entries: [...byOrder].map(([id, lines]) => fromLines(id, lines)),
       }))
       .sort(
         (a, b) =>
@@ -280,13 +373,18 @@ export function panels(b: Board): Record<string, Panel> {
       );
     const top = ranked.slice(0, 5);
     if (ranked.length > 5) {
-      const rest = new Map<string, [string, number][]>();
-      for (const e of ranked.slice(5).flatMap((s) => s.entries))
-        rest.set(e.id, [...(rest.get(e.id) ?? []), ...e.points]);
+      const rest = new Map<string, Entry>();
+      for (const e of ranked.slice(5).flatMap((s) => s.entries)) {
+        const had = rest.get(e.id);
+        rest.set(e.id, {
+          ...entry(e.id, [...(had?.points ?? []), ...e.points]),
+          goods: [...(had?.goods ?? []), ...e.goods!],
+        });
+      }
       top.push({
         key: "Còn lại",
         label: "Còn lại",
-        entries: [...rest].map(([id, points]) => entry(id, points)),
+        entries: [...rest.values()],
       });
     }
     return top;
@@ -304,15 +402,15 @@ export function panels(b: Board): Record<string, Panel> {
   });
 
   const brands: Slice[] = salesBrands.map((name) => {
-    const byOrder = new Map<string, [string, number][]>();
+    const byOrder = new Map<string, Sold[]>();
     for (const o of sold)
       for (const e of saleLines(o, from, to))
         if (db[o.lines![e.index].sku]?.brand === name)
-          byOrder.set(o.id, [...(byOrder.get(o.id) ?? []), [e.date, e.amount]]);
+          byOrder.set(o.id, [...(byOrder.get(o.id) ?? []), e]);
     return {
       key: name,
       label: name,
-      entries: [...byOrder].map(([id, points]) => entry(id, points)),
+      entries: [...byOrder].map(([id, lines]) => fromLines(id, lines)),
     };
   });
 
@@ -491,6 +589,36 @@ export function panels(b: Board): Record<string, Panel> {
       everything: true,
       report: { tab: "Doanh số" },
       slices: one(b.approvals.map(whole), null),
+    },
+    "viec-xu-ly": {
+      name: "Công việc cần xử lý",
+      how: "Việc chưa xong có hạn đến hết hôm nay, gồm việc quá hạn.",
+      unit: "count",
+      everything: true,
+      page: "crm-activities",
+      report: {},
+      slices: one(b.tasks.map(whole), null),
+    },
+    "sap-het": {
+      name: "Hàng sắp hết",
+      how: "Mã hàng có tồn khả dụng của mọi kho thấp hơn mức tối thiểu.",
+      unit: "count",
+      everything: true,
+      page: "crm-products",
+      report: {},
+      slices: one(
+        list(db, "product")
+          .filter(
+            (p) =>
+              p.nature === "Hàng hóa" &&
+              (!brand || p.brand === brand) &&
+              !!b.stock &&
+              b.stock(p.id).available < (p.minStock ?? 0),
+          )
+          // Stock is a state of today, so it has no days of its own.
+          .map((p) => ({ id: p.id, amount: 0, points: [] })),
+        null,
+      ),
     },
   };
 }

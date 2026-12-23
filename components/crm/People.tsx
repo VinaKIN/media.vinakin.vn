@@ -58,6 +58,7 @@ import {
   payTerms,
   reasons,
   scales,
+  isOpenTask,
   steps,
   type Row,
 } from "../../lib/crm/sales-model";
@@ -683,12 +684,18 @@ function Profile({ r }: { r: Row }) {
     return <Reason row={r} action="lose" title="Đóng thua" />;
   if (p.op === "reopen")
     return <Reason row={r} action="reopen" title="Mở lại cơ hội" />;
-  if (p.op === "finish" || p.op === "reschedule")
+  if (p.op === "finish" || p.op === "reschedule" || (a && p.op === "cancel"))
     return (
       <Reason
         row={r}
-        action={p.op}
-        title={p.op === "finish" ? "Hoàn thành" : "Dời lịch"}
+        action={p.op as Action}
+        title={
+          p.op === "finish"
+            ? "Hoàn thành"
+            : p.op === "cancel"
+              ? "Hủy việc"
+              : "Dời lịch"
+        }
       />
     );
   if (p.op === "move") {
@@ -779,7 +786,7 @@ function Profile({ r }: { r: Row }) {
               Lập báo giá
             </a>
           )}
-          {((!d && !a) || nextStatus || (a && r.status !== "Hoàn thành")) && (
+          {((!d && !a) || nextStatus || (a && isOpenTask(r))) && (
             <button type="button" onClick={() => m.set({ edit: "1" })}>
               Sửa
             </button>
@@ -799,7 +806,7 @@ function Profile({ r }: { r: Row }) {
               Mở lại
             </button>
           )}
-          {a && r.status !== "Hoàn thành" && (
+          {a && isOpenTask(r) && (
             <>
               <button type="button" onClick={() => change("finish")}>
                 Hoàn thành
@@ -807,9 +814,13 @@ function Profile({ r }: { r: Row }) {
               <button type="button" onClick={() => change("reschedule")}>
                 Dời lịch
               </button>
+              <button type="button" onClick={() => change("cancel")}>
+                Hủy việc
+              </button>
             </>
           )}
-          {c && (
+          {/* The main contact is replaced first, on the form of another one. */}
+          {(c || (person && !(r.main && r.active))) && (
             <button type="button" onClick={() => change("toggle")}>
               {r.active ? "Ngừng theo dõi" : "Mở lại"}
             </button>
@@ -940,6 +951,12 @@ function Profile({ r }: { r: Row }) {
                   ["Ưu tiên", ["", "Cao", "Vừa", "Thấp"][r.priority ?? 0]],
                   ["Lặp lại", r.repeat],
                   ["Kết quả", r.result],
+                  ...((r.status === "Đã hủy"
+                    ? [
+                        ["Ngày hủy", vi(r.handled)],
+                        ["Lý do hủy", r.reason],
+                      ]
+                    : []) as [string, React.ReactNode][]),
                 ]}
               />
               {view("crm-activities", "Đặt lịch theo dõi", {
@@ -1063,7 +1080,7 @@ export function People() {
   const name = (r: Row) => m.db[r.customer ?? r.target ?? ""]?.name || "—",
     rep = (r: Row) => r.rep || "Chưa giao",
     status = (r: Row) =>
-      r.status === "Hoàn thành"
+      !isOpenTask(r)
         ? r.status
         : r.date < m.today
           ? "Quá hạn"
@@ -1129,7 +1146,10 @@ export function People() {
             ["Điện thoại", (x) => x.phone || "—"],
             ["Email", (x) => x.email || "—"],
             owner,
-            ["Người chính", (x) => (x.main ? "Chính" : "Khác")],
+            [
+              "Người chính",
+              (x) => (!x.active ? "Ngừng" : x.main ? "Chính" : "Khác"),
+            ],
           ];
   const metric = (
     label: string,

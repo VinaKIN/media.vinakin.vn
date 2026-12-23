@@ -4,20 +4,7 @@ import { usePins } from "./usePins";
 import { cash, num, vi } from "../../../lib/crm/sales-calc";
 import { maxPins } from "../../../lib/crm/layout";
 import type { Watched } from "../../../lib/crm/workspace";
-import type { ModuleSlug } from "../../../config/business-menu.config";
-import type { Kind } from "../../../lib/crm/sales-model";
 
-export const recordPages: Partial<Record<Kind, ModuleSlug>> = {
-  customer: "crm-customers",
-  contact: "crm-contacts",
-  deal: "crm-deals",
-  quote: "crm-quotes",
-  order: "crm-orders",
-  activity: "crm-activities",
-  product: "crm-products",
-  care: "crm-orders",
-  warranty: "crm-orders",
-};
 export const shown = (x: Pick<Watched, "unit">, n: number) =>
   x.unit === "money" ? cash(n) : num(n);
 

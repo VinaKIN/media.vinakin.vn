@@ -1,8 +1,14 @@
 // Notices come from the records in the role's scope, never from a fixed list.
-import { list, type DB, type Role, type Row } from "./sales-model";
+import { isOpenTask, list, type DB, type Role, type Row } from "./sales-model";
 import { cash, days, debt, dues, sum, vi } from "./sales-calc";
-import { awaiting } from "./quick-find";
-import { docKinds, docLabels, nextSteps, overdue } from "./after-view";
+import {
+  docKinds,
+  docLabels,
+  isDoc,
+  myTurn,
+  overdue,
+  turnOf,
+} from "./after-view";
 
 export const noticeGroups = [
   "Chờ tôi duyệt",
@@ -40,24 +46,24 @@ export function notices(db: DB, role: Role, today: string): Notice[] {
       title,
       info,
     });
-  for (const q of awaiting(db, role))
+  for (const r of myTurn(db, role))
     push(
       "Chờ tôi duyệt",
-      q,
-      "Báo giá " + q.id,
-      q.name,
-      String(q.approved?.length ?? 0),
+      r,
+      (isDoc(r.kind)
+        ? docLabels[r.kind]
+        : r.kind === "quote"
+          ? "Báo giá"
+          : turnOf(r, role) === "record"
+            ? "Ghi doanh số"
+            : "Đơn hàng") +
+        " " +
+        r.id,
+      r.name,
+      isDoc(r.kind) ? "" : String(r.approved?.length ?? 0),
     );
   for (const kind of docKinds)
     for (const r of list(db, kind)) {
-      if (nextSteps(r, role).some((s) => s.action === "approve"))
-        push(
-          "Chờ tôi duyệt",
-          r,
-          docLabels[r.kind as typeof kind] + " " + r.id,
-          r.name,
-          "",
-        );
       if (["warranty", "care"].includes(r.kind) && overdue(r, today)) {
         const due = (r.kind === "warranty" ? r.eta : r.due)!;
         push(
@@ -92,7 +98,7 @@ export function notices(db: DB, role: Role, today: string): Notice[] {
       );
   }
   for (const a of list(db, "activity")) {
-    if (a.status === "Hoàn thành" || a.date > today) continue;
+    if (!isOpenTask(a) || a.date > today) continue;
     push(
       a.date < today ? "Hoạt động quá hạn" : "Đến giờ hôm nay",
       a,

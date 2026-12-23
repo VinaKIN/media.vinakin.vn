@@ -3,7 +3,7 @@ import { useSales } from "../useSales";
 import { Facts, Tabs, Timeline, type Column } from "../SalesUI";
 import { RecordDialog } from "../record/RecordDialog";
 import { Listing } from "../record/Listing";
-import { Bars, ChartCard, Columns } from "../charts/Charts";
+import { Bars, ChartCard, Columns, noData } from "../charts/Charts";
 import type { Row } from "../../../lib/crm/sales-model";
 import {
   cash,
@@ -64,6 +64,7 @@ export function CategoryDetail({ row: r, cols }: { row: Row; cols: Column[] }) {
     key: monthKey(i),
     label: String(i + 1),
     value: sum(orders, (o) => during(o, monthKey(i))),
+    missing: monthKey(i) > m.today.slice(0, 7),
   }));
   const top = products
     .map((x) => ({
@@ -113,7 +114,10 @@ export function CategoryDetail({ row: r, cols }: { row: Row; cols: Column[] }) {
             unit={"Gồm VAT · " + cash(sum(orders, (o) => during(o, "")))}
             table={{
               head: ["Tháng", "Doanh số"],
-              rows: months.map((x) => [x.label, cash(x.value)]),
+              rows: months.map((x) => [
+                x.label,
+                x.missing ? noData : cash(x.value),
+              ]),
             }}
           >
             <Columns

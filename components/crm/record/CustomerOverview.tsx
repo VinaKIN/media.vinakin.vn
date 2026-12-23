@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useSales } from "../useSales";
 import { Columns } from "../charts/Charts";
-import { type Row } from "../../../lib/crm/sales-model";
+import { isOpenTask, type Row } from "../../../lib/crm/sales-model";
 import { toneOf } from "../../../lib/crm/tone";
 import {
   cash,
@@ -50,10 +50,7 @@ export function Tile({
   tone?: "red";
 }) {
   return (
-    <div
-      className="cx-tile"
-      data-tone={tone ? "late" : toneOf(label, value)}
-    >
+    <div className="cx-tile" data-tone={tone ? "late" : toneOf(label, value)}>
       <span>{label}</span>
       <strong className={tone}>{value}</strong>
       {children && <small>{children}</small>}
@@ -283,7 +280,7 @@ export function YearSales({ f }: { f: Figures }) {
           items={yearSales(f.sold, m.today).map((x) => ({
             key: "T" + Number(x.key.slice(5)),
             label: x.label,
-            value: Math.max(0, x.value),
+            value: x.value,
             note: x.count + " đơn",
           }))}
           format={short}
@@ -343,7 +340,7 @@ export function Feed({ r, client }: { r: Row; client?: Row }) {
       : [],
     owner =
       r.kind === "customer" ? r : r.kind === "contact" ? client : undefined,
-    todo = all.filter((a) => a.status !== "Hoàn thành").reverse(),
+    todo = all.filter(isOpenTask).reverse(),
     done = all.filter((a) => a.status === "Hoàn thành"),
     deals = owner
       ? recordsOf(m.db, owner, "deal").filter((d) => d.status === "Đang mở")
@@ -391,11 +388,7 @@ export function Feed({ r, client }: { r: Row; client?: Row }) {
         <section>
           <h3>Hoạt động chung của {client!.name}</h3>
           {/* Nearest open work first, then what was done last. */}
-          {company
-            .filter((a) => a.status !== "Hoàn thành")
-            .reverse()
-            .slice(0, 3)
-            .map(entry)}
+          {company.filter(isOpenTask).reverse().slice(0, 3).map(entry)}
           {company
             .filter((a) => a.status === "Hoàn thành")
             .slice(0, 3)

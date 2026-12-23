@@ -276,6 +276,69 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.qb-stock {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 6px 0;
+  font-size: 12px;
+}
+.shell .qb-stock > div {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+.shell .qb-stock dt {
+  color: var(--soft);
+}
+.shell .qb-stock dd {
+  margin: 0;
+  text-align: left;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.shell .qb-stock button {
+  min-width: 40px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+}
+.qb-list {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.qb-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--soft);
+}
+.qb-list a {
+  padding: 5px 0;
+  color: var(--gold);
+}
+.sx-lookup .qb-group {
+  margin: 8px 0 0;
+}
+@media (max-width: 760px) {
+  .shell .qb-stock button {
+    min-height: 40px;
+    margin-block: -10px;
+  }
+  .qb-list a {
+    padding: 10px 0;
+  }
+}
 .qb-keys {
   display: grid;
   grid-template-columns: auto 1fr;

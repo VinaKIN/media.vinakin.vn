@@ -31,7 +31,7 @@ import { Progress } from "./SalesDemo";
 import { Goals } from "./reports/Goals";
 import { ReportLibrary, reportNames } from "./reports/Library";
 import { returnReport, serviceReport } from "../../lib/crm/after-report";
-import { UserRoundPlus, ArrowUpRight } from "lucide-react";
+import { UserRoundPlus, ArrowUpRight, ChevronRight } from "lucide-react";
 
 const route: Partial<Record<Kind, ModuleSlug>> = {
   customer: "crm-customers",
@@ -241,23 +241,46 @@ function useIndicators() {
   ];
   return { items, metric: items[Number(m.params.metric)] };
 }
-export function Links({ rows }: { rows: Row[] }) {
+export function Links({
+  rows,
+  pick,
+}: {
+  rows: Row[];
+  // Shows the record in place; without it, the record's own page opens.
+  pick?: (r: Row) => void;
+}) {
   const m = useSales();
+  const body = (r: Row) => (
+    <>
+      <span>
+        {r.id} · {r.name}
+        <small>{[r.status, r.rep].filter(Boolean).join(" · ")}</small>
+      </span>
+      {pick ? <ChevronRight size={16} /> : <ArrowUpRight size={16} />}
+    </>
+  );
   return (
     <div className="sx-stack">
-      {rows.map((r) => (
-        <a
-          className="sx-jump"
-          key={r.id}
-          href={m.href(route[r.kind] ?? "crm-all", { view: r.id })}
-        >
-          <span>
-            {r.id} · {r.name}
-            <small>{[r.status, r.rep].filter(Boolean).join(" · ")}</small>
-          </span>
-          <ArrowUpRight size={16} />
-        </a>
-      ))}
+      {rows.map((r) =>
+        pick ? (
+          <button
+            type="button"
+            className="sx-jump"
+            key={r.id}
+            onClick={() => pick(r)}
+          >
+            {body(r)}
+          </button>
+        ) : (
+          <a
+            className="sx-jump"
+            key={r.id}
+            href={m.href(route[r.kind] ?? "crm-all", { view: r.id })}
+          >
+            {body(r)}
+          </a>
+        ),
+      )}
       {!rows.length && <small>Không có hồ sơ phù hợp.</small>}
     </div>
   );

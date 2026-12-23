@@ -8,6 +8,7 @@ import {
   empty,
   entity,
   idFor,
+  isOpenTask,
   list,
   reasons,
   salesKey,
@@ -478,9 +479,9 @@ export function execute(
       if (!r.rep) r.rep = db[r.customer!].rep;
       r.status ||= "Cần làm";
       ensure(
-        before?.status !== "Hoàn thành" &&
+        (!before || isOpenTask(before)) &&
           ["Cần làm", "Đang làm"].includes(r.status),
-        "Việc đã hoàn thành.",
+        "Việc đã hoàn thành hoặc đã hủy.",
       );
     }
     if (kind === "deal") {
@@ -778,6 +779,13 @@ export function execute(
       );
       put({ ...d, step: 10, status: "Thắng", entered: day });
     }
+  } else if (a === "cancel" && kind === "activity") {
+    // A cancelled activity stays on record; a repeating one stops here.
+    requireReason();
+    ensure(isOpenTask(r), "Việc đã hoàn thành hoặc đã hủy.");
+    r.status = "Đã hủy";
+    r.reason = reason;
+    r.handled = day;
   } else if (a === "cancel") {
     must("order");
     requireReason();
@@ -895,7 +903,7 @@ export function execute(
   } else if (a === "finish" || a === "reschedule") {
     must("activity");
     requireReason();
-    ensure(r.status !== "Hoàn thành", "Đã hoàn thành.");
+    ensure(isOpenTask(r), "Việc đã hoàn thành hoặc đã hủy.");
     if (a === "finish") {
       r.result = reason;
       r.status = "Hoàn thành";

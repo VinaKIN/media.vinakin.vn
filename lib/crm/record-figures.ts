@@ -1,6 +1,6 @@
 // Read-only figures behind the contact, deal, quote and order pages.
 // Orders and debt belong to a company, so a contact only owns interactions.
-import { list, type DB, type Row } from "./sales-model";
+import { isOpenTask, list, type DB, type Row } from "./sales-model";
 import {
   days,
   debt,
@@ -26,10 +26,10 @@ export function contactFigures(db: DB, row: Row, today: string) {
         (!!company && resolveCustomer(db, a.customer ?? "") === company),
     )
     .sort((a, b) => moment(b).localeCompare(moment(a)));
-  const own = all.filter((a) => a.contact === row.id),
+  const own = all.filter((a) => a.contact === row.id && a.status !== "Đã hủy"),
     // A result dated ahead of today is not a past conversation.
     last = own.find((a) => finished(a) && a.date <= today),
-    next = own.filter((a) => !finished(a)).at(-1);
+    next = own.filter(isOpenTask).at(-1);
   return {
     own,
     others: all.filter((a) => a.contact !== row.id),

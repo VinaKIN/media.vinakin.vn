@@ -550,8 +550,16 @@ dialog.sx-dialog.side {
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
 }
-a.sx-jump:hover {
+.sx-jump:hover {
   color: var(--gold);
+}
+.sx button.sx-jump:not(.primary) {
+  justify-content: space-between;
+  width: 100%;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: none;
+  text-align: left;
 }
 .sx-stack {
   align-content: start;
@@ -900,13 +908,23 @@ html[data-theme="light"] .vz-grid {
   gap: 8px;
 }
 .vz-axis {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-end;
+  position: relative;
+  width: 52px;
   height: 160px;
   font-size: 11px;
   color: var(--soft);
+}
+.vz-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  white-space: nowrap;
+}
+.vz-axis span:first-child {
+  transform: translateY(100%);
+}
+.vz-axis span:last-child {
+  transform: none;
 }
 .vz-columns {
   display: grid;
@@ -937,6 +955,69 @@ html[data-theme="light"] .vz-grid {
   right: 18%;
   border-radius: 4px 4px 0 0;
   background: var(--vz-1);
+}
+.vz-track i.vz-warn,
+.vz-rail i.vz-warn {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--vz-2) 0 5px,
+    color-mix(in srgb, var(--vz-2) 65%, transparent) 5px 8px
+  );
+}
+.vz-track i.vz-neg,
+.vz-rail i.vz-neg {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--red) 0 4px,
+    color-mix(in srgb, var(--red) 35%, transparent) 4px 7px
+  );
+}
+.vz-track i.vz-neg {
+  border-radius: 0 0 4px 4px;
+}
+.vz-track i.vz-nil {
+  min-height: 3px;
+  border-radius: 0;
+  background: var(--soft);
+}
+.vz-rail i.vz-nil {
+  min-width: 3px;
+  border-radius: 0;
+  background: var(--soft);
+}
+.vz-track em {
+  position: absolute;
+  left: 0;
+  right: 0;
+  color: var(--soft);
+  font-style: normal;
+  text-align: center;
+}
+.vz-zero {
+  position: absolute;
+  background: var(--fg);
+}
+.vz-track .vz-zero,
+.vz-lines .vz-zero {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+.vz-rail .vz-zero {
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+}
+.vz-signed .vz-track,
+.vz-lines.vz-signed {
+  background:
+    linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat;
+}
+.vz-columns strong {
+  font-size: 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .vz-track b {
   position: absolute;
@@ -990,7 +1071,7 @@ html[data-theme="light"] .vz-grid {
 }
 .vz-ticks {
   display: grid;
-  margin-left: 44px;
+  margin-left: 60px;
   text-align: center;
   font-size: 11px;
 }
@@ -1070,12 +1151,8 @@ html[data-theme="light"] .vz-grid {
   border-radius: 0 4px 4px 0;
   background: var(--vz-1);
 }
-.vz-rail i.vz-warn {
-  background: repeating-linear-gradient(
-    45deg,
-    var(--vz-2) 0 5px,
-    color-mix(in srgb, var(--vz-2) 65%, transparent) 5px 8px
-  );
+.vz-rail i.vz-neg {
+  border-radius: 4px 0 0 4px;
 }
 .vz-rail b {
   position: absolute;
@@ -1131,6 +1208,7 @@ html[data-theme="light"] .vz-grid {
 }
 
 .sx .vz-columns button:not(.primary) {
+  align-content: start;
   grid-template-columns: minmax(0, 1fr);
   justify-content: stretch;
 }
@@ -1146,6 +1224,67 @@ html[data-theme="light"] .vz-grid {
 }
 .vz-list table {
   width: 100%;
+}
+.vz-list td small {
+  display: block;
+}
+.vz-list .vz-left {
+  opacity: 0.7;
+}
+.vz-acts {
+  display: flex;
+  gap: 6px;
+}
+.sx .vz-act:not(.primary) {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+}
+/* On a phone each record becomes a card, so its actions stay in reach. */
+@media (max-width: 760px) {
+  .sx .vz-act:not(.primary) {
+    width: 40px;
+    min-height: 40px;
+  }
+  .vz-list :is(table, tbody, tfoot, th, td) {
+    display: block;
+  }
+  .vz-list thead {
+    display: none;
+  }
+  .vz-list tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .sx .vz-list tbody td {
+    width: auto;
+    max-width: none;
+    padding: 4px 8px;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .vz-list tbody td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    color: var(--soft);
+  }
+  .vz-list tbody td:is(:first-child, :last-child) {
+    grid-column: 1 / -1;
+  }
+  .vz-list tbody td:is(:first-child, :last-child)::before {
+    display: none;
+  }
+  .vz-acts {
+    flex-wrap: wrap;
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
 }
 .sx .vz-bars > button:not(.primary) {
   display: grid;

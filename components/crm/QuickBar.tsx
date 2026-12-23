@@ -37,14 +37,15 @@ import {
   X,
 } from "lucide-react";
 import { useSales } from "./useSales";
+import { StockLookup } from "./StockLookup";
 import { NoticeList, useNotices } from "./Notices";
 import { setDemoRole } from "./useGroup";
 import { useSetting, useTheme } from "./Appearance";
 import { positions, titles } from "../../lib/group/model";
 import { reps } from "../../lib/crm/presentation";
-import { buyers, warehouses, type Row } from "../../lib/crm/sales-model";
-import { cash, days, num, price, vi } from "../../lib/crm/sales-calc";
-import { findAll, findGoods, reminders } from "../../lib/crm/quick-find";
+import type { Row } from "../../lib/crm/sales-model";
+import { days, num, vi } from "../../lib/crm/sales-calc";
+import { findAll, linkTo, reminders } from "../../lib/crm/quick-find";
 
 type Icon = ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
 const more = "vk-more";
@@ -165,10 +166,10 @@ function SearchPanel() {
   const links = found.flatMap((g) => [
     ...g.hits.map((h) => ({
       key: g.kind + h.id,
-      href: m.href(g.slug, { view: h.id }),
+      href: m.href(...linkTo(m.db[h.id])),
     })),
     ...(g.count > g.hits.length
-      ? [{ key: g.kind, href: m.href(g.slug, { q }) }]
+      ? [{ key: g.kind, href: m.href(g.slug, { q, tab: g.tab ?? "" }) }]
       : []),
   ]);
   const current = links[Math.min(active, links.length - 1)]?.key;
@@ -244,7 +245,7 @@ function SearchPanel() {
       </div>
       <p className="qb-hint" role="status">
         {!q.trim()
-          ? "Tìm khách hàng, liên hệ, cơ hội, báo giá, đơn hàng, hàng hóa và hoạt động. Gõ không dấu cũng được."
+          ? "Tìm khách hàng, tiềm năng, liên hệ, cơ hội, báo giá, đơn hàng, phiếu sau bán, hàng hóa và hoạt động. Gõ không dấu cũng được."
           : found.length
             ? "Phím ↑ ↓ để chọn, Enter để mở."
             : "Không có kết quả cho “" +
@@ -257,95 +258,10 @@ function SearchPanel() {
 }
 
 function StockPanel() {
-  const m = useSales();
-  const [q, type] = useState("");
-  const [group, choose] = useState("");
-  const low = (p: Row) =>
-    p.nature === "Hàng hóa" && m.stock(p.id).available < (p.minStock ?? 0);
-  const goods = findGoods(m.db, q),
-    rows = q.trim() ? goods : goods.filter(low);
   return (
     <>
       <Title id="vk-stock">Tra giá và tồn kho</Title>
-      <div className="qb-fields">
-        <label className="qb-input">
-          <Search size={17} aria-hidden />
-          <input
-            autoFocus
-            ref={focusFirst}
-            type="search"
-            aria-label="Tìm hàng hóa"
-            placeholder="Mã, tên hoặc màu…"
-            value={q}
-            onChange={(e) => type(e.target.value)}
-          />
-        </label>
-        <select
-          aria-label="Giá theo nhóm khách"
-          value={group}
-          onChange={(e) => choose(e.target.value)}
-        >
-          <option value="">Giá niêm yết</option>
-          {buyers.map((b) => (
-            <option key={b} value={b}>
-              Giá {b.toLowerCase()}
-            </option>
-          ))}
-        </select>
-      </div>
-      <p className="qb-group" role="status">
-        {q.trim() ? rows.length + " mã hàng" : "Sắp hết hàng · " + rows.length}
-      </p>
-      {rows.slice(0, 8).map((p) => {
-        const all = m.stock(p.id);
-        return (
-          <div className="qb-goods" key={p.id}>
-            <div>
-              <b>
-                {p.name}
-                {p.color ? " · " + p.color : ""}
-              </b>
-              <strong>
-                {cash(price(p, group, m.today).unit)}/{p.unit}
-              </strong>
-            </div>
-            <small>
-              {p.id}
-              {p.nature === "Dịch vụ" ? (
-                " · Dịch vụ, không quản lý tồn"
-              ) : (
-                <>
-                  {" · Có thể bán "}
-                  <span className={low(p) ? "red" : "green"}>
-                    {num(all.available)} {p.unit}
-                    {low(p)
-                      ? " (dưới mức tối thiểu " + num(p.minStock!) + ")"
-                      : ""}
-                  </span>
-                  {" · "}
-                  {warehouses
-                    .map((w) => w + " " + num(m.stock(p.id, w).available))
-                    .join(", ")}
-                </>
-              )}
-            </small>
-            <nav aria-label={p.id}>
-              <a href={m.href("crm-products", { view: p.id })}>Xem hàng hóa</a>
-              <a href={m.href("crm-quotes", { view: "new", sku: p.id })}>
-                Lập báo giá
-              </a>
-            </nav>
-          </div>
-        );
-      })}
-      {rows.length > 8 && (
-        <a className="qb-all" href={m.href("crm-products", { q })}>
-          {q.trim()
-            ? "Xem " + rows.length + " mã hàng"
-            : "Mở danh sách hàng hóa"}
-        </a>
-      )}
-      {!rows.length && <p className="qb-hint">Không có mã hàng phù hợp.</p>}
+      <StockLookup field={focusFirst} />
     </>
   );
 }

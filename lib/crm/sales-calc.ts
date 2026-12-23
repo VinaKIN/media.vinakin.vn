@@ -22,9 +22,9 @@ export const num = (n: number) =>
   n.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
 export const cash = (n: number) => num(n) + " đ";
 export const short = (n: number) =>
-  n >= 1e9
+  Math.abs(n) >= 1e9
     ? num(n / 1e9) + " tỷ"
-    : n >= 1e6
+    : Math.abs(n) >= 1e6
       ? num(n / 1e6) + " triệu"
       : cash(n);
 export const sum = <T>(rows: T[], f: (r: T) => number) =>

@@ -195,6 +195,32 @@ export function nextSteps(r: Row, role: Role): Step[] {
   });
   return result;
 }
+// What a record waits for from exactly this role: an approval, or booking an
+// order's sales. The writer and the sender never decide on their own record.
+export function turnOf(r: Row, role: Role): "approve" | "record" | undefined {
+  if (isDoc(r.kind))
+    return nextSteps(r, role).some((s) => s.action === "approve")
+      ? "approve"
+      : undefined;
+  if (r.creator === role) return undefined;
+  if (
+    r.status === "Chờ duyệt" &&
+    r.approval?.[r.approved?.length ?? 0] === role &&
+    r.sender !== role &&
+    !r.approved?.includes(role)
+  )
+    return "approve";
+  return r.recognition === "Đề nghị ghi" &&
+    ["director", "manager"].includes(role) &&
+    r.requested !== role
+    ? "record"
+    : undefined;
+}
+// Everything waiting for this role; the bell and the workspace count the same.
+export const myTurn = (db: DB, role: Role) =>
+  (["quote", "order", ...docKinds] as Kind[]).flatMap((kind) =>
+    list(db, kind).filter((r) => turnOf(r, role)),
+  );
 // Who the document is waiting for, in words.
 export function waitingFor(r: Row) {
   if (r.status === "Chờ duyệt")

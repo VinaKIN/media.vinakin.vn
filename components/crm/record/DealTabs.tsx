@@ -3,7 +3,7 @@ import { useSales } from "../useSales";
 import { Dialog, Facts } from "../SalesUI";
 import { Listing } from "./Listing";
 import { activitiesOf } from "./RecordTabs";
-import { steps, type Row } from "../../../lib/crm/sales-model";
+import { isOpenTask, steps, type Row } from "../../../lib/crm/sales-model";
 import {
   cash,
   days,
@@ -88,9 +88,7 @@ export function StepBar({ row: r }: { row: Row }) {
 // What the figures at the top of the page do not show.
 export function DealFacts({ row: r }: { row: Row }) {
   const m = useSales(),
-    next = activitiesOf(m, r)
-      .filter((a) => a.status !== "Hoàn thành")
-      .at(-1);
+    next = activitiesOf(m, r).filter(isOpenTask).at(-1);
   return (
     <Facts
       items={[

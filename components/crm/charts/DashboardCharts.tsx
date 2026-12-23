@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSales } from "../useSales";
-import { ChartCard, Columns, Lines, Bars, Shares } from "./Charts";
+import { ChartCard, Columns, Lines, Bars, noData, Shares } from "./Charts";
 import { sliceValue, statusRows } from "../../../lib/crm/dashboard";
 import type { Figures } from "../../../lib/crm/workspace";
 import type { Blocks } from "../workspace/Boards";
@@ -20,7 +20,7 @@ import { reps } from "../../../lib/crm/presentation";
 
 export function useBusinessBlocks(
   f: Figures,
-  open: (panel: string, key?: string) => void,
+  open: (panel: string, key?: string, row?: string) => void,
 ): Blocks {
   const m = useSales(),
     { panels, orders, config, mine, brand, from, to, goal } = f,
@@ -44,10 +44,11 @@ export function useBusinessBlocks(
   );
   const monthly = items("thang").map((x, i) => ({
     ...x,
+    missing: goals[i].month > m.today.slice(0, 7),
     // Targets are set for the company and staff, not for each brand.
     target: brand ? undefined : goals[i].goal,
     note:
-      !brand && goals[i].goal
+      !brand && goals[i].goal && goals[i].month <= m.today.slice(0, 7)
         ? ratio(x.value, goals[i].goal) + " mục tiêu"
         : "",
   }));
@@ -125,7 +126,6 @@ export function useBusinessBlocks(
       target: x.min,
       display: x.available + " / " + x.min,
       tone: "warn" as const,
-      href: m.href("crm-products", { view: x.row.id }),
     }));
 
   const money = (items: { label: string; value: number }[]) =>
@@ -139,7 +139,7 @@ export function useBusinessBlocks(
           head: ["Tháng", "Thực tế", "Mục tiêu"],
           rows: monthly.map((x) => [
             x.label,
-            cash(x.value),
+            x.missing ? noData : cash(x.value),
             x.target === undefined ? "—" : cash(x.target),
           ]),
         }}
@@ -263,11 +263,13 @@ export function useBusinessBlocks(
     "du-kien-thu": (
       <ChartCard
         title="Kế hoạch thu tiền 4 tuần"
-        unit="Toàn bộ nợ · theo tuần"
+        unit="Toàn bộ nợ · cột sọc là nợ đã quá hạn"
         table={{ head: ["Khoảng", "Số tiền"], rows: money(coming) }}
       >
-        <Bars
+        <Columns
+          labelled
           format={short}
+          full={cash}
           items={coming}
           onPick={(key) => open("du-kien-thu", key)}
         />
@@ -345,6 +347,7 @@ export function useBusinessBlocks(
           items={stock}
           format={String}
           empty="Không có mã dưới mức tối thiểu."
+          onPick={(key) => open("sap-het", "all", key)}
         />
       </ChartCard>
     ),

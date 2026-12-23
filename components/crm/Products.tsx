@@ -539,6 +539,12 @@ function ProductDetail({ row: r }: { row: Row }) {
             />
           </div>
         ))}
+      {section === "Tồn kho" && (
+        <p>
+          Mức tối thiểu của toàn công ty: {num(r.minStock ?? 0)} {r.unit}. Hàng
+          lỗi không tính vào tồn thực.
+        </p>
+      )}
       {section === "Tồn kho" &&
         warehouses.map((w) => {
           const s = m.stock(r.id, w);
@@ -546,8 +552,8 @@ function ProductDetail({ row: r }: { row: Row }) {
             <section key={w}>
               <h3>{w}</h3>
               <p>
-                Thực {s.actual} · Giữ {s.held} · Khả dụng {s.available} · Tối
-                thiểu {r.minStock}
+                Thực {num(s.actual)} · Giữ {num(s.held)} · Khả dụng{" "}
+                {num(s.available)} · Hàng lỗi {num(s.defective ?? 0)}
               </p>
               {!!s.shortage && (
                 <p className="gold">

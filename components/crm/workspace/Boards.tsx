@@ -1,17 +1,25 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useSales } from "../useSales";
+import { isOpenTask } from "../../../lib/crm/sales-model";
 import { useLayout } from "../useLayout";
 import { Calendar } from "../activities/Calendar";
 import { Grid } from "../SalesUI";
-import { Bars, ChartCard, Columns, Matrix } from "../charts/Charts";
+import { Bars, ChartCard, Columns, Matrix, noData } from "../charts/Charts";
 import { arrange, pack, sections, type BoardId } from "../../../lib/crm/layout";
 import { dueWork, kindPanels, workKinds } from "../../../lib/crm/board-panels";
 import { sliceValue } from "../../../lib/crm/dashboard";
 import type { Figures } from "../../../lib/crm/workspace";
-import { cash, num, ratio, short, vi } from "../../../lib/crm/sales-calc";
+import {
+  cash,
+  monthKey,
+  num,
+  ratio,
+  short,
+  vi,
+} from "../../../lib/crm/sales-calc";
 
 export type Blocks = Record<string, ReactNode>;
-type Open = (panel: string, key?: string) => void;
+export type Open = (panel: string, key?: string, row?: string) => void;
 
 // The chosen blocks in the saved order, packed so that no row has a hole.
 export function BoardGrid({
@@ -71,7 +79,7 @@ export function useWorkBlocks(f: Figures, open: Open): Blocks {
   const m = useSales();
   const mine = m.rows("activity").filter(f.own),
     todo = mine
-      .filter((r) => r.status !== "Hoàn thành")
+      .filter(isOpenTask)
       .sort((a, b) =>
         (a.date + (a.time ?? "")).localeCompare(b.date + (b.time ?? "")),
       );
@@ -114,7 +122,12 @@ export function useWorkBlocks(f: Figures, open: Open): Blocks {
     "lich-ngay": (
       <section className="panel vz-card" aria-label="Lịch trong ngày">
         <h3>Lịch trong ngày</h3>
-        <Calendar mode="day" rows={mine} away />
+        <Calendar
+          mode="day"
+          rows={mine}
+          away
+          pick={(id) => open("viec-mo", "all", id)}
+        />
       </section>
     ),
     "bay-ngay": (
@@ -184,7 +197,7 @@ export function useWorkBlocks(f: Figures, open: Open): Blocks {
           ],
         ]}
         filters={[["Loại việc", (r) => r.group ?? ""]]}
-        open={(r) => location.assign(m.href("crm-activities", { view: r.id }))}
+        open={(r) => open("viec-mo", "all", r.id)}
       />
     ),
   };
@@ -218,7 +231,10 @@ export function customerBlocks(f: Figures, open: Open): Blocks {
       </ChartCard>
     );
   };
-  const months = itemsOf(f, "khach-thang"),
+  const months = itemsOf(f, "khach-thang").map((x, i) => ({
+      ...x,
+      missing: monthKey(i) > f.input.today.slice(0, 7),
+    })),
     top = itemsOf(f, "khach-top");
   return {
     "khach-thang": (
@@ -227,7 +243,10 @@ export function customerBlocks(f: Figures, open: Open): Blocks {
         unit="Số khách có đơn đã xác nhận, năm 2026"
         table={{
           head: ["Tháng", "Số khách"],
-          rows: months.map((x) => [x.label, String(x.value)]),
+          rows: months.map((x) => [
+            x.label,
+            x.missing ? noData : String(x.value),
+          ]),
         }}
       >
         <Columns

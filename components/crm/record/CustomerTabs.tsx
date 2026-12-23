@@ -21,6 +21,7 @@ import {
   goodsOf,
   recordsOf,
 } from "../../../lib/crm/customer-360";
+import { linkTo } from "../../../lib/crm/quick-find";
 import { titles } from "../../../lib/group/model";
 import { activityTab, noteTab, recordCounts } from "./RecordTabs";
 
@@ -181,10 +182,7 @@ export function CustomerInfo({ r }: { r: Row }) {
             ["Số ngày nợ", r.days && num(r.days) + " ngày"],
             ["Hạn mức nợ", !!r.credit && cash(r.credit)],
             ["Đang nợ", cash(f.debt)],
-            [
-              "Còn được nợ",
-              !!r.credit && cash(Math.max(0, r.credit - f.debt)),
-            ],
+            ["Còn được nợ", !!r.credit && cash(Math.max(0, r.credit - f.debt))],
           ]}
         />
       </section>
@@ -274,7 +272,15 @@ export function CustomerSales({ r }: { r: Row }) {
     ) : (
       (id ?? "—")
     );
-  const add = (slug: "crm-orders" | "crm-quotes" | "crm-deals", label: string) => (
+  const paper = (x: Row) => (
+    <a key="id" href={m.href(...linkTo(x))}>
+      {x.id}
+    </a>
+  );
+  const add = (
+    slug: "crm-orders" | "crm-quotes" | "crm-deals",
+    label: string,
+  ) => (
     <div className="sx-line">
       <a className="sx-link" href={m.href(slug, { view: "new", from: r.id })}>
         {label}
@@ -289,7 +295,14 @@ export function CustomerSales({ r }: { r: Row }) {
           {add("crm-orders", "Tạo đơn")}
           <MiniTable
             title="Đơn hàng"
-            head={["Mã", "Ngày", "#Giá trị", "#Đã thu", "#Còn nợ", "Trạng thái"]}
+            head={[
+              "Mã",
+              "Ngày",
+              "#Giá trị",
+              "#Đã thu",
+              "#Còn nợ",
+              "Trạng thái",
+            ]}
             empty="Chưa có đơn hàng. Tạo đơn hoặc lập báo giá để bắt đầu."
             rows={orders.map((o) => ({
               key: o.id,
@@ -374,7 +387,7 @@ export function CustomerSales({ r }: { r: Row }) {
           rows={returns.map((x) => ({
             key: x.id,
             cells: [
-              x.id,
+              paper(x),
               open("crm-orders", x.order),
               vi(x.date),
               x.reason,
@@ -392,7 +405,7 @@ export function CustomerSales({ r }: { r: Row }) {
           rows={invoices.map((x) => ({
             key: x.id,
             cells: [
-              x.id,
+              paper(x),
               open("crm-orders", x.order),
               vi(x.date),
               x.invoiceNo || "—",
@@ -413,6 +426,11 @@ export function CustomerSupport({ r }: { r: Row }) {
       ) : (
         "—"
       );
+  const paper = (x: Row) => (
+    <a key="id" href={m.href(...linkTo(x))}>
+      {x.id}
+    </a>
+  );
   const covered = coveredGoods(m.db, recordsOf(m.db, r, "order"), m.today);
   // An open ticket past its date is late; a finished one keeps its status.
   const state = (x: Row, due?: string) =>
@@ -429,7 +447,7 @@ export function CustomerSupport({ r }: { r: Row }) {
         rows={recordsOf(m.db, r, "warranty").map((x) => ({
           key: x.id,
           cells: [
-            x.id,
+            paper(x),
             order(x.order),
             x.note,
             vi(x.eta),
@@ -445,7 +463,7 @@ export function CustomerSupport({ r }: { r: Row }) {
         rows={recordsOf(m.db, r, "care").map((x) => ({
           key: x.id,
           cells: [
-            x.id,
+            paper(x),
             x.group,
             vi(x.date),
             vi(x.due),

@@ -77,6 +77,9 @@ export const kinds = [
   "note",
 ] as const;
 export type Kind = (typeof kinds)[number];
+// An activity still to be done: neither finished nor cancelled.
+export const isOpenTask = (r: { status: string }) =>
+  r.status !== "Hoàn thành" && r.status !== "Đã hủy";
 const money = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const pct = z.number().min(0).max(100).multipleOf(0.01);
 const text = z.string().trim().max(4000);
