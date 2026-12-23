@@ -1,3 +1,5 @@
+Nếu có thư mục `.agents/` trên máy: đọc `.agents/README.md` và `.agents/rules/vinakin.md` trước mọi việc. Tài liệu thiết kế ở `docs/thiet-ke/`, bắt đầu từ `QUYET-DINH.md`; khi mâu thuẫn với tệp này thì theo `QUYET-DINH.md`. Hai thư mục này không đưa lên GitHub.
+
 # VinaKIN CRM Kinh doanh
 
 Đọc docs/CRM_PROGRESS.md để tiếp tục. Chỉ commit trên nhánh tính năng sau khi kiểm tra tệp, không push hoặc triển khai. Các nguyên tắc dưới đây áp dụng cho luồng bán hàng chạy trong trình duyệt. Không thay đổi các trang Marketing và Chat.

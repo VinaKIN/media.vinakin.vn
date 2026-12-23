@@ -37,6 +37,7 @@
   "exclude": [
     "node_modules",
     "chatbot-worker",
-    ".next/standalone"
+    ".next/standalone",
+    "_luu-tru"
   ]
 }
