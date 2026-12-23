@@ -813,7 +813,7 @@ body:has(.vc-app) {
   --cw-blue: var(--vk-base);
   --cw-text: var(--vk-soft);
   --cw-line: var(--vk-line);
-  --cw-shadow: 0 2px 8px #1c417e08;
+  --cw-shadow: var(--vk-shadow);
 }
 .vc-app .cw-search {
   width: min(37%, 490px);
@@ -1717,57 +1717,122 @@ body:has(.vc-app) {
   }
 }
 
-/* Nền sáng: cùng khung navy, thanh tiêu đề xanh và nút chính đỏ với CRM. */
+/* Nền sáng: cùng khung trắng, xanh tươi và nút chính đỏ với CRM. */
 .vc-app.vc-day {
   color-scheme: light;
 }
-.vc-day .vc-top,
-.vc-day .cw-rail {
-  --vk-fg: #ffffff;
-  --vk-soft: #d3e1f5;
-  --vk-muted: #b4c8e6;
-  --vk-line: #ffffff38;
-  --vk-wash: #ffffff14;
-  --vk-hover: #ffffff26;
-  --vk-selected: #1d4a82;
-  --vc-ink: #ffffff;
-  --vc-muted: #d3e1f5;
-  --vc-line: #ffffff38;
-  --vc-accent: #ffdf9b;
-  --vc-selected: #ffffff1f;
-  --cw-line: #ffffff38;
-  --cw-text: #d3e1f5;
-  color: white;
-}
 .vc-day .vc-top {
-  background: var(--vk-band);
-  border-bottom: 0;
+  position: relative;
+  z-index: 3;
+  background: var(--vk-rail);
+  border-bottom-color: var(--vk-rail-line);
+  box-shadow: 0 10px 24px -22px #0f274780;
 }
-.vc-day .vc-top option {
-  color: var(--bg-exec-navy);
-  background: white;
-}
-.vc-day .vc-top button.vk-switch {
-  background: #ffffff1c;
-  color: white;
-  border-color: #ffffff4d;
+.vc-day .vc-logo {
+  box-shadow: 0 0 0 1px var(--vk-line);
 }
 .vc-day .cw-rail {
   background: var(--vk-rail);
-  border-color: transparent;
+  border-color: var(--vk-rail-line);
+}
+.vc-day .cw-rail button:not([aria-current]) svg {
+  color: var(--vk-rail-icon);
 }
 .vc-day .cw-rail button[aria-current] {
   color: white;
-  background: #1d4a82;
+  background: var(--vk-on);
+  box-shadow: var(--vk-on-shadow);
+}
+.vc-day :is(.cw-heading h2, .cw-heading h3, .cw-content > h3) {
+  font-weight: 700;
+}
+.vc-day .cw-tabs {
+  width: fit-content;
+  max-width: 100%;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 11px;
+  background: #e1edfc;
+}
+.vc-day .cw-tabs button {
+  color: #2c4666;
+}
+.vc-day .cw-tabs button[aria-pressed="true"] {
+  color: var(--vk-primary);
+  background: white;
+  box-shadow:
+    0 1px 2px #0f274726,
+    0 6px 12px -6px #0f274740;
+}
+.vc-day .cw-hero {
+  border-color: transparent;
+  border-radius: 12px;
+  background:
+    var(--vk-circuit) right 150px center / min(560px, 44%) auto no-repeat,
+    var(--vk-hero);
+  box-shadow: 0 20px 34px -22px #155bb5;
+}
+.vc-day .cw-hero::before {
+  display: none;
+}
+.vc-day .cw-hero > small,
+.vc-day .cw-hero button:hover {
+  color: #ffe9b8;
+}
+.vc-day .cw-hero p {
+  color: #f0f6ff;
+}
+.vc-day :is(.cw-suggestions, .cw-card, .cw-item) {
+  border-color: #e3edfa;
+  border-radius: 12px;
+  box-shadow: var(--vk-shadow);
+}
+.vc-day :is(.vc-avatar, .ph-row i) {
+  background: #1c6fd6;
+}
+.vc-day .vc-avatar.tone-1 {
+  background: #c2255c;
+}
+.vc-day .vc-avatar.tone-2 {
+  background: #0a7d6e;
+}
+.vc-day .vc-avatar.tone-3 {
+  background: #6b4fd8;
+}
+.vc-day .vc-avatar.tone-4 {
+  background: #c2500a;
+}
+.vc-day .vc-own .vc-bubble {
+  background: linear-gradient(135deg, #1a66c8, #2474d6);
+}
+.vc-app.vc-day .cw-search,
+.vc-day .vc-compose {
+  border-color: var(--vk-field);
+}
+.vc-day .vc-compose:focus-within {
+  border-color: #1c6fd6;
+  box-shadow: 0 0 0 3px #1c6fd63d;
 }
 .vc-app.vc-day .vc-send,
 .vc-day .cw-shell button.cw-primary {
-  background: var(--vk-cta);
+  color: white;
+  background: var(--vk-cta-fill);
+  box-shadow: var(--vk-cta-shadow);
 }
 .vc-app.vc-day .vc-send:hover:not(:disabled),
 .vc-day .cw-shell button.cw-primary:hover:not(:disabled) {
-  background: var(--vk-cta-hover);
+  background: var(--vk-cta-fill-hover);
   filter: none;
+}
+.vc-day .cw-shell button.cw-secondary {
+  background: white;
+  border: 1px solid #cbdcf2;
+  box-shadow: 0 1px 2px #0f27471a;
+}
+@media (max-width: 900px) {
+  .vc-day .cw-hero {
+    background: var(--vk-hero);
+  }
 }
 
 .ph-frame {

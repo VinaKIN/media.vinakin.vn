@@ -3,6 +3,9 @@ import { ChevronRight, Search, X, Pencil } from "lucide-react";
 import type { DemoTable, TableRow } from "../../lib/crm/presentation";
 import { searchKey } from "../../lib/crm/customer-demo";
 import { statusTone } from "../../lib/crm/tone";
+import { Avatar } from "./Mark";
+
+const isClient = (header: string) => header.startsWith("Khách hàng");
 
 export function DataTable({
   data,
@@ -85,6 +88,7 @@ export function DataTable({
                               {c.preview(i)}
                             </span>
                           )}
+                          {isClient(data.headers[j]) && <Avatar name={v} />}
                           {v}
                         </button>
                       </>
@@ -96,6 +100,11 @@ export function DataTable({
                       ))
                     ) : statusTone(v) ? (
                       <span className={"status " + statusTone(v)}>{v}</span>
+                    ) : isClient(data.headers[j]) ? (
+                      <>
+                        <Avatar name={v} />
+                        {v}
+                      </>
                     ) : (
                       v
                     )}
@@ -162,7 +171,10 @@ export function DataTable({
                   <td key={i}>
                     {i === 0 ? (
                       <button type="button" className="record">
-                        <span>{v}</span>
+                        <span>
+                          {isClient(data.headers[i]) && <Avatar name={v} />}
+                          {v}
+                        </span>
                         {r.caption && <small>{r.caption}</small>}
                       </button>
                     ) : /^(Đã giao|Đàm phán|Trong hạn)/.test(v) ? (
@@ -171,6 +183,11 @@ export function DataTable({
                       <span className="status red">{v}</span>
                     ) : /^(Đang giao|Chờ |Báo giá|Cao)/.test(v) ? (
                       <span className="status gold">{v}</span>
+                    ) : isClient(data.headers[i]) ? (
+                      <>
+                        <Avatar name={v} />
+                        {v}
+                      </>
                     ) : (
                       v
                     )}

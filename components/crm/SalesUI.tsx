@@ -23,7 +23,8 @@ import { csv } from "../../lib/crm/sales-calc";
 import { searchKey } from "../../lib/crm/customer-demo";
 import { titles } from "../../lib/group/model";
 import { DataTable } from "./DataTable";
-import { SalesMetrics } from "./SalesMetrics";
+import { SalesMetrics, type Trend } from "./SalesMetrics";
+import { Mark } from "./Mark";
 import {
   ChartColumn,
   Clock3,
@@ -424,12 +425,12 @@ function changed(before: string, after: string) {
             ? "Có"
             : "Không"
           : String(v).slice(0, 80);
-  return [...new Set([...Object.keys(a), ...Object.keys(b)])]
-    // A field left empty in the form is not a change.
-    .filter((k) => JSON.stringify(a[k] || "") !== JSON.stringify(b[k] || ""))
-    .map(
-      (k) => (fieldNames[k] ?? k) + ": " + show(a[k]) + " → " + show(b[k]),
-    );
+  return (
+    [...new Set([...Object.keys(a), ...Object.keys(b)])]
+      // A field left empty in the form is not a change.
+      .filter((k) => JSON.stringify(a[k] || "") !== JSON.stringify(b[k] || ""))
+      .map((k) => (fieldNames[k] ?? k) + ": " + show(a[k]) + " → " + show(b[k]))
+  );
 }
 const eventNames: Record<string, string> = {
   handoff: "Bàn giao",
@@ -476,13 +477,20 @@ export type Column = [
   (row: Row) => string | number,
   ((row: Row) => string)?,
 ];
-export type KPI = [string, number | string, (r: Row) => boolean, string?];
+export type KPI = [
+  string,
+  number | string,
+  (r: Row) => boolean,
+  string?,
+  Trend?,
+];
 export function Metrics({ items }: { items: KPI[] }) {
   const m = useSales();
   return (
     <SalesMetrics
       label="Lọc theo chỉ số"
-      items={items.map(([title, value, , info], i) => ({
+      items={items.map(([title, value, , info, trend], i) => ({
+        ...trend,
         title,
         value,
         info,
@@ -600,6 +608,7 @@ export function Grid({
       <section className="sx panel sx-grid">
         <div className="section-title">
           <h2>
+            <Mark of={title} />
             {title} <span className="count">{found.length} kết quả</span>
           </h2>
           <div className="sx-line">{tools}</div>
@@ -745,8 +754,8 @@ export function Grid({
         {found.length > pageSizes[0] && (
           <div className="sx-line sx-pager">
             <span className="cx-range">
-              {size * (page - 1) + 1}–{Math.min(found.length, size * page)} trong{" "}
-              {found.length}
+              {size * (page - 1) + 1}–{Math.min(found.length, size * page)}{" "}
+              trong {found.length}
             </span>
             <select
               aria-label="Số dòng mỗi trang"

@@ -1319,53 +1319,7 @@ footer {
   }
 }
 
-/* Nền sáng: khung navy, thanh tiêu đề xanh, màu số liệu theo ý nghĩa. */
-@media screen {
-  html:has(.shell.light) {
-    color-scheme: light;
-  }
-  body:has(> .shell.light, > div > .shell.light) {
-    background: var(--bg-surface-light);
-  }
-  .shell.light > aside,
-  .shell.light .bar,
-  .shell.light .hero {
-    --fg: #ffffff;
-    --soft: #d3e1f5;
-    --muted: #b4c8e6;
-    --gold: #ffdf9b;
-    --line: #ffffff38;
-    --wash: #ffffff14;
-    --hover: #ffffff26;
-    color: var(--fg);
-  }
-  .shell.light > aside {
-    background: var(--vk-rail);
-    border-right-color: #ffffff1a;
-    scrollbar-color: #ffffff40 transparent;
-  }
-  .shell.light > aside nav a[aria-current] {
-    background: #1d4a82;
-    color: white;
-    box-shadow: inset 3px 0 #ff5a72;
-  }
-  .shell.light .bar {
-    background: var(--vk-band);
-    border: 0;
-  }
-  .shell.light :is(aside, .bar) button.vk-switch {
-    background: #ffffff1c;
-    color: white;
-    border-color: #ffffff4d;
-  }
-  .shell.light .hero {
-    background: linear-gradient(120deg, #0b2f63, var(--vk-band) 60%, #1c5ba8);
-    border-color: transparent;
-  }
-  .shell.light .hero .demo-tag {
-    background: #ffffff1f;
-  }
-}
+/* Màu theo ý nghĩa của nền sáng; hình thức trên màn hình nằm ở light.css. */
 .light .customer-button.primary:hover {
   filter: none;
   background: var(--vk-cta-hover);
@@ -1426,5 +1380,5 @@ footer {
 }
 .shell.light th {
   color: var(--soft);
-  background: #e3ecf8;
+  background: var(--vk-head);
 }

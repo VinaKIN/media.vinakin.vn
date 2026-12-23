@@ -21,10 +21,13 @@ Nhánh `feature/crm-record-pages`, tách từ `feature/crm-customer-360` (432727
 
 AI dự báo, Marketing, Trao đổi, đồng bộ công nợ với kế toán.
 
-## Màu nền sáng (CRM, Marketing, Chat)
+## Nền sáng (CRM, Marketing, Chat)
 
-- Biến chung ở `assets/crm/navigation.css`: `--vk-rail` thanh bên navy, `--vk-band` thanh tiêu đề xanh, `--vk-cta` nút chính đỏ.
+- Chủ dự án duyệt ngày 23/12/2026: menu trắng, màu tươi lấy từ xanh và đỏ của logo. Bố cục, nội dung và nền tối giữ nguyên. Bản này thay bảng Navy và đỏ ngày 22/12/2026.
+- Biến chung ở `assets/crm/navigation.css`: `--vk-rail` khung trắng, `--vk-on` mục đang chọn, `--vk-hero` băng đầu trang, `--vk-cta-fill` nút chính đỏ, `--vk-fill-*` nền đậm của thẻ số liệu.
+- CRM: `app/light.css`, chỉ áp dụng trên màn hình, không áp dụng khi in. Marketing: khối "Nền sáng 12/2026" trong `index.html`. Chat: phần cuối `app/chat-workspace.css`.
 - Màu theo ý nghĩa: `--vk-base` quy mô, `--vk-good` đã thu hoặc xong, `--vk-wait` đang chờ hoặc còn nợ, `--vk-late` quá hạn. Mỗi màu có nền nhạt `-bg`.
+- Biểu đồ: xanh là phần đạt được, đỏ là mục tiêu, kỳ trước hoặc phần cần chú ý.
 - `lib/crm/tone.ts` chọn màu cho thẻ số liệu và nhãn trong bảng. Chỉ số bằng 0 không tô màu cảnh báo.
-- Chủ dự án chốt ngày 22/12/2026 áp dụng cho cả ba ứng dụng, chỉ đổi màu nền sáng. Nền tối giữ nguyên bảng màu.
-- `tests/tone.test.ts` giữ tương phản tối thiểu 4,5:1 cho các biến trên.
+- `components/crm/Mark.tsx` vẽ biểu tượng tiêu đề và ảnh chữ cái của khách. Đường xu hướng và phần trăm so kỳ trước trên thẻ Doanh số tính từ cùng số liệu với biểu đồ. Nền tối không hiện các phần này.
+- `tests/tone.test.ts` giữ tương phản tối thiểu 4,5:1 cho chữ trên nền trắng và chữ trắng trên các nền đậm.

@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import { Mark } from "../Mark";
 import { useSales } from "../useSales";
 import { Facts } from "../SalesUI";
 import { steps, type Row } from "../../../lib/crm/sales-model";
@@ -48,7 +49,10 @@ export function CompanyFigures({ r, full }: { r: Row; full?: boolean }) {
     <>
       <section>
         <div className="section-title">
-          <h3>Số liệu của {client.name}</h3>
+          <h3>
+            <Mark of="Số liệu của" />
+            Số liệu của {client.name}
+          </h3>
           <a
             className="cx-go"
             href={m.href("crm-customers", { view: client.id, full: "1" })}
@@ -62,7 +66,10 @@ export function CompanyFigures({ r, full }: { r: Row; full?: boolean }) {
       {full && (
         <>
           <section>
-            <h3>Nhịp mua</h3>
+            <h3>
+              <Mark of="Nhịp mua" />
+              Nhịp mua
+            </h3>
             <Rhythm f={f} />
           </section>
           <YearSales f={f} />
@@ -90,7 +97,10 @@ export function ContactOverview({ r }: { r: Row }) {
         </p>
         <CompanyFigures r={r} full />
         <section>
-          <h3>Liên lạc với {r.name}</h3>
+          <h3>
+            <Mark of="Liên lạc với" />
+            Liên lạc với {r.name}
+          </h3>
           <div className="cx-tiles">
             <Tile label="Cuộc gọi" value={num(f.calls)}>
               Đã ghi với người này
@@ -121,7 +131,10 @@ export function ContactOverview({ r }: { r: Row }) {
         </section>
         {!!peers.length && (
           <section>
-            <h3>Người liên hệ khác của {client!.name}</h3>
+            <h3>
+              <Mark of="Người liên hệ khác của" />
+              Người liên hệ khác của {client!.name}
+            </h3>
             <MiniTable
               title="Người liên hệ khác"
               head={["Họ tên", "Vai trò", "Điện thoại"]}
@@ -210,7 +223,10 @@ function Goods({ r }: { r: Row }) {
     money = totals(r.lines ?? [], r.discount);
   return (
     <section>
-      <h3>Hàng hóa quan tâm</h3>
+      <h3>
+        <Mark of="Hàng hóa quan tâm" />
+        Hàng hóa quan tâm
+      </h3>
       <MiniTable
         title="Hàng hóa quan tâm"
         head={["Hàng", "#Số lượng", "#Đơn giá", "#Thành tiền"]}
@@ -296,7 +312,10 @@ export function DealOverview({
         </section>
         <Goods r={r} />
         <section>
-          <h3>Báo giá và đơn hàng</h3>
+          <h3>
+            <Mark of="Báo giá và đơn hàng" />
+            Báo giá và đơn hàng
+          </h3>
           <MiniTable
             title="Báo giá và đơn hàng"
             head={["Mã", "Loại", "Ngày", "#Giá trị", "Trạng thái"]}
@@ -317,7 +336,10 @@ export function DealOverview({
         </section>
         <CompanyFigures r={r} />
         <section>
-          <h3>Trao đổi với khách</h3>
+          <h3>
+            <Mark of="Trao đổi với khách" />
+            Trao đổi với khách
+          </h3>
           <Facts
             items={[
               ["Nhu cầu", r.note],

@@ -60,6 +60,7 @@ export function DashboardCharts({
     target: x.goal,
     note: x.goal ? ratio(x.sales, x.goal) + " mục tiêu" : "",
     month: x.month,
+    now: x.month === m.today.slice(0, 7),
   }));
   const pickMonth = (key: string) => {
     const i = Number(key) - 1;
@@ -103,12 +104,7 @@ export function DashboardCharts({
           booked.filter((r) => r.rep === name),
           (r) => saleValue(r, from, to),
         ),
-        target = datedGoal(
-          config,
-          from,
-          to,
-          employeeShare(reps.indexOf(name)),
-        );
+        target = datedGoal(config, from, to, employeeShare(reps.indexOf(name)));
       return {
         key: name,
         label: name,

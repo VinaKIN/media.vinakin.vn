@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSales } from "./useSales";
 import { DashboardCharts } from "./charts/DashboardCharts";
+import { Mark } from "./Mark";
 import { type Row, type Kind, steps } from "../../lib/crm/sales-model";
 import {
   ages,
@@ -25,6 +26,8 @@ import {
   pipeline,
   saleValue,
   saleLines,
+  cumulative,
+  monthlyStats,
 } from "../../lib/crm/sales-calc";
 import { reps } from "../../lib/crm/presentation";
 import { menu, type ModuleSlug } from "../../config/business-menu.config";
@@ -236,13 +239,23 @@ function Filters() {
 }
 function useIndicators() {
   const m = useSales(),
-    { data, from, to, goal } = useBoard();
+    { data, from, to, goal, key, orders, config, weight } = useBoard();
+  const last = cumulative(orders, from, to, key).at(-1);
+  const change = last?.previous
+    ? Math.round((100 * (last.sales - last.previous)) / last.previous)
+    : undefined;
   const items: KPI[] = [
     [
       "Doanh số",
       short(data.sales),
       (o) => data.booked.includes(o),
       ratio(data.sales, goal) + " mục tiêu " + short(goal),
+      {
+        spark: monthlyStats(orders, config, m.today, weight).map(
+          (x) => x.sales,
+        ),
+        change,
+      },
     ],
     [
       "Đơn hàng",
@@ -352,11 +365,17 @@ export function Dashboard() {
       />
       <div className="two-col sx">
         <section className="panel sx-stack">
-          <h2>Chờ tôi duyệt · {approvals.length}</h2>
+          <h2>
+            <Mark of="Chờ tôi duyệt" />
+            Chờ tôi duyệt · {approvals.length}
+          </h2>
           <Links rows={approvals.slice(0, 5)} />
         </section>
         <section className="panel sx-stack">
-          <h2>Việc cần làm · {tasks.length}</h2>
+          <h2>
+            <Mark of="Việc cần làm" />
+            Việc cần làm · {tasks.length}
+          </h2>
           <Links rows={tasks.slice(0, 4)} />
         </section>
       </div>

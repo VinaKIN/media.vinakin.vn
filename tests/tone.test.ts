@@ -27,8 +27,9 @@ test("nhãn trạng thái lấy mức nặng nhất", () => {
 });
 
 const css = readFileSync("assets/crm/navigation.css", "utf8");
+const day = css.slice(css.indexOf("--vk-canvas: var(--bg-surface-light);"));
 const hex = (name: string) => {
-  const found = css.match(new RegExp(`--vk-${name}: (#[0-9a-f]{6});`))?.[1];
+  const found = day.match(new RegExp(`--vk-${name}: (#[0-9a-f]{6});`))?.[1];
   assert.ok(found, name);
   return found;
 };
@@ -49,6 +50,28 @@ test("màu nền sáng đạt tương phản AA", () => {
     assert.ok(contrast(hex(tone), "#ffffff") >= 4.5, tone);
     assert.ok(contrast(hex(tone), hex(tone + "-bg")) >= 4.5, tone + "-bg");
   }
-  for (const name of ["cta", "band", "rail"])
+  for (const name of ["cta", "band"])
     assert.ok(contrast("#ffffff", hex(name)) >= 4.5, name);
+  // Thanh bên và thanh trên trắng: chữ đậm trên nền trắng.
+  assert.match(day, /--vk-rail:\s*white;/);
+  for (const name of ["fg", "soft", "muted", "primary"])
+    assert.ok(contrast(hex(name), "#ffffff") >= 4.5, name);
+  // Chữ trắng trên mọi mốc màu của nền đậm.
+  for (const name of [
+    "on",
+    "hero",
+    "cta-fill",
+    "cta-fill-hover",
+    "fill-first",
+    "fill-base",
+    "fill-good",
+    "fill-wait",
+    "fill-late",
+  ]) {
+    const value = day.match(new RegExp(`--vk-${name}:([^;]+);`))?.[1] ?? "";
+    const stops = value.match(/#[0-9a-f]{6}/g) ?? [];
+    assert.ok(stops.length > 1, name);
+    for (const stop of stops)
+      assert.ok(contrast("#ffffff", stop) >= 4.5, name + " " + stop);
+  }
 });

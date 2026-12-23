@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Mark } from "../Mark";
 
 // Shared dashboard charts. Plain HTML and SVG, axes start at zero.
 export type Point = {
@@ -8,6 +9,7 @@ export type Point = {
   target?: number;
   note?: string;
   href?: string;
+  now?: boolean;
 };
 
 export function ChartCard({
@@ -29,7 +31,10 @@ export function ChartCard({
       aria-label={title}
     >
       <div>
-        <h2>{title}</h2>
+        <h2>
+          <Mark of={title} />
+          {title}
+        </h2>
         <small>{unit}</small>
       </div>
       {children}
@@ -126,6 +131,7 @@ export function Columns({
               <button
                 key={x.key}
                 type="button"
+                data-now={x.now || undefined}
                 aria-label={text}
                 onClick={() => onPick?.(x.key)}
                 {...read.on(text)}

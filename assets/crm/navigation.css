@@ -1,6 +1,6 @@
 :root {
   --bg-exec-navy: #0b2545;
-  --bg-surface-light: #eef3fa;
+  --bg-surface-light: #f4f8fe;
   --vk-primary: #165095;
   --vk-gold: #f0d799;
   --vk-radius: 12px;
@@ -26,31 +26,52 @@ html[data-theme="light"],
 .shell.light,
 .vc-app.vc-day {
   --vk-canvas: var(--bg-surface-light);
-  --vk-fg: var(--bg-exec-navy);
-  --vk-soft: #3a5173;
-  --vk-muted: #4f6487;
-  --vk-line: #cddaeb;
+  --vk-primary: #1762c2;
+  --vk-fg: #0f2747;
+  --vk-soft: #3a5474;
+  --vk-muted: #506a8c;
+  --vk-line: #d8e5f6;
   --vk-surface: white;
   --vk-card: white;
-  --vk-wash: #f1f6fd;
-  --vk-hover: #dfeafa;
+  --vk-wash: #f3f8ff;
+  --vk-hover: #e4effd;
   --vk-active: var(--vk-primary);
-  --vk-edge: #c41230;
-  --vk-selected: #e1ecfc;
-  /* Khung navy, thanh tiêu đề xanh và nút chính đỏ của nền sáng. */
-  --vk-rail: #0b2545;
-  --vk-band: #165095;
+  --vk-edge: var(--vk-primary);
+  --vk-selected: #dfedff;
+  --vk-head: #e4effd;
+  --vk-field: #b5cdec;
+  --vk-shadow:
+    0 1px 2px #1762c212, 0 8px 18px -10px #1762c233, 0 22px 40px -28px #1762c259;
+  /* Khung trắng liền thanh bên và thanh trên; mục chọn xanh, nút chính đỏ. */
+  --vk-rail: white;
+  --vk-rail-line: #e0eaf8;
+  --vk-rail-icon: #2f7bd4;
+  --vk-band: #1762c2;
+  --vk-on: linear-gradient(90deg, #2474d6, #1762c2);
+  --vk-on-shadow: 0 10px 18px -9px #1c6fd6;
+  --vk-hero: linear-gradient(120deg, #0d469b, #155bb5 60%, #1a63bf);
+  --vk-circuit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='170' viewBox='0 0 560 170' fill='none'%3E%3Cg stroke='%239cc8ff' stroke-opacity='.42' stroke-width='1.4'%3E%3Cpath d='M20 40h120l26 26h90l22-22h120l18 18h144'/%3E%3Cpath d='M70 140h110l28-28h120l24 24h208'/%3E%3Cpath d='M190 12h90l20 20h110M320 96h70l22-22h148M10 92h90l16 16h60'/%3E%3C/g%3E%3Cpath d='M250 152h96l26-26h84l16-16h88' stroke='%23f0d799' stroke-opacity='.75' stroke-width='1.6'/%3E%3Cg fill='%23cfe4ff' fill-opacity='.8'%3E%3Ccircle cx='20' cy='40' r='3.2'/%3E%3Ccircle cx='70' cy='140' r='3.2'/%3E%3Ccircle cx='190' cy='12' r='3'/%3E%3Ccircle cx='410' cy='32' r='3'/%3E%3Ccircle cx='320' cy='96' r='3'/%3E%3Ccircle cx='10' cy='92' r='3'/%3E%3Ccircle cx='176' cy='108' r='3'/%3E%3C/g%3E%3Ccircle cx='250' cy='152' r='3.6' fill='%23f0d799'/%3E%3C/svg%3E");
   --vk-cta: #c41230;
-  --vk-cta-hover: #a30f28;
+  --vk-cta-hover: #ab0e28;
+  --vk-cta-fill: linear-gradient(180deg, #e02045, #c41230);
+  --vk-cta-fill-hover: linear-gradient(180deg, #d3193c, #ab0e28);
+  --vk-cta-shadow: inset 0 1px #ffffff40, 0 10px 18px -9px #e01b41;
   /* Màu theo ý nghĩa: quy mô, đã xong, đang chờ, quá hạn. */
-  --vk-base: #165095;
-  --vk-base-bg: #dfeafb;
-  --vk-good: #08694e;
-  --vk-good-bg: #d8f2e7;
-  --vk-wait: #9c4f00;
-  --vk-wait-bg: #fdebc8;
-  --vk-late: #b01c38;
-  --vk-late-bg: #fbe0e5;
+  --vk-base: #1762c2;
+  --vk-base-bg: #dfedff;
+  --vk-good: #08705f;
+  --vk-good-bg: #d2f5ea;
+  --vk-wait: #a34405;
+  --vk-wait-bg: #ffebd3;
+  --vk-late: #c01034;
+  --vk-late-bg: #ffe3e8;
+  /* Nền đậm của thẻ số liệu, chữ trắng. */
+  --vk-fill-first:
+    radial-gradient(120% 130% at 100% 0, #1f5fbe, transparent 65%), #10367a;
+  --vk-fill-base: linear-gradient(135deg, #1a66c8, #2474d6);
+  --vk-fill-good: linear-gradient(135deg, #077164, #0b8474);
+  --vk-fill-wait: linear-gradient(135deg, #b34507, #c5520b);
+  --vk-fill-late: linear-gradient(135deg, #c01034, #dc1c40);
 }
 button.vk-switch {
   box-sizing: border-box;
@@ -161,9 +182,15 @@ button.vk-switch:focus-visible,
 html[data-theme="light"] button.vk-switch,
 .light button.vk-switch,
 .vc-day button.vk-switch {
-  background: #e1edff;
-  color: #265281;
-  border-color: #b3ccee;
+  background: #edf5ff;
+  color: var(--vk-primary);
+  border-color: #bdd6f5;
+}
+html[data-theme="light"] button.vk-switch:hover,
+.light button.vk-switch:hover,
+.vc-day button.vk-switch:hover {
+  background: var(--vk-selected);
+  border-color: var(--vk-primary);
 }
 html[data-theme="light"] #vk-picker,
 #vk-picker.vk-light {

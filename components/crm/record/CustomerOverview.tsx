@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Mark } from "../Mark";
 import { useSales } from "../useSales";
 import { Columns } from "../charts/Charts";
 import { type Row } from "../../../lib/crm/sales-model";
@@ -50,10 +51,7 @@ export function Tile({
   tone?: "red";
 }) {
   return (
-    <div
-      className="cx-tile"
-      data-tone={tone ? "late" : toneOf(label, value)}
-    >
+    <div className="cx-tile" data-tone={tone ? "late" : toneOf(label, value)}>
       <span>{label}</span>
       <strong className={tone}>{value}</strong>
       {children && <small>{children}</small>}
@@ -202,7 +200,10 @@ function QuickStats({ f }: { f: Figures }) {
   return (
     <section>
       <div className="section-title">
-        <h3>Thống kê nhanh</h3>
+        <h3>
+          <Mark of="Thống kê nhanh" />
+          Thống kê nhanh
+        </h3>
         <select
           aria-label="Kỳ thống kê"
           value={span}
@@ -277,7 +278,10 @@ export function YearSales({ f }: { f: Figures }) {
   const m = useSales();
   return (
     <section className="cx-chart">
-      <h3>Doanh số 12 tháng gần nhất</h3>
+      <h3>
+        <Mark of="Doanh số 12 tháng gần nhất" />
+        Doanh số 12 tháng gần nhất
+      </h3>
       {f.count ? (
         <Columns
           items={yearSales(f.sold, m.today).map((x) => ({
@@ -285,6 +289,7 @@ export function YearSales({ f }: { f: Figures }) {
             label: x.label,
             value: Math.max(0, x.value),
             note: x.count + " đơn",
+            now: x.key === m.today.slice(0, 7),
           }))}
           format={short}
           full={cash}
@@ -302,7 +307,10 @@ export function RecentOrders({ r }: { r: Row }) {
   return (
     <section>
       <div className="section-title">
-        <h3>Đơn hàng gần đây</h3>
+        <h3>
+          <Mark of="Đơn hàng gần đây" />
+          Đơn hàng gần đây
+        </h3>
         {orders.length > 5 && (
           <button
             type="button"
@@ -377,19 +385,28 @@ export function Feed({ r, client }: { r: Row; client?: Row }) {
   return (
     <div className="cx-side">
       <section>
-        <h3>Việc sắp tới</h3>
+        <h3>
+          <Mark of="Việc sắp tới" />
+          Việc sắp tới
+        </h3>
         {todo.slice(0, 3).map(entry)}
         {!todo.length && <p>Chưa có việc nào.</p>}
       </section>
       <section>
-        <h3>Hoạt động gần đây</h3>
+        <h3>
+          <Mark of="Hoạt động gần đây" />
+          Hoạt động gần đây
+        </h3>
         {done.slice(0, 4).map(entry)}
         {!done.length && <p>Chưa có hoạt động đã hoàn thành.</p>}
         {all.length > 0 && more(activityTab, "Xem đủ hoạt động")}
       </section>
       {!!company.length && (
         <section>
-          <h3>Hoạt động chung của {client!.name}</h3>
+          <h3>
+            <Mark of="Hoạt động chung của" />
+            Hoạt động chung của {client!.name}
+          </h3>
           {/* Nearest open work first, then what was done last. */}
           {company
             .filter((a) => a.status !== "Hoàn thành")
@@ -404,7 +421,10 @@ export function Feed({ r, client }: { r: Row; client?: Row }) {
       )}
       {owner && (
         <section>
-          <h3>Cơ hội đang mở</h3>
+          <h3>
+            <Mark of="Cơ hội đang mở" />
+            Cơ hội đang mở
+          </h3>
           {deals.map((d) => (
             <a
               key={d.id}
@@ -423,7 +443,10 @@ export function Feed({ r, client }: { r: Row; client?: Row }) {
         </section>
       )}
       <section>
-        <h3>Ghi chú mới</h3>
+        <h3>
+          <Mark of="Ghi chú mới" />
+          Ghi chú mới
+        </h3>
         {pinned.map((n) => (
           <div key={n.id} className="sx-event">
             <span>{n.note}</span>
@@ -470,7 +493,10 @@ export function CustomerOverview({ r }: { r: Row }) {
           </div>
         )}
         <section>
-          <h3>Nhịp mua</h3>
+          <h3>
+            <Mark of="Nhịp mua" />
+            Nhịp mua
+          </h3>
           <Rhythm f={f} />
         </section>
         <QuickStats f={f} />

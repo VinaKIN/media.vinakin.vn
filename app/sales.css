@@ -739,9 +739,9 @@ a.sx-jump:hover {
 }
 .shell.light .vz-grid,
 html[data-theme="light"] .vz-grid {
-  --vz-1: #1f66bd;
-  --vz-2: #b86e00;
-  --vz-3: #0b7a5c;
+  --vz-1: #1c6fd6;
+  --vz-2: #e01b41;
+  --vz-3: #e01b41;
 }
 .vz-card {
   display: grid;
@@ -1153,7 +1153,7 @@ html[data-theme="light"] .vz-grid {
 }
 .shell.light .cx-chart,
 html[data-theme="light"] .cx-chart {
-  --vz-1: #1f66bd;
+  --vz-1: #1c6fd6;
 }
 .cx-table {
   margin: 0;
@@ -1356,13 +1356,9 @@ html[data-theme="light"] .cx-chart {
   }
 }
 
-.shell.light .vz-late {
-  --vz-2: var(--vk-late);
-}
-
 /* Nền sáng: hồ sơ chi tiết dùng cùng màu ý nghĩa với thẻ số liệu. */
 .shell.light .sx-grid th:first-child {
-  background: #e3ecf8;
+  background: var(--vk-head);
 }
 .shell.light .cx-tile[data-tone] strong {
   color: var(--tone);

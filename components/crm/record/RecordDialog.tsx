@@ -12,6 +12,7 @@ import {
   Target,
   type LucideIcon,
 } from "lucide-react";
+import { hueOf, Mark } from "../Mark";
 import { useSales } from "../useSales";
 import { Dialog, Facts } from "../SalesUI";
 import type { Row } from "../../../lib/crm/sales-model";
@@ -215,7 +216,11 @@ export function RecordDialog({
   );
   const identity = (
     <div className="sx-who">
-      <span className="sx-face" aria-hidden="true">
+      <span
+        className="sx-face"
+        data-hue={hueOf(client?.name ?? row.name)}
+        aria-hidden="true"
+      >
         {KindIcon ? <KindIcon size={24} /> : initials(row.name)}
       </span>
       <div>
@@ -264,7 +269,10 @@ export function RecordDialog({
         }
         summary={
           <section className="sx-brief">
-            <h3>Thông tin tóm tắt</h3>
+            <h3>
+              <Mark of="Thông tin tóm tắt" />
+              Thông tin tóm tắt
+            </h3>
             <Facts
               items={[
                 ["Mã", row.id],
