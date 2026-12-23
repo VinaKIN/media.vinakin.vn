@@ -108,6 +108,9 @@ export async function transaction<T>(
   work: (db: PoolClient, m: Membership) => Promise<T>,
 ) {
   const c = await pool.connect();
+  // The pool stops listening while a client is borrowed; the query itself still rejects.
+  const ignore = () => undefined;
+  c.on("error", ignore);
   try {
     await c.query("begin");
     const bound = await c.query("select crm.bind_session($1,$2,$3) ok", [
@@ -130,6 +133,7 @@ export async function transaction<T>(
     throw error;
   } finally {
     c.release();
+    c.off("error", ignore);
   }
 }
 export const hash = (value: string) =>

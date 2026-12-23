@@ -108,10 +108,6 @@ Muốn làm lại từ đầu: phân hệ Tất cả, **Khôi phục dữ liệu
 - N6: hạn phản hồi dùng giờ làm việc mặc định trong `lib/web/rules.ts`; chưa có màn chỉnh cho từng tenant.
 - N6: gắn hồ sơ với cơ hội (`dossier.deal`) mới có ở API, chưa có nút trên màn live.
 
-## Lỗi có sẵn, chưa sửa
-
-- `transaction()` ở `lib/crm/security.ts` không nghe lỗi của kết nối đang mượn. Mất kết nối DB giữa giao dịch thì người gọi vẫn nhận lỗi đúng, nhưng thêm một `uncaughtException` cho cả tiến trình. Máy chủ Next bắt và ghi log; `npm run worker:once` không có lớp bắt này. AGENTS.md cấm sửa tệp này nên chờ chủ dự án. Cách sửa (3 dòng, giống `lib/web/store.ts`) đã thử đạt trên bản sao.
-
 ## Nhật ký
 
 - 22/12/2026 · Phần logic và tài liệu làm trước 1B. lint, typecheck, 73/73 test, build đạt. preview:static cho đúng nội dung đã commit ở business.html và chat.html (cùng mã băm). Chưa chạy integration (không có thay đổi DB). Mã PHP chưa chạy thử vì máy không có PHP.
@@ -120,3 +116,4 @@ Muốn làm lại từ đầu: phân hệ Tất cả, **Khôi phục dữ liệu
 - 23/12/2026 · Gộp bản sửa mới của 1B (`74078dd`): bản in, popup trên điện thoại, danh sách nhân viên của Sale. Áp dụng cùng quy tắc cho hộp Cuộc gọi, Lịch hẹn, Nhiệm vụ. Chạy lại lint, typecheck, 174/174 test, `next build`, preview:static hai lần: đạt.
 - 23/12/2026 · N6: migration 010, đầu nhận, API, màn live. 194/194 test, trong đó 16 bài chạy trên PostgreSQL trong tiến trình (PGlite). Bấm thử màn live với API và migration thật, phần đăng nhập giả: giao việc, chuyển cơ hội, khách trùng, duyệt đại lý, gắn hồ sơ, xử lý lại; ba vai trò; không quyền, mất kết nối, đang tải; 390 và 1440px. **Chưa chạy `npm run integration`** vì máy không có PostgreSQL và Redis.
 - 23/12/2026 · Chạy `npm run integration` với PostgreSQL 17.8 và Redis 7.4.11 thật, cụm thử riêng ở loopback, đã xóa sau khi chạy: 29/29. Lần đầu phát hiện mất kết nối giữa giao dịch gây `uncaughtException` ở đầu nhận, đã sửa trong `lib/web/store.ts`. Sao lưu và phục hồi CSDL có migration 010: `check-restore.ts` đạt, giữ chủ sở hữu thì quyền, policy, trigger như bản gốc.
+- 23/12/2026 · Sửa `transaction()` ở `lib/crm/security.ts` (4 dòng, chủ dự án cho phép riêng việc này ngày 23/12/2026): mất kết nối DB giữa giao dịch chỉ trả lỗi cho người gọi, không còn `uncaughtException` làm dừng `worker:once`. Thêm `tests/db-disconnect.test.ts`, dùng `pg` thật với máy chủ TCP giả; bỏ phần sửa thì cả hai bài đều hỏng. 196/196 test. Cách sửa đã thử trên PostgreSQL 17.8 bằng bản sao; chưa chạy lại cả bộ integration sau khi sửa tệp thật.
