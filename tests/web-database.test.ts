@@ -25,6 +25,9 @@ test("đợt 2 trên PostgreSQL trong tiến trình", async (t) => {
     await db.exec("set session authorization " + role);
     return {
       query,
+      // Kết nối thật của pg là EventEmitter; PGlite chạy trong tiến trình nên không bao giờ đứt.
+      on() {},
+      off() {},
       release() {
         void db.exec("rollback; set session authorization postgres").then(done, done);
       },

@@ -22,11 +22,16 @@ const safeRole = `select current_user='crm_intake' and not rolsuper and not rolb
  select from unnest(array['crm_runtime','crm_delivery','crm_flow','cost_reader','crm_web']) r
  where pg_has_role(session_user,r,'member')) ok from pg_roles where rolname=session_user`;
 
+// Khi kết nối đang được mượn, pool không nghe lỗi của nó. Thiếu hàm này, mất kết nối giữa giao dịch
+// sẽ thành uncaughtException của cả tiến trình; câu lệnh đang chạy vẫn tự báo lỗi như thường.
+const ignore = () => undefined;
+
 export function postgresStore(pool: Pool): IntakeStore {
   return {
     async accept(incoming) {
       const { tenant, source, event, contentHash } = incoming;
       const c = await pool.connect();
+      c.on("error", ignore);
       let failed: Error | undefined;
       try {
         await c.query("begin");
@@ -51,6 +56,7 @@ export function postgresStore(pool: Pool): IntakeStore {
         throw error;
       } finally {
         c.release(failed);
+        c.off("error", ignore);
       }
     },
   };

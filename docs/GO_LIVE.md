@@ -6,7 +6,7 @@ Chưa việc nào dưới đây được làm. Điền tên người chịu trá
 |---|---|---|---|
 | Máy chủ CRM, PostgreSQL 17, Redis, HTTPS, proxy mTLS | Chưa giao | Kết quả kiểm tra cấu hình, origin bị chặn truy cập trực tiếp | [ ] |
 | Đăng nhập thật (IdP, MFA, phiên) và cấp quyền | Chưa giao | Ma trận quyền đã duyệt, thử đủ 4 vai trò | [ ] |
-| Migration 010, route, màn live: mã đã có, đã thử trong tiến trình bằng PGlite | Chưa giao | `npm run integration` đạt trên PostgreSQL 17 và Redis thử | [ ] |
+| Migration 010, route, màn live: đã đạt `npm run integration` trên máy phát triển 23/12/2026 | Chưa giao | Chạy lại đạt trên đúng phiên bản PostgreSQL và Redis của máy chủ thử | [ ] |
 | Code còn thiếu: bước ghi khi nhập khách, lưu giữ và xóa dữ liệu trên máy chủ | Chưa giao | Test đạt, chạy thử với file khách thật | [ ] |
 | Login riêng cho đầu nhận, chỉ thuộc nhóm `crm_intake` | Chưa giao | Đầu nhận từ chối login thuộc hai nhóm | [ ] |
 | Mở kênh, chia tỉnh, tên nhân viên (`crm.web_channels`, `web_routes`, `web_staff`) và duyệt quyền `web.*` | Chưa giao | Bảng phân công đã duyệt, thử đủ 4 vai trò | [ ] |
@@ -23,6 +23,7 @@ Chưa việc nào dưới đây được làm. Điền tên người chịu trá
 - [ ] Đủ bảng mới của migration 010 (sự kiện, khách tiềm năng, hồ sơ web, đại lý, đồng ý, mã cũ, hàng chờ lỗi), số dòng khớp nguồn.
 - [ ] Cụm đích có sẵn các role nhóm, gồm `crm_intake` và `crm_web` (đều NOLOGIN).
 - [ ] RLS, owner và grant của bảng mới còn đúng; `crm_intake` không đọc được khách, đơn, giá.
+- [ ] Phục hồi để chạy thật không dùng `--no-owner`. Lệnh này trong script diễn tập làm hàm đặc quyền đổi chủ sang tài khoản quản trị, mất lớp chặn RLS.
 - [ ] Chuỗi audit khớp checkpoint lưu ngoài.
 - [ ] Gửi lại một sự kiện đã có trả 200, không tạo thêm.
 
