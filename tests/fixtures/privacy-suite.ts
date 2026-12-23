@@ -22,7 +22,7 @@ export const customerLines = (prefix = "") =>
     const n = String(i + 1).padStart(5, "0"),
       code = prefix + (i % 10 === 3 ? "KH " + n : i % 10 === 5 ? "kh" + n : i % 10 === 6 ? "KH" + n : n),
       agreed = i % 100 === 0 ? "contact,2026-03-01,Phiếu giấy" : ",,";
-    return `${code},Khách giả định ${n},0901 ${n.slice(0, 2)}0 ${n.slice(2)},k${n}@example.test,Hà Nội,Excel,${i % 2 ? "Nhân viên giả định A" : ""},${agreed}`;
+    return `${code},Khách giả định ${n},0900 ${n.slice(0, 2)}0 ${n.slice(2)},k${n}@example.test,Hà Nội,Excel,${i % 2 ? "Nhân viên giả định A" : ""},${agreed}`;
   });
 
 /** Tenant giả định riêng cho từng bộ test, cùng các lối gọi như người dùng thật. */
@@ -110,7 +110,7 @@ async function setup({ admin, runtime, intake }: WebEnv) {
       submission_id: id,
       form: "contact",
       name: "Người " + id + " Giả Định",
-      phone: "0977 000 " + String(++hash).padStart(3, "0"),
+      phone: "0900 990 " + String(++hash).padStart(3, "0"),
       email: id.toLowerCase() + "@example.test",
       province: "Đà Nẵng",
       message: "Lời nhắn riêng của " + id,
@@ -246,8 +246,8 @@ export async function importSuite(t: TestContext, env: WebEnv) {
     assert.deepEqual(saved[1], {
       code: "00002",
       name: "Khách giả định 00002",
-      phone_raw: "0901 000 002",
-      phone: "0901000002",
+      phone_raw: "0900 000 002",
+      phone: "0900000002",
       email: "k00002@example.test",
       province: "Hà Nội",
       origin: "Excel",
@@ -270,7 +270,7 @@ export async function importSuite(t: TestContext, env: WebEnv) {
   await t.test("C2 báo cáo nêu mã trùng, thiếu tên, trùng số trong CRM, đồng ý thiếu căn cứ; không tự gộp", async () => {
     const mixed = customerFile([
       "00001,Tên khác,,,,,,,,",
-      "MOI-1,Khách mới giả định,+84 901 000 002,,,,Người lạ,contact,2026-03-01,",
+      "MOI-1,Khách mới giả định,+84 900 000 002,,,,Người lạ,contact,2026-03-01,",
       "MOI-2,Khách mới giả định,,,,,Nhân viên giả định B,marketing,01/03/2026,Phiếu giấy",
       "MOI-3,,,,,,,,,",
       "MOI-4,A,,,,,,,,",
@@ -296,7 +296,7 @@ export async function importSuite(t: TestContext, env: WebEnv) {
     ]);
     assert.deepEqual([plan.phoneInCrmRows, plan.unknownHolderRows, plan.consentIncompleteRows], [[3], [3, 9], [3, 4]]);
     await commit(director, mixed, plan.confirm);
-    assert.equal(await count("customer_profiles", "phone='0901000002'"), 2);
+    assert.equal(await count("customer_profiles", "phone='0900000002'"), 2);
     // Khách đã có không bị file ghi đè.
     assert.equal(await count("customer_profiles", "legacy_code='00001' and name='Khách giả định 00001'"), 1);
     assert.equal(await count("customer_consents"), 32);
@@ -399,7 +399,7 @@ export async function privacySuite(t: TestContext, env: WebEnv) {
 
   await t.test("sửa thông tin: đúng phiên bản, đúng quyền, không ghi thẳng vào bảng", async () => {
     const id = await leadId("LD-1");
-    const fix = { op: "privacy.correct", kind: "lead", id, version: 1, name: "Tên Đã Sửa", phone: "0977 999 888", email: "", province: "Huế" };
+    const fix = { op: "privacy.correct", kind: "lead", id, version: 1, name: "Tên Đã Sửa", phone: "0900 990 888", email: "", province: "Huế" };
     assert.equal((await api(manager, fix)).status, 403);
     assert.deepEqual(await answer(sale, { ...fix, phone: "" }), [400, "phone"]);
     assert.deepEqual(await answer(sale, { ...fix, phone: "abc" }), [400, "invalid_command"]);
@@ -407,7 +407,7 @@ export async function privacySuite(t: TestContext, env: WebEnv) {
     assert.deepEqual(await answer(sale, fix), [409, "conflict"]);
     assert.deepEqual(
       await one("select name,phone_raw,phone,email,province,version from crm.web_leads where id=$1", [id]),
-      { name: "Tên Đã Sửa", phone_raw: "0977 999 888", phone: "0977999888", email: null, province: "Huế", version: 2 },
+      { name: "Tên Đã Sửa", phone_raw: "0900 990 888", phone: "0900990888", email: null, province: "Huế", version: 2 },
     );
     const customer = (await find(sale, "00002"))[0].id;
     const change = { op: "privacy.correct", kind: "customer", id: customer, version: 1, name: "Khách Đã Sửa", phone: "", email: "moi@example.test", province: "" };
@@ -507,7 +507,7 @@ export async function privacySuite(t: TestContext, env: WebEnv) {
     await api(sale, { op: "privacy.request", kind: "customer", id: old, reason: "Khách yêu cầu" });
     const { id, version } = await one("select id,version from crm.erasures where subject=$1", [old]);
     assert.equal((await api(manager, { op: "privacy.decide", id, version, approve: true, checked: true })).status, 200);
-    assert.deepEqual(await leftovers("Khách giả định 00004", "k00004@", "0901000004", "0901 000 004"), []);
+    assert.deepEqual(await leftovers("Khách giả định 00004", "k00004@", "0900000004", "0900 000 004"), []);
     assert.equal(await count("customer_profiles", "legacy_code='KH 00004' and name='Đã ẩn danh'"), 1);
     // Nhập lại file cũ không đưa dữ liệu đã xóa trở lại.
     const again = await preview(director, file, 40);
@@ -577,7 +577,7 @@ export async function privacySuite(t: TestContext, env: WebEnv) {
     for (const c of [
       { op: "lead.status", id, version, status: "contacting" },
       { op: "lead.convert", id, version, create: true },
-      { op: "privacy.correct", kind: "lead", id, version, name: "Tên cũ", phone: "0977000000", email: "", province: "" },
+      { op: "privacy.correct", kind: "lead", id, version, name: "Tên cũ", phone: "0900990999", email: "", province: "" },
     ])
       assert.deepEqual(await answer(sale, c), [409, "conflict"], c.op);
   });

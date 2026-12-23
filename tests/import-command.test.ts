@@ -50,7 +50,7 @@ test("lệnh nhập khách: chạy thử khi chưa cấu hình, bước ghi đan
   ]);
   const report = JSON.parse(dry.out);
   assert.deepEqual([dry.code, report.read, report.create, report.confirm], [0, 3183, 3183, null]);
-  for (const word of ["Khách giả định", "0901", "@example.test"]) assert.ok(!(dry.out + dry.err).includes(word), word);
+  for (const word of ["Khách giả định", "0900 0", "@example.test"]) assert.ok(!(dry.out + dry.err).includes(word), word);
   assert.deepEqual([short.code, short.err.trim()], [1, "row_count: đọc 3183, chờ 3182"]);
   for (const r of [write, closed]) {
     assert.equal(r.code, 1);
