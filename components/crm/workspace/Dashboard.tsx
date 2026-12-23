@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import {
+  ArrowUpRight,
   ChartColumn,
   CheckCircle2,
   CircleDollarSign,
@@ -150,6 +151,24 @@ export function Dashboard() {
                 : "Chưa đặt mục tiêu")}{" "}
             · {overview["con-phai-thu"].info}.
           </p>
+          <div className="ws-shortcuts">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => open("cho-duyet")}
+            >
+              {f.approvals.length} chờ duyệt
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => open("viec-xu-ly")}
+            >
+              {f.tasks.length} việc cần xử lý
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </button>
+          </div>
         </div>
         <div className="mascot" aria-hidden="true" />
       </section>
