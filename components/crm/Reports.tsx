@@ -100,7 +100,6 @@ export function Header() {
         ? "Danh mục chức năng"
         : page.label;
   const actions: Partial<Record<ModuleSlug, string>> = {
-    "crm-customers": "Thêm khách hàng",
     "crm-contacts": "Thêm liên hệ",
     "crm-deals": "Tạo cơ hội",
     "crm-quotes": "Lập báo giá",
