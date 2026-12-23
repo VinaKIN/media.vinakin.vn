@@ -122,6 +122,12 @@ Rà từng mục của đề, tìm ra 15 chỗ còn thiếu và đã làm hết.
 - Kho media chưa có địa chỉ riêng cho từng tệp, nên mã tài liệu mở trang Kho media.
 - Yêu cầu mua không gắn khách nên chỉ có Ghi chú, Duyệt và Từ chối tại dòng.
 
+### Sau khi gộp giao diện nền sáng (963f478)
+
+- Sửa: in khi popup bàn làm việc đang mở thì chỉ in popup đó, gồm con số, cách tính, bảng hoặc biểu đồ; không in nút, ô lọc và trang phía sau. Danh sách dài chỉ in trang đang xem.
+- Sửa nền sáng: ô tìm ở Tra giá và tồn kho hết mảng trắng; nút đang chọn trên thẻ biểu đồ nhìn rõ.
+- Kiểm: 133 test, worker 38 test; chạy lại kịch bản bấm thử ở 500 và 1280px; bấm 184 lượt ở 1440px với ba vai trò trên bản trước khi gộp, không tràn, không lỗi console; in thang xám bàn làm việc (cả khi có số âm) và ba tab của popup.
+
 ## Phân hệ × trang con × popup
 
 | Phân hệ | Trang con | Popup |

@@ -1243,7 +1243,7 @@ html[data-theme="light"] .vz-grid {
   padding: 0;
 }
 /* On a phone each record becomes a card, so its actions stay in reach. */
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
   .sx .vz-act:not(.primary) {
     width: 40px;
     min-height: 40px;
@@ -2229,5 +2229,86 @@ html[data-theme="light"] .cx-chart {
   .shell .sx-grid :is(td, th):has(> input[type="checkbox"]),
   .shell .sx-grid th svg {
     display: none;
+  }
+}
+
+/* An open dashboard popup prints on its own, without the page behind it. */
+@media print {
+  .shell:has(.vz-head) :not(:has(.vz-head)):not(dialog:has(.vz-head) *) {
+    display: none !important;
+  }
+  .shell:has(.vz-head),
+  .shell :has(.vz-head),
+  .shell .sx-dialog:has(.vz-head) .sx-body {
+    position: static;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: white;
+    box-shadow: none;
+  }
+  .sx-dialog:has(.vz-head)::backdrop {
+    display: none;
+  }
+  .shell .sx-dialog:has(.vz-head) {
+    --vz-1: #777;
+    --vz-2: #b8b8b8;
+    --vz-3: #e6e6e6;
+    color: #000;
+  }
+  .shell .sx-dialog:has(.vz-head) header {
+    padding: 0 0 8px;
+    background: none;
+  }
+  .shell .sx-dialog:has(.vz-head) .sx-body > * + * {
+    margin-top: 12px;
+  }
+  .shell
+    .sx-dialog:has(.vz-head)
+    :is(
+      header button,
+      .sx-actions,
+      .sx-tabs,
+      .sx-pager,
+      .sx-line:has(input, select),
+      .vz-acts,
+      .vz-readout
+    ) {
+    display: none;
+  }
+  .shell .sx-dialog:has(.vz-head) :is(td, th, button, a, strong, b, small) {
+    position: static;
+    color: #000;
+    background: none;
+  }
+  .shell .sx-dialog:has(.vz-head) .scroll {
+    overflow: visible;
+  }
+  .shell .vz-list td :is(button, .sx-link):not(.primary) {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+  }
+  .shell .vz-list :is(thead th, tbody td):last-child {
+    display: none;
+  }
+  .shell .vz-head .sx-line {
+    display: flex !important;
+  }
+  .shell .vz-head .sx-line button {
+    display: none;
+  }
+  .shell .vz-list tr {
+    break-inside: avoid;
+  }
+  .shell .sx-dialog:has(.vz-head) :is(.vz-plot, .vz-bars, i) {
+    print-color-adjust: exact;
   }
 }
