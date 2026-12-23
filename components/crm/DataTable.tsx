@@ -26,6 +26,9 @@ export function DataTable({
     numeric: boolean[];
     select?: (ids: string[], on: boolean) => void;
     order: (i: number) => void;
+    // The column the list is sorted by, or -1.
+    sorted: number;
+    desc: boolean;
     open: (i: number) => void;
     preview?: (i: number) => ReactNode;
   };
@@ -40,7 +43,41 @@ export function DataTable({
   if (controls) {
     const c = controls;
     return (
-      <div className="scroll">
+      <div className="scroll sx-rows">
+        {/* On a phone the rows are cards without a head, so it moves here. */}
+        <div className="sx-rows-bar">
+          {c.select && (
+            <label>
+              <input
+                type="checkbox"
+                checked={
+                  !!c.ids.length && c.ids.every((id) => c.selected.includes(id))
+                }
+                onChange={(e) => c.select?.(c.ids, e.target.checked)}
+              />
+              Chọn cả trang
+            </label>
+          )}
+          <select
+            aria-label="Sắp xếp theo"
+            value={c.sorted}
+            onChange={(e) => c.order(Number(e.target.value))}
+          >
+            <option value={-1} disabled>
+              Sắp xếp
+            </option>
+            {data.headers.map((h, i) => (
+              <option key={h} value={i}>
+                {h}
+              </option>
+            ))}
+          </select>
+          {c.sorted >= 0 && (
+            <button onClick={() => c.order(c.sorted)}>
+              {c.desc ? "Giảm dần" : "Tăng dần"}
+            </button>
+          )}
+        </div>
         <table>
           <caption className="sx-sr">{data.heading}</caption>
           <thead>
@@ -68,7 +105,11 @@ export function DataTable({
             {data.rows.map((r, i) => (
               <tr key={c.ids[i]} onClick={() => c.open(i)}>
                 {r.cells.map((v, j) => (
-                  <td key={j} className={c.numeric[j] ? "sx-number" : ""}>
+                  <td
+                    key={j}
+                    className={c.numeric[j] ? "sx-number" : ""}
+                    data-label={data.headers[j]}
+                  >
                     {!j ? (
                       <>
                         {c.select && (

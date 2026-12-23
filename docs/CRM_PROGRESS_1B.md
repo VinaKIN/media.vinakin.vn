@@ -202,6 +202,15 @@ Rà từng mục của đề, tìm ra 15 chỗ còn thiếu và đã làm hết.
 - Số còn được đề nghị hóa đơn = đã giao − đã đề nghị − đã trả, đúng như đề; trả hàng đã đề nghị thì gắn cảnh báo điều chỉnh.
 - Phiếu trả đã duyệt không hủy được.
 
+## Điện thoại và máy tính dùng chung dữ liệu thử (23/12/2026)
+
+- `npm run build` rồi `npm run trial`: mọi thiết bị cùng Wi-Fi mở địa chỉ được in ra sẽ thấy cùng một bản dữ liệu thử, cập nhật sau khoảng 1–2 giây. `TRIAL_HOST`, `TRIAL_PORT` để đổi địa chỉ.
+- Dùng chung: dữ liệu bán hàng, danh bạ khách, bộ lọc đã lưu, cách sắp xếp bàn làm việc, công trình, lịch và sổ tay Chat. Vai trò và nền sáng/tối vẫn riêng từng máy.
+- Hai máy sửa cùng lúc: máy lưu sau bị từ chối, nhận bản mới và làm lại. Mất kết nối: không lưu, giữ chữ đang gõ và báo rõ.
+- Bản chung nằm ở `.trial/data.json`, không đưa vào git. Mã ở `scripts/trial/`, không nằm trong bản Next hay bản tĩnh.
+- Chỉ dùng cho dữ liệu giả định trong mạng nội bộ: không có đăng nhập, ai cùng Wi-Fi cũng xem và sửa được. Không mở ra internet.
+- Danh sách trên điện thoại hiện thành thẻ, đủ mọi cột; sắp xếp và chọn cả trang nằm phía trên danh sách.
+
 ## Chờ hỏi
 
 - Không còn. Đã trả lời 22/12/2026: Sale giữ cách lập phiếu giao trực tiếp như đợt 1.

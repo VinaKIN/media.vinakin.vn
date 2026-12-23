@@ -7,6 +7,7 @@
     "worker:once": "tsx scripts/worker.ts",
     "preview:static": "tsx scripts/preview.tsx",
     "dev": "next dev --webpack",
+    "trial": "tsx scripts/trial/run.ts",
     "lint": "eslint app components config lib tests scripts instrumentation.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",

@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import {
   CalendarPlus,
   ChevronLeft,
@@ -66,6 +72,8 @@ export function useOpenPanel() {
   };
 }
 
+const never = () => () => {};
+
 type Marks = { changed: string[]; left: Entry[] };
 const unmarked: Marks = { changed: [], left: [] };
 // Marks what changed since the last reading for a few seconds. Moving to
@@ -125,6 +133,12 @@ export function Popup({
     index = Math.max(0, panel?.slices.findIndex((s) => s.key === p.key) ?? 0),
     slice = panel?.slices[index];
   const pins = usePins();
+  // The clock and time zone of the server differ from this device's.
+  const here = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
   const [updated, stamp] = useState(() => new Date()),
     [fresh, flash] = useState(false),
     // Kept here, so what is being typed survives a list that changes.
@@ -277,11 +291,12 @@ export function Popup({
         <small role="status">
           {fresh && <b className="gold">Vừa cập nhật · </b>}
           Cập nhật lúc{" "}
-          {updated.toLocaleTimeString("vi-VN", {
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-          })}
+          {here &&
+            updated.toLocaleTimeString("vi-VN", {
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+            })}
           {/* Said before the record disappears from the list. */}
           {marks.left.map((e) => (
             <span key={e.id}>
