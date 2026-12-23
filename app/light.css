@@ -496,10 +496,14 @@
     --to: #93bdf0;
   }
   :root .shell.light .vz-track i.vz-warn {
-    background: linear-gradient(180deg, #ff7388, #e01b41);
+    background:
+      repeating-linear-gradient(135deg, #ffffff4d 0 4px, transparent 4px 9px),
+      linear-gradient(180deg, #ff7388, #e01b41);
   }
   :root .shell.light .vz-rail i.vz-warn {
-    background: linear-gradient(90deg, #ff7388, #e01b41);
+    background:
+      repeating-linear-gradient(135deg, #ffffff4d 0 4px, transparent 4px 9px),
+      linear-gradient(90deg, #ff7388, #e01b41);
   }
   :root .shell.light .vz-rail b {
     background: var(--vz-2);

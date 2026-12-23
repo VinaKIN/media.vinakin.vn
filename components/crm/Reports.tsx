@@ -31,7 +31,7 @@ import { Progress } from "./SalesDemo";
 import { Goals } from "./reports/Goals";
 import { ReportLibrary, reportNames } from "./reports/Library";
 import { returnReport, serviceReport } from "../../lib/crm/after-report";
-import { UserRoundPlus, ArrowUpRight, ChevronRight } from "lucide-react";
+import { ArrowUpRight, ChevronRight } from "lucide-react";
 
 const route: Partial<Record<Kind, ModuleSlug>> = {
   customer: "crm-customers",
@@ -52,18 +52,12 @@ function useBoard() {
 export function Header() {
   const m = useSales(),
     slug = m.slug,
-    { data, f, goal } = useBoard();
+    { data, f } = useBoard();
+  if (slug === "crm-workspace") return null;
   const page = menu.find((x) => x.slug === slug)!;
   const kind = Object.entries(route).find(([, value]) => value === slug)?.[0];
   const count = Object.values(m.db).filter((x) => x.kind === kind).length;
-  const messages: Record<ModuleSlug, string> = {
-    "crm-workspace":
-      short(data.sales) +
-      " doanh số gồm VAT · Đạt " +
-      ratio(data.sales, goal) +
-      " mục tiêu · " +
-      short(data.late) +
-      " quá hạn.",
+  const messages: Record<Exclude<ModuleSlug, "crm-workspace">, string> = {
     "crm-deals":
       f.active.length +
       " cơ hội mở · Giá trị " +
@@ -100,15 +94,12 @@ export function Header() {
     "crm-all": "34 thẻ · 13 phân hệ, 9 thao tác và 12 chức năng chi tiết.",
   };
   const title =
-    slug === "crm-workspace"
-      ? "Điều hành kinh doanh"
-      : slug === "crm-products"
-        ? "Hàng hóa và tồn kho"
-        : slug === "crm-all"
-          ? "Danh mục chức năng"
-          : page.label;
+    slug === "crm-products"
+      ? "Hàng hóa và tồn kho"
+      : slug === "crm-all"
+        ? "Danh mục chức năng"
+        : page.label;
   const actions: Partial<Record<ModuleSlug, string>> = {
-    "crm-customers": "Thêm khách hàng",
     "crm-contacts": "Thêm liên hệ",
     "crm-deals": "Tạo cơ hội",
     "crm-quotes": "Lập báo giá",
@@ -125,21 +116,13 @@ export function Header() {
         <h2>{title}</h2>
         <p>{messages[slug]}</p>
       </div>
-      {slug === "crm-workspace" ? (
-        <a
-          className="customer-button primary"
-          href={m.href("crm-customers", { view: "new" })}
-        >
-          <UserRoundPlus size={16} />
-          Thêm khách hàng
-        </a>
-      ) : actions[slug] &&
-        (m.leader ||
-          ![
-            "crm-products",
-            "crm-product-categories",
-            "crm-pricing-policy",
-          ].includes(slug)) ? (
+      {actions[slug] &&
+      (m.leader ||
+        ![
+          "crm-products",
+          "crm-product-categories",
+          "crm-pricing-policy",
+        ].includes(slug)) ? (
         <button
           className="customer-button primary"
           onClick={() =>
