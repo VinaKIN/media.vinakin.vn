@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSales } from "../useSales";
-import { ChartCard, Columns, Lines, Bars, noData, Shares } from "./Charts";
+import { ChartCard, Columns, Lines, Bars, Shares } from "./Charts";
 import { sliceValue, statusRows } from "../../../lib/crm/dashboard";
 import type { Figures } from "../../../lib/crm/workspace";
 import type { Blocks } from "../workspace/Boards";
@@ -8,14 +8,14 @@ import {
   cash,
   datedGoal,
   goalsFor,
-  monthlyStats,
   pipeline,
-  ratio,
   short,
   sum,
   total,
   vi,
 } from "../../../lib/crm/sales-calc";
+import { Aging, Revenue, Switch } from "./Overview";
+import { percent } from "../../../lib/crm/workspace-overview";
 import { reps } from "../../../lib/crm/presentation";
 
 export function useBusinessBlocks(
@@ -23,9 +23,10 @@ export function useBusinessBlocks(
   open: (panel: string, key?: string, row?: string) => void,
 ): Blocks {
   const m = useSales(),
-    { panels, orders, config, mine, brand, from, to, goal } = f,
-    placedCount = f.data.count;
+    { panels, config, mine, brand, from, to, goal } = f,
+    placedCount = panels["don-hang"].slices[0].entries.length;
   const [tenSteps, spread] = useState(false),
+    [byCount, count] = useState(false),
     [byCode, code] = useState(false);
   // Every figure below is the total of the entries its popup lists.
   const items = (id: string) =>
@@ -37,28 +38,7 @@ export function useBusinessBlocks(
       entries: s.entries,
     }));
 
-  const goals = monthlyStats(
-    orders,
-    goalsFor(config, mine ? reps[0] : undefined),
-    m.today,
-  );
-  const monthly = items("thang").map((x, i) => ({
-    ...x,
-    missing: goals[i].month > m.today.slice(0, 7),
-    // Targets are set for the company and staff, not for each brand.
-    target: brand ? undefined : goals[i].goal,
-    note:
-      !brand && goals[i].goal && goals[i].month <= m.today.slice(0, 7)
-        ? ratio(x.value, goals[i].goal) + " mục tiêu"
-        : "",
-  }));
   const trend = items("luy-ke").map((t) => ({ ...t, label: vi(t.key) }));
-  const aging = items("tuoi-no").map((x, i) => ({
-    ...x,
-    tone: i ? ("late" as const) : undefined,
-  }));
-  const owed = sum(aging, (x) => x.value);
-
   // With a brand picked, a deal forecasts only that brand's part of it.
   const forecast = (entries: { id: string; amount: number }[]) =>
     sum(entries, (e) => {
@@ -73,6 +53,13 @@ export function useBusinessBlocks(
     forecast: Math.round(forecast(x.entries)),
   }));
   const allForecast = sum(funnel, (f) => f.forecast);
+  const potential = sum(funnel, (d) => d.value);
+  const predicted =
+    Math.abs(allForecast) >= 1e9
+      ? (allForecast / 1e9).toLocaleString("vi-VN", {
+          maximumFractionDigits: 3,
+        }) + " tỷ"
+      : short(allForecast);
 
   const staff = items("nhan-vien")
     .filter((x) => !mine || x.key === reps[0])
@@ -80,12 +67,11 @@ export function useBusinessBlocks(
       const target = datedGoal(goalsFor(config, x.key), from, to);
       return {
         ...x,
-        target: brand ? undefined : target,
-        note: brand
-          ? ""
-          : target
-            ? ratio(x.value, target) + " mục tiêu"
-            : "Chưa đặt mục tiêu",
+        target: brand || !target ? undefined : target,
+        display:
+          !brand && target
+            ? short(x.value) + " · " + percent(x.value, target)
+            : short(x.value),
       };
     });
   const categories = items(byCode ? "ma" : "loai").map((x) => ({
@@ -131,31 +117,23 @@ export function useBusinessBlocks(
   const money = (items: { label: string; value: number }[]) =>
     items.map((x) => [x.label, cash(x.value)]);
   return {
-    thang: (
-      <ChartCard
-        title="Tiến độ chỉ tiêu 12 tháng"
-        unit="Gồm VAT"
-        table={{
-          head: ["Tháng", "Thực tế", "Mục tiêu"],
-          rows: monthly.map((x) => [
-            x.label,
-            x.missing ? noData : cash(x.value),
-            x.target === undefined ? "—" : cash(x.target),
-          ]),
-        }}
-      >
-        <Columns
-          items={monthly}
-          format={short}
-          full={cash}
-          onPick={(key) => open("thang", key)}
-        />
-      </ChartCard>
-    ),
+    thang: <Revenue f={f} open={open} />,
     "nhan-vien": (
       <ChartCard
-        title="Xếp hạng nhân viên kinh doanh"
-        unit={brand ? "Doanh số " + brand : "Vạch đứng là mục tiêu"}
+        featured="ws-staff"
+        title="Doanh số nhân viên"
+        tools={
+          <small>
+            {vi(from).slice(0, 5)} – {vi(to).slice(0, 5)}
+          </small>
+        }
+        unit={
+          brand
+            ? "Doanh số " + brand
+            : staff.some((s) => s.target)
+              ? "Vạch đứng thể hiện mục tiêu từng người"
+              : "Chưa đặt mục tiêu"
+        }
         table={{
           head: ["Nhân viên", "Doanh số", "Mục tiêu"],
           rows: staff.map((s) => [
@@ -244,22 +222,7 @@ export function useBusinessBlocks(
         />
       </ChartCard>
     ),
-    "tuoi-no": (
-      <ChartCard
-        title="Công nợ theo số ngày quá hạn"
-        unit={"Toàn bộ nợ · " + short(owed)}
-        table={{
-          head: ["Nhóm tuổi (ngày)", "Còn phải thu"],
-          rows: money(aging),
-        }}
-      >
-        <Bars
-          format={short}
-          items={aging}
-          onPick={(key) => open("tuoi-no", key)}
-        />
-      </ChartCard>
-    ),
+    "tuoi-no": <Aging f={f} items={items("tuoi-no")} open={open} />,
     "du-kien-thu": (
       <ChartCard
         title="Kế hoạch thu tiền 4 tuần"
@@ -277,25 +240,31 @@ export function useBusinessBlocks(
     ),
     "co-hoi": (
       <ChartCard
-        title="Cơ hội đang theo đuổi"
-        unit={"Dự báo " + cash(allForecast)}
-        tools={
+        featured="ws-pipeline"
+        title="Cơ hội đang mở"
+        unit={
           <>
-            <button
-              type="button"
-              aria-pressed={!tenSteps}
-              onClick={() => spread(false)}
+            <span>
+              {sum(funnel, (d) => d.entries.length)} cơ hội · {short(potential)}{" "}
+              · Dự báo {predicted}
+            </span>
+            <select
+              aria-label="Chi tiết giai đoạn"
+              value={tenSteps ? "10" : "4"}
+              onChange={(e) => spread(e.target.value === "10")}
             >
-              4 nhóm
-            </button>
-            <button
-              type="button"
-              aria-pressed={tenSteps}
-              onClick={() => spread(true)}
-            >
-              10 bước
-            </button>
+              <option value="4">4 nhóm</option>
+              <option value="10">10 bước</option>
+            </select>
           </>
+        }
+        tools={
+          <Switch
+            label="Chỉ số cơ hội"
+            choices={["Giá trị", "Số lượng"]}
+            second={byCount}
+            choose={count}
+          />
         }
         table={{
           head: ["Giai đoạn", "Số cơ hội", "Giá trị", "Dự báo"],
@@ -308,8 +277,16 @@ export function useBusinessBlocks(
         }}
       >
         <Bars
-          items={funnel}
-          format={short}
+          items={
+            byCount
+              ? funnel.map((d) => ({
+                  ...d,
+                  value: d.entries.length,
+                  note: short(d.value),
+                }))
+              : funnel
+          }
+          format={byCount ? (v) => v + " cơ hội" : short}
           onPick={(key) => open(tenSteps ? "buoc" : "co-hoi", key)}
         />
       </ChartCard>

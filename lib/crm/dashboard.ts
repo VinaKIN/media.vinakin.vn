@@ -32,6 +32,7 @@ export type Slice = {
   label: string;
   entries: Entry[];
   prior?: number | null;
+  range?: { start: string; end: string };
 };
 export type Panel = {
   name: string;
@@ -300,26 +301,32 @@ export function panels(b: Board): Record<string, Panel> {
     ),
   });
 
-  const months = Array.from({ length: 12 }, (_, i) => {
-    const key = monthKey(i);
-    return {
-      key: String(i + 1),
-      label: "Tháng " + (i + 1),
-      entries: sales(orders, key + "-01", key + "-31"),
-      // A month still running is compared with the same days a month earlier.
-      prior: i
-        ? sum(
-            sales(
-              orders,
-              monthKey(i - 1) + "-01",
-              monthKey(i - 1) +
-                (key === today.slice(0, 7) ? today.slice(7) : "-31"),
-            ),
-            (e) => e.amount,
-          )
-        : null,
-    };
-  });
+  // Query the whole interval so an order and a later return share one row.
+  const calendar = (step: 1 | 3): Slice[] =>
+    Array.from({ length: 12 / step }, (_, i) => {
+      const first = (n: number) => monthKey(n * step) + "-01";
+      const start = first(i);
+      const last =
+        (i + 1) * step === 12 ? monthKey(11) + "-31" : plus(first(i + 1), -1);
+      const end = start <= today && today < last ? today : last;
+      const unit = step === 1 ? "Tháng" : "Quý";
+      const prev =
+        end < last
+          ? priorRange(start, end, unit)
+          : i
+            ? { from: first(i - 1), to: plus(start, -1) }
+            : null;
+      return {
+        key: String(i + 1),
+        label: unit + " " + (i + 1),
+        range: { start, end },
+        entries: start > today ? [] : sales(orders, start, end),
+        prior:
+          prev && start <= today
+            ? sum(sales(orders, prev.from, prev.to), (e) => e.amount)
+            : null,
+      };
+    });
 
   const length = to < from ? 0 : days(from, to) + 1,
     step = Math.max(1, Math.ceil(length / 6));
@@ -463,7 +470,14 @@ export function panels(b: Board): Record<string, Panel> {
       how: "Doanh số gồm VAT ghi nhận trong tháng.",
       unit: "money",
       report: { tab: "Doanh số", period: "Năm" },
-      slices: months,
+      slices: calendar(1),
+    },
+    quy: {
+      name: "Doanh số theo quý",
+      how: "Doanh số gồm VAT ghi nhận trong quý, trừ hàng trả đã duyệt.",
+      unit: "money",
+      report: { tab: "Doanh số", period: "Năm" },
+      slices: calendar(3),
     },
     "luy-ke": {
       name: "So doanh số với kỳ trước",

@@ -5,6 +5,7 @@ import {
   CircleDollarSign,
   Clock3,
   Settings2,
+  UserRoundPlus,
 } from "lucide-react";
 import { useSales } from "../useSales";
 import { useLayout } from "../useLayout";
@@ -27,7 +28,8 @@ import { Watching } from "./Watching";
 import { linkTo } from "../../../lib/crm/quick-find";
 import { salesBrands } from "../../../lib/crm/sales-model";
 import { boardIds, boards, type BoardId } from "../../../lib/crm/layout";
-import { sliceValue } from "../../../lib/crm/dashboard";
+import { brandPart, sliceValue } from "../../../lib/crm/dashboard";
+import { cardOverview, salesCards } from "../../../lib/crm/workspace-overview";
 import {
   figures,
   readPin,
@@ -39,18 +41,15 @@ import {
   cash,
   confirmed,
   goalsFor,
-  monthKey,
   monthlyStats,
   num,
-  plus,
-  ratio,
   short,
+  total,
   vi,
 } from "../../../lib/crm/sales-calc";
 import { reps } from "../../../lib/crm/presentation";
 
 const icons = [ChartColumn, Clock3, CheckCircle2, CircleDollarSign];
-const salesCards = ["doanh-so", "don-hang", "da-thu", "con-phai-thu"];
 
 function useFigures(p: Conditions) {
   const { db, role, today, stock } = useSales(),
@@ -75,7 +74,8 @@ export function Dashboard() {
   const board: BoardId = boardIds.includes(p.board as BoardId)
     ? (p.board as BoardId)
     : layout.board;
-  const { brand, from, to, orders, data } = f;
+  const { brand, from, to, orders } = f;
+  const activeCard = salesCards.find((id) => id === p.panel);
   const [picked] = (p.pick ?? "").split("~"),
     source = Object.hasOwn(f.panels, picked) ? f.panels[picked] : undefined,
     slice = source?.slices.find(
@@ -92,21 +92,18 @@ export function Dashboard() {
       with: "",
       ...(p.with ? Object.fromEntries(new URLSearchParams(p.with)) : {}),
     };
+    const range = popup.panels[panel].slices.find(
+      (s) => s.key === sliceKey,
+    )?.range;
     if (panel === "hang") m.set({ ...done, pick: "", brand: sliceKey }, true);
-    else if (panel === "thang" || panel === "luy-ke") {
-      const month = monthKey(Number(sliceKey) - 1);
+    else if (range || panel === "luy-ke") {
       m.set(
         {
           ...done,
           pick: "",
           period: "Tùy chọn",
-          start: panel === "thang" ? month + "-01" : popup.from,
-          end:
-            panel === "luy-ke"
-              ? sliceKey
-              : month === m.today.slice(0, 7)
-                ? m.today
-                : plus(monthKey(Number(sliceKey)) + "-01", -1),
+          start: range?.start ?? popup.from,
+          end: range?.end ?? sliceKey,
         },
         true,
       );
@@ -122,31 +119,46 @@ export function Dashboard() {
     openPanel(pin.panel, pin.key, pin.search || "period=");
   };
   const watching = { "theo-doi": <Watching open={openWatched} /> };
-  const elsewhere = orders.filter(confirmed).length - data.count;
+  const count = f.panels["don-hang"].slices[0].entries.length;
+  const elsewhere = count
+    ? 0
+    : orders.filter(
+        (o) =>
+          confirmed(o) && (!brand || brandPart(m.db, o, brand)(total(o)) !== 0),
+      ).length;
   return (
     <>
-      <div className="sx sx-line">
-        <label className="sx-board-pick">
-          Bảng
-          <select
-            value={board}
-            onChange={(e) => {
-              const next = e.target.value as BoardId;
-              change(() => ({ board: next }));
-              m.set({ board: next, pick: "", page: "", f0: "", q: "" });
-            }}
-          >
-            {boardIds.map((id) => (
-              <option key={id} value={id}>
-                {boards[id].name}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="sx sx-line ws-actions">
+        <section className="hero" aria-label={boards[board].name}>
+          <span className="mascot" aria-hidden="true" />
+          <label className="sx-board-pick">
+            <select
+              aria-label="Bảng"
+              value={board}
+              onChange={(e) => {
+                const next = e.target.value as BoardId;
+                change(() => ({ board: next }));
+                m.set({ board: next, pick: "", page: "", f0: "", q: "" });
+              }}
+            >
+              {boardIds.map((id) => (
+                <option key={id} value={id}>
+                  {boards[id].name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </section>
         <button type="button" onClick={() => customize(true)}>
           <Settings2 size={16} />
           Tùy chỉnh
         </button>
+        <a
+          className="customer-button primary"
+          href={m.href("crm-customers", { view: "new" })}
+        >
+          <UserRoundPlus size={16} /> Thêm khách hàng
+        </a>
       </div>
       <Filters brands={board === "kinh-doanh" ? salesBrands : undefined} />
       <Cards board={board} f={f} open={open} />
@@ -202,12 +214,17 @@ export function Dashboard() {
           open={(r) => location.assign(m.href(...linkTo(r)))}
         />
       )}
-      {board === "kinh-doanh" && !data.count && (
+      {board === "kinh-doanh" && !count && (
         <div className="panel sx sx-line">
-          Không có đơn trong kỳ này. Có {elsewhere} đơn ở kỳ khác.
-          <button type="button" onClick={() => m.set({ period: "Năm" })}>
-            Mở rộng cả năm
-          </button>
+          Không có đơn trong kỳ này.
+          {elsewhere > 0 && (
+            <>
+              {" Có " + elsewhere + " đơn ở kỳ khác."}
+              <button type="button" onClick={() => m.set({ period: "Năm" })}>
+                Mở rộng cả năm
+              </button>
+            </>
+          )}
         </div>
       )}
       {board === "kinh-doanh" ? (
@@ -225,6 +242,7 @@ export function Dashboard() {
       )}
       {p.panel && (
         <Popup
+          overview={activeCard ? cardOverview(popup)[activeCard] : undefined}
           panels={popup.panels}
           conditions={{
             period: popup.key,
@@ -300,7 +318,8 @@ function Cards({
   open: (panel: string) => void;
 }) {
   const m = useSales(),
-    { data, brand, goal } = f;
+    { brand } = f;
+  const overview = board === "kinh-doanh" ? cardOverview(f) : undefined;
   const ids =
     board === "kinh-doanh"
       ? salesCards
@@ -323,10 +342,6 @@ function Cards({
     [board, brand, f, m.today],
   );
   const info: Record<string, string> = {
-    "doanh-so": ratio(data.sales, goal) + " mục tiêu " + short(goal),
-    "don-hang": short(data.ordered) + " gồm VAT",
-    "da-thu": ratio(data.paid, data.sales) + " doanh số trong kỳ",
-    "con-phai-thu": short(data.late) + " quá hạn",
     "don-thu": "Quá hạn hoặc trong 7 ngày tới",
     "khach-cua": "Đang theo dõi",
     "khach-gd": "Có đơn đến cuối kỳ",
@@ -353,23 +368,22 @@ function Cards({
             ? null
             : value - first.prior;
         const field = (["sales", "count", "paid", "debt"] as const)[i];
+        const card = overview?.[salesCards[i]];
         return {
-          title: panel.name,
-          value: show(value),
-          info:
-            // One brand has no target of its own, so the card shows its part.
-            brand && board === "kinh-doanh"
-              ? "Phần của " + brand
-              : (info[id] ?? "Đến hôm nay, gồm quá hạn"),
-          change: panel.everything
-            ? undefined
-            : diff === null
-              ? "Chưa có kỳ so sánh"
-              : diff
-                ? (diff > 0 ? "Tăng +" : "Giảm −") +
-                  show(Math.abs(diff)) +
-                  " so kỳ trước"
-                : "Bằng kỳ trước",
+          title: card?.title ?? panel.name,
+          value: show(value) + (id === "don-hang" ? " đơn" : ""),
+          overview: card,
+          info: card?.info ?? info[id] ?? "Đến hôm nay, gồm quá hạn",
+          change:
+            card || panel.everything
+              ? undefined
+              : diff === null
+                ? "Chưa có kỳ so sánh"
+                : diff
+                  ? (diff > 0 ? "Tăng +" : "Giảm −") +
+                    show(Math.abs(diff)) +
+                    " so kỳ trước"
+                  : "Bằng kỳ trước",
           plain: board !== "kinh-doanh",
           trend: months.map((x) => x[field]),
           icon: icons[i],

@@ -1,4 +1,5 @@
 import { Fragment, useState, type ReactNode } from "react";
+import { ChartColumn, Table2 } from "lucide-react";
 
 // Shared dashboard charts. Plain HTML and SVG, axes start at zero. A value below
 // zero is drawn hatched on the other side of the zero line, a zero is a short
@@ -18,17 +19,67 @@ export const noData = "Chưa có dữ liệu";
 
 export function ChartCard({
   title,
+  featured,
   unit,
   tools,
   table,
   children,
 }: {
   title: string;
-  unit: string;
+  featured?: string;
+  unit: ReactNode;
   tools?: ReactNode;
   table: { head: string[]; rows: string[][] };
   children: ReactNode;
 }) {
+  const [tabular, setTabular] = useState(false);
+  const data = (
+    <div className="scroll">
+      <table>
+        <thead>
+          <tr>
+            {table.head.map((h) => (
+              <th key={h}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {table.rows.map((row) => (
+            <tr key={row[0]}>
+              {row.map((cell, i) => (
+                <td key={i}>{cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+  if (featured) {
+    const mode = tabular ? "Xem biểu đồ" : "Xem dạng bảng";
+    return (
+      <section
+        className={"panel vz-card ws-chart " + featured}
+        aria-label={title}
+      >
+        <div className="ws-title">
+          <h3>{title}</h3>
+          {tools}
+          <button
+            className="ws-view"
+            type="button"
+            title={mode}
+            aria-label={mode + " · " + title}
+            onClick={() => setTabular(!tabular)}
+          >
+            {tabular ? <ChartColumn size={16} /> : <Table2 size={16} />}
+          </button>
+        </div>
+        <div className="ws-caption">{unit}</div>
+        {tabular ? data : children}
+      </section>
+    );
+  }
   return (
     <section className="panel vz-card" aria-label={title}>
       <div>
@@ -39,26 +90,7 @@ export function ChartCard({
       {children}
       <details className="vz-table">
         <summary>Xem dạng bảng</summary>
-        <div className="scroll">
-          <table>
-            <thead>
-              <tr>
-                {table.head.map((h) => (
-                  <th key={h}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {table.rows.map((row) => (
-                <tr key={row[0]}>
-                  {row.map((cell, i) => (
-                    <td key={i}>{cell}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {data}
       </details>
     </section>
   );
@@ -92,7 +124,7 @@ const ceiling = (values: number[]) => {
 };
 
 // The range of an axis that always contains zero, and where a value sits on it.
-function scale(values: number[]) {
+export function scale(values: number[]) {
   const top = ceiling(values),
     low = -ceiling(values.map((v) => -Math.min(0, v)).filter(Boolean)),
     bottom = values.some((v) => v < 0) ? low : 0;
