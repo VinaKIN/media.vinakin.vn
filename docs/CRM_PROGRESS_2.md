@@ -2,7 +2,7 @@
 
 Nhánh `feature/crm-web-dealer`, worktree `vk-crm-web-dealer`, tách từ M8 (`c108b6c`). Không push, không deploy.
 
-Phần A (N0–N5, bản trình diễn trên trình duyệt) đã xong. Phần B (N6, bước ghi của N7) chưa làm. Chưa nối gertio.com và romadio.com, chưa nhận dữ liệu thật.
+Phần A (N0–N5, bản trình diễn trên trình duyệt) đã xong. Phần B: N6 đã có mã, mặc định tắt, chờ chạy `npm run integration` trên PostgreSQL 17 và Redis thật. Bước ghi của N7 chưa làm. Chưa nối gertio.com và romadio.com, chưa nhận dữ liệu thật.
 
 ## Các mốc
 
@@ -13,8 +13,8 @@ Phần A (N0–N5, bản trình diễn trên trình duyệt) đã xong. Phần B
 | N3 Công trình | Xong 23/12/2026. Chưa liên kết đọc sang công trình của VinaKIN Group (đề bài ghi "có thể") |
 | N4 Hàng đang về | Xong 23/12/2026 |
 | N5 Hạng đại lý, thông báo tháng | Xong 23/12/2026 |
-| N6 Migration 010, role crm_intake, API, màn live | Chưa làm. AGENTS.md đang cấm sửa `db/` và `app/api/`, cần chủ dự án cho ngoại lệ |
-| N7 Nhập khách, đối chiếu, lưu giữ | Chạy thử và đối chiếu đã có. Bước ghi chờ N6 |
+| N6 Migration 010, role crm_intake, API, màn live | Có mã 23/12/2026, mặc định tắt. Đạt trên PGlite; **chưa chạy trên PostgreSQL 17 và Redis thật**. Chủ dự án cho phép thêm tệp mới vào `db/` và `app/api/` ngày 23/12/2026; tệp cũ ở đó giữ nguyên |
+| N7 Nhập khách, đối chiếu, lưu giữ | Chạy thử và đối chiếu đã có. Bước ghi chưa làm |
 | N8 Rà soát, tài liệu | Làm sau N6, N7 |
 
 ## Màn hình mới
@@ -29,6 +29,17 @@ Phần A (N0–N5, bản trình diễn trên trình duyệt) đã xong. Phần B
 | crm-workspace | Khối Web & Đại lý | `components/crm/web/WebBlock.tsx`, `lib/crm/web-board.ts` |
 
 Quy tắc ghi nằm ở `lib/crm/sales-web.ts`, đọc và tính ở `dealers.ts`, `lots.ts`, `web-view.ts`. Dữ liệu giả ở `sales-seed-web.ts`; `sales-seed.ts` của đợt 1 giữ nguyên.
+
+Màn live (chỉ khi `CRM_GROUP_MODE=authenticated`): `components/crm/web/Live.tsx` ở Khách hàng, gồm Tiềm năng, Hồ sơ web, Đại lý, Chờ xét, Kết nối web. Bản tĩnh công khai không chứa màn này.
+
+## Phần máy chủ (N6)
+
+| Phần | Tệp |
+|---|---|
+| Bảng, RLS, role, hàm nhận | `db/010_web_intake.sql` |
+| Đầu nhận | `app/api/intake/web/route.ts`, `lib/web/server.ts`, `lib/web/store.ts` |
+| API đọc và xử lý | `app/api/web/route.ts`, `lib/web/api.ts`, `lib/web/live.ts` |
+| Test | `tests/fixtures/web-suite.ts` (dùng chung), `web-database.test.ts`, `web-routes.test.ts`, `web.integration.ts` |
 
 ## Bấm thử 10 bước
 
@@ -54,21 +65,21 @@ Muốn làm lại từ đầu: phân hệ Tất cả, **Khôi phục dữ liệu
 | Mã | Kết quả | Bằng chứng, phần còn thiếu |
 |---|---|---|
 | W1 | Đạt | `web-contract.test.ts` |
-| W2 | Một phần | 10 lần đồng thời với kho trong bộ nhớ; bản trình diễn gửi 10 lần tạo 1 khách, khác nội dung báo xung đột. Chưa kiểm trên PostgreSQL |
-| W3 | Một phần | Bản 3 đến trước bản 2 vẫn giữ 3. Chưa kiểm DB lỗi giữa chừng |
-| W4 | Chưa làm | Chờ N6 |
-| W5 | Một phần | Đầu nhận và công cụ nhập không in dữ liệu. Chưa rà phía DB, API |
-| W6 | Một phần | Thiếu cấu hình trả 503 ở logic, chưa có route. Bản tĩnh: không ghi nhận yêu cầu mạng, không chứa khóa, chỉ có số 0900 000 xxx |
-| W7 | Đạt ở bản trình diễn | `web-contract.test.ts`, `web-intake.test.ts`. Chưa kiểm với DB |
-| C1 | Đạt ở bản trình diễn | Rút đồng ý liên hệ thì dừng đồng hồ phản hồi, cảnh báo khi gọi hoặc soạn tin, bị loại khỏi thông báo tháng, giữ lịch sử |
+| W2 | Một phần | PGlite: 10 lần gửi tạo 1 khách, khác nội dung trả 409. Đồng thời thật: **chưa kiểm tra**, chờ PostgreSQL 17 |
+| W3 | Một phần | PGlite: bản 3 trước bản 2 giữ 3; DB lỗi giữa chừng trả 503, không ghi dở, gửi lại được; lỗi xử lý thì giữ sự kiện và xử lý lại được. Cắt kết nối thật: **chưa kiểm tra** |
+| W4 | Một phần | PGlite: `crm_intake` gọi được đúng một hàm, không đọc được bảng nào; tenant trong body bị từ chối; RLS chặn chéo tenant và vai trò. Login thật thuộc hai nhóm: **chưa kiểm tra** |
+| W5 | Đạt | Log và câu trả lời của đầu nhận, nhật ký sự kiện không chứa tên, điện thoại, email, chữ ký, khóa. `web-database.test.ts`, `web-contract.test.ts` |
+| W6 | Đạt | Route thật: thiếu từng biến đều trả 503, dịch vụ chết cũng trả 503 (`web-routes.test.ts`). Bản tĩnh: không ghi nhận yêu cầu mạng, không chứa khóa, chỉ có số 0900 000 xxx |
+| W7 | Đạt | Bản trình diễn và PGlite: hai web trùng mã là hai hồ sơ, giai đoạn lạ vào hàng chờ |
+| C1 | Đạt | PGlite: có hiệu lực ngay, lịch sử không sửa được, rút đồng ý tới trước biểu mẫu vẫn tính. Bản trình diễn: Rút đồng ý liên hệ thì dừng đồng hồ phản hồi, cảnh báo khi gọi hoặc soạn tin, bị loại khỏi thông báo tháng, giữ lịch sử |
 | C2 | Một phần | Đọc 3.183 dòng, giữ mã, chạy lại. Chưa có bước ghi trong giao dịch |
-| L1 | Đạt ở bản trình diễn | `web-intake.test.ts` |
+| L1 | Đạt | `web-intake.test.ts`; PGlite: chuyển hai lần chỉ tạo một khách và một cơ hội, khách trùng phải chọn |
 | L2 | Đạt ở bản trình diễn | 4.860.000.000 và 2.671.000.000 không đổi sau khi nhận hồ sơ web |
 | H1 | Đạt ở bản trình diễn | `sites-lots-ranks.test.ts` |
 | H2 | Đạt ở bản trình diễn | `sites-lots-ranks.test.ts` |
 | R1 | Đạt | `web-rules.test.ts` và từ đơn hàng ở `sites-lots-ranks.test.ts` |
 | R2 | Đạt ở bản trình diễn | Kỳ đã chốt không đổi khi thêm mức mới |
-| P1 | Đạt ở bản trình diễn | Test quyền; 27 màn với vai trò Sale không lộ tên người khác. Quyền phía máy chủ chờ N6 |
+| P1 | Đạt ở bản trình diễn | Test quyền; 27 màn với vai trò Sale không lộ tên người khác. Phía máy chủ đạt trên PGlite: Sale chỉ đọc và sửa khách của mình, QLKD theo nhóm, đại lý bị từ chối |
 | U1 | Đạt trên Chromium | 390, 768, 1280, 1440px không tràn; tương phản màn mới đạt ở hai nền; Enter, Tab, Esc đúng; không lỗi console. Chưa thử Safari, Firefox, trình đọc màn hình |
 | X1 | Đạt | 174/174 test, tệp test cũ không sửa. `preview:static` hai lần giống hệt |
 
@@ -89,9 +100,18 @@ Muốn làm lại từ đầu: phân hệ Tất cả, **Khôi phục dữ liệu
 - Giao diện dùng chữ "mức giả định" thay cho "mức demo" vì AGENTS.md không cho hiện chữ "demo".
 - Hai mục cùng thời điểm thì rút đồng ý được ưu tiên. Ghi tay luôn xếp sau mục trước đó.
 
+- N6: rút hoặc cấp đồng ý cho phiếu, đại lý chưa có trong CRM vẫn được lưu và chờ đối chiếu (bản trình diễn báo Lỗi). Lý do: không được làm mất một lần rút đồng ý tới sớm.
+- N6: giờ trong `consent.at` ở tương lai được kéo về giờ máy chủ, để đồng hồ web chạy nhanh không thắng lần rút sau.
+- N6: gắn một tài khoản web với đại lý thì mọi hồ sơ của tài khoản đó, cùng nguồn, ra khỏi hàng chờ.
+- N6: khách trùng ngoài phạm vi của người xem chỉ báo là có, không hiện tên hay mã.
+- N6: khách và cơ hội tạo từ web là `crm.records` sẵn có, thêm thông tin liên hệ ở `crm.customer_profiles`. Màn live chưa có danh sách khách và cơ hội, vì bản live của đợt trước chưa có.
+- N6: hạn phản hồi dùng giờ làm việc mặc định trong `lib/web/rules.ts`; chưa có màn chỉnh cho từng tenant.
+- N6: gắn hồ sơ với cơ hội (`dossier.deal`) mới có ở API, chưa có nút trên màn live.
+
 ## Nhật ký
 
 - 22/12/2026 · Phần logic và tài liệu làm trước 1B. lint, typecheck, 73/73 test, build đạt. preview:static cho đúng nội dung đã commit ở business.html và chat.html (cùng mã băm). Chưa chạy integration (không có thay đổi DB). Mã PHP chưa chạy thử vì máy không có PHP.
 - 23/12/2026 · Gộp 1B (`0b73fc6`), làm N2–N5. lint, typecheck, 174/174 test (chạy theo ba nhóm), `next build`, preview:static đạt. Không có thay đổi DB nên không chạy lại integration.
 - 23/12/2026 · Sửa chung cho mọi danh sách ở điện thoại: cột đầu từng bị bóp còn một chữ mỗi dòng, có từ đợt 1.
 - 23/12/2026 · Gộp bản sửa mới của 1B (`74078dd`): bản in, popup trên điện thoại, danh sách nhân viên của Sale. Áp dụng cùng quy tắc cho hộp Cuộc gọi, Lịch hẹn, Nhiệm vụ. Chạy lại lint, typecheck, 174/174 test, `next build`, preview:static hai lần: đạt.
+- 23/12/2026 · N6: migration 010, đầu nhận, API, màn live. 194/194 test, trong đó 16 bài chạy trên PostgreSQL trong tiến trình (PGlite). Bấm thử màn live với API và migration thật, phần đăng nhập giả: giao việc, chuyển cơ hội, khách trùng, duyệt đại lý, gắn hồ sơ, xử lý lại; ba vai trò; không quyền, mất kết nối, đang tải; 390 và 1440px. **Chưa chạy `npm run integration`** vì máy không có PostgreSQL và Redis.

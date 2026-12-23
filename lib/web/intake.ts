@@ -1,7 +1,7 @@
-// Đầu nhận /api/intake/web. Kho lưu được truyền vào; kho PostgreSQL thuộc mốc N6.
-// Chưa có route nào gọi tới tệp này.
+// Đầu nhận /api/intake/web. Kho lưu được truyền vào; kho PostgreSQL ở store.ts.
 import { createHash } from "node:crypto";
 import { eventSchema, type Source, type WebEvent } from "./contract";
+import type { Stage } from "./rules";
 import { verifySignature, type IntakeKey } from "./signature";
 
 export const maxBodyBytes = 32 * 1024;
@@ -12,6 +12,7 @@ export type Incoming = {
   event: WebEvent;
   contentHash: string;
   receivedAt: string;
+  stages?: Record<string, Stage>;
 };
 /** accept() chỉ được trả về sau khi sự kiện đã lưu bền vững. */
 export type IntakeStore = {
@@ -92,6 +93,7 @@ export async function receive(req: Request, deps: IntakeDeps) {
       event,
       contentHash: createHash("sha256").update(body).digest("hex"),
       receivedAt: now.toISOString(),
+      stages: key.stages,
     });
     if (result === "conflict") return reply(409, "conflict");
     return result === "duplicate" ? reply(200, "duplicate") : reply(202, "accepted");

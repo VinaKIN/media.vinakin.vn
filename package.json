@@ -10,7 +10,7 @@
     "lint": "eslint app components config lib tests scripts instrumentation.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "integration": "tsx --test tests/*.integration.ts",
+    "integration": "tsx --test --test-concurrency=1 tests/*.integration.ts",
     "build": "npm test && next build --webpack",
     "start": "next start",
     "release": "npm run release:verify",

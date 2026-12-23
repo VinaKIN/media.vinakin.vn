@@ -1,6 +1,6 @@
 # Đầu nhận dữ liệu web · POST /api/intake/web
 
-**Trạng thái: chưa mở.** Hợp đồng và logic đầu nhận đã có trong `lib/web/`, chưa có route, migration hay kho PostgreSQL. Không web nào gọi được.
+**Trạng thái: đã có mã, mặc định tắt.** Route, migration 010 và kho PostgreSQL đã viết. Chưa có máy chủ, khóa hay kênh nào được mở, nên chưa web nào gọi được.
 
 Máy chủ web gọi máy chủ CRM. Trình duyệt không gọi trực tiếp: không bật CORS, yêu cầu mang header `Origin` bị từ chối.
 
@@ -91,8 +91,48 @@ Sau 1, 5, 30 phút, 2 giờ, 12 giờ. Giữ **nguyên `event_id` và body**; t�
 
 ## Cấu hình phía CRM
 
-`CRM_INTAKE=enabled` và `CRM_INTAKE_KEYS` (bí mật của máy chủ) là mảng JSON; thiếu hoặc sai thì trả 503. Khóa dài tối thiểu 32 ký tự. Ví dụ giả:
+Cần đủ bốn biến, thiếu hoặc sai một biến thì trả 503. Tên biến và giá trị giả: [samples/intake.env.example](samples/intake.env.example).
+
+| Biến | Nội dung |
+|---|---|
+| `CRM_INTAKE` | Đúng chữ `enabled` mới chạy |
+| `CRM_INTAKE_KEYS` | Mảng JSON, bí mật của máy chủ. Khóa dài tối thiểu 32 ký tự. `stages` (không bắt buộc) ánh xạ giai đoạn riêng của web sang mã chuẩn |
+| `CRM_INTAKE_DATABASE_URL` | Login riêng, chỉ thuộc nhóm `crm_intake`. Login thuộc thêm nhóm khác bị từ chối |
+| `CRM_REDIS_URL` | Đếm tốc độ: 30 yêu cầu mỗi phút cho mỗi khóa. Redis hỏng thì trả 503 |
+
+Có khóa vẫn chưa đủ. Người vận hành phải mở kênh trong cơ sở dữ liệu bằng tài khoản migration:
+
+| Bảng | Dùng để |
+|---|---|
+| `crm.web_channels` | Mở hoặc tắt từng nguồn theo tenant. Mặc định tắt |
+| `crm.web_routes` | Tỉnh nào giao cho Sale nào. Không khớp thì khách vào hàng chờ của QLKD |
+| `crm.web_staff` | Tên hiển thị của nhân viên trên màn khách từ web |
+
+Ví dụ khóa giả:
 
 ```
 CRM_INTAKE_KEYS=[{"id":"gertio-1","secret":"GIA-TRI-GIA-khong-dung-that-0000000000","source":"gertio","tenant":"00000000-0000-4000-8000-000000000001","hosts":["gertio.com"]}]
 ```
+
+## Lưu và xử lý
+
+`crm.web_accept` là hàm duy nhất `crm_intake` gọi được. Mỗi sự kiện được lưu và xử lý trong cùng một giao dịch, CRM chỉ trả 202 sau khi giao dịch ghi xong. Nếu nội dung không xử lý được, sự kiện vẫn được giữ ở hàng lỗi để xử lý lại, và web nhận 202. Nếu cơ sở dữ liệu hỏng, CRM trả 503, không lưu gì, web gửi lại.
+
+`crm.web_events` không chứa tên, điện thoại, email hay nội dung. Nội dung của sự kiện lỗi nằm ở `crm.web_failures`, không ai đọc được qua API, và bị xóa khi xử lý lại thành công.
+
+## API cho người dùng: /api/web
+
+Chạy qua `guarded` (phiên thật, proxy mTLS). Mọi quyền mặc định bị từ chối và phải được duyệt theo vai trò. Đại lý luôn bị từ chối.
+
+| Quyền | Cho phép |
+|---|---|
+| `web.lead` read, update, transfer | Xem; đổi trạng thái, chuyển cơ hội, ghi sự đồng ý; giao người |
+| `web.dossier` read, update, approve | Xem; gắn cơ hội; xếp giai đoạn lạ |
+| `web.dealer` read, approve | Xem; gắn tài khoản web với đại lý |
+| `web.request` read, approve | Xem; duyệt hoặc từ chối yêu cầu đại lý |
+| `web.event` read, replay | Xem kênh và sự kiện; xử lý lại sự kiện lỗi |
+
+Sale chỉ dùng được read và update của lead, dossier, dealer, trong phạm vi khách mình giữ. Tạo khách và cơ hội còn cần quyền create của `customer` và `deal`.
+
+- `GET ?view=` me, leads, lead, dossiers, dossier, requests, request, dealers, channels, events. Danh sách nhận `limit` (1–100, mặc định 25) và `before` để sang trang.
+- `POST` một lệnh `op`: lead.status, lead.assign, lead.convert, lead.consent, request.accept, request.reject, dossier.link, dossier.stage, dossier.deal, event.retry. Lệnh sửa gửi kèm `version`; bản cũ bị trả 409.

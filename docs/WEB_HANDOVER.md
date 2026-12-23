@@ -1,6 +1,6 @@
 # Bàn giao cho người làm web (gertio.com, romadio.com)
 
-Hợp đồng đầy đủ: [WEB_INTAKE_API.md](WEB_INTAKE_API.md). **CRM chưa mở đầu nhận**, chưa nối web nào.
+Hợp đồng đầy đủ: [WEB_INTAKE_API.md](WEB_INTAKE_API.md). **CRM đã có mã đầu nhận nhưng đang tắt**, chưa nối web nào.
 
 ## Mã mẫu
 

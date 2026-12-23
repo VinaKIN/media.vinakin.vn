@@ -2,6 +2,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { sources } from "./contract";
+import { stages, type Stage } from "./rules";
 
 export const maxSkewSeconds = 300;
 
@@ -32,6 +33,8 @@ const key = z.strictObject({
   source: z.enum(sources),
   tenant: z.uuid(),
   hosts: z.array(z.string().min(3)).min(1),
+  // Giá trị giai đoạn riêng của web → mã chuẩn.
+  stages: z.record(z.string(), z.enum(stages.map((s) => s.id) as [Stage, ...Stage[]])).optional(),
 });
 export type IntakeKey = z.infer<typeof key>;
 
