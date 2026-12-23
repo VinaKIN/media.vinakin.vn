@@ -858,6 +858,8 @@ export function Grid({
               ids: slice.map((r) => r.id),
               preview: card ? (i) => card(slice[i]) : undefined,
               selected,
+              sorted: sort ? columns.indexOf(sort) : -1,
+              desc: !!p.desc,
               numeric: columns.map(
                 (c) => !!slice[0] && typeof c[1](slice[0]) === "number",
               ),

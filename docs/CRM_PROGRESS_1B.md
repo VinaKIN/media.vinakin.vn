@@ -122,6 +122,19 @@ Rà từng mục của đề, tìm ra 15 chỗ còn thiếu và đã làm hết.
 - Kho media chưa có địa chỉ riêng cho từng tệp, nên mã tài liệu mở trang Kho media.
 - Yêu cầu mua không gắn khách nên chỉ có Ghi chú, Duyệt và Từ chối tại dòng.
 
+### Sau khi gộp giao diện nền sáng (963f478)
+
+- Sửa: in khi popup bàn làm việc đang mở thì chỉ in popup đó, gồm con số, cách tính, bảng hoặc biểu đồ; không in nút, ô lọc và trang phía sau. Danh sách dài chỉ in trang đang xem.
+- Sửa nền sáng: ô tìm ở Tra giá và tồn kho hết mảng trắng; nút đang chọn trên thẻ biểu đồ nhìn rõ.
+- Kiểm: 133 test, worker 38 test; chạy lại kịch bản bấm thử ở 500 và 1280px; bấm 184 lượt ở 1440px với ba vai trò trên bản trước khi gộp, không tràn, không lỗi console; in thang xám bàn làm việc (cả khi có số âm) và ba tab của popup.
+
+### Sau khi gộp biểu đồ bàn làm việc (nhánh feature/crm-workspace-charts)
+
+- Mới: Doanh số và mục tiêu theo tháng hoặc quý, vòng tuổi nợ, cơ hội theo giá trị hoặc số lượng, doanh số nhân viên. Bốn thẻ số mở popup ở tab "Tổng quan"; danh sách nằm ở tab "Danh sách".
+- Tên theo nhánh này: Đơn hàng, Đã thu, Còn phải thu, Tuổi nợ, Cơ hội đang mở, Doanh số nhân viên. Tên popup đã sửa cho khớp tên thẻ.
+- Sửa nền sáng: cột nợ quá hạn và hàng sắp hết có sọc như chú thích, không chỉ khác màu.
+- Kiểm: 139 test, worker 38 test; kịch bản bấm thử ở 500 và 1280px; bấm 215 lượt ở 390, 768, 1440px với ba vai trò, không tràn, không lỗi console; in thang xám bàn làm việc và popup.
+
 ## Phân hệ × trang con × popup
 
 | Phân hệ | Trang con | Popup |
@@ -188,6 +201,15 @@ Rà từng mục của đề, tìm ra 15 chỗ còn thiếu và đã làm hết.
 - Mã đề nghị hóa đơn là `HDN-`, phiếu chăm sóc là `CSKH-`, vì `HD-` đang là hoạt động và `CS-` đang là chính sách giá.
 - Số còn được đề nghị hóa đơn = đã giao − đã đề nghị − đã trả, đúng như đề; trả hàng đã đề nghị thì gắn cảnh báo điều chỉnh.
 - Phiếu trả đã duyệt không hủy được.
+
+## Điện thoại và máy tính dùng chung dữ liệu thử (23/12/2026)
+
+- `npm run build` rồi `npm run trial`: mọi thiết bị cùng Wi-Fi mở địa chỉ được in ra sẽ thấy cùng một bản dữ liệu thử, cập nhật sau khoảng 1–2 giây. `TRIAL_HOST`, `TRIAL_PORT` để đổi địa chỉ.
+- Dùng chung: dữ liệu bán hàng, danh bạ khách, bộ lọc đã lưu, cách sắp xếp bàn làm việc, công trình, lịch và sổ tay Chat. Vai trò và nền sáng/tối vẫn riêng từng máy.
+- Hai máy sửa cùng lúc: máy lưu sau bị từ chối, nhận bản mới và làm lại. Mất kết nối: không lưu, giữ chữ đang gõ và báo rõ.
+- Bản chung nằm ở `.trial/data.json`, không đưa vào git. Mã ở `scripts/trial/`, không nằm trong bản Next hay bản tĩnh.
+- Chỉ dùng cho dữ liệu giả định trong mạng nội bộ: không có đăng nhập, ai cùng Wi-Fi cũng xem và sửa được. Không mở ra internet.
+- Danh sách trên điện thoại hiện thành thẻ, đủ mọi cột; sắp xếp và chọn cả trang nằm phía trên danh sách.
 
 ## Chờ hỏi
 

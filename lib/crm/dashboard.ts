@@ -435,7 +435,7 @@ export function panels(b: Board): Record<string, Panel> {
       ),
     },
     "don-hang": {
-      name: "Đơn đã chốt",
+      name: "Đơn hàng",
       how: "Số đơn đã xác nhận có ngày đặt trong kỳ.",
       unit: "count",
       report: { tab: "Doanh số" },
@@ -447,7 +447,7 @@ export function panels(b: Board): Record<string, Panel> {
       ),
     },
     "da-thu": {
-      name: "Đã thu tiền",
+      name: "Đã thu",
       how: "Tiền thu theo ngày thu trong kỳ, trừ tiền hoàn.",
       unit: "money",
       report: { tab: "Doanh số" },
@@ -459,14 +459,14 @@ export function panels(b: Board): Record<string, Panel> {
       ),
     },
     "con-phai-thu": {
-      name: "Công nợ khách",
+      name: "Còn phải thu",
       how: "Nợ còn lại của các đơn đặt trong kỳ.",
       unit: "money",
       report: { tab: "Công nợ" },
       slices: one(debts(placed), null),
     },
     thang: {
-      name: "Tiến độ chỉ tiêu",
+      name: "Doanh số theo tháng",
       how: "Doanh số gồm VAT ghi nhận trong tháng.",
       unit: "money",
       report: { tab: "Doanh số", period: "Năm" },
@@ -487,7 +487,7 @@ export function panels(b: Board): Record<string, Panel> {
       slices: running,
     },
     "tuoi-no": {
-      name: "Công nợ theo số ngày quá hạn",
+      name: "Tuổi nợ",
       how: "Toàn bộ nợ trong phạm vi, xếp theo số ngày quá hạn đến hôm nay.",
       unit: "money",
       everything: true,
@@ -502,7 +502,7 @@ export function panels(b: Board): Record<string, Panel> {
       ),
     },
     "co-hoi": {
-      name: "Cơ hội đang theo đuổi",
+      name: "Cơ hội đang mở",
       how: "Giá trị các cơ hội đang mở ở từng giai đoạn.",
       unit: "money",
       everything: true,

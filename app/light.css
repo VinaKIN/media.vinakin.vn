@@ -290,9 +290,10 @@
     border-color: var(--vk-band);
     box-shadow: 0 0 0 3px #1c6fd63d;
   }
-  :root .shell.light .finder input,
-  :root .shell.light .finder input:focus {
+  :root .shell.light :is(.finder, .qb-input) input,
+  :root .shell.light :is(.finder, .qb-input) input:focus {
     border-color: transparent;
+    background: none;
     box-shadow: none;
   }
 
@@ -327,6 +328,16 @@
     box-shadow:
       0 1px 2px #0f274726,
       0 6px 12px -6px #0f274740;
+  }
+  :root
+    .shell.light
+    .vz-card
+    .vz-tools
+    > button[aria-pressed="true"]:not(.primary) {
+    color: var(--vk-primary);
+    font-weight: 700;
+    background: #e1edfc;
+    border-color: var(--vk-primary);
   }
 
   /* Bảng. */
@@ -485,10 +496,14 @@
     --to: #93bdf0;
   }
   :root .shell.light .vz-track i.vz-warn {
-    background: linear-gradient(180deg, #ff7388, #e01b41);
+    background:
+      repeating-linear-gradient(135deg, #ffffff4d 0 4px, transparent 4px 9px),
+      linear-gradient(180deg, #ff7388, #e01b41);
   }
   :root .shell.light .vz-rail i.vz-warn {
-    background: linear-gradient(90deg, #ff7388, #e01b41);
+    background:
+      repeating-linear-gradient(135deg, #ffffff4d 0 4px, transparent 4px 9px),
+      linear-gradient(90deg, #ff7388, #e01b41);
   }
   :root .shell.light .vz-rail b {
     background: var(--vz-2);

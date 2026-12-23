@@ -316,11 +316,6 @@ dialog.sx-dialog.side {
   .sx-grid :is(td, th):first-child {
     max-width: 140px;
   }
-  .sx-grid :is(th, td):first-child button {
-    max-width: 100px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
   .shell .sx :is(button, select, summary, .sx-link),
   .sx-tabs button,
   .shell .toolbar button,
@@ -1243,7 +1238,7 @@ html[data-theme="light"] .vz-grid {
   padding: 0;
 }
 /* On a phone each record becomes a card, so its actions stay in reach. */
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
   .sx .vz-act:not(.primary) {
     width: 40px;
     min-height: 40px;
@@ -1284,6 +1279,98 @@ html[data-theme="light"] .vz-grid {
     flex-wrap: wrap;
     overflow-wrap: normal;
     white-space: nowrap;
+  }
+}
+/* Phones zoom into a field with smaller text and lose the layout. */
+@media (max-width: 760px) and (pointer: coarse) {
+  .shell
+    :is(
+      select,
+      textarea,
+      input:not([type="checkbox"], [type="radio"], [type="range"])
+    ) {
+    font-size: 16px;
+  }
+}
+.sx-rows-bar {
+  display: none;
+}
+/* The lists of every page follow the same card form on a phone. */
+@media screen and (max-width: 760px) {
+  .sx-rows-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+  .sx-rows-bar label {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+  }
+  .sx-rows-bar select {
+    flex: 1;
+    min-width: 0;
+  }
+  .sx-rows :is(table, tbody, td) {
+    display: block;
+  }
+  .sx-rows thead {
+    display: none;
+  }
+  .sx-rows tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .sx-grid .sx-rows tbody td {
+    position: static;
+    overflow: visible;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .sx-rows tbody td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--soft);
+    font-size: 12px;
+  }
+  .sx-grid .sx-rows tbody td:first-child {
+    display: flex;
+    align-items: center;
+    grid-column: 1 / -1;
+    padding-right: 28px;
+  }
+  .sx-grid .sx-rows tbody td:last-child {
+    position: absolute;
+    top: 24px;
+    right: 0;
+    color: var(--soft);
+  }
+  .sx-rows tbody td:is(:first-child, :last-child)::before {
+    display: none;
+  }
+  .sx-grid .sx-rows td:first-child button.record {
+    flex: 1;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+  }
+  .sx-rows td:first-child input[type="checkbox"] {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-right: 10px;
   }
 }
 .sx .vz-bars > button:not(.primary) {
@@ -2229,5 +2316,86 @@ html[data-theme="light"] .cx-chart {
   .shell .sx-grid :is(td, th):has(> input[type="checkbox"]),
   .shell .sx-grid th svg {
     display: none;
+  }
+}
+
+/* An open dashboard popup prints on its own, without the page behind it. */
+@media print {
+  .shell:has(.vz-head) :not(:has(.vz-head)):not(dialog:has(.vz-head) *) {
+    display: none !important;
+  }
+  .shell:has(.vz-head),
+  .shell :has(.vz-head),
+  .shell .sx-dialog:has(.vz-head) .sx-body {
+    position: static;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: white;
+    box-shadow: none;
+  }
+  .sx-dialog:has(.vz-head)::backdrop {
+    display: none;
+  }
+  .shell .sx-dialog:has(.vz-head) {
+    --vz-1: #777;
+    --vz-2: #b8b8b8;
+    --vz-3: #e6e6e6;
+    color: #000;
+  }
+  .shell .sx-dialog:has(.vz-head) header {
+    padding: 0 0 8px;
+    background: none;
+  }
+  .shell .sx-dialog:has(.vz-head) .sx-body > * + * {
+    margin-top: 12px;
+  }
+  .shell
+    .sx-dialog:has(.vz-head)
+    :is(
+      header button,
+      .sx-actions,
+      .sx-tabs,
+      .sx-pager,
+      .sx-line:has(input, select),
+      .vz-acts,
+      .vz-readout
+    ) {
+    display: none;
+  }
+  .shell .sx-dialog:has(.vz-head) :is(td, th, button, a, strong, b, small) {
+    position: static;
+    color: #000;
+    background: none;
+  }
+  .shell .sx-dialog:has(.vz-head) .scroll {
+    overflow: visible;
+  }
+  .shell .vz-list td :is(button, .sx-link):not(.primary) {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+  }
+  .shell .vz-list :is(thead th, tbody td):last-child {
+    display: none;
+  }
+  .shell .vz-head .sx-line {
+    display: flex !important;
+  }
+  .shell .vz-head .sx-line button {
+    display: none;
+  }
+  .shell .vz-list tr {
+    break-inside: avoid;
+  }
+  .shell .sx-dialog:has(.vz-head) :is(.vz-plot, .vz-bars, i) {
+    print-color-adjust: exact;
   }
 }
