@@ -44,6 +44,7 @@ import {
   paid,
   sum,
   days,
+  deliveries,
   dues,
   overpaid,
   returned,
@@ -263,9 +264,10 @@ function Detail({ row: r }: { row: Row }) {
             </button>
           )}
           {r.status !== "Đã giao" && button("Lập phiếu giao", "ship")}
-          {r.shipments?.map((s, i) => (
+          {deliveries(r).map((s, i) => (
             <p key={i}>
-              {vi(s.date)} · {r.lines?.[s.index].sku} · {num(s.qty)}
+              <b>{s.code}</b> · {vi(s.date)} · {r.lines?.[s.index].sku} ·{" "}
+              {num(s.qty)} {m.db[r.lines?.[s.index].sku ?? ""]?.unit}
             </p>
           ))}
         </>

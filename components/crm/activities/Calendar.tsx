@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useSales } from "../useSales";
-import type { Row } from "../../../lib/crm/sales-model";
+import { isOpenTask, type Row } from "../../../lib/crm/sales-model";
 import { vi } from "../../../lib/crm/sales-calc";
 import {
   calendarDays,
@@ -21,11 +21,14 @@ export function Calendar({
   mode,
   rows,
   away = false,
+  pick,
 }: {
   mode: CalendarMode;
   rows: Row[];
   // On another page, records open on the activities page.
   away?: boolean;
+  // Shows one record in place instead of opening its page.
+  pick?: (id: string) => void;
 }) {
   const m = useSales(),
     anchor = isDay(m.params.day) ? m.params.day : m.today,
@@ -41,7 +44,7 @@ export function Calendar({
       ? location.assign(m.href("crm-activities", values))
       : m.set({ type: "", from: "", section: "", op: "", edit: "", ...values });
   const create = (day: string, time = "") => show({ view: "new", day, time });
-  const late = (r: Row) => r.status !== "Hoàn thành" && r.date < m.today;
+  const late = (r: Row) => isOpenTask(r) && r.date < m.today;
   const event = (r: Row) => (
     <button
       key={r.id}
@@ -50,14 +53,20 @@ export function Calendar({
       title={[r.group, r.name, m.db[r.customer ?? ""]?.name, r.rep]
         .filter(Boolean)
         .join(" · ")}
-      onClick={() => show({ view: r.id })}
+      onClick={() => (pick ? pick(r.id) : show({ view: r.id }))}
     >
       <b>
         {r.allDay ? "Cả ngày" : r.time} {r.name}
       </b>
       <small>
         {r.group}
-        {r.status === "Hoàn thành" ? " · Xong" : late(r) ? " · Quá hạn" : ""}
+        {r.status === "Hoàn thành"
+          ? " · Xong"
+          : r.status === "Đã hủy"
+            ? " · Đã hủy"
+            : late(r)
+              ? " · Quá hạn"
+              : ""}
       </small>
     </button>
   );

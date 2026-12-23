@@ -5,6 +5,7 @@ import {
   type Role,
   type Item,
   type Kind,
+  isOpenTask,
   list,
 } from "./sales-model";
 import {
@@ -112,7 +113,7 @@ export function handoffTargets(db: DB, row: Row, include: string[]) {
       "deal",
       (x) => row.kind === "customer" && x.status === "Đang mở",
     ),
-    ...pick("activities", "activity", (x) => x.status !== "Hoàn thành"),
+    ...pick("activities", "activity", isOpenTask),
     ...pick("quotes", "quote", (x) => ["Nháp", "Trả lại"].includes(x.status)),
   ];
 }

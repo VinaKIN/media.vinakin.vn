@@ -305,7 +305,7 @@ export function ActivityForm({ r }: { r?: Row }) {
               disabled={!m.leader}
               onChange={(e) => assign(e.target.value)}
             >
-              {reps.map((n) => (
+              {(m.leader ? reps : [reps[0]]).map((n) => (
                 <option key={n}>{n}</option>
               ))}
             </select>

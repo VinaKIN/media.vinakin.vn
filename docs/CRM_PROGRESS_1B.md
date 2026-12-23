@@ -93,7 +93,63 @@ Chủ dự án yêu cầu "Gộp hai nhánh". Đã gộp trên máy vào `featur
 - U1: một trình tự tự động bấm hơn 13.000 lượt trên bản tĩnh (kể cả các lần mở lại popup), mọi phân hệ và tab, vai trò Giám đốc và Sale. Không lỗi console, không nút nào bấm mà không có tác dụng. Nút giống nhau trên cùng một màn chỉ bấm một lần; chưa bấm hết các tổ hợp trùng như dạng thẻ × tab × in.
 - U2: 122 cách mở popup ở 390, 768, 1280, 1440px, nền tối và sáng. Không tràn, chữ đạt từ 4,5:1. Popup đóng được, form đang sửa có hỏi trước khi bỏ. Phím Enter và Esc thật mới thử trên một popup biểu đồ; các popup khác dùng sự kiện đóng tương đương.
 - B7: bàn làm việc, báo cáo và danh sách in nền trắng, phân biệt được bằng độ xám và nét gạch, không in nút và ô lọc, thẻ không bị cắt giữa hai trang.
-- Đã sửa: bản in nền đen và cột mã bị bóp; popup lệch 10px ở cửa sổ hẹp có thanh cuộn; Sale không còn thấy tên đồng nghiệp trong ô Phụ trách và tab Theo nhân viên.
+- Đã sửa: bản in nền đen và cột mã bị bóp; popup lệch 10px ở cửa sổ hẹp có thanh cuộn; ẩn tên đồng nghiệp với Sale ở ô Phụ trách và tab Theo nhân viên. (Lần này còn sót ba ô chọn, xem "Đối chiếu lại đề".)
+
+## Đối chiếu lại đề (23/12/2026)
+
+Rà từng mục của đề, tìm ra 15 chỗ còn thiếu và đã làm hết.
+
+| Mục | Đã làm |
+|---|---|
+| §4 Tìm toàn hệ thống | Thêm Tiềm năng và bốn nhóm phiếu sau bán; tìm được cả theo mã đơn, số hóa đơn |
+| §4 Tra cứu tồn kho | Lọc kho, loại; tồn thực, đang giữ, khả dụng, hàng lỗi; bấm số đang giữ ra đơn; thêm mã vào báo giá nháp hoặc báo giá đang mở |
+| §5A Popup | Gọi, giao việc, đặt hẹn, ghi chú, Duyệt, Trả lại ngay tại dòng; phân tích theo loại hàng; dòng đổi ghi "Vừa cập nhật"; hồ sơ rời nhóm được báo 6 giây rồi mới bỏ |
+| §5A Chờ tôi duyệt | Bàn làm việc và chuông dùng chung một phép đếm, gồm báo giá, đơn, trả hàng, hoàn tiền, yêu cầu mua |
+| §5A Biểu đồ | Số âm có sọc chéo dưới vạch 0; số 0 là vạch ngắn; tháng chưa tới ghi "Chưa có dữ liệu" |
+| Liên hệ, Hoạt động | Liên hệ có Ngừng theo dõi/Mở lại; hoạt động có Hủy việc, bắt buộc lý do |
+| Khách hàng | Mã phiếu trả, hóa đơn, bảo hành, chăm sóc bấm mở được |
+| Đơn hàng | Tab Giao hàng có mã phiếu giao |
+| Ghi chú & tài liệu | Có lịch sử sửa; liên kết https mở thẻ mới, mã khác mở Kho media |
+| Quyền Sale | Ba ô chọn người (thao tác nhanh, hoạt động, bảo hành) chỉ còn tên của mình |
+| Báo giá | Tab Hoạt động có nút ghi cho cơ hội gắn kèm, hoặc đường dẫn tới khách |
+| Kế hoạch thu tiền | Cột dọc theo tuần, nợ quá hạn là cột sọc riêng |
+| Bàn làm việc | Đề nghị, công việc và hàng sắp hết mở popup tại chỗ |
+
+- Kiểm: 133 test (10 test mới ở `tests/audit-fixes.test.ts`, không sửa test cũ), worker 38 test, build, preview:static hai lần không đổi. Kịch bản bấm thử tự động cho từng mục đều đạt, gồm cả duyệt từ thẻ trình duyệt khác. 400 lượt bấm trên các trang vừa sửa với Giám đốc, QLKD, Sale không lỗi console.
+- `npm run integration` không chạy lại vì không đụng `db/`, API hay lớp bảo mật.
+- Hoạt động đã hủy giữ trong lịch sử, không tính vào việc cần làm hay tỷ lệ đúng hạn. Việc lặp lại bị hủy thì không sinh lần sau.
+- Liên hệ chính không ngừng được; chọn người chính khác trước.
+- Kho media chưa có địa chỉ riêng cho từng tệp, nên mã tài liệu mở trang Kho media.
+- Yêu cầu mua không gắn khách nên chỉ có Ghi chú, Duyệt và Từ chối tại dòng.
+
+## Phân hệ × trang con × popup
+
+| Phân hệ | Trang con | Popup |
+|---|---|---|
+| Bàn làm việc | Tình hình kinh doanh, Việc cần làm, Khách hàng 360 | Popup theo dõi (Danh sách, Diễn biến, Phân tích, xem nhanh), Tùy chỉnh, Mức cảnh báo |
+| Khách hàng | Danh sách, Chăm sóc, Sửa nhanh; hồ sơ 8 tab | Thêm, Sửa, Dán Excel, Giao phụ trách, Ngừng theo dõi, Gộp, Bàn giao |
+| Tiềm năng | Danh sách, hồ sơ | Thêm, Phân công, Chuyển thành khách, Dán Excel |
+| Liên hệ | Danh sách; hồ sơ 6 tab | Thêm, Sửa, Ngừng theo dõi |
+| Cơ hội | Bảng, Danh sách, Ao cơ hội; hồ sơ 7 tab | Thêm, Chuyển bước, Đóng thua, Mở lại, Thống kê nhanh, Cấu hình bước |
+| Báo giá | Danh sách; hồ sơ 7 tab | Lập, Sửa, Trả lại, Từ chối, Gửi, In |
+| Đơn hàng | Đơn, Trả hàng, Đề nghị hóa đơn, Bảo hành & chăm sóc, Yêu cầu kho & mua | Tạo đơn, Lập phiếu giao, Lịch thu, Ghi thu, 7 loại phiếu sau bán |
+| Hoạt động | Danh sách, Lịch ngày, tuần, tháng, Theo nhân viên | Nhiệm vụ, Lịch hẹn, Cuộc gọi, Đi tuyến, Hoàn thành, Dời lịch, Hủy việc |
+| Hàng hóa, loại, chính sách | Danh sách, trang chi tiết | Thêm, Sửa, Giá, Ngừng theo dõi |
+| Báo cáo | Thư viện báo cáo, Mục tiêu | Lưu báo cáo, Sửa mục tiêu |
+| Mọi trang | Hồ sơ dạng trang đầy đủ | Tìm kiếm, Tra tồn kho, Nhắc việc, Thông báo, Thêm nhanh; Cuộc gọi, Nhiệm vụ, Lịch hẹn, Tin nhắn, Ghi chú |
+
+## Mười bước bấm thử
+
+1. Vai trò QLKD, mở Bàn làm việc: "Đề nghị chờ duyệt · 5", bằng số trong chuông.
+2. Bấm "Duyệt trong popup", bấm Từ chối ở TH-001, nhập lý do: popup báo TH-001 vừa rời nhóm, tổng còn 4.
+3. Bấm Duyệt ở TH-002, đóng popup, chọn kỳ Tùy chọn 18/12–18/12: Hệ cửa trượt hiện −20 triệu, thanh sọc.
+4. Bấm một cột tháng, dùng phím ‹ › đổi tháng, mở tab Phân tích xem theo loại hàng.
+5. Bấm một mã ở "Hàng sắp hết": popup hiện tồn, không rời trang. Bấm nút lùi để đóng.
+6. Bấm Ctrl K, gõ TN-001, CSKH-001 rồi BH-001: mỗi mã ra đúng hồ sơ.
+7. Mở Tra giá và tồn kho, gõ SP-01, bấm số Đang giữ: thấy đơn ĐH-1206.
+8. Mở Lập báo giá, bấm "Tra giá và tồn kho" trong form, thêm một mã vào báo giá này.
+9. Mở một hoạt động đang làm, bấm Hủy việc, nhập lý do: hoạt động còn trong lịch sử và hết khỏi việc cần làm.
+10. Đổi sang vai trò Sale, bấm Giao việc ở một dòng: ô Người thực hiện chỉ có tên của mình.
 
 ## Giả định thêm ở lần rà cuối
 
@@ -113,8 +169,6 @@ Chủ dự án yêu cầu "Gộp hai nhánh". Đã gộp trên máy vào `featur
 
 - "Lọc bàn làm việc theo mục này": chọn tháng hoặc mốc lũy kế thì đổi kỳ; các mục khác hiện danh sách hồ sơ của mục đó kèm nhãn "Đang lọc".
 - Nợ không có số kỳ trước vì bản lưu không giữ nợ theo thời điểm: hiện "Chưa có kỳ so sánh".
-- Thao tác trên một dòng nằm trong phần xem nhanh của popup.
-- "Việc cần làm" và cảnh báo tồn vẫn mở thẳng hồ sơ, không qua popup.
 
 ## Giả định thêm ở P5
 

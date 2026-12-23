@@ -1,7 +1,9 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { Mark } from "../Mark";
 
-// Shared dashboard charts. Plain HTML and SVG, axes start at zero.
+// Shared dashboard charts. Plain HTML and SVG, axes start at zero. A value below
+// zero is drawn hatched on the other side of the zero line, a zero is a short
+// mark on that line, and a period without data carries a dash instead.
 export type Point = {
   key: string;
   label: string;
@@ -10,7 +12,11 @@ export type Point = {
   note?: string;
   href?: string;
   now?: boolean;
+  // Nothing has been recorded yet, which is not the same as zero.
+  missing?: boolean;
+  tone?: "warn" | "late";
 };
+export const noData = "Chưa có dữ liệu";
 
 export function ChartCard({
   title,
@@ -83,12 +89,54 @@ function useReadout() {
 
 const ceiling = (values: number[]) => {
   const top = Math.max(0, ...values);
-  if (!top) return 1;
+  if (!top) return values.some((v) => v < 0) ? 0 : 1;
   const unit = 10 ** Math.floor(Math.log10(top));
   return (
     [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((n) => n * unit >= top)! * unit
   );
 };
+
+// The range of an axis that always contains zero, and where a value sits on it.
+function scale(values: number[]) {
+  const top = ceiling(values),
+    low = -ceiling(values.map((v) => -Math.min(0, v)).filter(Boolean)),
+    bottom = values.some((v) => v < 0) ? low : 0;
+  return {
+    top,
+    bottom,
+    at: (v: number) => (100 * (v - bottom)) / (top - bottom),
+  };
+}
+type Scale = ReturnType<typeof scale>;
+function Axis({
+  scale: s,
+  format,
+}: {
+  scale: Scale;
+  format: (n: number) => string;
+}) {
+  const marks = s.bottom
+    ? [...new Set([s.top, 0, s.bottom])]
+    : [s.top, s.top / 2, 0];
+  return (
+    <div className="vz-axis" aria-hidden="true">
+      {marks.map((n) => (
+        <span key={n} style={{ bottom: s.at(n) + "%" }}>
+          {n ? format(n) : "0"}
+        </span>
+      ))}
+    </div>
+  );
+}
+const toneClass = (x: Pick<Point, "tone" | "value">) =>
+  [
+    x.tone && "vz-warn",
+    x.tone === "late" && "vz-late",
+    x.value < 0 && "vz-neg",
+    !x.value && "vz-nil",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
 export function Columns({
   items,
@@ -96,33 +144,32 @@ export function Columns({
   full,
   onPick,
   names = ["Thực tế", "Mục tiêu"],
+  labelled = false,
 }: {
   items: Point[];
+  // Few columns have room for their full name and value underneath.
+  labelled?: boolean;
   format: (n: number) => string;
   full: (n: number) => string;
   onPick?: (key: string) => void;
   names?: string[];
 }) {
   const read = useReadout();
-  const max = ceiling(items.flatMap((x) => [x.value, x.target ?? 0]));
+  const s = scale(items.flatMap((x) => [x.value, x.target ?? 0]));
   const targets = items.some((x) => x.target !== undefined);
   return (
     <>
       <div className="vz-plot">
-        <div className="vz-axis" aria-hidden="true">
-          {[1, 0.5, 0].map((n) => (
-            <span key={n}>{n ? format(max * n) : "0"}</span>
-          ))}
-        </div>
+        <Axis scale={s} format={format} />
         <div
-          className="vz-columns"
+          className={"vz-columns" + (s.bottom ? " vz-signed" : "")}
           style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}
         >
           {items.map((x) => {
             const text =
               x.label +
               " · " +
-              full(x.value) +
+              (x.missing ? noData : full(x.value)) +
               (x.target ? " / mục tiêu " + full(x.target) : "") +
               (x.note ? " · " + x.note : "");
             return (
@@ -135,12 +182,31 @@ export function Columns({
                 {...read.on(text)}
               >
                 <span className="vz-track">
-                  <i style={{ height: (100 * x.value) / max + "%" }} />
+                  {s.bottom < 0 && (
+                    <span
+                      className="vz-zero"
+                      style={{ bottom: s.at(0) + "%" }}
+                    />
+                  )}
+                  {x.missing ? (
+                    <em style={{ bottom: s.at(0) + "%" }}>—</em>
+                  ) : (
+                    <i
+                      className={toneClass(x)}
+                      style={{
+                        bottom: s.at(Math.min(0, x.value)) + "%",
+                        height: s.at(Math.abs(x.value)) - s.at(0) + "%",
+                      }}
+                    />
+                  )}
                   {x.target !== undefined && (
-                    <b style={{ bottom: (100 * x.target) / max + "%" }} />
+                    <b style={{ bottom: s.at(x.target) + "%" }} />
                   )}
                 </span>
-                <small>{x.key.length > 6 ? x.label : x.key}</small>
+                <small>{labelled || x.key.length > 6 ? x.label : x.key}</small>
+                {labelled && (
+                  <strong>{x.missing ? "—" : format(x.value)}</strong>
+                )}
               </button>
             );
           })}
@@ -163,12 +229,16 @@ export function Bars({
   empty = "Chưa có dữ liệu.",
   onPick,
 }: {
-  items: (Point & { display?: string; tone?: "warn" | "late" })[];
+  items: (Point & { display?: string })[];
   format: (n: number) => string;
   empty?: string;
   onPick?: (key: string) => void;
 }) {
-  const max = Math.max(1, ...items.flatMap((x) => [x.value, x.target ?? 0]));
+  // Bars fill the rail: the longest one sets the scale, not a round number.
+  const all = items.flatMap((x) => [x.value, x.target ?? 0]),
+    low = Math.min(0, ...all),
+    span = Math.max(low ? 0 : 1, ...all) - low,
+    at = (v: number) => (100 * (v - low)) / span;
   if (!items.length) return <p>{empty}</p>;
   return (
     <div className="vz-bars">
@@ -180,21 +250,25 @@ export function Bars({
               {x.note && <small>{x.note}</small>}
             </span>
             <span className="vz-rail">
-              <i
-                className={
-                  x.tone === "late"
-                    ? "vz-warn vz-late"
-                    : x.tone === "warn"
-                      ? "vz-warn"
-                      : ""
-                }
-                style={{ width: (100 * x.value) / max + "%" }}
-              />
+              {low < 0 && (
+                <span className="vz-zero" style={{ left: at(0) + "%" }} />
+              )}
+              {!x.missing && (
+                <i
+                  className={toneClass(x)}
+                  style={{
+                    left: at(Math.min(0, x.value)) + "%",
+                    width: at(Math.abs(x.value)) - at(0) + "%",
+                  }}
+                />
+              )}
               {x.target !== undefined && (
-                <b style={{ left: (100 * x.target) / max + "%" }} />
+                <b style={{ left: at(x.target) + "%" }} />
               )}
             </span>
-            <strong>{x.display ?? format(x.value)}</strong>
+            <strong>
+              {x.missing ? noData : (x.display ?? format(x.value))}
+            </strong>
           </>
         );
         return onPick ? (
@@ -228,25 +302,24 @@ export function Lines({
 }) {
   const read = useReadout();
   if (!items.length) return <p>Chưa có dữ liệu.</p>;
-  const max = ceiling([
+  const s = scale([
     goal ?? 0,
     ...items.flatMap((x) => [x.value, x.prior ?? 0]),
   ]);
   const x = (i: number) =>
     items.length === 1 ? 50 : (100 * (i + 0.5)) / items.length;
-  const y = (v: number) => 100 - (100 * v) / max;
+  const y = (v: number) => 100 - s.at(v);
   const compared = items.every((p) => p.prior !== null);
   const path = (pick: (p: (typeof items)[number]) => number) =>
     items.map((p, i) => x(i) + "," + y(pick(p))).join(" ");
   return (
     <>
       <div className="vz-plot">
-        <div className="vz-axis" aria-hidden="true">
-          {[1, 0.5, 0].map((n) => (
-            <span key={n}>{n ? format(max * n) : "0"}</span>
-          ))}
-        </div>
-        <div className="vz-lines">
+        <Axis scale={s} format={format} />
+        <div className={"vz-lines" + (s.bottom ? " vz-signed" : "")}>
+          {s.bottom < 0 && (
+            <span className="vz-zero" style={{ bottom: s.at(0) + "%" }} />
+          )}
           <svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"

@@ -1,6 +1,12 @@
 // Figures of the "Việc cần làm" and "Khách hàng 360" boards, in the same shape
 // as the sales board, so every number opens the records it was made from.
-import { list, tasks as taskKinds, type DB, type Row } from "./sales-model";
+import {
+  isOpenTask,
+  list,
+  tasks as taskKinds,
+  type DB,
+  type Row,
+} from "./sales-model";
 import {
   confirmed,
   days,
@@ -79,7 +85,7 @@ export function workPanels(
 ): Record<string, Panel> {
   const { db, today } = b;
   const all = list(db, "activity").filter(own),
-    open = all.filter((r) => r.status !== "Hoàn thành");
+    open = all.filter(isOpenTask);
   const count = (
     name: string,
     how: string,
@@ -105,6 +111,12 @@ export function workPanels(
         .map((r) => asEntry(r)),
       "crm-activities",
     );
+  result["viec-mo"] = count(
+    "Việc chưa xong",
+    "Mọi việc chưa hoàn thành trong phạm vi, gồm việc sắp tới.",
+    open.map((r) => asEntry(r)),
+    "crm-activities",
+  );
   const soon = plus(today, 7);
   result["don-thu"] = count(
     "Đơn tới hạn thu",
@@ -207,6 +219,7 @@ export const dueWork = (
       r.rep === rep &&
       r.date >= b.from &&
       r.date <= b.to &&
+      r.status !== "Đã hủy" &&
       // Open work due today still has the rest of the day.
       (r.date < b.today || r.status === "Hoàn thành"),
   );

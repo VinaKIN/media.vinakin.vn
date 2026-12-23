@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSales } from "../useSales";
-import { Dialog, Field, read } from "../SalesUI";
+import { Dialog, Field, read, Timeline } from "../SalesUI";
+import { QuickDialog, quickLabels, type QuickKind } from "./QuickActions";
 import { idFor, type Row } from "../../../lib/crm/sales-model";
 import { resolveCustomer, vi } from "../../../lib/crm/sales-calc";
 import { titles } from "../../../lib/group/model";
@@ -44,11 +45,47 @@ export const recordCounts = (m: ReturnType<typeof useSales>, row: Row) => ({
 
 export function Activities({ row }: { row: Row }) {
   const m = useSales(),
-    list = activitiesOf(m, row);
+    list = activitiesOf(m, row),
+    // A quote has no activities of its own: it shows those of its deal.
+    deal = row.kind === "quote" ? m.db[row.deal ?? ""] : undefined,
+    [quick, act] = useState<QuickKind>();
   return (
     <>
+      {deal && (
+        <div className="sx-line">
+          {quickLabels
+            .filter(([kind]) => kind !== "message")
+            .map(([kind, label]) => (
+              <button key={kind} type="button" onClick={() => act(kind)}>
+                {label}
+              </button>
+            ))}
+        </div>
+      )}
+      {row.kind === "quote" && !deal && m.db[row.customer ?? ""] && (
+        <div className="sx-line">
+          <a
+            className="sx-link"
+            href={m.href("crm-customers", {
+              view: row.customer!,
+              section: activityTab,
+            })}
+          >
+            Mở hoạt động của khách hàng
+          </a>
+        </div>
+      )}
+      {quick && (
+        <QuickDialog row={row} kind={quick} close={() => act(undefined)} />
+      )}
       {!list.length && (
-        <p>Chưa có hoạt động. Dùng Cuộc gọi, Nhiệm vụ hoặc Lịch hẹn ở trên.</p>
+        <p>
+          {row.kind !== "quote"
+            ? "Chưa có hoạt động. Dùng Cuộc gọi, Nhiệm vụ hoặc Lịch hẹn ở trên."
+            : deal
+              ? "Cơ hội " + deal.id + " của báo giá này chưa có hoạt động."
+              : "Báo giá chưa gắn cơ hội nên không có hoạt động riêng. Ghi hoạt động ở hồ sơ khách hàng."}
+        </p>
       )}
       {list.map((a) => (
         <a
@@ -70,10 +107,21 @@ export function Activities({ row }: { row: Row }) {
   );
 }
 
+// A web address opens in a new tab; anything else is a code in Kho media.
+export const webLink = (text = "") => {
+  try {
+    const url = new URL(text.trim());
+    return ["https:", "http:"].includes(url.protocol) ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export function Notes({ row }: { row: Row }) {
   const m = useSales(),
     list = notesOf(m, row);
-  const [form, open] = useState<{ note?: Row; doc: boolean }>();
+  const [form, open] = useState<{ note?: Row; doc: boolean }>(),
+    [past, look] = useState("");
   return (
     <>
       <div className="sx-line">
@@ -98,11 +146,27 @@ export function Notes({ row }: { row: Row }) {
           </b>
           <small>
             {n.group === "Tài liệu" &&
-              [n.docType, n.docVersion && "bản " + n.docVersion, n.link]
+              [n.docType, n.docVersion && "bản " + n.docVersion]
                 .filter(Boolean)
-                .join(" · ") + " · "}
+                .map((x) => x + " · ")
+                .join("")}
             {titles[n.creator ?? "sale"]} · {vi(n.date)}
           </small>
+          {n.link &&
+            (webLink(n.link) ? (
+              <a
+                className="sx-link"
+                href={webLink(n.link)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Mở liên kết {n.link}
+              </a>
+            ) : (
+              <a className="sx-link" href={m.href("crm-media")}>
+                Mở Kho media · {n.link}
+              </a>
+            ))}
           <div className="sx-line">
             <button
               type="button"
@@ -118,7 +182,17 @@ export function Notes({ row }: { row: Row }) {
                 Sửa
               </button>
             )}
+            {m.historyFor(n.id).length > 0 && (
+              <button
+                type="button"
+                aria-expanded={past === n.id}
+                onClick={() => look(past === n.id ? "" : n.id)}
+              >
+                Lịch sử sửa
+              </button>
+            )}
           </div>
+          {past === n.id && <Timeline id={n.id} />}
         </div>
       ))}
       {form && <NoteForm row={row} {...form} close={() => open(undefined)} />}

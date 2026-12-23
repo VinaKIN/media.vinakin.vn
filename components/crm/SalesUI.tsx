@@ -171,9 +171,12 @@ function DialogContent({
   side = false,
   bar,
   tools,
+  touched = false,
 }: {
   title: string;
   children: ReactNode;
+  // The form opens with something in it that is not saved yet.
+  touched?: boolean;
   onSave?: (f: FormData) => void;
   save?: string;
   onClose?: () => void;
@@ -186,7 +189,7 @@ function DialogContent({
     nested = useContext(InDialog),
     [opened] = useState(m.revision),
     ref = useRef<HTMLDialogElement>(null),
-    [dirty, mark] = useState(false),
+    [dirty, mark] = useState(touched),
     [exit, ask] = useState(false);
   const close = onClose ?? m.close;
   function leave() {

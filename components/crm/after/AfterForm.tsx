@@ -437,7 +437,11 @@ export function AfterForm({ kind, row }: { kind: DocKind; row?: Row }) {
               label="Hẹn xử lý"
               value={plus(m.today, 3)}
             />
-            <Field name="receiver" label="Người xử lý" options={reps} />
+            <Field
+              name="receiver"
+              label="Người xử lý"
+              options={m.leader ? reps : [reps[0]]}
+            />
           </>
         )}
         {kind === "care" && (

@@ -1,5 +1,5 @@
 // Calendar arithmetic on ISO days. Weeks run Monday to Sunday.
-import type { Row } from "./sales-model";
+import { isOpenTask, type Row } from "./sales-model";
 import { plus } from "./sales-calc";
 
 export type CalendarMode = "day" | "week" | "month";
@@ -47,7 +47,7 @@ export const clashes = (
     (a) =>
       a.id !== want.id &&
       a.group === "Lịch hẹn" &&
-      a.status !== "Hoàn thành" &&
+      isOpenTask(a) &&
       a.rep === want.rep &&
       a.date === want.date &&
       (want.allDay ||

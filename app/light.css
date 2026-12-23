@@ -44,6 +44,10 @@
     right: 16%;
     border-radius: 7px 7px 2px 2px;
   }
+  .shell .vz-track i.vz-neg {
+    border-radius: 2px 2px 7px 7px;
+    transform-origin: top;
+  }
   .shell .vz-track b {
     height: 3px;
     border-radius: 2px;
@@ -66,6 +70,9 @@
   }
   .shell .vz-rail i {
     border-radius: 9px;
+  }
+  .shell :is(.vz-track, .vz-rail) i.vz-nil {
+    border-radius: 0;
   }
   .shell .vz-stack {
     height: 16px;
@@ -421,10 +428,16 @@
   :root .shell.light .vz-shares {
     --vz-2: #7db3f4;
   }
-  :root .shell.light .vz-track i {
+  /* Số âm và số 0 giữ kiểu của sales.css để không lẫn với phần đạt được. */
+  :root .shell.light .vz-track i:not(.vz-neg, .vz-nil, .vz-warn) {
     background: linear-gradient(180deg, #b3d4fb, #74adf2);
   }
-  :root .shell.light .vz-columns [data-now] .vz-track i {
+  :root
+    .shell.light
+    .vz-columns
+    [data-now]
+    .vz-track
+    i:not(.vz-neg, .vz-nil, .vz-warn) {
     background: linear-gradient(180deg, #3c90f5, #1558b4);
     box-shadow: 0 10px 18px -8px #1c6fd6;
   }
@@ -444,7 +457,7 @@
   :root .shell.light .vz-rail {
     background: #e8f1fc;
   }
-  :root .shell.light .vz-rail i {
+  :root .shell.light .vz-rail i:not(.vz-neg, .vz-nil, .vz-warn) {
     background: linear-gradient(
       90deg,
       var(--from, #3c90f5),
@@ -470,6 +483,9 @@
   :root .shell.light .vz-bars > :nth-child(6n + 6) {
     --from: #c3dbfa;
     --to: #93bdf0;
+  }
+  :root .shell.light .vz-track i.vz-warn {
+    background: linear-gradient(180deg, #ff7388, #e01b41);
   }
   :root .shell.light .vz-rail i.vz-warn {
     background: linear-gradient(90deg, #ff7388, #e01b41);
@@ -505,8 +521,10 @@
   :root .shell.light :is(.vz-card, .tag-grid a):hover {
     box-shadow: var(--shadow-up);
   }
-  :root .shell.light .vz-track i {
+  :root .shell.light .vz-track i:not(.vz-neg) {
     transform-origin: bottom;
+  }
+  :root .shell.light .vz-track i {
     animation: vz-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   }
   :root .shell.light .vz-rail i {

@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { useSales } from "./useSales";
 import { useLayout } from "./useLayout";
 import { usePinAlerts } from "./workspace/usePins";
-import { recordPages, shown } from "./workspace/Watching";
+import { shown } from "./workspace/Watching";
+import { linkTo } from "../../lib/crm/quick-find";
 import {
   note,
   noticeGroups,
@@ -80,9 +81,7 @@ export function NoticeList({
             {items.map((x) => (
               <div key={x.id} className="sx-remind">
                 <a
-                  href={m.href(recordPages[x.record.kind] ?? "crm-orders", {
-                    view: x.record.id,
-                  })}
+                  href={m.href(...linkTo(x.record))}
                   onClick={() => mark([x.id])}
                 >
                   {x.title}

@@ -29,6 +29,7 @@ import {
   type KPI,
 } from "./SalesUI";
 import { Reason } from "./People";
+import { StockLookup } from "./StockLookup";
 import { Drawing } from "./Products";
 import { titles } from "../../lib/group/model";
 import {
@@ -70,6 +71,16 @@ export function DocumentForm({
   const [customer, set] = useState(
     source?.kind === "customer" ? source.id : (source?.customer ?? ""),
   );
+  function blank(item: Row) {
+    const w = item.unit === "m²" ? 1000 : 0;
+    return makeLine(item, 1, m.today, w, w);
+  }
+  // A code sent here from the stock lookup joins the draft being changed.
+  const wanted = r && !order ? m.db[p.sku] : undefined,
+    added =
+      wanted?.kind === "product" && wanted.active && tariff(wanted, m.today)
+        ? wanted
+        : undefined;
   const [items, update] = useState<Line[]>(() => {
     const sizeItem = m.db[p.sku];
     if (sizeItem?.kind === "product" && p.sizes)
@@ -84,12 +95,16 @@ export function DocumentForm({
           ? [makeLine(sizeItem, n, m.today, w, h)]
           : [];
       });
-    return (source?.lines ?? []).map((l) => ({ ...l, delivered: 0 }));
+    const lines = (source?.lines ?? []).map((l) => ({ ...l, delivered: 0 }));
+    return added ? [...lines, blank(added)] : lines;
   });
   const [sku, pick] = useState(
     p.sku && m.db[p.sku]?.kind === "product" ? p.sku : "SP-01",
   );
-  const [discount, reduce] = useState(source?.discount ?? 0);
+  const [discount, reduce] = useState(source?.discount ?? 0),
+    [said, tell] = useState(
+      added ? "Đã thêm " + added.id + " vào báo giá." : "",
+    );
   const selected = m.db[customer],
     kind = order ? "order" : "quote",
     id = r?.id ?? m.next(kind);
@@ -99,13 +114,12 @@ export function DocumentForm({
     update(lines.map((l, j) => (i === j ? { ...l, ...data } : l)));
   }
   function add(code: string) {
-    const item = m.db[code];
-    const w = item.unit === "m²" ? 1000 : 0;
-    update([...lines, makeLine(item, 1, m.today, w, w)]);
+    update([...lines, blank(m.db[code])]);
   }
   return (
     <Dialog
       wide
+      touched={!!added}
       title={
         (r ? "Sửa " : order ? "Tạo " : "Lập ") +
         (order ? "đơn hàng" : "báo giá") +
@@ -250,6 +264,24 @@ export function DocumentForm({
             Thêm dòng
           </button>
         </div>
+      )}
+      {!order && (
+        <details className="sx-lookup">
+          <summary>Tra giá và tồn kho</summary>
+          <StockLookup
+            onAdd={(code) => {
+              if (!tariff(m.db[code], m.today))
+                return m.warn(code + " chưa có giá đang áp dụng.");
+              add(code);
+              tell("Đã thêm " + code + " vào báo giá.");
+            }}
+          />
+        </details>
+      )}
+      {said && (
+        <p className="green" role="status">
+          {said} Bấm Lưu nháp để giữ.
+        </p>
       )}
       {lines.map((l, i) => {
         const product = m.db[l.sku],

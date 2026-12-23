@@ -1,31 +1,69 @@
 import { searchKey } from "./customer-demo";
-import { cash, plus, tariff, total, vi } from "./sales-calc";
-import { list, type DB, type Kind, type Role, type Row } from "./sales-model";
+import { cash, descendants, plus, tariff, total, vi } from "./sales-calc";
+import {
+  isOpenTask,
+  list,
+  type DB,
+  type Kind,
+  type Role,
+  type Row,
+} from "./sales-model";
+import { docLabels, docTabs, isDoc, leadTab, turnOf } from "./after-view";
 import type { ModuleSlug } from "../../config/business-menu.config";
 
 // Every function here reads a database that is already limited to the current
 // role by scope(), so nothing can surface a record the lists would hide.
-export const groups: { kind: Kind; slug: ModuleSlug; label: string }[] = [
+// Documents and leads share a page with orders and customers, one tab each.
+type Group = {
+  kind: Kind;
+  kinds?: readonly Kind[];
+  slug: ModuleSlug;
+  label: string;
+  tab?: string;
+};
+export const groups: Group[] = [
   { kind: "customer", slug: "crm-customers", label: "Khách hàng" },
   { kind: "contact", slug: "crm-contacts", label: "Liên hệ" },
+  { kind: "lead", slug: "crm-customers", label: leadTab, tab: leadTab },
   { kind: "deal", slug: "crm-deals", label: "Cơ hội" },
   { kind: "quote", slug: "crm-quotes", label: "Báo giá" },
   { kind: "order", slug: "crm-orders", label: "Đơn hàng" },
+  ...docTabs.map(([tab, kinds]): Group => ({
+    kind: kinds[0],
+    kinds,
+    slug: "crm-orders",
+    label: tab,
+    tab,
+  })),
   { kind: "product", slug: "crm-products", label: "Hàng hóa" },
   { kind: "activity", slug: "crm-activities", label: "Hoạt động" },
 ];
+// The page, and the tab on it, where one record opens.
+export function linkTo(r: Row): [ModuleSlug, Record<string, string>] {
+  const at = groups.find((g) => (g.kinds ?? [g.kind]).includes(r.kind));
+  return [at?.slug ?? "crm-all", { view: r.id, tab: at?.tab ?? "" }];
+}
 const join = (...parts: (string | undefined | false)[]) =>
   parts.filter(Boolean).join(" · ");
 
 function describe(db: DB, r: Row, today: string) {
-  const customer = r.customer ? db[r.customer]?.name : undefined,
-    // Deals and orders are usually named after their customer already.
+  const customer = r.customer ? db[r.customer]?.name : undefined;
+  if (isDoc(r.kind))
+    return join(
+      docLabels[r.kind],
+      customer,
+      r.status,
+      !!r.amount && cash(r.amount),
+    );
+  const // Deals and orders are usually named after their customer already.
     buyer = customer === r.name ? undefined : customer;
   switch (r.kind) {
     case "customer":
       return join(r.city, r.phone, r.rep);
     case "contact":
       return join(buyer, r.job, r.phone);
+    case "lead":
+      return join(r.org, r.phone, r.status, r.rep || "Chưa giao");
     case "deal":
       return join(buyer, r.status, r.amount !== undefined && cash(r.amount));
     case "quote":
@@ -41,17 +79,39 @@ function describe(db: DB, r: Row, today: string) {
 }
 
 // Lower is better; undefined means the row does not match.
-function score(db: DB, r: Row, words: string[], phrase: string, digits: string) {
+function score(
+  db: DB,
+  r: Row,
+  words: string[],
+  phrase: string,
+  digits: string,
+) {
   const id = searchKey(r.id),
     name = searchKey(r.name);
   if (id === phrase) return 0;
   if (digits) {
-    const numbers = [r.phone, r.taxId].map((x) => x?.replace(/\D/g, "") ?? "");
+    const numbers = [r.phone, r.taxId, r.zalo].map(
+      (x) => x?.replace(/\D/g, "") ?? "",
+    );
     if (numbers.some((n) => n.includes(digits))) return 2;
   }
   const buyer = r.customer ? db[r.customer]?.name : "";
   const text = searchKey(
-    [r.id, r.name, r.shortName, r.phone, r.email, r.taxId, r.color, buyer]
+    [
+      r.id,
+      r.name,
+      r.shortName,
+      r.phone,
+      r.email,
+      r.taxId,
+      r.color,
+      buyer,
+      r.org,
+      r.invoiceNo,
+      // Documents are often looked for by their order or delivery.
+      isDoc(r.kind) && r.order,
+      isDoc(r.kind) && r.shipment,
+    ]
       .filter(Boolean)
       .join(" "),
   );
@@ -72,34 +132,38 @@ export function findAll(db: DB, query: string, today: string, limit = 4) {
     : "";
   if (!phrase) return [];
   return groups.flatMap((group) => {
-    const found = list(db, group.kind)
+    const found = (group.kinds ?? [group.kind])
+      .flatMap((kind) => list(db, kind))
       .map((r) => ({
         r,
         rank: score(db, r, words, phrase, digits.length > 2 ? digits : ""),
       }))
       .filter((x): x is { r: Row; rank: number } => x.rank !== undefined)
       .sort(
-        (a, b) =>
-          a.rank - b.rank || Number(b.r.active) - Number(a.r.active),
+        (a, b) => a.rank - b.rank || Number(b.r.active) - Number(a.r.active),
       );
     if (!found.length) return [];
     return {
       ...group,
       count: found.length,
-      hits: found.slice(0, limit).map(
-        ({ r }): Hit => ({
-          id: r.id,
-          name: r.name,
-          info: join(describe(db, r, today), !r.active && "Ngừng theo dõi"),
-        }),
-      ),
+      hits: found.slice(0, limit).map(({ r }): Hit => ({
+        id: r.id,
+        name: r.name,
+        info: join(describe(db, r, today), !r.active && "Ngừng theo dõi"),
+      })),
     };
   });
 }
 
+// Quotes this role may still change, newest first, to put a product on.
+export const draftQuotes = (db: DB) =>
+  list(db, "quote")
+    .filter((q) => ["Nháp", "Trả lại"].includes(q.status))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+
 export function reminders(db: DB, today: string, ahead = 7) {
   const open = list(db, "activity")
-    .filter((r) => r.status !== "Hoàn thành" && r.date <= plus(today, ahead))
+    .filter((r) => isOpenTask(r) && r.date <= plus(today, ahead))
     .sort((a, b) =>
       (a.date + (a.time ?? "")).localeCompare(b.date + (b.time ?? "")),
     );
@@ -110,22 +174,16 @@ export function reminders(db: DB, today: string, ahead = 7) {
   };
 }
 
-// Quotes whose next approval step belongs to this role and was written by
-// someone else; the same rule as the approval box on the quote.
-export function awaiting(db: DB, role: Role) {
-  return list(db, "quote").filter(
-    (q) =>
-      q.status === "Chờ duyệt" &&
-      q.approval?.[q.approved?.length ?? 0] === role &&
-      q.creator !== role &&
-      q.sender !== role,
-  );
-}
+// Quotes whose next approval step belongs to this role.
+export const awaiting = (db: DB, role: Role) =>
+  list(db, "quote").filter((q) => turnOf(q, role));
 
-export function findGoods(db: DB, query: string) {
-  const words = searchKey(query).split(" ").filter(Boolean);
+export function findGoods(db: DB, query: string, category = "") {
+  const words = searchKey(query).split(" ").filter(Boolean),
+    within = category ? descendants(db, category) : undefined;
   return list(db, "product").filter((p) => {
     const text = searchKey([p.id, p.name, p.color, p.keywords].join(" "));
+    if (within && !within.has(p.parent ?? "")) return false;
     return p.active && words.every((w) => text.includes(w));
   });
 }

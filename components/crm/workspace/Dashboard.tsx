@@ -21,9 +21,11 @@ import {
   useWorkBlocks,
   workCards,
   type Blocks,
+  type Open,
 } from "./Boards";
 import { Customize } from "./Customize";
-import { recordPages, Watching } from "./Watching";
+import { Watching } from "./Watching";
+import { linkTo } from "../../../lib/crm/quick-find";
 import { salesBrands } from "../../../lib/crm/sales-model";
 import { boardIds, boards, type BoardId } from "../../../lib/crm/layout";
 import { sliceValue } from "../../../lib/crm/dashboard";
@@ -52,11 +54,11 @@ const icons = [ChartColumn, Clock3, CheckCircle2, CircleDollarSign];
 const salesCards = ["doanh-so", "don-hang", "da-thu", "con-phai-thu"];
 
 function useFigures(p: Conditions) {
-  const { db, role, today } = useSales(),
+  const { db, role, today, stock } = useSales(),
     { period = "", start = "", end = "", scope = "", brand = "" } = p;
   return useMemo(
-    () => figures(db, role, today, { period, start, end, scope, brand }),
-    [db, role, today, period, start, end, scope, brand],
+    () => figures(db, role, today, { period, start, end, scope, brand }, stock),
+    [db, role, today, period, start, end, scope, brand, stock],
   );
 }
 
@@ -111,13 +113,10 @@ export function Dashboard() {
       );
     } else m.set({ ...done, pick: panel + "~" + sliceKey }, true);
   };
-  const open = (panel: string, key?: string) => openPanel(panel, key);
+  const open: Open = (panel, key, row) => openPanel(panel, key, "", row);
   const openWatched = (x: Watched) => {
     if (x.pin.type === "record") {
-      const row = m.db[x.pin.id];
-      location.assign(
-        m.href(recordPages[row.kind] ?? "crm-all", { view: row.id }),
-      );
+      location.assign(m.href(...linkTo(m.db[x.pin.id])));
       return;
     }
     const pin = readPin(x.pin.id);
@@ -201,11 +200,7 @@ export function Dashboard() {
                 ]
               : []),
           ]}
-          open={(r) =>
-            location.assign(
-              m.href(recordPages[r.kind] ?? "crm-all", { view: r.id }),
-            )
-          }
+          open={(r) => location.assign(m.href(...linkTo(r)))}
         />
       )}
       {board === "kinh-doanh" && !data.count && (
@@ -251,7 +246,7 @@ export function Dashboard() {
 
 type BoardProps = {
   f: Figures;
-  open: (panel: string, key?: string) => void;
+  open: Open;
   extra: Blocks;
 };
 function BusinessBoard({ f, open, extra }: BoardProps) {
@@ -267,7 +262,10 @@ function BusinessBoard({ f, open, extra }: BoardProps) {
               <Mark of="Chờ duyệt" />
               Đề nghị chờ duyệt · {f.approvals.length}
             </h3>
-            <Links rows={f.approvals.slice(0, 3)} />
+            <Links
+              rows={f.approvals.slice(0, 3)}
+              pick={(r) => open("cho-duyet", "all", r.id)}
+            />
             {f.approvals.length > 0 && (
               <button type="button" onClick={() => open("cho-duyet")}>
                 Duyệt trong popup
@@ -277,7 +275,15 @@ function BusinessBoard({ f, open, extra }: BoardProps) {
               <Mark of="Việc cần xử lý" />
               Công việc cần xử lý · {f.tasks.length}
             </h3>
-            <Links rows={f.tasks.slice(0, 3)} />
+            <Links
+              rows={f.tasks.slice(0, 3)}
+              pick={(r) => open("viec-xu-ly", "all", r.id)}
+            />
+            {f.tasks.length > 3 && (
+              <button type="button" onClick={() => open("viec-xu-ly")}>
+                Xem {f.tasks.length} việc trong popup
+              </button>
+            )}
           </section>
         ),
         ...extra,

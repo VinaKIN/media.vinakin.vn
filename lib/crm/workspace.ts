@@ -1,5 +1,12 @@
 // Everything the workspace shows for one role and one set of conditions.
-import { list, salesBrands, type DB, type Role, type Row } from "./sales-model";
+import {
+  isOpenTask,
+  list,
+  salesBrands,
+  type DB,
+  type Role,
+  type Row,
+} from "./sales-model";
 import {
   datedGoal,
   goalsFor,
@@ -10,6 +17,7 @@ import {
 } from "./sales-calc";
 import { reps } from "./presentation";
 import { panels, sliceValue, type Board, type Panel } from "./dashboard";
+import { myTurn } from "./after-view";
 import { customerPanels, recordFigure, workPanels } from "./board-panels";
 import type { Pin } from "./layout";
 
@@ -45,21 +53,20 @@ export function boardOf(db: DB, role: Role, today: string, p: Conditions) {
   };
 }
 
-export function figures(db: DB, role: Role, today: string, p: Conditions) {
+export function figures(
+  db: DB,
+  role: Role,
+  today: string,
+  p: Conditions,
+  // Stock counts every order, so it is worked out before the role's scope.
+  stock?: Board["stock"],
+) {
   const b = boardOf(db, role, today, p),
-    { own, orders, deals } = b,
-    leader = role === "director" || role === "manager";
+    { own, orders, deals } = b;
   const tasks = list(db, "activity")
-    .filter((a) => own(a) && a.status !== "Hoàn thành" && a.date <= today)
+    .filter((a) => own(a) && isOpenTask(a) && a.date <= today)
     .sort((x, y) => x.date.localeCompare(y.date));
-  const approvals = [...list(db, "quote"), ...orders].filter(
-    (r) =>
-      own(r) &&
-      r.creator !== role &&
-      ((r.status === "Chờ duyệt" &&
-        r.approval?.[r.approved?.length ?? 0] === role) ||
-        (r.recognition === "Đề nghị ghi" && leader && r.requested !== role)),
-  );
+  const approvals = myTurn(db, role).filter(own);
   const input: Board = {
     db,
     orders,
@@ -72,6 +79,7 @@ export function figures(db: DB, role: Role, today: string, p: Conditions) {
     to: b.to,
     today,
     period: b.key,
+    stock,
     brand: salesBrands.includes(p.brand) ? p.brand : "",
   };
   const all: Record<string, Panel> = {
@@ -135,7 +143,7 @@ export function watched(
     }
     const { panel, key, search, conditions } = readPin(pin.id);
     if (!seen.has(search))
-      seen.set(search, figures(db, role, today, conditions));
+      seen.set(search, figures(db, role, today, conditions, stock));
     const f = seen.get(search)!,
       found = Object.hasOwn(f.panels, panel) ? f.panels[panel] : undefined,
       slice = found?.slices.find((s) => s.key === key);
