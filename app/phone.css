@@ -1,0 +1,49 @@
+/* Điện thoại, dùng cho cả nền sáng và nền tối. Tải sau cùng, không áp dụng khi in. */
+@media screen and (max-width: 760px) {
+  /* Safari trên iPhone tự phóng to trang khi ô nhập có chữ dưới 16px. */
+  .shell
+    :is(
+      input:not([type="checkbox"], [type="radio"], [type="range"]),
+      select,
+      textarea
+    ) {
+    font-size: 16px !important;
+  }
+  .shell
+    :is(
+      button,
+      select,
+      summary,
+      .sx-link,
+      .customer-button,
+      input:not([type="checkbox"], [type="radio"], [type="range"])
+    ) {
+    min-height: 40px !important;
+  }
+
+  .shell :is(nav a, .gh-tabs a, .gh-inbox a, .text-link) {
+    min-height: 40px;
+  }
+
+  /* Cột đầu của danh sách: đủ rộng để tên không bị tách từng chữ. */
+  .shell .sx-grid :is(td, th):first-child {
+    min-width: 124px;
+    max-width: 172px;
+  }
+  .shell .sx-grid :is(td, th):first-child button {
+    max-width: 132px;
+    overflow-wrap: break-word;
+  }
+  .sx-check {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: -4px -4px -4px -10px;
+    vertical-align: middle;
+  }
+  .shell .sx-check input {
+    width: 20px;
+    height: 20px;
+  }
+}
