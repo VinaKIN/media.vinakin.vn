@@ -31,6 +31,7 @@ import {
 import { Reason } from "./People";
 import { StockLookup } from "./StockLookup";
 import { Drawing } from "./Products";
+import { supplyText } from "../../lib/crm/lots";
 import { titles } from "../../lib/group/model";
 import {
   area,
@@ -363,8 +364,9 @@ export function DocumentForm({
             </div>
             <div className="section-title">
               <small>
-                {l.why} · Chuẩn {cash(l.base)} · Khả dụng{" "}
-                {num(m.stock(l.sku).available)}
+                {l.why} · Chuẩn {cash(l.base)}
+                {product.nature === "Hàng hóa" &&
+                  " · " + supplyText(m.stock, m.way, l.sku)}
               </small>
               <b>{cash(amount.breakdown[i].amount)}</b>
             </div>

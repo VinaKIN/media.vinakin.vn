@@ -6,7 +6,7 @@ import { useSavedFilters } from "../record/SavedFilters";
 
 export const reportFolders: Record<string, string[]> = {
   "Bán hàng": ["Doanh số", "Cơ hội", "Báo giá", "Nhân viên", "Mục tiêu"],
-  "Khách hàng & công nợ": ["Khách hàng", "Công nợ"],
+  "Khách hàng & công nợ": ["Khách hàng", "Công nợ", "Nguồn khách"],
   "Hàng hóa & sau bán": ["Hàng hóa", "Trả hàng", "Bảo hành & chăm sóc"],
 };
 export const reportNames = Object.values(reportFolders).flat();

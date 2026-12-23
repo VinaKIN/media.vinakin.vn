@@ -10,6 +10,8 @@ import {
 } from "./sales-model";
 import { docLabels, docTabs, isDoc, leadTab, turnOf } from "./after-view";
 import type { ModuleSlug } from "../../config/business-menu.config";
+import { siteTab } from "./web-view";
+import { lotTab } from "./lots";
 
 // Every function here reads a database that is already limited to the current
 // role by scope(), so nothing can surface a record the lists would hide.
@@ -37,11 +39,18 @@ export const groups: Group[] = [
   })),
   { kind: "product", slug: "crm-products", label: "Hàng hóa" },
   { kind: "activity", slug: "crm-activities", label: "Hoạt động" },
+  { kind: "site", slug: "crm-deals", label: siteTab, tab: siteTab },
+  { kind: "lot", slug: "crm-products", label: lotTab, tab: lotTab },
 ];
 // The page, and the tab on it, where one record opens.
 export function linkTo(r: Row): [ModuleSlug, Record<string, string>] {
   const at = groups.find((g) => (g.kinds ?? [g.kind]).includes(r.kind));
-  return [at?.slug ?? "crm-all", { view: r.id, tab: at?.tab ?? "" }];
+  // Web records have no list of their own in search; they open from Customers.
+  const web = ["dossier", "request", "notice", "event"].includes(r.kind);
+  return [
+    at?.slug ?? (web ? "crm-customers" : "crm-all"),
+    { view: r.id, tab: at?.tab ?? "" },
+  ];
 }
 const join = (...parts: (string | undefined | false)[]) =>
   parts.filter(Boolean).join(" · ");
@@ -60,6 +69,10 @@ function describe(db: DB, r: Row, today: string) {
   switch (r.kind) {
     case "customer":
       return join(r.city, r.phone, r.rep);
+    case "site":
+      return join(r.group, r.city, r.rep);
+    case "lot":
+      return join(r.org, r.status, "dự kiến " + vi(r.eta));
     case "contact":
       return join(buyer, r.job, r.phone);
     case "lead":

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useSales } from "../useSales";
 import { Dialog, Facts } from "../SalesUI";
 import { Listing } from "./Listing";
@@ -18,6 +18,8 @@ import {
   vi,
 } from "../../../lib/crm/sales-calc";
 import { latest } from "../../../lib/crm/sales-store";
+import { supplyText } from "../../../lib/crm/lots";
+import { siteTab } from "../../../lib/crm/web-view";
 import { dealStats, missingToMove } from "../../../lib/crm/deal";
 import { reps } from "../../../lib/crm/presentation";
 
@@ -102,6 +104,19 @@ export function DealFacts({ row: r }: { row: Row }) {
               : "Chưa có",
         ],
         ["Tuổi cơ hội", days(r.date, m.today) + " ngày"],
+        ...(m.db[r.site ?? ""]
+          ? ([
+              [
+                siteTab,
+                <a
+                  key="s"
+                  href={m.href("crm-deals", { tab: siteTab, view: r.site! })}
+                >
+                  {m.db[r.site!].name}
+                </a>,
+              ],
+            ] as [string, ReactNode][])
+          : []),
       ]}
     />
   );
@@ -129,7 +144,9 @@ export function DealGoods({ row: r }: { row: Row }) {
               </a>,
               m.db[l.sku]?.name,
               num(quantity(l)) + " " + (m.db[l.sku]?.unit ?? ""),
-              num(left) + (left < quantity(l) ? " · Thiếu" : ""),
+              (m.db[l.sku]?.nature === "Hàng hóa"
+                ? supplyText(m.stock, m.way, l.sku)
+                : num(left)) + (left < quantity(l) ? " · Thiếu" : ""),
               cash(l.price),
               cash(breakdown[i].amount),
             ],

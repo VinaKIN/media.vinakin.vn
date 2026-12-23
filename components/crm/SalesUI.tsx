@@ -327,10 +327,13 @@ export function Tabs({
   names,
   param = "tab",
   counts = {},
+  fresh = [],
 }: {
   names: readonly string[];
   param?: string;
   counts?: Record<string, number>;
+  // Tabs that hold another list: filters of this one would not fit there.
+  fresh?: string[];
 }) {
   const m = useSales(),
     current = m.params[param] || names[0];
@@ -342,12 +345,14 @@ export function Tabs({
           key={n}
           aria-pressed={current === n}
           onClick={() =>
-            m.set(
-              // Only list tabs restart the list; record tabs keep its place.
-              ["tab", "mode"].includes(param)
-                ? { [param]: n, page: "", metric: "" }
-                : { [param]: n },
-            )
+            fresh.includes(n) !== fresh.includes(current)
+              ? m.set({ [param]: n }, false, true)
+              : m.set(
+                  // Only list tabs restart the list; record tabs keep its place.
+                  ["tab", "mode"].includes(param)
+                    ? { [param]: n, page: "", metric: "" }
+                    : { [param]: n },
+                )
           }
         >
           {n}
@@ -518,7 +523,6 @@ const fieldNames: Record<string, string> = {
   adjust: "Cần điều chỉnh hóa đơn",
   respond: "Hạn phản hồi",
   score: "Đánh giá",
-  org: "Tổ chức",
   zalo: "Zalo",
   external: "Mã bên ngoài",
   shortName: "Tên viết tắt",
@@ -526,6 +530,19 @@ const fieldNames: Record<string, string> = {
   legal: "Loại hình",
   scale: "Quy mô doanh thu",
   shipping: "Địa chỉ giao hàng",
+  site: "Công trình",
+  project: "Các bên và thời hạn",
+  consents: "Sự đồng ý",
+  erase: "Yêu cầu xóa dữ liệu",
+  dealer: "Hồ sơ đại lý",
+  cargo: "Hàng trong lô",
+  etas: "Lần đổi ngày về",
+  rank: "Hạng",
+  keep: "Hàng giữ hạng",
+  intake: "Quy tắc nhận khách",
+  tiers: "Quy tắc hạng",
+  target: "Hồ sơ liên quan",
+  org: "Tổ chức",
 };
 const roleName = (v: string) => titles[v as keyof typeof titles] ?? v;
 function changed(before: string, after: string) {
@@ -599,6 +616,16 @@ const eventNames: Record<string, string> = {
   issue: "Xuất kho",
   advance: "Chuyển trạng thái",
   convert: "Chuyển thành khách",
+  link: "Gắn hồ sơ",
+  consent: "Ghi nhận sự đồng ý",
+  followup: "Tạo việc theo biểu mẫu",
+  enroll: "Cập nhật hồ sơ đại lý",
+  keep: "Đánh dấu hàng giữ hạng",
+  erase: "Yêu cầu xóa dữ liệu",
+  forget: "Xóa dữ liệu cá nhân",
+  replay: "Xử lý lại",
+  extend: "Gia hạn theo dõi",
+  settle: "Quyết định bên theo dõi",
 };
 export function download(name: string, data: string[][]) {
   const a = document.createElement("a"),

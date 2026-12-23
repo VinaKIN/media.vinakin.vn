@@ -48,6 +48,8 @@ type Props = {
   portable?: boolean;
   view?: string;
   query?: Record<string, string>;
+  /** Màn khách từ web của phiên thật. Trang truyền vào để bản tĩnh không chứa nó. */
+  customers?: ReactNode;
 };
 export default function Catalog({
   slug,
@@ -57,6 +59,7 @@ export default function Catalog({
   live = false,
   view,
   query = {},
+  customers,
 }: Props) {
   const [mini, collapse] = useSetting("vk.crm.mini", "1", "0"),
     [preference, toggle] = useTheme();
@@ -146,7 +149,10 @@ export default function Catalog({
             .filter(
               (m) =>
                 !live ||
-                ["crm-workspace", "crm-orders", "crm-quotes"].includes(m.slug),
+                ["crm-workspace", "crm-orders", "crm-quotes"].includes(
+                  m.slug,
+                ) ||
+                (!!customers && m.slug === "crm-customers"),
             )
             .map((item) => (
               <Fragment key={item.slug}>
@@ -283,7 +289,8 @@ export default function Catalog({
               </label>
             </div>
           )}
-          {live && !group && (
+          {live && slug === "crm-customers" && customers}
+          {live && !group && !(slug === "crm-customers" && customers) && (
             <section className="panel sx">
               <h2>Phân hệ chưa kết nối</h2>
               <p>Chức năng này chỉ có trong phiên dùng dữ liệu mẫu.</p>

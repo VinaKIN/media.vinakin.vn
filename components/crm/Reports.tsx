@@ -31,6 +31,7 @@ import { Progress } from "./SalesDemo";
 import { Goals } from "./reports/Goals";
 import { ReportLibrary, reportNames } from "./reports/Library";
 import { returnReport, serviceReport } from "../../lib/crm/after-report";
+import { leadReport, leadReportBy } from "../../lib/crm/lead-report";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 
 const route: Partial<Record<Kind, ModuleSlug>> = {
@@ -44,6 +45,7 @@ const route: Partial<Record<Kind, ModuleSlug>> = {
   return: "crm-orders",
   warranty: "crm-orders",
   care: "crm-orders",
+  lead: "crm-customers",
 };
 function useBoard() {
   const m = useSales();
@@ -280,6 +282,7 @@ const groupings: Record<string, string[]> = {
   ],
   "Trả hàng": ["Lý do", "Nhân viên", "Khách hàng", "Mã hàng"],
   "Bảo hành & chăm sóc": ["Loại phiếu", "Nhân viên", "Khách hàng"],
+  "Nguồn khách": leadReportBy,
 };
 export function Reports() {
   const m = useSales(),
@@ -510,6 +513,13 @@ export function Reports() {
     }
   } else if (tab === "Trả hàng") {
     const report = returnReport(m.db, orders, from, to, by);
+    headers = [by, ...report.head];
+    for (const x of report.rows) {
+      buckets.set(x.key, x.docs);
+      cells.set(x.key, x.cells);
+    }
+  } else if (tab === "Nguồn khách") {
+    const report = leadReport(m.db, own, from, to, by);
     headers = [by, ...report.head];
     for (const x of report.rows) {
       buckets.set(x.key, x.docs);

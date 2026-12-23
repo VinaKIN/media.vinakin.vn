@@ -6,6 +6,7 @@ import { idFor, type Row } from "../../../lib/crm/sales-model";
 import { ensure, resolveCustomer, vi } from "../../../lib/crm/sales-calc";
 import type { Command } from "../../../lib/crm/sales-store";
 import { clashes } from "../../../lib/crm/calendar";
+import { noContact, noContactText } from "../../../lib/crm/web-view";
 
 export type QuickKind = "call" | "task" | "meet" | "message";
 export const quickLabels: [QuickKind, string][] = [
@@ -89,9 +90,15 @@ export function QuickDialog({
     kind === "meet"
       ? clashes(m.rows("activity"), { id: "", rep, date, start, end, allDay })
       : [];
+  const stop = [row, client].some((r) => r && noContact(r)) && (
+    <p className="red" role="alert">
+      {noContactText}
+    </p>
+  );
   if (kind === "message")
     return (
       <Dialog title="Soạn tin nhắn / Email" onClose={close}>
+        {stop}
         <p className="gold">
           Không gửi từ CRM. Chép nội dung rồi gửi ở nơi khác.
         </p>
@@ -237,6 +244,7 @@ export function QuickDialog({
         if (m.run(commands, "Đã lưu " + id)) close();
       }}
     >
+      {kind !== "task" && stop}
       <p>
         {client?.name ?? row.name}
         {row.kind !== "customer" && " · " + row.id}

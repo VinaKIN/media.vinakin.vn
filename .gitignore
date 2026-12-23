@@ -10,3 +10,7 @@ coverage/
 *.key
 *.log
 .trial/
+
+# File khách thật phải nằm ngoài repo
+khach-hang*.csv
+*.customers.csv

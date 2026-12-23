@@ -27,6 +27,7 @@ import {
 } from "./Boards";
 import { Customize } from "./Customize";
 import { Watching } from "./Watching";
+import { WebBlock } from "../web/WebBlock";
 import { linkTo } from "../../../lib/crm/quick-find";
 import { salesBrands } from "../../../lib/crm/sales-model";
 import { boardIds, boards, type BoardId } from "../../../lib/crm/layout";
@@ -346,6 +347,7 @@ function BusinessBoard({ f, open, extra }: BoardProps) {
             )}
           </section>
         ),
+        "web-dai-ly": <WebBlock />,
         ...extra,
       }}
     />

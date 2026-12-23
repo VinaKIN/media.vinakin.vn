@@ -1,4 +1,5 @@
 import { useSales } from "./useSales";
+import { OrderSupply } from "./web/OrderSupply";
 import {
   Dialog,
   Grid,
@@ -234,6 +235,7 @@ function Detail({ row: r }: { row: Row }) {
               ["Lý do", r.reason],
             ]}
           />
+          <OrderSupply row={r} />
         </OrderOverview>
       ) : section === "Lịch sử" ? (
         <Timeline id={r.id} />

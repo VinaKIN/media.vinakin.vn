@@ -11,6 +11,19 @@
 - Giám đốc cấu hình và duyệt, QLKD phụ trách cả bốn nhân viên, Sale thao tác trên dữ liệu của Hoàng Anh và đọc danh mục, Đại lý nhận liên kết đến cổng riêng. Các quyền này chỉ dùng để diễn thử trong trình duyệt. Chúng không thay đổi ma trận máy chủ dưới đây.
 - Thẻ **Báo cáo** gồm bảy nhóm. Công nợ theo đơn trong kỳ khác tổng nợ toàn công ty. Chọn kỳ năm để xem các khoản trước tháng 12. Nhập liệu không làm đổi năm trang Trình bày. [Kịch bản và kết quả](docs/CRM_ACCEPTANCE.md).
 
+## Thẻ trong trang của đợt 2
+
+Không thêm phân hệ hay tag. Các màn mới là thẻ trong trang có sẵn, mở bằng `?tab=`, nhóm con bằng `&mode=`, hồ sơ bằng `&view=MÃ`.
+
+|Phân hệ|Thẻ|Mã hồ sơ|Ai mở được|
+|---|---|---|---|
+|crm-customers|Đại lý (Hồ sơ web, Chờ xét, Thông báo tháng)|KH-, HSW-, DK-, TB-|Sale: đại lý và hồ sơ của mình. Chờ xét: QLKD, Giám đốc|
+|crm-customers|Kết nối web|SK-|QLKD, Giám đốc|
+|crm-deals|Công trình|CT-|Theo người phụ trách|
+|crm-products|Hàng đang về|LO-|Mọi vai trò nội bộ xem, QLKD và Giám đốc sửa|
+|crm-pricing-policy|Hạng đại lý|KC-|Xem chung, Giám đốc sửa mức và chốt kỳ|
+|crm-reports|Nguồn khách||Theo phạm vi của vai trò|
+
 ## Tình trạng đối chiếu
 
 Hợp đồng nội bộ lấy từ đặc tả người dùng ngày 18/12/2026 và mô tả 10 màn hình trong hội thoại. Ảnh cung cấp chỉ xác nhận vị trí nút trong Marketing. Không tìm thấy cấu trúc gốc, screenKey hay thứ tự slug được chứng thực trong repo hoặc Prompt-VinaKIN.md. Chưa xác minh tương thích MISA. Tất cả 34 slug có source null và nằm trong pendingEvidence để chờ chứng cứ. Metadata tự động hóa riêng có source custom_extension. Không dùng ảnh Marketing để gán nguồn tag.

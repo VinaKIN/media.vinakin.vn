@@ -23,6 +23,7 @@ import {
 } from "./sales-calc";
 import { reps } from "./presentation";
 import type { Command } from "./sales-store";
+import { followDays, siteSteps } from "./web-view";
 
 export const afterKinds: Kind[] = [
   "return",
@@ -121,6 +122,7 @@ export type AfterContext = {
   db: DB;
   role: Exclude<Role, "dealer">;
   day: string;
+  now: string;
   command: Command;
   created: boolean;
   row: Row;
@@ -143,13 +145,17 @@ const fields: Partial<Record<Kind, string>> = {
 };
 
 export function after(x: AfterContext) {
-  const { db, role, day, command: c, row: r, put, own } = x;
+  const { db, role, day, now, command: c, row: r, put, own } = x;
   const a = c.action,
     data = c.data ?? {},
     reason = c.reason?.trim() ?? "",
     leader = role !== "sale",
     kind = r.kind;
   const requireReason = () => ensure(reason, "Cần nhập lý do.");
+  // The first answer to someone who wrote through a website stops the clock.
+  const answered = () => {
+    if (r.web && !r.web.responded) r.web = { ...r.web, responded: now };
+  };
   const lead = () => ensure(leader, "Chỉ quản lý được xử lý.");
   const other = () =>
     ensure(role !== r.creator, "Người lập không tự xử lý phiếu của mình.");
@@ -513,8 +519,10 @@ export function after(x: AfterContext) {
       lead();
       ensure(
         (r.status === "Đã duyệt" && next === "Đã đặt") ||
-          (r.status === "Đã đặt" && next === "Đã nhận"),
-        "Không chuyển được trạng thái.",
+          (r.status === "Đã đặt" && next === "Đã nhận" && !r.target),
+        r.target
+          ? "Yêu cầu này theo lô " + r.target + ". Hãy nhập kho từ lô."
+          : "Không chuyển được trạng thái.",
       );
     } else if (kind === "lead") {
       ensure(
@@ -524,6 +532,9 @@ export function after(x: AfterContext) {
           leadStates.includes(next),
         "Không chuyển được trạng thái.",
       );
+      ensure(r.active, "Hồ sơ đã xóa dữ liệu.");
+      if (next !== "Mới") answered();
+      if (reason) r.reason = reason;
     } else {
       ensure(kind === "warranty" || kind === "care", "Thao tác không hợp lệ.");
       const flow: Record<string, string[]> = {
@@ -544,17 +555,22 @@ export function after(x: AfterContext) {
     ensure(kind === "lead", "Thao tác không hợp lệ.");
     lead();
     ensure(c.rep && reps.includes(c.rep), "Chọn nhân viên.");
+    if (r.web && r.rep && r.rep !== c.rep) {
+      requireReason();
+      r.reason = reason;
+    }
     r.rep = c.rep;
   } else if (a === "convert") {
-    ensure(kind === "lead", "Thao tác không hợp lệ.");
+    ensure(kind === "lead" && r.active, "Thao tác không hợp lệ.");
     ensure(
       r.status !== "Đã chuyển" && r.status !== "Không phù hợp",
       "Tiềm năng này không chuyển đổi được.",
     );
     ensure(r.rep, "Phân công người phụ trách trước.");
     let client: Row;
-    if (data.customer) {
-      client = own(data.customer, "customer");
+    const chosen = data.customer ?? r.customer;
+    if (chosen) {
+      client = own(chosen, "customer");
       ensure(client.active, "Khách hàng đã ngừng theo dõi.");
     } else {
       client = {
@@ -571,8 +587,36 @@ export function after(x: AfterContext) {
         email: r.email,
         source: r.source,
       };
+      if (r.consents) client.consents = r.consents;
       put(client);
     }
+    let site = data.site;
+    if (site === "new") {
+      ensure(r.web?.project && r.city, "Cần tên công trình và tỉnh, thành.");
+      site = x.next("site");
+      put({
+        kind: "site",
+        id: site,
+        name: r.web.project,
+        rep: client.rep,
+        status: "Đang theo dõi",
+        date: day,
+        active: true,
+        creator: role,
+        city: r.city,
+        customer: client.id,
+        points: siteSteps[0],
+        project: {
+          investor: "",
+          ownerPhone: "",
+          architect: "",
+          contractor: "",
+          dealer: "",
+          from: day,
+          until: plus(day, followDays),
+        },
+      });
+    } else if (site) own(site, "site");
     const contact = x.next("contact");
     put({
       kind: "contact",
@@ -594,9 +638,10 @@ export function after(x: AfterContext) {
     put({
       kind: "deal",
       id: deal,
-      name: client.name,
+      name: r.web?.project || client.name,
       customer: client.id,
       rep: client.rep,
+      site,
       status: "Đang mở",
       date: day,
       entered: day,
@@ -609,6 +654,7 @@ export function after(x: AfterContext) {
     for (const work of list(db, "activity"))
       if (work.target === r.id)
         put({ ...work, customer: client.id, contact, deal });
+    answered();
     Object.assign(r, {
       customer: client.id,
       contact,

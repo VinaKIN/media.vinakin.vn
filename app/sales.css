@@ -194,15 +194,29 @@ dialog.sx-dialog.side {
   margin: 0 0 0 auto;
   border-radius: 0;
 }
-.sx-dialog form {
+.sx-dialog form,
+.sx-frame {
   display: flex;
   flex-direction: column;
   max-height: 94dvh;
   height: 100%;
   min-height: 0;
 }
-.sx-dialog.side form {
+.sx-dialog.side form,
+.sx-dialog .sx-frame {
   max-height: 100dvh;
+}
+.sx p.sx-bad {
+  color: var(--red);
+}
+.sx p.sx-good {
+  color: var(--green);
+}
+/* Small forms inside a live drawer keep their own height. */
+.sx-dialog .sx-frame form {
+  height: auto;
+  max-height: none;
+  display: grid;
 }
 .sx-dialog header,
 .sx-actions {
@@ -315,6 +329,7 @@ dialog.sx-dialog.side {
   }
   .sx-grid :is(td, th):first-child {
     max-width: 140px;
+    min-width: 112px;
   }
   .shell .sx :is(button, select, summary, .sx-link),
   .sx-tabs button,
@@ -572,6 +587,7 @@ dialog.sx-dialog.side {
   .shell:not(.presenting) .hero .customer-button {
     white-space: normal;
     max-width: 100%;
+    min-height: 40px;
   }
   .sx-chart span {
     gap: 1px;
@@ -2211,6 +2227,34 @@ html[data-theme="light"] .cx-chart {
 .shell.light .sx-tag[data-color="Xanh dương"] {
   --tag: var(--vk-base);
   --tag-bg: var(--vk-base-bg);
+}
+.sx-web-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.sx-web-counts a {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-height: 60px;
+  padding: 10px 12px;
+  color: var(--fg);
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.sx-web-counts a:hover {
+  border-color: var(--gold);
+}
+.sx-web-counts b {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.sx-web-counts small {
+  color: var(--soft);
+  font-size: 12px;
 }
 
 /* Printing a dashboard, list or report: black on white in either theme. Bars
