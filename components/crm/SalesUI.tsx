@@ -22,6 +22,7 @@ import { csv } from "../../lib/crm/sales-calc";
 import { searchKey } from "../../lib/crm/customer-demo";
 import { titles } from "../../lib/group/model";
 import { DataTable } from "./DataTable";
+import { RecordLink } from "./RecordLink";
 import { SalesMetrics } from "./SalesMetrics";
 import {
   ChartColumn,
@@ -294,6 +295,7 @@ export function Timeline({ id }: { id: string }) {
   );
 }
 const eventNames: Record<string, string> = {
+  approveCredit: "Duyệt ngoại lệ công nợ",
   save: "Lưu hồ sơ",
   assign: "Phân công",
   submit: "Trình duyệt",
@@ -553,6 +555,10 @@ export function Grid({
             compact
             controls={{
               ids: slice.map((r) => r.id),
+              linkedCell: (i, j) =>
+                columns[j][0] === "Khách hàng" && slice[i].customer ? (
+                  <RecordLink id={slice[i].customer} />
+                ) : null,
               preview: card ? (i) => card(slice[i]) : undefined,
               selected,
               numeric: columns.map(

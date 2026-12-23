@@ -32,6 +32,9 @@ import {
 } from "../../lib/crm/sales-calc";
 import { type Row, warehouses, type Line } from "../../lib/crm/sales-model";
 import { latest } from "../../lib/crm/sales-store";
+import { activeOrder } from "../../lib/crm/sales-links";
+import { RecordLink, RelatedActivities } from "./RecordLink";
+import { Exposure } from "./SalesChecks";
 export function DocumentForm({
   order = false,
   r,
@@ -134,7 +137,7 @@ export function DocumentForm({
           );
       }}
     >
-      <div className="sx-fields">
+      <div className="sx-fields" key={customer}>
         <label>
           Khách hàng *
           <select
@@ -339,6 +342,7 @@ export function DocumentForm({
         </label>
         <Field name="note" label="Ghi chú" value={r?.note} />
       </div>
+      {selected && <Exposure customer={selected.id} amount={amount.amount} />}
       <Amounts lines={lines} discount={discount} />
     </Dialog>
   );
@@ -372,7 +376,7 @@ export function PrintBody({ r }: { r: Row }) {
         {r.id}
       </h3>
       <p>
-        {m.db[r.customer!]?.name} · {vi(r.date)}
+        <RecordLink id={r.customer} /> · {vi(r.date)}
         {r.until ? " · Hiệu lực đến " + vi(r.until) : ""}
       </p>
       {r.address && (
@@ -463,6 +467,9 @@ export function Quotes() {
     (x) => state(x) === s,
   ];
   const versions = rows.filter((x) => x.series === r?.series);
+  const deal = r?.deal ? m.db[r.deal] : undefined;
+  const linked = r && activeOrder(m.db, r);
+  const closed = !!r?.deal && deal?.status !== "Đang mở";
   const actions = r && (
     <>
       {["Nháp", "Trả lại"].includes(r.status) && (
@@ -473,20 +480,22 @@ export function Quotes() {
       <button type="button" onClick={() => m.set({ view: "new", copy: r.id })}>
         Nhân bản
       </button>
-      {["Đã gửi", "Đã duyệt", "Đồng ý", "Từ chối"].includes(r.status) && (
-        <button
-          type="button"
-          onClick={() => {
-            if (m.run({ action: "version", id: r.id }))
-              m.set({
-                view: r.series + "~" + (versions.length + 1),
-                edit: "1",
-              });
-          }}
-        >
-          Tạo phiên bản
-        </button>
-      )}
+      {!linked &&
+        !closed &&
+        ["Đã gửi", "Đã duyệt", "Đồng ý", "Từ chối"].includes(r.status) && (
+          <button
+            type="button"
+            onClick={() => {
+              if (m.run({ action: "version", id: r.id }))
+                m.set({
+                  view: r.series + "~" + (versions.length + 1),
+                  edit: "1",
+                });
+            }}
+          >
+            Tạo phiên bản
+          </button>
+        )}
       <button type="button" onClick={() => window.print()}>
         In A4
       </button>
@@ -553,7 +562,7 @@ export function Quotes() {
                   Đánh dấu đã gửi · Không gửi ra ngoài
                 </button>
               )}
-              {state(r) === "Đã gửi" && (
+              {!closed && state(r) === "Đã gửi" && (
                 <div className="sx-line">
                   <button
                     type="button"
@@ -569,22 +578,43 @@ export function Quotes() {
                   </button>
                 </div>
               )}
-              {state(r) === "Đồng ý" && (
-                <a
-                  className="sx-link"
-                  href={m.href("crm-orders", { view: "new", from: r.id })}
-                >
-                  Tạo đơn hàng
-                </a>
+              {linked && (
+                <p>
+                  Đã có đơn <RecordLink id={linked.id} /> · Không thể tạo phiên
+                  bản mới.
+                </p>
               )}
+              {state(r) === "Đồng ý" &&
+                !closed &&
+                deal?.step === 7 &&
+                r.until! >= m.today && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      m.run(
+                        { id: deal.id, action: "move", step: 8 },
+                        "Đã chuyển cơ hội sang bước 8.",
+                      )
+                    }
+                  >
+                    Chuyển bước 8
+                  </button>
+                )}
+              {state(r) === "Đồng ý" &&
+                !linked &&
+                !closed &&
+                r.until! >= m.today && (
+                  <a
+                    className="sx-link"
+                    href={m.href("crm-orders", { view: "new", from: r.id })}
+                  >
+                    Tạo đơn hàng
+                  </a>
+                )}
               {r.deal && (
-                <a
-                  className="sx-link"
-                  href={m.href("crm-deals", { view: r.deal })}
-                >
-                  Về cơ hội {r.deal}
-                </a>
+                <RecordLink id={r.deal} label={"Về cơ hội " + r.deal} />
               )}
+              <RelatedActivities row={r} />
               {r.reason && <p>{r.reason}</p>}
               <PrintBody r={r} />
             </>

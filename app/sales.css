@@ -1,3 +1,15 @@
+.sx-record-link {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  overflow-wrap: anywhere;
+}
+.sx-check {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--wash);
+}
 .shell .sx-role {
   display: flex;
   justify-content: flex-end;

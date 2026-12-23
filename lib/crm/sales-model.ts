@@ -107,6 +107,17 @@ export const entity = z.strictObject({
   email: z.union([z.email(), z.literal("")]).optional(),
   taxId: text.optional(),
   credit: money.optional(),
+  creditApproval: z
+    .object({
+      by: z.enum(["manager", "director"]),
+      at: z.iso.datetime(),
+      reason: text.min(1),
+      current: money,
+      projected: money,
+      overdue: money,
+      limit: money.optional(),
+    })
+    .optional(),
   days: money.optional(),
   main: z.boolean().optional(),
   job: text.optional(),

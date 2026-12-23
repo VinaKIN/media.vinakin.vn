@@ -389,15 +389,32 @@ const tagGroups = [
   { kind: "subfeature", title: "Chức năng chi tiết", icon: Layers },
 ] as const;
 
+const tagStatus: Record<string, string> = {
+  "action-create": "Chọn loại hồ sơ được phép tạo.",
+  "action-import":
+    "Dán từ Excel. Chỉ hỗ trợ khách hàng và hàng hóa theo quyền.",
+  "action-from-customer": "Chọn khách để tạo cơ hội, báo giá hoặc đơn mua lại.",
+  "action-from-deal":
+    "Mở cơ hội để lập báo giá. Chỉ tạo đơn sau khi khách đồng ý báo giá.",
+  "action-convert-lead":
+    "Chưa có chuyển đổi tự động. Có thể lập cơ hội thủ công.",
+  "action-ai-ad-image": "Minh họa bằng SVG. Chưa kết nối dịch vụ tạo ảnh.",
+  "action-ai-report": "Gợi ý theo quy tắc. Chưa kết nối AI.",
+  "activity-route": "Ghi điểm đi tuyến bằng văn bản. Chưa có GPS và chụp ảnh.",
+  "report-promotion": "Chưa có báo cáo khuyến mại riêng. Có thể xem báo giá.",
+  "report-ecommerce": "Chưa có nguồn dữ liệu gian hàng.",
+  "product-points": "Minh họa quy đổi điểm, chưa ghi nhận giao dịch.",
+  "product-discount-accumulated": "Tính thử chiết khấu tích lũy.",
+  "product-discount-order": "Tính thử chiết khấu đơn hàng.",
+};
 function target(slug: string, context: ModuleSlug, portable: boolean) {
   const root = (code: string) => (portable ? "#crm-" : "/crm/") + code;
   const local = context.slice(4);
   const aliases: Record<string, string> = {
-    "action-create": (local === "all" ? "customers" : local) + "?view=new",
-    "action-import":
-      (local === "products" ? "products" : "customers") + "?op=paste",
+    "action-create": "all?op=action-create",
+    "action-import": "all?op=action-import",
     "action-convert-lead": "deals?view=new",
-    "action-from-customer": "customers",
+    "action-from-customer": "all?op=action-from-customer",
     "action-from-deal": "deals?metric=0",
     "action-filter": "products",
     "action-search": local === "all" ? "customers" : local,
@@ -407,7 +424,7 @@ function target(slug: string, context: ModuleSlug, portable: boolean) {
     "report-inventory": "reports?tab=Hàng hóa",
     "report-pipeline-pool": "deals?tab=Ao cơ hội",
     "report-promotion": "reports?tab=Báo giá&source=promo",
-    "report-ecommerce": "reports?source=shop",
+    "report-ecommerce": "all?tag=report-ecommerce",
     "activity-task": "activities?view=new&type=Nhiệm vụ",
     "activity-call": "activities?view=new&type=Cuộc gọi",
     "activity-route": "activities?view=new&type=Đi tuyến",
@@ -477,15 +494,7 @@ function TagGrid({ slug, href }: { slug: ModuleSlug; href: string }) {
             </span>
             <div>
               <h3>{t.label}</h3>
-              <p>
-                {t.slug === "action-ai-ad-image"
-                  ? "Xem minh họa sản phẩm bằng SVG. Chưa kết nối dịch vụ tạo ảnh."
-                  : t.slug === "action-ai-report"
-                    ? "Gợi ý theo quy tắc, không gọi AI"
-                    : t.slug === "report-ecommerce"
-                      ? "Chưa có nguồn dữ liệu"
-                      : t.description}
-              </p>
+              <p>{tagStatus[t.slug] ?? t.description}</p>
               <small>
                 {"alias" in t && t.alias ? t.alias + " · " : ""}
                 {t.slug}
@@ -531,13 +540,15 @@ function TagDetail({
           <X size={17} />
         </a>
       </div>
-      <p>{detail.description}</p>
-      <a
-        className="text-link"
-        href={target(selected, slug, back.startsWith("#"))}
-      >
-        Mở chức năng →
-      </a>
+      <p>{tagStatus[selected] ?? detail.description}</p>
+      {selected !== "report-ecommerce" && (
+        <a
+          className="text-link"
+          href={target(selected, slug, back.startsWith("#"))}
+        >
+          Mở chức năng →
+        </a>
+      )}
       <div className="tag-code">
         <code>{detail.slug}</code>
         <button
@@ -558,9 +569,8 @@ function TagDetail({
       <details>
         <summary>Thông tin thẻ</summary>
         <p>Quyền yêu cầu · {detail.permissions.join(", ")}</p>
-        {detail.acceptanceCriteria.map((x) => (
-          <p key={x}>{x}</p>
-        ))}
+        {!tagStatus[selected] &&
+          detail.acceptanceCriteria.map((x) => <p key={x}>{x}</p>)}
         <p>Nguồn đối chiếu chờ xác minh</p>
       </details>
     </section>

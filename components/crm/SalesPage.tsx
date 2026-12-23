@@ -4,6 +4,7 @@ import { People } from "./People";
 import { Quotes } from "./Quotes";
 import { Orders } from "./Orders";
 import { useSales } from "./useSales";
+import { SalesChooser } from "./SalesChooser";
 import { Header, Reports, Dashboard, Advisor, ResetSales } from "./Reports";
 import { signals } from "../../lib/crm/sales-calc";
 const subscribeHydration = () => () => {};
@@ -49,5 +50,10 @@ function Body() {
   if (m.slug === "crm-workspace") return <Dashboard />;
   if (m.slug === "crm-reports") return <Reports />;
   if (m.slug === "crm-ai-center") return <Advisor />;
-  return <ResetSales />;
+  return (
+    <>
+      <SalesChooser />
+      <ResetSales />
+    </>
+  );
 }

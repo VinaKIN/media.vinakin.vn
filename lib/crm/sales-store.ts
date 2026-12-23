@@ -29,6 +29,14 @@ import {
   totals,
 } from "./sales-calc";
 import { reps } from "./presentation";
+import {
+  activeOrder,
+  creditReviewer,
+  creditStatus,
+  historicalOrder,
+  customerWork,
+  pendingProductOrders,
+} from "./sales-links";
 import type { Directory } from "./customer-demo";
 export function loadChanges(raw: string | null | undefined) {
   if (raw === null) return empty();
@@ -108,7 +116,9 @@ export function mergeDirectory(
 }
 // Browser presentation scopes only. Never use these roles to authorize server data.
 const shared = ["product", "category", "policy", "config"];
-export function visible(row: Row, role: Role) {
+export function visible(row: Row, role: Role, db: DB) {
+  // Historical orders retain their credited rep. Access follows the customer.
+  if (role === "sale" && row.customer) return db[row.customer]?.rep === reps[0];
   return (
     role !== "dealer" &&
     (role !== "sale" ||
@@ -122,7 +132,7 @@ export function scope(db: DB, role: Role): DB {
   if (role !== "sale") return db;
   return Object.fromEntries(
     Object.entries(db)
-      .filter(([, r]) => visible(r, role))
+      .filter(([, r]) => visible(r, role, db))
       .map(([id, r]) => [
         id,
         r.kind === "deal" && !r.rep
@@ -178,6 +188,7 @@ export type Action =
   | "decline"
   | "version"
   | "confirm"
+  | "approveCredit"
   | "dispatch"
   | "ship"
   | "receive"
@@ -203,6 +214,7 @@ export type Command = {
   date?: string;
   step?: number;
   rep?: string;
+  confirmStop?: boolean;
 };
 const keys: Record<Row["kind"], string> = {
   customer:
@@ -245,7 +257,11 @@ export function execute(
     kind && (before || a === "save") && (!data.kind || kind === data.kind),
     "Không tìm thấy hồ sơ.",
   );
-  ensure(!before || visible(before, role), "Ngoài phạm vi phụ trách.");
+  ensure(!before || visible(before, role, db), "Ngoài phạm vi phụ trách.");
+  ensure(
+    !before || !historicalOrder(before, role),
+    "Bạn chỉ được xem lịch sử và công nợ của đơn đã bàn giao.",
+  );
   const leader = role !== "sale";
   ensure(
     leader || (!shared.includes(kind) && kind !== "movement"),
@@ -294,11 +310,41 @@ export function execute(
   const own = (id: string | undefined, k: Row["kind"]) => {
     const row = id ? db[id] : undefined;
     ensure(
-      row?.kind === k && visible(row, role),
+      row?.kind === k && visible(row, role, db),
       "Liên kết không hợp lệ hoặc ngoài phạm vi.",
     );
     return row;
   };
+  const handover = (rep: string) => {
+    ensure(
+      leader && reps.includes(rep),
+      "Chỉ quản lý được bàn giao cho nhân viên hợp lệ.",
+    );
+    const { contacts, deals, tasks, quotes, drafts } = customerWork(db, r.id);
+    for (const x of [...contacts, ...deals, ...tasks, ...quotes, ...drafts]) {
+      if (x.rep !== rep) put({ ...x, rep, creditApproval: undefined });
+    }
+    r.rep = rep;
+  };
+  const availableLines = () =>
+    ensure(
+      r.lines?.every(
+        (l) =>
+          db[l.sku]?.active && components(l).every((p) => db[p.sku]?.active),
+      ),
+      "Đơn có mã đã ngừng bán.",
+    );
+  if (
+    kind === "quote" &&
+    before?.deal &&
+    ["version", "agree", "submit", "send", "approve"].includes(a)
+  ) {
+    if (a === "version") {
+      const existing = activeOrder(db, before);
+      ensure(!existing, "Báo giá đã có đơn " + existing?.id + ".");
+    }
+    ensure(own(before.deal, "deal").status === "Đang mở", "Cơ hội đã đóng.");
+  }
   if (a === "save") {
     ensure(!before || before.active, "Hãy mở lại theo dõi.");
     if (!before)
@@ -316,8 +362,7 @@ export function execute(
         "Ngưỡng Giám đốc phải từ mức QLKD trở lên.",
       );
     }
-    if (kind === "customer" && before && before.rep !== r.rep)
-      ensure(leader, "Chỉ quản lý được phân công.");
+    if (kind === "customer" && before && before.rep !== r.rep) handover(r.rep);
     if (r.customer) {
       const client = own(r.customer, "customer");
       ensure(client.active, "Khách hàng đã ngừng theo dõi.");
@@ -332,6 +377,8 @@ export function execute(
         own(r.deal, "deal").customer === r.customer,
         "Sai khách hàng của cơ hội.",
       );
+    if (kind === "quote" && r.deal)
+      ensure(db[r.deal].status === "Đang mở", "Cơ hội đã đóng.");
     if (r.order)
       ensure(
         own(r.order, "order").customer === r.customer,
@@ -462,6 +509,8 @@ export function execute(
         );
     if (kind === "order" && r.quote) {
       const q = own(r.quote, "quote");
+      if (q.deal)
+        ensure(own(q.deal, "deal").status === "Đang mở", "Cơ hội đã đóng.");
       ensure(
         q.status === "Đồng ý" &&
           q.customer === r.customer &&
@@ -469,11 +518,10 @@ export function execute(
           (!q.until || q.until >= day),
         "Cần đúng bản báo giá đã đồng ý, còn hiệu lực.",
       );
+      const existing = activeOrder(db, q);
       ensure(
-        !list(db, "order").some(
-          (o) => o.quote === q.id && o.status !== "Đã hủy" && o.id !== r.id,
-        ),
-        "Báo giá đã có đơn.",
+        !existing || existing.id === r.id,
+        "Báo giá đã có đơn " + existing?.id + ".",
       );
       Object.assign(r, { lines: q.lines, discount: q.discount, deal: q.deal });
     }
@@ -483,6 +531,7 @@ export function execute(
         "Hồ sơ đã khóa. Hãy lập phiên bản mới.",
       );
       ensure(r.lines?.length, "Cần ít nhất một dòng hàng.");
+      if (kind === "order") delete r.creditApproval;
       r.status = "Nháp";
       r.creator = before?.creator ?? role;
       if (kind === "quote") {
@@ -502,6 +551,7 @@ export function execute(
           );
         r.lines = reprice(db, r.lines, r.customer!, day);
       }
+      availableLines();
       ensure(total(r) > 0, "Giá trị phải lớn hơn 0.");
     }
   } else if (a === "toggle") {
@@ -509,6 +559,19 @@ export function execute(
     if (r.active) {
       requireReason();
       if (kind === "contact") ensure(!r.main, "Chọn người chính khác trước.");
+      if (kind === "customer") {
+        const work = customerWork(db, r.id);
+        ensure(
+          !work.debt && !work.pending.length,
+          "Khách còn nợ hoặc có đơn chưa xong.",
+        );
+      }
+      if (kind === "product" && pendingProductOrders(db, r.id).length) {
+        ensure(
+          leader && c.confirmStop,
+          "Còn đơn chưa giao. Quản lý cần xác nhận ngừng bán mới.",
+        );
+      }
       if (kind === "category")
         ensure(
           !Object.values(db).some((x) => x.parent === r.id && x.active),
@@ -524,10 +587,8 @@ export function execute(
       "Không được giao lại.",
     );
     ensure(c.rep && reps.includes(c.rep), "Chọn nhân viên.");
-    r.rep = c.rep;
-    if (kind === "customer")
-      for (const x of list(db, "contact").filter((x) => x.customer === r.id))
-        put({ ...x, rep: r.rep });
+    if (kind === "customer") handover(c.rep);
+    else r.rep = c.rep;
   } else if (a === "submit") {
     must("quote", "order");
     ensure(r.status === "Nháp" && !r.quote, "Chỉ trình bản nháp.");
@@ -558,6 +619,19 @@ export function execute(
     }
   } else if (a === "version") {
     must("quote");
+    if (!r.deal) {
+      const linked = activeOrder(db, r);
+      ensure(!linked, "Báo giá đã có đơn " + linked?.id + ".");
+    }
+    ensure(
+      !list(db, "quote").some(
+        (q) =>
+          q.series === r.series &&
+          (q.version ?? 1) > (r.version ?? 1) &&
+          q.status !== "Từ chối",
+      ),
+      "Đã có phiên bản mới hơn.",
+    );
     ensure(
       ["Đã duyệt", "Đã gửi", "Đồng ý", "Từ chối"].includes(r.status),
       "Chưa thể tạo phiên bản.",
@@ -578,6 +652,7 @@ export function execute(
       creator: role,
       sent: undefined,
       response: undefined,
+      reason: undefined,
       date: day,
       until: plus(day, 30),
     });
@@ -596,6 +671,32 @@ export function execute(
       r.response = day;
       r.status = a === "agree" ? "Đồng ý" : "Từ chối";
     }
+  } else if (a === "approveCredit") {
+    must("order");
+    ensure(
+      ["Nháp", "Đã duyệt", "Chờ duyệt"].includes(r.status),
+      "Đơn đã đóng hoặc chưa sẵn sàng.",
+    );
+    ensure(
+      role === creditReviewer(r) && role !== r.creator,
+      "Không được tự duyệt hoặc duyệt sai cấp.",
+    );
+    requireReason();
+    const { current, projected, limit, overdue, pending } = creditStatus(
+      db,
+      r,
+      day,
+    );
+    ensure(pending, "Không cần duyệt ngoại lệ hoặc đã duyệt.");
+    r.creditApproval = {
+      by: role,
+      at: now,
+      reason,
+      current,
+      projected,
+      limit,
+      overdue,
+    };
   } else if (a === "confirm") {
     must("order");
     ensure(
@@ -616,10 +717,15 @@ export function execute(
     if (r.quote) {
       const q = own(r.quote, "quote");
       ensure(
-        latest(db, q) && q.status === "Đồng ý",
+        latest(db, q) &&
+          q.status === "Đồng ý" &&
+          (!q.until || q.until >= day) &&
+          q.customer === r.customer &&
+          q.deal === r.deal,
         "Báo giá không còn hiệu lực.",
       );
     }
+    const credit = creditStatus(db, r, day);
     r.status = "Đã xác nhận";
     r.reservation = output.revision;
     r.recognition = "Chưa đề nghị";
@@ -628,10 +734,24 @@ export function execute(
     const needed = new Set(r.lines!.flatMap(components).map((p) => p.sku));
     if ([...needed].some((s) => (check(s, r.warehouse).shortage ?? 0) > 0))
       ensure(r.eta && r.eta >= day, "Thiếu hàng. Nhập ngày dự kiến.");
+    ensure(
+      !credit.pending,
+      "Vượt hạn mức hoặc nợ quá hạn. Cần duyệt ngoại lệ trước khi xác nhận.",
+    );
     if (r.deal) {
       const d = own(r.deal, "deal");
+      if (
+        c.step === 9 &&
+        d.step === 8 &&
+        d.status === "Đang mở" &&
+        d.customer === r.customer
+      ) {
+        put({ ...d, step: 9, entered: day });
+      }
       ensure(
-        d.step === 9 && d.status === "Đang mở",
+        db[d.id].step === 9 &&
+          d.status === "Đang mở" &&
+          d.customer === r.customer,
         "Chuyển cơ hội sang bước 9 trước khi xác nhận.",
       );
       put({ ...d, step: 10, status: "Thắng", entered: day });
@@ -648,6 +768,17 @@ export function execute(
     );
     r.status = "Đã hủy";
     r.reason = reason;
+    if (
+      r.deal &&
+      confirmed(before!) &&
+      !list(db, "order").some(
+        (o) => o.id !== r.id && o.deal === r.deal && o.status !== "Đã hủy",
+      )
+    ) {
+      const d = own(r.deal, "deal");
+      if (d.status === "Thắng" && d.customer === r.customer)
+        put({ ...d, status: "Đang mở", step: 8, entered: day, reason });
+    }
   } else if (a === "dispatch") {
     must("order");
     ensure(r.status === "Đã xác nhận", "Đơn chưa sẵn sàng bàn giao.");
@@ -786,6 +917,24 @@ export function execute(
         : r.status === "Thua",
       "Không thể đổi trạng thái.",
     );
+    if (a === "lose") {
+      ensure(
+        !list(db, "order").some(
+          (o) => o.deal === r.id && o.status !== "Đã hủy",
+        ),
+        "Hủy đơn còn hiệu lực trước khi đóng thua.",
+      );
+      for (const q of list(db, "quote").filter(
+        (q) => q.deal === r.id && q.status !== "Từ chối",
+      )) {
+        put({
+          ...q,
+          status: "Từ chối",
+          reason: "Cơ hội đã đóng",
+          response: day,
+        });
+      }
+    }
     r.status = a === "lose" ? "Thua" : "Đang mở";
     r.reason = reason;
     r.entered = day;

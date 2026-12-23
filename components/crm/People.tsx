@@ -15,6 +15,8 @@ import {
   type KPI,
 } from "./SalesUI";
 import { Toggle } from "./Products";
+import { Handover } from "./SalesChecks";
+import { RecordLink, RelatedActivities } from "./RecordLink";
 import {
   buyers,
   reasons,
@@ -36,6 +38,7 @@ import {
   total,
   pipeline,
   dealLane,
+  needsActivity,
 } from "../../lib/crm/sales-calc";
 import { reps } from "../../lib/crm/presentation";
 import {
@@ -184,7 +187,8 @@ function PeopleForm({
                 group: get("group"),
                 source: get("source"),
                 address: get("address"),
-                credit: Number(get("credit")),
+                credit:
+                  get("credit") === "" ? undefined : Number(get("credit")),
                 days: Number(get("days")),
                 contact: get("contact"),
                 taxId: get("taxId"),
@@ -320,6 +324,7 @@ function PeopleForm({
         )}
         {kind === "customer" && (
           <>
+            {m.leader && r && <Handover row={r} />}
             <Field
               name="group"
               label="Nhóm khách"
@@ -465,6 +470,7 @@ function PeopleForm({
               value={r?.repeat}
             />
             <Field
+              key={"deal-" + customer}
               name="deal"
               label="Cơ hội"
               options={options(
@@ -475,6 +481,7 @@ function PeopleForm({
               }
             />
             <Field
+              key={"order-" + customer}
               name="order"
               label="Đơn hàng"
               options={options(
@@ -752,7 +759,7 @@ function Profile({ r }: { r: Row }) {
           <Facts
             items={[
               ["Phụ trách", r.rep || "Chưa giao"],
-              ["Khách hàng", m.db[id]?.name],
+              ["Khách hàng", c ? r.name : <RecordLink id={id} />],
               ["Tình trạng", r.status || (r.active ? "Theo dõi" : "Ngừng")],
               ["Ghi chú", r.note],
             ]}
@@ -776,11 +783,14 @@ function Profile({ r }: { r: Row }) {
                         .at(-1),
                     ),
                   ],
-                  ["Hạn mức", cash(r.credit ?? 0)],
+                  [
+                    "Hạn mức",
+                    r.credit === undefined ? "Không giới hạn" : cash(r.credit),
+                  ],
                   ["Số ngày nợ", r.days],
                 ]}
               />
-              {((!!r.credit && balance > r.credit) ||
+              {((r.credit !== undefined && balance > r.credit) ||
                 (!!r.days &&
                   sold.some(
                     (x) => debt(x) && days(x.date, m.today) > r.days!,
@@ -804,6 +814,10 @@ function Profile({ r }: { r: Row }) {
                 ]}
               />
               {nextStatus && <p>Tiếp theo · {required[r.step! - 1]}</p>}
+              {needsActivity(m.db, r, m.today) && (
+                <strong className="gold">Chưa có việc sắp tới</strong>
+              )}
+              {r.rep && <RelatedActivities row={r} />}
               {!r.rep ? (
                 <button
                   type="button"
@@ -814,7 +828,7 @@ function Profile({ r }: { r: Row }) {
                   Nhận cơ hội
                 </button>
               ) : (
-                view("crm-quotes", "Lập báo giá")
+                nextStatus && view("crm-quotes", "Lập báo giá")
               )}
               {quotes.map((q) => (
                 <a
@@ -860,6 +874,8 @@ function Profile({ r }: { r: Row }) {
                   ["Loại", r.group],
                   ["Điểm đi tuyến", r.points],
                   ["Kết quả", r.result],
+                  ["Cơ hội", r.deal && <RecordLink id={r.deal} />],
+                  ["Đơn hàng", r.order && <RecordLink id={r.order} />],
                 ]}
               />
               {view("crm-activities", "Đặt lịch theo dõi", {
@@ -1017,7 +1033,15 @@ export function People() {
           related,
           ["Giá trị", total, (x) => cash(total(x))],
           ["Bước", (x) => steps[(x.step ?? 1) - 1]],
-          ["Trạng thái", (x) => x.status],
+          [
+            "Trạng thái",
+            (x) => x.status,
+            (x) =>
+              x.status +
+              (needsActivity(m.db, x, m.today)
+                ? " · Chưa có việc sắp tới"
+                : ""),
+          ],
           owner,
           ["Ngày hẹn", (x) => vi(x.next)],
         ]
@@ -1182,7 +1206,7 @@ export function People() {
           onSave={(f) => {
             if (
               m.run(
-                p.ids
+                (p.ids || "")
                   .split(",")
                   .map((id) => ({ id, action: "assign", rep: read(f, "rep") })),
               )
@@ -1190,6 +1214,15 @@ export function People() {
               m.close();
           }}
         >
+          {c &&
+            (p.ids || "")
+              .split(",")
+              .map(
+                (id) =>
+                  m.db[id]?.kind === "customer" && (
+                    <Handover key={id} row={m.db[id]} />
+                  ),
+              )}
           <Field
             label="Nhân viên phụ trách"
             name="rep"

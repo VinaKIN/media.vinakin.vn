@@ -24,6 +24,7 @@ export function DataTable({
     order: (i: number) => void;
     open: (i: number) => void;
     preview?: (i: number) => ReactNode;
+    linkedCell?: (i: number, j: number) => ReactNode;
   };
 }) {
   const [search, filter] = useState("");
@@ -87,14 +88,17 @@ export function DataTable({
                           {v}
                         </button>
                       </>
-                    ) : /^(Đã |Thắng|Hoàn thành|Đồng ý|Còn hàng)/.test(v) ? (
-                      <span className="status green">{v}</span>
-                    ) : /^(Quá hạn|Hết hàng|Thua|Trả lại|Từ chối)/.test(v) ? (
-                      <span className="status red">{v}</span>
-                    ) : /^(Chờ|Nháp|Tồn thấp|Đang )/.test(v) ? (
-                      <span className="status gold">{v}</span>
                     ) : (
-                      v
+                      (c.linkedCell?.(i, j) ??
+                      (/^(Đã |Thắng|Hoàn thành|Đồng ý|Còn hàng)/.test(v) ? (
+                        <span className="status green">{v}</span>
+                      ) : /^(Quá hạn|Hết hàng|Thua|Trả lại|Từ chối)/.test(v) ? (
+                        <span className="status red">{v}</span>
+                      ) : /^(Chờ|Nháp|Tồn thấp|Đang )/.test(v) ? (
+                        <span className="status gold">{v}</span>
+                      ) : (
+                        v
+                      )))
                     )}
                   </td>
                 ))}

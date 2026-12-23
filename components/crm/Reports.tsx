@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useSales } from "./useSales";
+import { creditReviewer, creditStatus } from "../../lib/crm/sales-links";
 import { type Row, type Kind, steps } from "../../lib/crm/sales-model";
 import {
   ages,
@@ -300,8 +301,12 @@ export function Dashboard() {
     (r) =>
       own(r) &&
       r.creator !== m.role &&
-      ((r.status === "Chờ duyệt" &&
-        r.approval?.[r.approved?.length ?? 0] === m.role) ||
+      ((r.kind === "order" &&
+        ["Nháp", "Đã duyệt", "Chờ duyệt"].includes(r.status) &&
+        creditReviewer(r) === m.role &&
+        creditStatus(m.db, r, m.today).pending) ||
+        (r.status === "Chờ duyệt" &&
+          r.approval?.[r.approved?.length ?? 0] === m.role) ||
         (r.recognition === "Đề nghị ghi" &&
           m.leader &&
           r.requested !== m.role)),

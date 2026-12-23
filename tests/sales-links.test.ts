@@ -25,6 +25,7 @@ import {
 import { seed } from "../lib/crm/sales-seed";
 import {
   execute,
+  writeChanges,
   scope,
   loadChanges,
   type Command,
@@ -32,6 +33,104 @@ import {
 
 const base = seed(demoNow),
   today = localDay(demoNow);
+
+test("02e Đổi người không chuyển quyền chỉnh sửa lịch sử đã ghi doanh số", () => {
+  const s = session();
+  s.go("KH-108", "assign", "manager", { rep: "Hoàng Anh" });
+  assert.throws(() => s.go("ĐH-1208", "dispatch", "sale"));
+  assert.throws(() => s.go("ĐH-1208", "ship", "sale", { qty: 1, index: 0 }));
+});
+test("Bản lưu cũ không cần các trường mới, thẻ khác không ghi đè, bấm lặp không nhân đơn", () => {
+  const old = JSON.stringify({
+    revision: 1,
+    rows: { "KH-104": base["KH-104"] },
+    log: [],
+  });
+  const first = loadChanges(old),
+    second = loadChanges(old);
+  assert.ok(first && second);
+  let raw = old;
+  const store = {
+    getItem: () => raw,
+    setItem: (k: string, v: string) => {
+      raw = v;
+    },
+    removeItem: () => {
+      throw Error("Không xóa");
+    },
+  };
+  const cmd: Command = { action: "assign", id: "KH-104", rep: "Hoàng Anh" };
+  writeChanges(store, old, execute(base, first, "manager", cmd, demoNow));
+  assert.throws(
+    () =>
+      writeChanges(
+        store,
+        old,
+        execute(base, second, "manager", { ...cmd, rep: "Bảo Trâm" }, demoNow),
+      ),
+    /Thẻ khác/,
+  );
+  assert.equal(loadChanges(raw)?.rows["KH-104"].rep, "Hoàng Anh");
+  const s = pipeline();
+  assert.throws(() =>
+    s.go("DH-Y", "save", "sale", { data: { ...fields, quote } }),
+  );
+  assert.equal(
+    list(s.read(), "order").filter((x) => x.quote === quote).length,
+    1,
+  );
+});
+test("T4 bổ sung: đơn thiếu tồn vẫn giữ đúng tồn thực sau khi duyệt ngoại lệ", () => {
+  const s = session();
+  const qty = 500;
+  s.go(order, "save", "sale", {
+    data: { ...fields, lines: [makeLine(base["SP-04"], qty, today)] },
+  });
+  assert.equal(total(s.read()[order]), 1_080_000_000);
+  assert.throws(() => s.go(order, "confirm", "sale"), /Thiếu hàng/);
+  s.go(order, "save", "sale", { data: { eta: plus(today, 3) } });
+  assert.throws(() => s.go(order, "confirm", "sale"), /ngoại lệ/);
+  s.go(order, "approveCredit", "manager", {
+    reason: "Duyệt theo kế hoạch thu tiền",
+  });
+  s.go(order, "confirm", "sale");
+  const stock = inventory(s.read())("SP-04", "Hà Nội");
+  assert.equal(stock.held, stock.actual);
+  assert.equal(stock.available, 0);
+  assert.equal(stock.shortage, qty - stock.orders[order]);
+  assert.throws(
+    () =>
+      s.go(order, "ship", "sale", { qty: stock.orders[order] + 1, index: 0 }),
+    /Thiếu tồn/,
+  );
+});
+test("03e đổi hạn mức hoặc có khoản quá hạn mới làm mất hiệu lực duyệt cũ", () => {
+  const s = session({ ...base, [customer]: { ...base[customer], credit: 1 } });
+  s.go(order, "save", "sale", { data: fields });
+  s.go(order, "approveCredit", "manager", { reason });
+  s.go(customer, "save", "manager", { data: { credit: 2 } });
+  assert.throws(() => s.go(order, "confirm", "sale"), /ngoại lệ/);
+  const x = session({
+    ...s.read(),
+    [customer]: { ...s.read()[customer], credit: 1 },
+    "ĐH-1201": { ...base["ĐH-1201"], payments: [], due: plus(today, -1) },
+  });
+  assert.throws(() => x.go(order, "confirm", "sale"), /ngoại lệ/);
+});
+test("05c Cơ hội đã đóng từ bản lưu cũ không nhận đồng ý, không cho tạo thêm đơn", () => {
+  const s = session({
+    ...base,
+    "CH-243": { ...base["CH-243"], status: "Thua" },
+  });
+  assert.throws(() => s.go("BG-123", "agree"), /đóng/);
+});
+test("07d Cùng khách và đúng ngày cho các hoạt động mẫu, không trộn lịch sử", () => {
+  for (const t of list(base, "activity"))
+    for (const id of [t.deal, t.order]) {
+      if (id)
+        assert.ok(base[id].customer === t.customer && base[id].date <= t.date);
+    }
+});
 
 test("06b hoạt động liên kết hai chiều tới đơn và cơ hội của báo giá", () => {
   for (const [source, id, target, linked] of [
@@ -41,7 +140,12 @@ test("06b hoạt động liên kết hai chiều tới đơn và cơ hội của
     ["crm-quotes", "BG-123", "activities", "HD-002"],
   ] as const) {
     const markup = page(source, { view: id }).split("<dialog").at(-1)!;
-    assert.ok(markup.includes('href="/crm/' + target + '?view=' + encodeURIComponent(linked) + '"'), id);
+    assert.ok(
+      markup.includes(
+        'href="/crm/' + target + "?view=" + encodeURIComponent(linked) + '"',
+      ),
+      id,
+    );
   }
 });
 const customer = "KH-101",

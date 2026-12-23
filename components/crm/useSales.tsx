@@ -24,7 +24,6 @@ import {
   list,
 } from "../../lib/crm/sales-model";
 import {
-  visible,
   execute,
   loadChanges,
   mergeDirectory,
@@ -226,7 +225,7 @@ function useModel({ role, slug, portable, initial }: Props) {
   function historyFor(id: string) {
     return (
       delta?.log
-        .filter((e) => e.id === id && all[id] && visible(all[id], role))
+        .filter((e) => e.id === id && db[id])
         .slice()
         .reverse() ?? []
     );
