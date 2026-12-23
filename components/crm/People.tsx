@@ -353,7 +353,7 @@ function PeopleForm({
             key={customer}
             name="rep"
             label="Nhân viên phụ trách"
-            options={reps}
+            options={m.leader ? reps : [reps[0]]}
             disabled={!m.leader}
             value={source?.rep || chosen?.rep || reps[0]}
           />
@@ -1278,7 +1278,7 @@ export function People() {
               />
               {p.tab === "Theo nhân viên" && (
                 <div className="sx-line sx">
-                  {reps.map((n) => (
+                  {(m.leader ? reps : [reps[0]]).map((n) => (
                     <button key={n} onClick={() => m.set({ f0: n })}>
                       {n} · {flow.filter((x) => x.rep === n).length}
                     </button>
