@@ -1023,12 +1023,12 @@ html[data-theme=light] .stl,html[data-theme=light] .str{background:rgba(88,132,2
 /* Trung tâm kết nối */
 html[data-page=chan] .cpanel,html[data-page=chan] .cpfab{display:none!important}html[data-page=chan] .mn{padding-right:0!important}
 .hubcl{white-space:nowrap}.hubab{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:13px}.hubcl .sbd{white-space:nowrap;width:auto!important;max-width:none!important;padding:4px 12px}
-#p-chan .col{display:grid;gap:16px}
+#p-chan .col{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .hubs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .hubk{font-size:13px;color:var(--t2);padding:8px 12px;border:1px solid var(--line);border-radius:999px}.hubk b{color:var(--t1)}.hubk.bad{border-color:rgba(255,180,84,.6);color:#FFC77A}.hubk.on{border-color:rgba(61,220,151,.6);color:#5EE0A8}
 .hubm{position:relative;display:grid;grid-template-columns:minmax(170px,230px) minmax(160px,1fr) minmax(440px,580px);gap:24px;align-items:center;padding:8px 4px;min-height:420px}
 .hubsvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
-.hubl,.hubc,.hubr{position:relative;z-index:1;display:grid;gap:12px;align-content:center}
+.hubl,.hubc,.hubr{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:center}
 .hubcap{font-size:11px;letter-spacing:.02em;text-transform:none;color:#D9B26F;margin-bottom:2px}
 .hubn{display:flex;gap:12px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--t1);font:inherit;border-radius:12px;padding:12px 12px;cursor:pointer;transition:border-color .15s,transform .15s}
 .hubn:hover{border-color:#7F78FF;transform:translateX(2px)}.hubn .cdot{position:static;flex:none;border:0}.hubn b{display:block;font-size:13px}.hubn small{display:block;font-size:11px;color:var(--t3)}
@@ -1039,7 +1039,7 @@ html[data-page=chan] .cpanel,html[data-page=chan] .cpfab{display:none!important}
 .hubrb{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;border:0;background:transparent;color:var(--t1);font:inherit;cursor:pointer;padding:2px 0}
 .hubic{position:relative;flex:none;width:42px;height:42px;display:grid;place-items:center}.hubic svg,.hubic img{width:40px;height:40px;border-radius:50%}
 .hubal{position:absolute;right:-2px;top:-2px;width:11px;height:11px;border-radius:50%;background:#E0566B;border:2px solid var(--card)}
-.hubtx{min-width:0}.hubtx b{display:block;font-size:14px}.hubtx small{display:block;font-size:11px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hubtx{min-width:0}.hubtx b{display:block;font-size:14px}.hubtx small{display:block;font-size:11px;color:var(--t3)}
 .hubcl{display:flex;align-items:center;gap:8px;flex:none}
 .hubleg{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px}.hubleg .cdot{position:static;border:0}
 .hubflow{animation:hubdash 1.6s linear infinite}@keyframes hubdash{to{stroke-dashoffset:-22}}
@@ -1051,7 +1051,9 @@ html[data-page=chan] .cpanel,html[data-page=chan] .cpfab{display:none!important}
 .hubmaster{display:flex;justify-content:space-between;align-items:center;gap:16px;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:8px 0}.hubmaster b{font-size:16px}.hubmaster small{display:block;font-size:12px;color:var(--t3);margin-top:2px}.hubmaster.on{border-color:rgba(61,220,151,.6);background:rgba(61,220,151,.06)}
 .hubchips{margin:8px 0}
 #connMod.hubwide .mo{max-width:720px;width:100%}
-@media(max-width:1000px){.hubm{grid-template-columns:1fr;min-height:0}.hubsvg{display:none}.hubc{order:-1}}
+@media(max-width:1000px){.hubsvg{display:none}}
+@media(max-width:1140px){.hubm{grid-template-columns:minmax(0,1fr);min-height:0}.hubm>.hubsvg{display:none}.hubm>.hubc{order:-1}}
+@media(max-width:560px){.hubrow{flex-wrap:wrap}.hubrb{flex-basis:100%}.hubcl{width:100%;justify-content:space-between;padding-left:54px}}
 #p-kt .col{display:grid;gap:16px}
 .ktcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .ktl{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.03)}.ktl.k1{border-color:rgba(255,122,140,.45)}.ktl.k2{border-color:rgba(61,220,151,.4)}.ktl.k3{border-color:rgba(217,178,111,.5)}
