@@ -5,6 +5,75 @@
   display: none;
 }
 @media screen {
+  /* Hình dạng dùng chung cho cả nền tối: chuyển nền chỉ đổi màu. */
+  .shell :is(h2, h3):has(> .sx-mark) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+  .shell .sx-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    color: var(--gold);
+    background: var(--wash);
+  }
+  .shell h3 > .sx-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+  }
+  .shell .sx-avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin-right: 9px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--fg);
+    background: var(--hover);
+  }
+  .shell .vz-track i {
+    left: 16%;
+    right: 16%;
+    border-radius: 7px 7px 2px 2px;
+  }
+  .shell .vz-track b {
+    height: 3px;
+    border-radius: 2px;
+  }
+  .shell .vz-lines polyline {
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .shell .vz-lines button i {
+    width: 11px;
+    height: 11px;
+    margin: -5.5px;
+    background: var(--ink);
+    box-shadow: 0 0 0 3px var(--vz-1);
+  }
+  .shell .vz-rail {
+    height: 11px;
+    border-radius: 9px;
+  }
+  .shell .vz-rail i {
+    border-radius: 9px;
+  }
+  .shell .vz-stack {
+    height: 16px;
+  }
+  .shell .vz-stack i {
+    border-radius: 5px;
+  }
+
   html:has(.shell.light) {
     color-scheme: light;
   }
@@ -162,30 +231,13 @@
   }
 
   /* Biểu tượng hai tông ở tiêu đề khối. */
-  :root .shell.light :is(h2, h3):has(> .sx-mark) {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px 10px;
-  }
   :root .shell.light .sx-mark {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 30px;
-    height: 30px;
-    border-radius: 9px;
     color: var(--vk-base);
     background: var(--vk-base-bg);
   }
   :root .shell.light .sx-mark[data-alert] {
     color: var(--vk-late);
     background: var(--vk-late-bg);
-  }
-  :root .shell.light h3 > .sx-mark {
-    width: 26px;
-    height: 26px;
-    border-radius: 8px;
   }
   :root .shell.light .vz-card small {
     margin-top: 4px;
@@ -304,14 +356,6 @@
     background: currentColor;
   }
   :root .shell.light .sx-avatar {
-    display: inline-grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    margin-right: 9px;
-    border-radius: 9px;
-    font-size: 11px;
-    font-weight: 700;
     color: white;
     background: var(--hue);
   }
@@ -378,9 +422,6 @@
     --vz-2: #7db3f4;
   }
   :root .shell.light .vz-track i {
-    left: 16%;
-    right: 16%;
-    border-radius: 7px 7px 2px 2px;
     background: linear-gradient(180deg, #b3d4fb, #74adf2);
   }
   :root .shell.light .vz-columns [data-now] .vz-track i {
@@ -400,25 +441,10 @@
   :root .shell.light .vz-ticks ~ .vz-legend span.vz-kline::before {
     background: var(--fg);
   }
-  :root .shell.light .vz-lines polyline {
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  :root .shell.light .vz-lines button i {
-    width: 11px;
-    height: 11px;
-    margin: -5.5px;
-    background: white;
-    box-shadow: 0 0 0 3px var(--vz-1);
-  }
   :root .shell.light .vz-rail {
-    height: 11px;
-    border-radius: 9px;
     background: #e8f1fc;
   }
   :root .shell.light .vz-rail i {
-    border-radius: 9px;
     background: linear-gradient(
       90deg,
       var(--from, #3c90f5),
@@ -450,12 +476,6 @@
   }
   :root .shell.light .vz-rail b {
     background: var(--vz-2);
-  }
-  :root .shell.light .vz-stack {
-    height: 16px;
-  }
-  :root .shell.light .vz-stack i {
-    border-radius: 5px;
   }
 
   /* Danh sách trống: linh vật và câu gợi ý. */

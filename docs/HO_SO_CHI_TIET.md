@@ -29,5 +29,9 @@ AI dự báo, Marketing, Trao đổi, đồng bộ công nợ với kế toán.
 - Màu theo ý nghĩa: `--vk-base` quy mô, `--vk-good` đã thu hoặc xong, `--vk-wait` đang chờ hoặc còn nợ, `--vk-late` quá hạn. Mỗi màu có nền nhạt `-bg`.
 - Biểu đồ: xanh là phần đạt được, đỏ là mục tiêu, kỳ trước hoặc phần cần chú ý.
 - `lib/crm/tone.ts` chọn màu cho thẻ số liệu và nhãn trong bảng. Chỉ số bằng 0 không tô màu cảnh báo.
-- `components/crm/Mark.tsx` vẽ biểu tượng tiêu đề và ảnh chữ cái của khách. Nền tối không hiện các phần này. Đường xu hướng và mức so kỳ trước trên thẻ số liệu thuộc bảng điều hành, có ở cả hai nền.
+- `components/crm/Mark.tsx` vẽ biểu tượng tiêu đề và ảnh chữ cái của khách. Bản in không hiện các phần này. Đường xu hướng và mức so kỳ trước trên thẻ số liệu thuộc bảng điều hành, có ở cả hai nền.
+- Đồng bộ ba ứng dụng (duyệt 23/12/2026, lấy CRM làm chuẩn): hình dạng dùng chung cho cả nền sáng và nền tối, chuyển nền chỉ đổi màu.
+  - Biểu tượng Marketing là các ký hiệu `i-*`, `q-*` trong `index.html`, vẽ theo Lucide, nét 2. Logo mạng xã hội giữ nguyên. Hàm `markHeads()` tự thêm ô biểu tượng trước tiêu đề khối `.h3` theo bảng `MARKS`.
+  - Cỡ chữ Marketing: nội dung 13 đến 14px, chú thích 12px, tiêu đề khối 15px, số lớn 26 đến 32px.
+  - Biểu đồ Marketing: đường gấp khúc nét 3px có chấm rỗng, cột bo 7px, thanh ngang 11px. Màu nằm ở các biến `--sp*`, `--fn*`, `--heat`. Năm fanpage giữ màu thương hiệu trong `PAGES`.
 - `tests/tone.test.ts` giữ tương phản tối thiểu 4,5:1 cho chữ trên nền trắng và chữ trắng trên các nền đậm.

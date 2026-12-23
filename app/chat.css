@@ -340,7 +340,7 @@ body:has(.vc-app) {
   white-space: nowrap;
 }
 .vc-thread-text time {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--vc-muted);
 }
 .vc-thread-text small {
@@ -352,7 +352,7 @@ body:has(.vc-app) {
   gap: 4px;
   align-items: center;
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--vc-accent);
   font-weight: 700;
   font-style: normal;
@@ -484,7 +484,7 @@ body:has(.vc-app) {
 }
 .vc-msg small span {
   color: var(--vc-accent);
-  font-size: 11px;
+  font-size: 12px;
   gap: 3px;
 }
 .vc-bubble {

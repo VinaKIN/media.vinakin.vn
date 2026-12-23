@@ -287,7 +287,7 @@
   color: #7652cf;
 }
 .ph-intel h3 small {
-  font-size: 11px;
+  font-size: 12px;
   background: var(--vk-wash);
   border-radius: 6px;
   padding: 1px 6px;
@@ -329,7 +329,7 @@
   margin-top: 6px;
 }
 .ph-variants button small {
-  font-size: 11px;
+  font-size: 12px;
 }
 .ph-variants svg,
 .ph-pair svg {

@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-// Trang trí của nền sáng (app/light.css). Nền tối và bản in không hiện.
+// Trang trí trên màn hình (app/light.css). Bản in không hiện.
 const marks: [RegExp, LucideIcon, boolean?][] = [
   [/12 tháng|nhịp mua|thống kê|chỉ tiêu/i, ChartColumn],
   [/tuổi nợ|quá hạn/i, Clock3, true],
