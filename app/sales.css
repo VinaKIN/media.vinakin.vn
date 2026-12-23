@@ -188,7 +188,7 @@ dialog.sx-dialog.wide {
   width: min(1050px, 96vw);
 }
 dialog.sx-dialog.side {
-  width: min(600px, 100vw);
+  width: min(600px, 100%);
   height: 100dvh;
   max-height: 100dvh;
   margin: 0 0 0 auto;
@@ -301,7 +301,7 @@ dialog.sx-dialog.side {
   dialog.sx-dialog.wide {
     height: 100dvh;
     max-height: 100dvh;
-    width: 100vw;
+    width: 100%;
     margin: 0;
     border-radius: 0;
   }
@@ -463,11 +463,7 @@ dialog.sx-dialog.side {
     box-shadow: none;
   }
   .sx-dialog:has(.sx-document)
-    :is(
-      header,
-      .sx-actions,
-      .sx-body > :not(.sx-document, .cx-overview)
-    ) {
+    :is(header, .sx-actions, .sx-body > :not(.sx-document, .cx-overview)) {
     display: none;
   }
   .shell .sx-document,
@@ -582,8 +578,16 @@ a.sx-jump:hover {
   }
 }
 
-.sx-thumb { display:inline-flex; margin-right:8px; vertical-align:middle; }
-.sx-thumb .sx-drawing { width:34px; height:34px; border-radius:6px; }
+.sx-thumb {
+  display: inline-flex;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.sx-thumb .sx-drawing {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+}
 
 .sx-list:not([hidden]) {
   display: contents;
@@ -610,6 +614,8 @@ a.sx-jump:hover {
   align-items: start;
 }
 .sx-record-cols > aside {
+  position: static;
+  height: auto;
   padding: 14px;
   /* Stay below the top bar instead of covering it. */
   top: 60px;
@@ -666,10 +672,13 @@ a.sx-jump:hover {
   color: var(--gold);
 }
 .sx-tag[data-color="Xanh lá"] {
-  color: #3fa36b;
+  color: var(--green);
 }
 .sx-tag[data-color="Xanh dương"] {
-  color: #5b8fd9;
+  color: #8fb8f5;
+}
+.light .sx-tag[data-color="Xanh dương"] {
+  color: #2b5cab;
 }
 .sx-dialog header h2 {
   margin-right: auto;
@@ -687,14 +696,135 @@ a.sx-jump:hover {
     display: none;
   }
 }
-@media print {
-  .shell:has(.sx-record):not(:has(.sx-document)) :is(nav, aside, .hero, .toolbar) {
-    display: none;
-  }
-}
 
 .sx-body {
   grid-auto-rows: max-content;
+}
+.sx-report {
+  display: inline-flex;
+}
+.sx .sx-report button:not(.primary) + button {
+  margin-left: -1px;
+  padding-inline: 10px;
+}
+.sx-goals {
+  min-width: 720px;
+}
+.sx-goals input {
+  width: 100%;
+  min-width: 88px;
+  text-align: right;
+}
+.sx-goals :is(td, th) {
+  padding: 4px 6px;
+}
+.sx-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.sx-weekday {
+  text-align: center;
+  font-size: 12px;
+  color: var(--soft);
+}
+.sx-calendar section {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px;
+  min-height: 96px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+}
+.sx-calendar.week section {
+  min-height: 260px;
+}
+.sx-calendar section[data-other] {
+  opacity: 0.55;
+}
+.sx-calendar header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.sx .sx-calendar header button:not(.primary),
+.sx .sx-hours .sx-add {
+  min-height: 30px;
+  gap: 0;
+  padding: 4px 8px;
+  border-color: transparent;
+  background: none;
+}
+.sx .sx-calendar header button[aria-current] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.sx-daylabel {
+  display: none;
+}
+.sx .sx-slot:not(.primary) {
+  display: grid;
+  justify-content: stretch;
+  text-align: left;
+  gap: 0;
+  padding: 4px 8px;
+  width: 100%;
+  min-width: 0;
+}
+.sx-slot :is(b, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.sx-hours > div {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 8px;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+  align-items: start;
+}
+.sx-hours > div > span {
+  color: var(--soft);
+  padding-top: 8px;
+}
+.sx-hours > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sx .sx-hours .sx-slot:not(.primary) {
+  width: auto;
+  max-width: 100%;
+}
+@media (max-width: 860px) {
+  .sx-calendar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sx-weekday,
+  .sx-calendar.month section[data-empty],
+  .sx-calendar.month section[data-other] {
+    display: none;
+  }
+  .sx-calendar section,
+  .sx-calendar.week section {
+    min-height: 0;
+  }
+  .sx-daylabel {
+    display: inline;
+  }
+  .sx .sx-calendar button:not(.primary),
+  .sx .sx-hours button:not(.primary) {
+    min-height: 40px;
+  }
+}
+.sx-progress {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .sx-care {
@@ -711,6 +841,9 @@ a.sx-jump:hover {
   text-align: left;
 }
 .sx fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 14px;
   border: 1px solid var(--line);
   border-radius: 8px;
 }
@@ -725,7 +858,7 @@ a.sx-jump:hover {
   }
 }
 
-.sx :is(input, select, textarea):disabled {
+.sx :is(input, select, textarea, button):disabled {
   opacity: 0.45;
 }
 
@@ -744,16 +877,20 @@ html[data-theme="light"] .vz-grid {
   --vz-3: #e01b41;
 }
 .vz-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
   padding: 16px;
 }
-.vz-wide {
-  grid-column: span 2;
+.vz-block {
+  display: grid;
+  min-width: 0;
+  grid-column: span var(--w3);
 }
-.vz-card h2 {
+.vz-block > * {
+  min-width: 0;
+}
+.vz-card h3 {
   font-size: 15px;
   margin: 0;
 }
@@ -788,7 +925,8 @@ html[data-theme="light"] .vz-grid {
   position: relative;
   display: block;
   height: 160px;
-  background: linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat,
+  background:
+    linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat,
     linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat,
     linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat;
 }
@@ -979,12 +1117,15 @@ html[data-theme="light"] .vz-grid {
   .vz-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .vz-block {
+    grid-column: span var(--w2);
+  }
 }
 @media (max-width: 720px) {
   .vz-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .vz-wide {
+  .vz-block {
     grid-column: auto;
   }
 }
@@ -992,6 +1133,408 @@ html[data-theme="light"] .vz-grid {
 .sx .vz-columns button:not(.primary) {
   grid-template-columns: minmax(0, 1fr);
   justify-content: stretch;
+}
+
+.vz-head {
+  display: grid;
+  gap: 4px;
+}
+.vz-list :is(td, th) {
+  white-space: nowrap;
+  padding: 8px;
+  text-align: left;
+}
+.vz-list table {
+  width: 100%;
+}
+.sx .vz-bars > button:not(.primary) {
+  display: grid;
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 0;
+  justify-content: stretch;
+  align-items: center;
+  text-align: left;
+}
+.sx .vz-legend button:not(.primary) {
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  min-height: 24px;
+  font-size: 12px;
+}
+.vz-legend button::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.sx .vz-tools button:not(.primary) {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .sx .vz-bars > button:not(.primary),
+  .sx .vz-legend button:not(.primary),
+  .sx .vz-tools button:not(.primary),
+  .sx-role select,
+  .sx input:not([type="checkbox"]),
+  .shell .tools-list > summary {
+    min-height: 40px;
+  }
+}
+
+.vz-total {
+  position: sticky;
+  left: 8px;
+}
+.shell .sx-dialog {
+  --vz-1: #b8860b;
+  --vz-2: #4a86d9;
+  --vz-3: #2a9d7a;
+}
+.shell.light .sx-dialog,
+html[data-theme="light"] .shell .sx-dialog {
+  --vz-1: #2a6bc4;
+  --vz-2: #b06f00;
+  --vz-3: #0f8a68;
+}
+.vz-board {
+  display: grid;
+  gap: 28px;
+}
+.vz-section {
+  display: grid;
+  gap: 12px;
+}
+.vz-section > h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.vz-section .vz-card {
+  min-width: 0;
+}
+.vz-readout {
+  min-height: 1.4em;
+}
+.vz-table {
+  margin-top: auto;
+}
+.sx .vz-table summary {
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 24px;
+  justify-content: flex-start;
+  color: var(--soft);
+  text-decoration: underline;
+}
+@media (max-width: 1100px) {
+}
+@media (max-width: 720px) {
+  .vz-board {
+    gap: 22px;
+  }
+  .sx .vz-table summary {
+    min-height: 40px;
+  }
+}
+.vz-goal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--fg);
+}
+.vz-legend span.vz-none::before {
+  display: none;
+}
+.vz-matrix {
+  display: grid;
+  gap: 4px;
+  align-items: end;
+  font-size: 12px;
+}
+.vz-matrix > span {
+  align-self: center;
+}
+.sx .vz-matrix button:not(.primary) {
+  display: grid;
+  gap: 2px;
+  align-content: end;
+  justify-items: stretch;
+  text-align: center;
+  height: 52px;
+  min-height: 52px;
+  padding: 4px 2px;
+  border-color: transparent;
+  border-bottom-color: var(--line);
+  border-radius: 0;
+  background: none;
+}
+.vz-matrix i {
+  margin: 0 auto;
+  width: min(70%, 28px);
+  border-radius: 3px 3px 0 0;
+  background: var(--vz-1);
+}
+.vz-watch {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+}
+.vz-watch > div {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.sx .vz-watch > div > button:not(.primary) {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+}
+.vz-watch > div > button > span {
+  display: grid;
+  gap: 2px;
+}
+.vz-watch > div > button > span + span {
+  text-align: right;
+}
+.vz-watch strong {
+  font-variant-numeric: tabular-nums;
+}
+.metric small.metric-change {
+  color: var(--soft);
+}
+.metric-spark {
+  width: 100%;
+  height: 24px;
+  margin-top: auto;
+  overflow: visible;
+}
+.metric-spark polyline {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.sx .sx-board-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sx-arrange {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.sx-arrange li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: grab;
+}
+.sx-arrange li[data-held] {
+  opacity: 0.5;
+}
+.sx-arrange li > label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sx .sx-arrange li > select {
+  width: auto;
+}
+.sx-said {
+  min-height: 1.4em;
+  margin: 0;
+}
+
+.sx-steps {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(84px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 6px;
+  list-style: none;
+  overflow-x: auto;
+}
+.sx .sx-steps button:not(.primary) {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: 8px 6px;
+  font-size: 12px;
+  text-align: center;
+  border-width: 1px 1px 3px;
+}
+.sx .sx-steps li[data-done] button:not(.primary) {
+  border-bottom-color: var(--gold);
+}
+.sx .sx-steps button[aria-current]:not(.primary) {
+  border-color: var(--gold);
+  background: var(--hover);
+  opacity: 1;
+}
+.sx-paper {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.sx-paper table {
+  width: 100%;
+}
+.sx-paper h4 {
+  margin: 14px 0 4px;
+}
+.sx-paper ul {
+  margin: 0 0 10px;
+  padding-left: 18px;
+}
+.shell .sx.sx-notices summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+.sx-remind {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.sx-notices details > button {
+  margin: 8px 0;
+}
+.sx-notices .sx-remind a {
+  margin: 0;
+  padding: 0 0 6px;
+  border: 0;
+}
+@media print {
+  .sx-steps {
+    display: none;
+  }
+  .sx-document .scroll {
+    overflow: visible;
+  }
+  .sx-paper {
+    padding: 0;
+    border: 0;
+  }
+  .sx-paper .scroll {
+    margin: 10px 0 12px;
+  }
+  /* The page behind the preview must not add blank sheets. */
+  .shell:has(.sx-paper) :not(:has(.sx-paper)):not(.sx-paper):not(.sx-paper *) {
+    display: none !important;
+  }
+  .shell:has(.sx-paper),
+  .shell :has(.sx-paper) {
+    position: static;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .shell .sx-paper :is(th, td) {
+    position: static;
+    width: auto;
+    padding: 6px;
+    font-size: 11px;
+    overflow-wrap: normal;
+    white-space: normal;
+    border: 1px solid #999;
+    background: white;
+  }
+  .shell .sx-paper td:not(:first-child) {
+    white-space: nowrap;
+  }
+}
+
+/* Printing a record: only the record itself, black on white, in either theme.
+   A quote or order prints its document; other records print what is shown. */
+@media print {
+  body:has(.sx-record, .sx-dialog.side) {
+    background: white;
+  }
+  .shell:has(.sx-record)
+    :not(:has(.sx-record)):not(.sx-record):not(.sx-record *),
+  .sx-record:has(.sx-document)
+    :not(:has(.sx-document)):not(.sx-document):not(.sx-document *),
+  .shell:has(.sx-dialog.side):not(:has(.sx-record))
+    :not(:has(.sx-dialog.side)):not(.sx-dialog.side):not(.sx-dialog.side *) {
+    display: none !important;
+  }
+  .shell:has(.sx-record, .sx-dialog.side),
+  .shell :has(.sx-record, .sx-dialog.side),
+  .shell .sx-record,
+  .shell .sx-record-cols,
+  .sx-record :has(.sx-document),
+  .shell .sx-dialog.side,
+  .sx-dialog.side > form,
+  .shell :is(.sx-record, .sx-dialog.side) .sx-body {
+    position: static;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: white;
+    box-shadow: none;
+  }
+  .sx-dialog.side::backdrop {
+    display: none;
+  }
+  .shell :is(.sx-record, .sx-dialog.side) * {
+    color: #0b2545 !important;
+    border-color: #bbb !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  :is(.sx-record, .sx-dialog.side)
+    :is(
+      button,
+      .sx-link,
+      .sx-tabs,
+      .sx-quick,
+      .sx-actions,
+      .sx-open,
+      summary,
+      [role="status"]
+    ) {
+    display: none !important;
+  }
+  .sx-record .panel {
+    padding: 0 0 12px;
+    border: 0;
+  }
+}
+html:has(.shell.light) {
+  color-scheme: light;
 }
 
 /* Customer page: figures, buying rhythm, tables and the care view. */
@@ -1206,6 +1749,63 @@ html[data-theme="light"] .cx-chart {
 }
 .cx-pick .cx-on > td {
   background: var(--hover);
+  color: var(--fg);
+}
+/* On paper: plain blocks, so a table running onto the next page pushes what
+   follows, and the chart and buying line keep their marks. */
+@media print {
+  .shell :is(.cx-overview, .cx-main, .cx-side, .cx-overview section) {
+    display: block;
+  }
+  .shell :is(.cx-main, .cx-side) > * {
+    margin-bottom: 16px;
+  }
+  .shell .cx-overview section > * + * {
+    margin-top: 10px;
+  }
+  .shell .cx-overview :is(.cx-tiles, .vz-plot, tr, li) {
+    break-inside: avoid;
+  }
+  .shell .cx-overview h3 {
+    break-after: avoid;
+  }
+  .shell .cx-overview :is(.cx-line *, .cx-keys span, .vz-track, .vz-track i) {
+    print-color-adjust: exact;
+  }
+  .shell .cx-overview :is(.cx-line i, .vz-track i),
+  .shell .cx-overview .cx-keys .cx-k-buy::before {
+    background: #b8860b !important;
+  }
+  .shell .cx-overview .cx-line em,
+  .shell .cx-overview .cx-keys .cx-k-next::before {
+    border-color: #b8860b !important;
+    background: white !important;
+  }
+  .shell .cx-overview .cx-line .cx-rail {
+    background: #bbb !important;
+  }
+  .shell .cx-overview .cx-line b,
+  .shell .cx-overview .cx-keys .cx-k-now::before {
+    background: #0b2545 !important;
+  }
+  .shell .cx-overview .vz-columns button {
+    display: grid !important;
+  }
+  .shell .cx-overview .red[role="status"] {
+    display: block !important;
+  }
+  .shell .cx-overview .vz-track {
+    border-bottom: 1px solid;
+  }
+  .shell .cx-overview select {
+    appearance: none;
+    border: 0;
+    padding: 0;
+  }
+  .shell .cx-overview .vz-readout,
+  .shell .sx-record a.customer-button {
+    display: none !important;
+  }
 }
 @media (min-width: 1180px) {
   .sx-record .cx-overview {
@@ -1303,19 +1903,6 @@ html[data-theme="light"] .cx-chart {
   justify-content: space-between;
   gap: 8px;
 }
-.cx-steps {
-  display: flex;
-  gap: 3px;
-}
-.cx-steps i {
-  flex: 1;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--line);
-}
-.cx-steps i[data-on] {
-  background: var(--gold);
-}
 .cx-bars {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -1398,4 +1985,110 @@ html[data-theme="light"] .cx-chart {
 .shell.light .sx-tag[data-color="Xanh dương"] {
   --tag: var(--vk-base);
   --tag-bg: var(--vk-base-bg);
+}
+
+/* Printing a dashboard, list or report: black on white in either theme. Bars
+   keep their own greys, so they can be told apart without colour. */
+@media print {
+  .shell:not(:has(.sx-record, .sx-document, .sx-dialog.side)) {
+    --fg: #000;
+    --soft: #333;
+    --muted: #333;
+    --line: #999;
+    --gold: #000;
+    --green: #000;
+    --red: #000;
+    --aqua: #000;
+    --ink: #fff;
+    --card: #fff;
+    --wash: transparent;
+    --hover: transparent;
+    --shadow: none;
+    display: block;
+    min-height: 0;
+    background: white;
+    color: black;
+  }
+  body:has(.shell) {
+    background: white;
+  }
+  .shell:not(:has(.sx-record, .sx-document, .sx-dialog.side))
+    :is(
+      .bar,
+      .sx-role,
+      .mascot,
+      .hero .customer-button,
+      .tools-list,
+      .sx-tabs,
+      .panel:has(.sx-reports),
+      .sx-line:not(.sx-filters),
+      .sx-filters :is(label, button, select),
+      .vz-card [aria-pressed="false"],
+      .vz-table summary,
+      .vz-readout
+    ) {
+    display: none;
+  }
+  .shell:not(:has(.sx-record, .sx-document, .sx-dialog.side)) .sheet {
+    padding: 0;
+  }
+  .shell .sheet > :last-child,
+  .shell .sheet footer {
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+  .shell:not(:has(.sx-record, .sx-document, .sx-dialog.side))
+    .sheet
+    :is(.hero, .panel, .metric, th, td, button, a, select, input) {
+    background: none;
+    color: #000;
+    box-shadow: none;
+    text-shadow: none;
+  }
+  .shell .hero {
+    min-height: 0;
+    padding: 0 0 8px;
+    border: 0;
+  }
+  .shell .sheet :is(.metric, .vz-card, .vz-block, tr) {
+    break-inside: avoid;
+  }
+  .shell .sheet :is(h2, h3) {
+    break-after: avoid;
+  }
+  .shell .sheet :is(.vz-grid, .vz-board, .vz-card) {
+    --vz-1: #777;
+    --vz-2: #b8b8b8;
+    --vz-3: #e6e6e6;
+  }
+  .shell .sheet :is(.vz-card, .vz-board, .vz-grid, .metric) * {
+    print-color-adjust: exact;
+  }
+  .shell .vz-stack i,
+  .shell .vz-legend span::before,
+  .shell .vz-rail {
+    outline: 1px solid #777;
+  }
+  .shell .sx-grid .scroll {
+    overflow: visible;
+  }
+  .shell .sx-grid :is(td, th) {
+    position: static;
+    max-width: none;
+    padding: 5px 6px;
+    font-size: 11px;
+    overflow: visible;
+  }
+  .shell .sx-grid :is(td, th) button:not(.primary) {
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: visible;
+  }
+  .shell .sx-grid :is(td, th):has(> input[type="checkbox"]),
+  .shell .sx-grid th svg {
+    display: none;
+  }
 }

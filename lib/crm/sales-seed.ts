@@ -1,3 +1,4 @@
+import { salesBrands } from "./sales-model";
 import {
   customers,
   products,
@@ -163,7 +164,11 @@ export function seed(now: string): DB {
         name,
         parent: "LH" + group,
         unit,
-        brand: ["VinaKIN DOOR", "Mẫu A", "Mẫu B"][n % 3],
+        // Assumed brands: the five codes on recent orders get one each.
+        brand:
+          salesBrands[
+            [1, 6, 3, 2, 4].includes(n) ? [1, 6, 3, 2, 4].indexOf(n) : n % 5
+          ],
         nature: group === 5 ? "Dịch vụ" : group === 6 ? "Combo" : "Hàng hóa",
         origin: "Việt Nam",
         color: colors[i],

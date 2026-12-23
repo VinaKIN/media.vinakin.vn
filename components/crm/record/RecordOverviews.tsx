@@ -1,6 +1,7 @@
 import { type ReactNode } from "react";
 import { Mark } from "../Mark";
 import { useSales } from "../useSales";
+import { DealFacts, StepBar } from "./DealTabs";
 import { Facts } from "../SalesUI";
 import { steps, type Row } from "../../../lib/crm/sales-model";
 import {
@@ -303,12 +304,9 @@ export function DealOverview({
           <h3>
             Bước {f.step}/{steps.length} · {steps[f.step - 1]}
           </h3>
-          <div className="cx-steps" aria-hidden="true">
-            {steps.map((name, i) => (
-              <i key={name} title={name} data-on={i < f.step || undefined} />
-            ))}
-          </div>
+          <StepBar row={r} />
           <div className="cx-next">{action}</div>
+          <DealFacts row={r} />
         </section>
         <Goods r={r} />
         <section>

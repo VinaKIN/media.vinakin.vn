@@ -1,3 +1,4 @@
+import { missingToMove } from "./deal";
 import {
   type Changes,
   type Row,
@@ -142,7 +143,10 @@ export function scope(db: DB, role: Role): DB {
               name: "Cơ hội chưa giao",
               rep: "",
             }
-          : r,
+          : r.repGoals
+            ? // Other people's targets stay with the managers.
+              { ...r, repGoals: { [reps[0]]: r.repGoals[reps[0]] } }
+            : r,
       ]),
   );
 }
@@ -237,18 +241,18 @@ const keys: Record<Row["kind"], string> = {
   customer:
     "name rep group city address phone email taxId source note credit days contact shortName industry legal scale shipping terms parent",
   contact: "name customer phone email main job channel birthday note",
-  deal: "name customer rep note lines next verification proposal stockCheck eta feedback amount",
+  deal: "name customer rep note lines next verification proposal stockCheck eta feedback amount rival due",
   product:
     "name parent unit brand origin color spec nature convert ratio length width height radius weight density mode minimum prices tax minStock warranty terms keywords description warehouse parts note",
   category: "name parent note",
   activity:
-    "name customer contact deal order rep date time group priority repeat points note status duration location end attendees progress allDay",
+    "name customer contact deal order target rep date time group priority repeat points note status duration location end attendees progress allDay",
   policy: "name parent sku group minQty threshold priority from until discount",
   movement: "name sku warehouse to qty note",
   quote: "name customer deal lines discount until note",
   order:
     "name customer quote lines discount due eta note warehouse address receiver",
-  config: "odds deadlines goals limits service",
+  config: "odds deadlines goals repGoals limits service",
   // After-sales kinds keep their own field lists in sales-after.
   return: "",
   refund: "",
@@ -426,6 +430,17 @@ export function execute(
         t.director === null || t.director >= (t.manager ?? 0),
         "Ngưỡng Giám đốc phải từ mức QLKD trở lên.",
       );
+      const staff = r.repGoals;
+      if (staff)
+        ensure(
+          Object.keys(staff).length === reps.length &&
+            reps.every((n) => staff[n]) &&
+            r.goals?.every(
+              (goal, i) =>
+                goal === reps.reduce((all, n) => all + staff[n][i], 0),
+            ),
+          "Tổng mục tiêu nhân viên phải bằng mục tiêu công ty ở từng tháng.",
+        );
     }
     if (kind === "customer" && before && before.rep !== r.rep)
       ensure(leader, "Chỉ quản lý được phân công.");
@@ -441,8 +456,12 @@ export function execute(
       ensure(client.active, "Khách hàng đã ngừng theo dõi.");
       if (kind !== "deal" && kind !== "activity") r.rep = client.rep;
     }
+    // Work on a lead comes before there is a customer.
+    const lead =
+      kind === "activity" && r.target ? own(r.target, "lead") : undefined;
     if (["quote", "order", "contact", "activity", "deal"].includes(kind))
-      ensure(r.customer, "Chọn khách hàng.");
+      ensure(r.customer || lead, "Chọn khách hàng.");
+    if (lead && !r.rep) r.rep = lead.rep;
     if (!leader && !shared.includes(kind))
       ensure(r.rep === reps[0], "Chỉ được thao tác cho Hoàng Anh.");
     if (r.deal)
@@ -845,27 +864,10 @@ export function execute(
         ensure(s === 7 && next === 9, "Không được nhảy bước.");
         requireReason();
       }
-      const quotes = list(db, "quote").filter(
-        (q) => q.deal === r.id && latest(db, q),
-      );
-      const ok = [
-        false,
-        r.customer && r.rep && r.note,
-        r.verification,
-        r.proposal && r.lines?.length,
-        r.stockCheck &&
-          (!r.lines?.some(
-            (l) => inventory(db)(l.sku).available < quantity(l),
-          ) ||
-            r.eta),
-        quotes.some((q) => q.sent),
-        r.feedback,
-        quotes.some((q) => q.status === "Đồng ý"),
-        true,
-      ][s];
+      const missing = missingToMove(db, r, (q) => latest(db, q));
       ensure(
-        ok,
-        "Thiếu điều kiện chuyển bước. Kiểm tra thông tin, tồn kho và báo giá.",
+        !missing.length,
+        "Thiếu điều kiện chuyển bước: " + missing.join(", ") + ".",
       );
       if (next === 9)
         ensure(
@@ -897,6 +899,7 @@ export function execute(
     if (a === "finish") {
       r.result = reason;
       r.status = "Hoàn thành";
+      r.handled = day;
       if (r.repeat === "Tuần" || r.repeat === "Tháng") {
         const d = new Date(r.date);
         if (r.repeat === "Tuần") d.setUTCDate(d.getUTCDate() + 7);
@@ -912,6 +915,7 @@ export function execute(
           id: nextCode(db, "activity"),
           date: d.toISOString().slice(0, 10),
           result: undefined,
+          handled: undefined,
           status: "Cần làm",
         });
       }

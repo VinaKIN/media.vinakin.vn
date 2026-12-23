@@ -1,0 +1,496 @@
+// One source for every dashboard figure: a chart and its popup read the same
+// entries, so their totals cannot drift apart.
+import type { ModuleSlug } from "../../config/business-menu.config";
+import { salesBrands, steps, type DB, type Row } from "./sales-model";
+import {
+  confirmed,
+  dealLane,
+  debt,
+  days,
+  dues,
+  monthKey,
+  paid,
+  plus,
+  saleEntries,
+  saleLines,
+  sum,
+  total,
+  totals,
+  vi,
+} from "./sales-calc";
+
+export type Entry = {
+  id: string;
+  amount: number;
+  // The amount broken down by the day it belongs to, for the trend tab.
+  points: [string, number][];
+};
+export type Slice = {
+  key: string;
+  label: string;
+  entries: Entry[];
+  prior?: number | null;
+};
+export type Panel = {
+  name: string;
+  how: string;
+  unit: "money" | "count";
+  everything?: boolean;
+  // Where the full list lives, when it is not a report.
+  page?: ModuleSlug;
+  report: Record<string, string>;
+  slices: Slice[];
+};
+export const sliceValue = (panel: Panel, slice: Slice) =>
+  panel.unit === "count"
+    ? slice.entries.length
+    : sum(slice.entries, (e) => e.amount);
+
+export type Board = {
+  db: DB;
+  orders: Row[];
+  deals: Row[];
+  reps: string[];
+  approvals: Row[];
+  tasks: Row[];
+  from: string;
+  to: string;
+  today: string;
+  period: string;
+  // One brand only; empty means every brand.
+  brand?: string;
+};
+
+const entry = (id: string, points: [string, number][]): Entry => ({
+  id,
+  points,
+  amount: sum(points, (p) => p[1]),
+});
+const inside = (date: string, from: string, to: string) =>
+  date >= from && date <= to;
+const receipts = (orders: Row[], from: string, to: string) =>
+  orders.filter(confirmed).flatMap((o) => {
+    if (!paid(o, from, to)) return [];
+    const points = [
+      ...(o.payments ?? [])
+        .filter((p) => !p.void)
+        .map((p) => [p.date, p.amount] as [string, number]),
+      ...(o.refunds ?? []).map((p) => [p.date, -p.amount] as [string, number]),
+    ].filter((p) => inside(p[0], from, to));
+    return [{ id: o.id, points, amount: paid(o, from, to) }];
+  });
+const placedIn = (orders: Row[], from: string, to: string) =>
+  orders.filter((o) => confirmed(o) && inside(o.date, from, to));
+
+// A brand's part of an amount that belongs to a whole record. The cut points are
+// cumulative, so the five brands always add back to the original to the đồng.
+export function brandPart(db: DB, r: Row, brand: string) {
+  const lines = totals(r.lines ?? [], r.discount).breakdown;
+  const all = sum(lines, (l) => l.amount) || 1;
+  const upTo = (count: number) => {
+    const names = salesBrands.slice(0, count);
+    return (
+      lines.reduce(
+        (n, l, i) =>
+          names.includes(db[r.lines![i].sku]?.brand ?? "") ? n + l.amount : n,
+        0,
+      ) / all
+    );
+  };
+  const n = salesBrands.indexOf(brand);
+  const low = upTo(n),
+    high = upTo(n + 1);
+  return (amount: number) =>
+    Math.round(amount * high) - Math.round(amount * low);
+}
+
+// The matching elapsed part of the period before, or null before the data starts.
+export function priorRange(from: string, to: string, period: string) {
+  const length = days(from, to) + 1,
+    months =
+      period === "Năm" ? 12 : period === "Quý" ? 3 : period === "Tháng" ? 1 : 0;
+  const prev = new Date(from);
+  if (months) prev.setUTCMonth(prev.getUTCMonth() - months);
+  else prev.setUTCDate(prev.getUTCDate() - (period === "Tuần" ? 7 : length));
+  const start = prev.toISOString().slice(0, 10);
+  if (start < "2026-01-01") return null;
+  return {
+    from: start,
+    to: plus(start, Math.min(length - 1, days(start, from) - 1)),
+  };
+}
+
+export const ageBuckets: [string, string][] = [
+  ["chua-han", "Chưa đến hạn"],
+  ["1-30", "1–30 ngày"],
+  ["31-60", "31–60 ngày"],
+  ["61-90", "61–90 ngày"],
+  ["tren-90", "Trên 90 ngày"],
+];
+const lanes = ["Khảo sát", "Tư vấn", "Báo giá", "Chốt & triển khai"];
+export const shareNames = ["Đủ", "Một phần", "Chưa"];
+const delivery = (o: Row) => {
+  const lines = o.lines ?? [];
+  return lines.every((l) => (l.delivered ?? 0) >= l.qty)
+    ? 0
+    : lines.some((l) => (l.delivered ?? 0) > 0)
+      ? 1
+      : 2;
+};
+export const statusRows: [string, string, string[], (o: Row) => number][] = [
+  ["giao", "Giao hàng", shareNames, delivery],
+  ["thu", "Thu tiền", shareNames, (o) => (!debt(o) ? 0 : paid(o) ? 1 : 2)],
+  [
+    "ghi",
+    "Ghi doanh số",
+    ["Đã ghi", "Chưa ghi"],
+    (o) => (o.recognition === "Đã ghi" ? 0 : 1),
+  ],
+];
+
+export function panels(b: Board): Record<string, Panel> {
+  const { db, orders, from, to, today } = b;
+  const prior = priorRange(from, to, b.period);
+  const brand = b.brand ?? "";
+  const ofBrand = (r: Row, index: number) =>
+    !brand || db[r.lines![index].sku]?.brand === brand;
+  // Sales follow the order lines; money and pipeline are shared out by value.
+  const part = (list: Entry[]): Entry[] =>
+    !brand
+      ? list
+      : list.flatMap((e) => {
+          const cut = brandPart(db, db[e.id], brand);
+          const points = e.points
+            .map(([date, amount]) => [date, cut(amount)] as [string, number])
+            .filter((point) => point[1]);
+          return points.length ? [entry(e.id, points)] : [];
+        });
+  const sales = (list: Row[], start: string, end: string): Entry[] =>
+    list.filter(confirmed).flatMap((o) => {
+      const points = (
+        brand
+          ? saleLines(o, start, end).filter((e) => ofBrand(o, e.index))
+          : saleEntries(o).filter((e) => inside(e.date, start, end))
+      ).map((e) => [e.date, e.amount] as [string, number]);
+      return points.length ? [entry(o.id, points)] : [];
+    });
+  const whole = (o: Row) => entry(o.id, [[o.date, total(o)]]);
+  const placed = placedIn(orders, from, to),
+    booked = sales(orders, from, to),
+    sold = orders.filter(confirmed);
+  const one = (entries: Entry[], value: number | null): Slice[] => [
+    { key: "all", label: "Toàn bộ", entries, prior: value },
+  ];
+  const debts = (list: Row[]) =>
+    part(
+      list.flatMap((o) =>
+        debt(o) ? [{ id: o.id, amount: debt(o), points: duePoints(o) }] : [],
+      ),
+    );
+  const duePoints = (o: Row) =>
+    dues(o)
+      .filter((d) => d.amount)
+      .map((d) => [d.date, d.amount] as [string, number]);
+  const dueSlice = (
+    key: string,
+    label: string,
+    test: (date: string) => boolean,
+  ): Slice => ({
+    key,
+    label,
+    entries: part(
+      sold.flatMap((o) => {
+        const points = duePoints(o).filter((p) => test(p[0]));
+        return points.length ? [entry(o.id, points)] : [];
+      }),
+    ),
+  });
+
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const key = monthKey(i);
+    return {
+      key: String(i + 1),
+      label: "Tháng " + (i + 1),
+      entries: sales(orders, key + "-01", key + "-31"),
+      // A month still running is compared with the same days a month earlier.
+      prior: i
+        ? sum(
+            sales(
+              orders,
+              monthKey(i - 1) + "-01",
+              monthKey(i - 1) +
+                (key === today.slice(0, 7) ? today.slice(7) : "-31"),
+            ),
+            (e) => e.amount,
+          )
+        : null,
+    };
+  });
+
+  const length = to < from ? 0 : days(from, to) + 1,
+    step = Math.max(1, Math.ceil(length / 6));
+  const running = Array.from(
+    { length: Math.ceil(length / step) },
+    (_, i): Slice => {
+      const offset = Math.min(length, (i + 1) * step) - 1,
+        end = plus(from, offset);
+      const before = prior
+        ? sum(
+            sales(
+              orders,
+              prior.from,
+              plus(prior.from, Math.min(offset, days(prior.from, prior.to))),
+            ),
+            (e) => e.amount,
+          )
+        : null;
+      return {
+        key: end,
+        label: "Đến " + vi(end),
+        entries: sales(orders, from, end),
+        prior: before,
+      };
+    },
+  );
+
+  const open = b.deals.filter((d) => d.status === "Đang mở");
+
+  // Five biggest groups of sold lines, then everything else together.
+  const topFive = (group: (item: Row | undefined, sku: string) => string) => {
+    const groups = new Map<string, Map<string, [string, number][]>>();
+    for (const o of sold)
+      for (const e of saleLines(o, from, to)) {
+        if (!ofBrand(o, e.index)) continue;
+        const sku = o.lines![e.index].sku,
+          name = group(db[sku], sku);
+        const byOrder =
+          groups.get(name) ?? new Map<string, [string, number][]>();
+        byOrder.set(o.id, [...(byOrder.get(o.id) ?? []), [e.date, e.amount]]);
+        groups.set(name, byOrder);
+      }
+    const ranked = [...groups]
+      .map(([name, byOrder]): Slice => ({
+        key: name,
+        label: name,
+        entries: [...byOrder].map(([id, points]) => entry(id, points)),
+      }))
+      .sort(
+        (a, b) =>
+          sum(b.entries, (e) => e.amount) - sum(a.entries, (e) => e.amount),
+      );
+    const top = ranked.slice(0, 5);
+    if (ranked.length > 5) {
+      const rest = new Map<string, [string, number][]>();
+      for (const e of ranked.slice(5).flatMap((s) => s.entries))
+        rest.set(e.id, [...(rest.get(e.id) ?? []), ...e.points]);
+      top.push({
+        key: "Còn lại",
+        label: "Còn lại",
+        entries: [...rest].map(([id, points]) => entry(id, points)),
+      });
+    }
+    return top;
+  };
+
+  const monday = plus(today, -((new Date(today).getUTCDay() + 6) % 7));
+  const weeks = [0, 1, 2, 3].map((i) => {
+    const start = plus(monday, 7 * i),
+      end = plus(start, 6);
+    return dueSlice(
+      "t" + (i + 1),
+      vi(start).slice(0, 5) + "–" + vi(end).slice(0, 5),
+      (d) => d >= today && d >= start && d <= end,
+    );
+  });
+
+  const brands: Slice[] = salesBrands.map((name) => {
+    const byOrder = new Map<string, [string, number][]>();
+    for (const o of sold)
+      for (const e of saleLines(o, from, to))
+        if (db[o.lines![e.index].sku]?.brand === name)
+          byOrder.set(o.id, [...(byOrder.get(o.id) ?? []), [e.date, e.amount]]);
+    return {
+      key: name,
+      label: name,
+      entries: [...byOrder].map(([id, points]) => entry(id, points)),
+    };
+  });
+
+  return {
+    "doanh-so": {
+      name: "Doanh số",
+      how: "Giá trị gồm VAT đã ghi doanh số trong kỳ, trừ hàng trả đã duyệt.",
+      unit: "money",
+      report: { tab: "Doanh số" },
+      slices: one(
+        booked,
+        prior
+          ? sum(sales(orders, prior.from, prior.to), (e) => e.amount)
+          : null,
+      ),
+    },
+    "don-hang": {
+      name: "Đơn đã chốt",
+      how: "Số đơn đã xác nhận có ngày đặt trong kỳ.",
+      unit: "count",
+      report: { tab: "Doanh số" },
+      slices: one(
+        part(placed.map(whole)),
+        prior
+          ? part(placedIn(orders, prior.from, prior.to).map(whole)).length
+          : null,
+      ),
+    },
+    "da-thu": {
+      name: "Đã thu tiền",
+      how: "Tiền thu theo ngày thu trong kỳ, trừ tiền hoàn.",
+      unit: "money",
+      report: { tab: "Doanh số" },
+      slices: one(
+        part(receipts(orders, from, to)),
+        prior
+          ? sum(part(receipts(orders, prior.from, prior.to)), (e) => e.amount)
+          : null,
+      ),
+    },
+    "con-phai-thu": {
+      name: "Công nợ khách",
+      how: "Nợ còn lại của các đơn đặt trong kỳ.",
+      unit: "money",
+      report: { tab: "Công nợ" },
+      slices: one(debts(placed), null),
+    },
+    thang: {
+      name: "Tiến độ chỉ tiêu",
+      how: "Doanh số gồm VAT ghi nhận trong tháng.",
+      unit: "money",
+      report: { tab: "Doanh số", period: "Năm" },
+      slices: months,
+    },
+    "luy-ke": {
+      name: "So doanh số với kỳ trước",
+      how: "Cộng dồn doanh số từ đầu kỳ đến ngày đang xem.",
+      unit: "money",
+      report: { tab: "Doanh số" },
+      slices: running,
+    },
+    "tuoi-no": {
+      name: "Công nợ theo số ngày quá hạn",
+      how: "Toàn bộ nợ trong phạm vi, xếp theo số ngày quá hạn đến hôm nay.",
+      unit: "money",
+      everything: true,
+      report: { tab: "Công nợ", period: "Năm" },
+      slices: ageBuckets.map(([key, label], i) =>
+        dueSlice(key, label, (date) => {
+          const n = days(date, today);
+          return (
+            (n <= 0 ? 0 : n <= 30 ? 1 : n <= 60 ? 2 : n <= 90 ? 3 : 4) === i
+          );
+        }),
+      ),
+    },
+    "co-hoi": {
+      name: "Cơ hội đang theo đuổi",
+      how: "Giá trị các cơ hội đang mở ở từng giai đoạn.",
+      unit: "money",
+      everything: true,
+      report: { tab: "Cơ hội" },
+      slices: lanes.map((label, i) => ({
+        key: String(i),
+        label,
+        entries: part(
+          open
+            .filter((d) => dealLane(d.step!) === i)
+            .map((d) => entry(d.id, [[d.date, total(d)]])),
+        ),
+      })),
+    },
+    buoc: {
+      name: "Cơ hội theo bước",
+      how: "Giá trị các cơ hội đang mở ở từng bước trong 10 bước.",
+      unit: "money",
+      everything: true,
+      report: { tab: "Cơ hội" },
+      slices: steps.map((label, i) => ({
+        key: String(i + 1),
+        label: i + 1 + ". " + label,
+        entries: part(
+          open
+            .filter((d) => (d.step ?? 1) === i + 1)
+            .map((d) => entry(d.id, [[d.date, total(d)]])),
+        ),
+      })),
+    },
+    "nhan-vien": {
+      name: "Xếp hạng kinh doanh",
+      how: "Doanh số gồm VAT ghi nhận trong kỳ theo người phụ trách đơn.",
+      unit: "money",
+      report: { tab: "Nhân viên" },
+      slices: b.reps.map((rep) => ({
+        key: rep,
+        label: rep,
+        entries: booked.filter((e) => db[e.id].rep === rep),
+        prior: prior
+          ? sum(
+              sales(
+                sold.filter((o) => o.rep === rep),
+                prior.from,
+                prior.to,
+              ),
+              (e) => e.amount,
+            )
+          : null,
+      })),
+    },
+    loai: {
+      name: "Doanh số theo dòng sản phẩm",
+      how: "Phần doanh số của các dòng hàng thuộc loại này trong mỗi đơn.",
+      unit: "money",
+      report: { tab: "Doanh số", by: "Loại" },
+      slices: topFive((item) => db[item?.parent ?? ""]?.name || "Khác"),
+    },
+    ma: {
+      name: "Mã bán chạy",
+      how: "Phần doanh số của các dòng hàng có mã này trong mỗi đơn.",
+      unit: "money",
+      report: { tab: "Doanh số", by: "Mã hàng" },
+      slices: topFive((_, sku) => sku),
+    },
+    hang: {
+      name: "Doanh số theo thương hiệu",
+      how: "Phần doanh số của các dòng hàng thuộc thương hiệu này.",
+      unit: "money",
+      report: { tab: "Doanh số" },
+      slices: brands,
+    },
+    "du-kien-thu": {
+      name: "Kế hoạch thu tiền",
+      how: "Các đợt thu còn lại theo hạn; khoản đã quá hạn tính riêng.",
+      unit: "money",
+      everything: true,
+      report: { tab: "Công nợ", period: "Năm" },
+      slices: [dueSlice("qua-han", "Quá hạn", (d) => d < today), ...weeks],
+    },
+    "trang-thai": {
+      name: "Tiến độ đơn hàng",
+      how: "Đơn đặt trong kỳ, chia theo tiến độ từng việc.",
+      unit: "count",
+      report: { tab: "Doanh số" },
+      slices: statusRows.flatMap(([id, title, names, test]) =>
+        names.map((name, i) => ({
+          key: id + "-" + i,
+          label: title + ": " + name,
+          entries: part(placed.filter((o) => test(o) === i).map(whole)),
+        })),
+      ),
+    },
+    "cho-duyet": {
+      name: "Đề nghị chờ duyệt",
+      how: "Phiếu đang chờ đúng vai trò của bạn.",
+      unit: "count",
+      everything: true,
+      report: { tab: "Doanh số" },
+      slices: one(b.approvals.map(whole), null),
+    },
+  };
+}

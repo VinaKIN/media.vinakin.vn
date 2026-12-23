@@ -1,11 +1,14 @@
-import { SavedFilters } from "./record/SavedFilters";
+import { keepInside, SavedFilters } from "./record/SavedFilters";
 import {
+  createContext,
+  useContext,
   useEffect,
   useRef,
   useState,
   type ReactNode,
   type FormEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   Filter,
@@ -19,11 +22,11 @@ import {
 } from "lucide-react";
 import { useSales } from "./useSales";
 import { type Row } from "../../lib/crm/sales-model";
-import { csv } from "../../lib/crm/sales-calc";
+import { csv, vi } from "../../lib/crm/sales-calc";
 import { searchKey } from "../../lib/crm/customer-demo";
 import { titles } from "../../lib/group/model";
 import { DataTable } from "./DataTable";
-import { SalesMetrics, type Trend } from "./SalesMetrics";
+import { SalesMetrics } from "./SalesMetrics";
 import { Mark } from "./Mark";
 import {
   ChartColumn,
@@ -155,6 +158,9 @@ function RecordPage({
     </section>
   );
 }
+// A form inside another form never gets its submit event, so a dialog opened
+// from within a dialog is placed beside it instead.
+const InDialog = createContext(false);
 function DialogContent({
   title,
   children,
@@ -177,6 +183,7 @@ function DialogContent({
   tools?: ReactNode;
 }) {
   const m = useSales(),
+    nested = useContext(InDialog),
     [opened] = useState(m.revision),
     ref = useRef<HTMLDialogElement>(null),
     [dirty, mark] = useState(false),
@@ -195,7 +202,11 @@ function DialogContent({
       if (last instanceof HTMLElement && last.isConnected) last.focus();
     };
   }, []);
+  // React passes events of a nested dialog on to the one that opened it.
+  const mine = (e: { target: EventTarget }) =>
+    e.target instanceof Node && !!ref.current?.contains(e.target);
   function submit(e: FormEvent<HTMLFormElement>) {
+    if (!mine(e)) return;
     e.preventDefault();
     if (!onSave || exit) return;
     if (opened !== m.revision) {
@@ -214,7 +225,7 @@ function DialogContent({
       );
     }
   }
-  return (
+  const node = (
     <dialog
       className={
         "panel sx-dialog sx " + (wide ? "wide " : "") + (side ? "side" : "")
@@ -222,6 +233,7 @@ function DialogContent({
       ref={ref}
       aria-label={title}
       onCancel={(e) => {
+        if (!mine(e)) return;
         e.preventDefault();
         if (exit) ask(false);
         else leave();
@@ -230,10 +242,16 @@ function DialogContent({
       <form
         method="dialog"
         onSubmit={submit}
-        onChange={() => mark(true)}
+        onChange={(e) => {
+          if (!mine(e)) return;
+          mark(true);
+          // The complaint was about the values before this change.
+          if (m.error) m.warn("");
+        }}
         onClick={(e) => {
           if (
             onSave &&
+            mine(e) &&
             e.target instanceof Element &&
             e.target.closest(".sx-body button")
           )
@@ -260,8 +278,10 @@ function DialogContent({
           </button>
         </header>
         <div className="sx-body">
-          {tools}
-          {children}
+          <InDialog value={true}>
+            {tools}
+            {children}
+          </InDialog>
         </div>
         {m.error && (
           <p role="alert" className="red sx-error">
@@ -281,7 +301,7 @@ function DialogContent({
             </>
           ) : (
             <>
-              {bar}
+              <InDialog value={true}>{bar}</InDialog>
               <button type="button" onClick={leave}>
                 Đóng
               </button>
@@ -296,6 +316,9 @@ function DialogContent({
       </form>
     </dialog>
   );
+  return nested
+    ? createPortal(node, document.querySelector(".shell") ?? document.body)
+    : node;
 }
 export function Tabs({
   names,
@@ -400,15 +423,108 @@ const fieldNames: Record<string, string> = {
   due: "Hạn thu",
   warehouse: "Kho",
   receiver: "Người nhận",
+  customer: "Khách hàng",
+  deal: "Cơ hội",
+  quote: "Báo giá",
+  order: "Đơn hàng",
+  creator: "Người lập",
+  sender: "Người trình",
+  main: "Liên hệ chính",
+  job: "Chức vụ",
+  channel: "Kênh ưu tiên",
+  birthday: "Sinh nhật",
+  contact: "Liên hệ",
+  entered: "Ngày vào bước",
+  next: "Hẹn tiếp theo",
+  verification: "Xác minh",
+  proposal: "Đề xuất",
+  stockCheck: "Đã kiểm tồn",
+  feedback: "Phản hồi",
+  rival: "Đối thủ",
+  priority: "Ưu tiên",
+  repeat: "Lặp lại",
+  time: "Giờ",
+  end: "Giờ kết thúc",
+  result: "Kết quả",
+  points: "Nội dung trao đổi",
+  from: "Từ ngày",
+  until: "Hiệu lực đến",
+  eta: "Ngày dự kiến",
+  recorded: "Ngày ghi doanh số",
+  reservation: "Hạn giữ hàng",
+  requested: "Người đề nghị",
+  sku: "Mã hàng",
+  qty: "Số lượng",
+  version: "Phiên bản",
+  sent: "Ngày gửi",
+  response: "Ngày phản hồi",
+  approval: "Cần duyệt bởi",
+  approved: "Đã duyệt bởi",
+  schedule: "Lịch thu",
+  returns: "Hàng trả",
+  refunds: "Tiền hoàn",
+  restock: "Nhập lại kho",
+  mergedInto: "Đã gộp vào",
+  pinned: "Đã ghim",
+  docType: "Loại tài liệu",
+  docVersion: "Bản tài liệu",
+  link: "Liên kết",
+  duration: "Thời lượng (phút)",
+  location: "Địa điểm",
+  attendees: "Người tham gia",
+  progress: "Tiến độ (%)",
+  allDay: "Cả ngày",
+  parent: "Trực thuộc",
+  unit: "Đơn vị",
+  brand: "Thương hiệu",
+  origin: "Xuất xứ",
+  color: "Màu",
+  spec: "Quy cách",
+  nature: "Tính chất",
+  convert: "Đơn vị quy đổi",
+  ratio: "Tỷ lệ quy đổi",
+  length: "Dài",
+  width: "Rộng",
+  height: "Cao",
+  radius: "Bán kính",
+  weight: "Khối lượng",
+  density: "Tỷ trọng",
+  mode: "Cách tính lượng",
+  minimum: "Mức tối thiểu",
+  prices: "Bảng giá",
+  tax: "Thuế (%)",
+  minStock: "Tồn tối thiểu",
+  warranty: "Bảo hành (tháng)",
+  terms: "Điều khoản",
+  keywords: "Từ khóa",
+  description: "Mô tả",
+  parts: "Thành phần",
+  threshold: "Ngưỡng áp dụng",
+  minQty: "Số lượng tối thiểu",
+  odds: "Tỷ lệ thắng từng bước",
+  deadlines: "Hạn từng bước",
+  goals: "Mục tiêu tháng",
+  repGoals: "Mục tiêu nhân viên",
+  items: "Dòng hàng",
+  shipment: "Phiếu giao",
+  team: "Bộ phận nhận",
+  approver: "Người duyệt",
+  handled: "Ngày xử lý",
+  invoiceNo: "Số hóa đơn",
+  invoiceDate: "Ngày hóa đơn",
+  adjust: "Cần điều chỉnh hóa đơn",
+  respond: "Hạn phản hồi",
+  score: "Đánh giá",
+  org: "Tổ chức",
+  zalo: "Zalo",
+  external: "Mã bên ngoài",
   shortName: "Tên viết tắt",
   industry: "Ngành nghề",
   legal: "Loại hình",
   scale: "Quy mô doanh thu",
   shipping: "Địa chỉ giao hàng",
-  terms: "Điều khoản",
-  parent: "Trực thuộc",
-  contact: "Người liên hệ",
 };
+const roleName = (v: string) => titles[v as keyof typeof titles] ?? v;
 function changed(before: string, after: string) {
   const a = JSON.parse(before) as Record<string, unknown> | null,
     b = JSON.parse(after) as Record<string, unknown>;
@@ -418,18 +534,29 @@ function changed(before: string, after: string) {
       ? "—"
       : Array.isArray(v)
         ? v.every((x) => typeof x === "string")
-          ? v.join(", ") || "—"
+          ? v.map(roleName).join(", ") || "—"
           : v.length + " mục"
         : typeof v === "boolean"
           ? v
             ? "Có"
             : "Không"
-          : String(v).slice(0, 80);
+          : v && typeof v === "object"
+            ? Object.keys(v).length + " mục"
+            : typeof v === "number"
+              ? v.toLocaleString("vi-VN")
+              : /^\d{4}-\d\d-\d\d$/.test(String(v))
+                ? vi(String(v))
+                : roleName(String(v)).slice(0, 80);
   return (
     [...new Set([...Object.keys(a), ...Object.keys(b)])]
-      // A field left empty in the form is not a change.
-      .filter((k) => JSON.stringify(a[k] || "") !== JSON.stringify(b[k] || ""))
-      .map((k) => (fieldNames[k] ?? k) + ": " + show(a[k]) + " → " + show(b[k]))
+      // Fields without a name are internal bookkeeping.
+      .filter(
+        (k) =>
+          // A field left empty in the form is not a change.
+          fieldNames[k] &&
+          JSON.stringify(a[k] || "") !== JSON.stringify(b[k] || ""),
+      )
+      .map((k) => fieldNames[k] + ": " + show(a[k]) + " → " + show(b[k]))
   );
 }
 const eventNames: Record<string, string> = {
@@ -455,12 +582,20 @@ const eventNames: Record<string, string> = {
   reschedule: "Dời lịch",
   version: "Lập phiên bản",
   toggle: "Đổi tình trạng",
-  cancel: "Hủy đơn",
+  cancel: "Hủy",
   finish: "Hoàn thành",
   return: "Trả lại",
   plan: "Lịch thu",
   lose: "Đóng thua",
   reopen: "Mở lại",
+  pin: "Ghim / bỏ ghim",
+  restock: "Nhận hàng trả",
+  accept: "Tiếp nhận",
+  number: "Ghi số hóa đơn",
+  prepare: "Chuẩn bị hàng",
+  issue: "Xuất kho",
+  advance: "Chuyển trạng thái",
+  convert: "Chuyển thành khách",
 };
 export function download(name: string, data: string[][]) {
   const a = document.createElement("a"),
@@ -477,20 +612,13 @@ export type Column = [
   (row: Row) => string | number,
   ((row: Row) => string)?,
 ];
-export type KPI = [
-  string,
-  number | string,
-  (r: Row) => boolean,
-  string?,
-  Trend?,
-];
+export type KPI = [string, number | string, (r: Row) => boolean, string?];
 export function Metrics({ items }: { items: KPI[] }) {
   const m = useSales();
   return (
     <SalesMetrics
       label="Lọc theo chỉ số"
-      items={items.map(([title, value, , info, trend], i) => ({
-        ...trend,
+      items={items.map(([title, value, , info], i) => ({
         title,
         value,
         info,
@@ -532,6 +660,7 @@ export function Grid({
   before,
   hideMetrics = false,
   body,
+  whole,
   arrange,
 }: {
   title: string;
@@ -547,6 +676,8 @@ export function Grid({
   before?: ReactNode;
   hideMetrics?: boolean;
   body?: (rows: Row[]) => ReactNode;
+  // Shows every matching row at once, without pages.
+  whole?: (rows: Row[]) => ReactNode;
   // Display order of the columns. Saved links keep using their position in cols.
   arrange?: number[];
 }) {
@@ -639,7 +770,7 @@ export function Grid({
                 ))}
             </select>
           ))}
-          <details>
+          <details onToggle={keepInside}>
             <summary>
               <TableProperties size={16} /> Cột
             </summary>
@@ -694,7 +825,9 @@ export function Grid({
             <button onClick={() => select([])}>Bỏ chọn</button>
           </div>
         )}
-        {body ? (
+        {whole ? (
+          whole(found)
+        ) : body ? (
           body(slice)
         ) : p.layout ? (
           <div className="sx-cards">
@@ -745,13 +878,13 @@ export function Grid({
             }}
           />
         )}
-        {!found.length && (
+        {!found.length && !whole && (
           <div className="sx-empty">
             <p>Không có kết quả. Hãy điều chỉnh bộ lọc hoặc mở rộng kỳ xem.</p>
             <button onClick={reset}>Xem lại danh sách</button>
           </div>
         )}
-        {found.length > pageSizes[0] && (
+        {found.length > pageSizes[0] && !whole && (
           <div className="sx-line sx-pager">
             <span className="cx-range">
               {size * (page - 1) + 1}–{Math.min(found.length, size * page)}{" "}

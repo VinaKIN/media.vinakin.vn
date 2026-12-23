@@ -29,5 +29,5 @@ AI dự báo, Marketing, Trao đổi, đồng bộ công nợ với kế toán.
 - Màu theo ý nghĩa: `--vk-base` quy mô, `--vk-good` đã thu hoặc xong, `--vk-wait` đang chờ hoặc còn nợ, `--vk-late` quá hạn. Mỗi màu có nền nhạt `-bg`.
 - Biểu đồ: xanh là phần đạt được, đỏ là mục tiêu, kỳ trước hoặc phần cần chú ý.
 - `lib/crm/tone.ts` chọn màu cho thẻ số liệu và nhãn trong bảng. Chỉ số bằng 0 không tô màu cảnh báo.
-- `components/crm/Mark.tsx` vẽ biểu tượng tiêu đề và ảnh chữ cái của khách. Đường xu hướng và phần trăm so kỳ trước trên thẻ Doanh số tính từ cùng số liệu với biểu đồ. Nền tối không hiện các phần này.
+- `components/crm/Mark.tsx` vẽ biểu tượng tiêu đề và ảnh chữ cái của khách. Nền tối không hiện các phần này. Đường xu hướng và mức so kỳ trước trên thẻ số liệu thuộc bảng điều hành, có ở cả hai nền.
 - `tests/tone.test.ts` giữ tương phản tối thiểu 4,5:1 cho chữ trên nền trắng và chữ trắng trên các nền đậm.

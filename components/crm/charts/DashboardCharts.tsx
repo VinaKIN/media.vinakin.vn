@@ -1,197 +1,117 @@
+import { useState } from "react";
 import { useSales } from "../useSales";
 import { ChartCard, Columns, Lines, Bars, Shares } from "./Charts";
-import { reps } from "../../../lib/crm/presentation";
-import type { Row } from "../../../lib/crm/sales-model";
+import { sliceValue, statusRows } from "../../../lib/crm/dashboard";
+import type { Figures } from "../../../lib/crm/workspace";
+import type { Blocks } from "../workspace/Boards";
 import {
-  ages,
   cash,
-  confirmed,
-  cumulative,
   datedGoal,
-  debt,
-  dealLane,
-  dues,
-  employeeShare,
-  monthKey,
+  goalsFor,
   monthlyStats,
-  paid,
   pipeline,
-  plus,
   ratio,
-  saleLines,
-  saleValue,
   short,
   sum,
   total,
   vi,
 } from "../../../lib/crm/sales-calc";
+import { reps } from "../../../lib/crm/presentation";
 
-const ageNames = ["Chưa đến hạn", "1–30", "31–60", "61–90", "Trên 90"];
-const lanes = ["Khảo sát", "Tư vấn", "Báo giá", "Chốt & triển khai"];
+export function useBusinessBlocks(
+  f: Figures,
+  open: (panel: string, key?: string) => void,
+): Blocks {
+  const m = useSales(),
+    { panels, orders, config, mine, brand, from, to, goal } = f,
+    placedCount = f.data.count;
+  const [tenSteps, spread] = useState(false),
+    [byCode, code] = useState(false);
+  // Every figure below is the total of the entries its popup lists.
+  const items = (id: string) =>
+    panels[id].slices.map((s) => ({
+      key: s.key,
+      label: s.label,
+      value: sliceValue(panels[id], s),
+      prior: s.prior ?? null,
+      entries: s.entries,
+    }));
 
-export function DashboardCharts({
-  orders,
-  booked,
-  placed,
-  deals,
-  config,
-  weight,
-  from,
-  to,
-  period,
-}: {
-  orders: Row[];
-  booked: Row[];
-  placed: Row[];
-  deals: Row[];
-  config: Row;
-  weight: number;
-  from: string;
-  to: string;
-  period: string;
-}) {
-  const m = useSales();
-  const span = vi(from) + " – " + vi(to);
-
-  const monthly = monthlyStats(orders, config, m.today, weight).map((x, i) => ({
-    key: String(i + 1),
-    label: "Tháng " + (i + 1),
-    value: x.sales,
-    target: x.goal,
-    note: x.goal ? ratio(x.sales, x.goal) + " mục tiêu" : "",
-    month: x.month,
-    now: x.month === m.today.slice(0, 7),
+  const goals = monthlyStats(
+    orders,
+    goalsFor(config, mine ? reps[0] : undefined),
+    m.today,
+  );
+  const monthly = items("thang").map((x, i) => ({
+    ...x,
+    now: goals[i].month === m.today.slice(0, 7),
+    // Targets are set for the company and staff, not for each brand.
+    target: brand ? undefined : goals[i].goal,
+    note:
+      !brand && goals[i].goal
+        ? ratio(x.value, goals[i].goal) + " mục tiêu"
+        : "",
   }));
-  const pickMonth = (key: string) => {
-    const i = Number(key) - 1;
-    m.set({
-      period: "Tùy chọn",
-      start: monthly[i].month + "-01",
-      end: i === 11 ? m.today : plus(monthKey(i + 1) + "-01", -1),
+  const trend = items("luy-ke").map((t) => ({ ...t, label: vi(t.key) }));
+  const aging = items("tuoi-no").map((x, i) => ({
+    ...x,
+    tone: i ? ("late" as const) : undefined,
+  }));
+  const owed = sum(aging, (x) => x.value);
+
+  // With a brand picked, a deal forecasts only that brand's part of it.
+  const forecast = (entries: { id: string; amount: number }[]) =>
+    sum(entries, (e) => {
+      const deal = m.db[e.id];
+      return (
+        (pipeline([deal], config).forecast * e.amount) / (total(deal) || 1)
+      );
     });
-  };
-
-  const trend = cumulative(orders, from, to, period).map((t) => ({
-    key: t.end,
-    label: vi(t.end),
-    value: t.sales,
-    prior: t.previous,
+  const funnel = items(tenSteps ? "buoc" : "co-hoi").map((x) => ({
+    ...x,
+    note: x.entries.length + " cơ hội",
+    forecast: Math.round(forecast(x.entries)),
   }));
+  const allForecast = sum(funnel, (f) => f.forecast);
 
-  // Debt is read from every order in scope, whatever period is selected.
-  const sold = orders.filter(confirmed);
-  const aging = ages(sold, m.today);
-  const owed = sum(sold, debt);
-
-  const open = deals.filter((r) => r.status === "Đang mở");
-  const funnel = lanes.map((label, i) => {
-    const arr = open.filter((d) => dealLane(d.step!) === i);
-    return {
-      key: label,
-      label,
-      value: sum(arr, total),
-      note: arr.length + " cơ hội",
-      count: arr.length,
-      forecast: pipeline(arr, config).forecast,
-      href: m.href("crm-deals", { metric: "0" }),
-    };
-  });
-
-  const staff = reps
-    .filter((x) => weight === 1 || x === reps[0])
-    .map((name) => {
-      const value = sum(
-          booked.filter((r) => r.rep === name),
-          (r) => saleValue(r, from, to),
-        ),
-        target = datedGoal(config, from, to, employeeShare(reps.indexOf(name)));
+  const staff = items("nhan-vien")
+    .filter((x) => !mine || x.key === reps[0])
+    .map((x) => {
+      const target = datedGoal(goalsFor(config, x.key), from, to);
       return {
-        key: name,
-        label: name,
-        value,
-        target,
-        note: target ? ratio(value, target) + " mục tiêu" : "Chưa đặt mục tiêu",
-        href: m.href("crm-reports", { tab: "Nhân viên" }),
+        ...x,
+        target: brand ? undefined : target,
+        note: brand
+          ? ""
+          : target
+            ? ratio(x.value, target) + " mục tiêu"
+            : "Chưa đặt mục tiêu",
       };
     });
-
-  const byCategory = new Map<string, number>();
-  for (const o of booked)
-    for (const e of saleLines(o, from, to)) {
-      const item = m.db[o.lines![e.index].sku];
-      const name = m.db[item?.parent ?? ""]?.name || "Khác";
-      byCategory.set(name, (byCategory.get(name) ?? 0) + e.amount);
-    }
-  const ranked = [...byCategory].sort((a, b) => b[1] - a[1]);
-  const categories = [
-    ...ranked.slice(0, 5),
-    ...(ranked.length > 5
-      ? [["Còn lại", sum(ranked.slice(5), (x) => x[1])] as [string, number]]
-      : []),
-  ].map(([label, value]) => ({ key: label, label, value }));
-
-  // Four weeks from this Monday; anything already due is kept apart.
-  const monday = plus(m.today, -((new Date(m.today).getUTCDay() + 6) % 7));
-  const due = sold.flatMap(dues);
-  const coming = [
-    {
-      key: "Quá hạn",
-      label: "Quá hạn",
-      value: sum(
-        due.filter((d) => d.date < m.today),
-        (d) => d.amount,
-      ),
-    },
-    ...[0, 1, 2, 3].map((i) => {
-      const start = plus(monday, 7 * i),
-        end = plus(start, 6);
-      const label = vi(start).slice(0, 5) + "–" + vi(end).slice(0, 5);
-      return {
-        key: label,
-        label,
-        value: sum(
-          due.filter(
-            (d) => d.date >= m.today && d.date >= start && d.date <= end,
-          ),
-          (d) => d.amount,
-        ),
-      };
-    }),
-  ];
-
-  const share = (test: (o: Row) => number): [string, number][] =>
-    ["Đủ", "Một phần", "Chưa"].map((name, i) => [
-      name,
-      placed.filter((o) => test(o) === i).length,
-    ]);
-  const statuses = [
-    {
-      label: "Giao hàng",
-      parts: share((o) => {
-        const lines = o.lines ?? [];
-        return lines.every((l) => (l.delivered ?? 0) >= l.qty)
-          ? 0
-          : lines.some((l) => (l.delivered ?? 0) > 0)
-            ? 1
-            : 2;
-      }),
-    },
-    {
-      label: "Thu tiền",
-      parts: share((o) => (!debt(o) ? 0 : paid(o) ? 1 : 2)),
-    },
-    {
-      label: "Ghi doanh số",
-      parts: [
-        ["Đã ghi", placed.filter((o) => o.recognition === "Đã ghi").length],
-        ["Chưa ghi", placed.filter((o) => o.recognition !== "Đã ghi").length],
-      ] as [string, number][],
-    },
-  ];
+  const categories = items(byCode ? "ma" : "loai").map((x) => ({
+    ...x,
+    note: byCode ? m.db[x.key]?.name : undefined,
+  }));
+  const brandSales = items("hang");
+  const coming = items("du-kien-thu").map((c, i) => ({
+    ...c,
+    tone: i ? undefined : ("late" as const),
+  }));
+  const parts = items("trang-thai");
+  const statuses = statusRows.map(([id, label, names]) => ({
+    label,
+    parts: names.map(
+      (name, i) =>
+        [name, parts.find((x) => x.key === id + "-" + i)!.value] as [
+          string,
+          number,
+        ],
+    ),
+  }));
 
   const stock = m
     .rows("product")
-    .filter((r) => r.nature === "Hàng hóa")
+    .filter((r) => r.nature === "Hàng hóa" && (!brand || r.brand === brand))
     .map((r) => ({
       row: r,
       available: m.stock(r.id).available,
@@ -211,47 +131,52 @@ export function DashboardCharts({
 
   const money = (items: { label: string; value: number }[]) =>
     items.map((x) => [x.label, cash(x.value)]);
-  return (
-    <div className="vz-grid sx">
+  return {
+    thang: (
       <ChartCard
-        wide
-        title="Doanh số và mục tiêu 12 tháng"
-        unit="Gồm VAT · đồng · bấm một tháng để lọc"
+        title="Tiến độ chỉ tiêu 12 tháng"
+        unit="Gồm VAT"
         table={{
           head: ["Tháng", "Thực tế", "Mục tiêu"],
-          rows: monthly.map((x) => [x.label, cash(x.value), cash(x.target)]),
+          rows: monthly.map((x) => [
+            x.label,
+            cash(x.value),
+            x.target === undefined ? "—" : cash(x.target),
+          ]),
         }}
       >
         <Columns
           items={monthly}
           format={short}
           full={cash}
-          onPick={pickMonth}
+          onPick={(key) => open("thang", key)}
         />
       </ChartCard>
+    ),
+    "nhan-vien": (
       <ChartCard
-        title="Tuổi nợ"
-        unit={"Toàn bộ nợ trong phạm vi · " + short(owed)}
+        title="Xếp hạng nhân viên kinh doanh"
+        unit={brand ? "Doanh số " + brand : "Vạch đứng là mục tiêu"}
         table={{
-          head: ["Nhóm tuổi (ngày)", "Còn phải thu"],
-          rows: ageNames.map((n, i) => [n, cash(aging[i])]),
+          head: ["Nhân viên", "Doanh số", "Mục tiêu"],
+          rows: staff.map((s) => [
+            s.label,
+            cash(s.value),
+            s.target === undefined ? "—" : cash(s.target),
+          ]),
         }}
       >
         <Bars
+          items={staff}
           format={short}
-          items={ageNames.map((label, i) => ({
-            key: label,
-            label,
-            value: aging[i],
-            tone: i ? "late" : undefined,
-            href: m.href("crm-reports", { tab: "Công nợ", period: "Năm" }),
-          }))}
+          onPick={(key) => open("nhan-vien", key)}
         />
       </ChartCard>
+    ),
+    "luy-ke": (
       <ChartCard
-        wide
-        title="Doanh số lũy kế so kỳ trước"
-        unit={"Gồm VAT · " + span}
+        title="So doanh số với kỳ trước"
+        unit="Gồm VAT"
         table={{
           head: ["Đến ngày", "Kỳ này", "Kỳ trước"],
           rows: trend.map((t) => [
@@ -261,56 +186,137 @@ export function DashboardCharts({
           ]),
         }}
       >
-        <Lines items={trend} format={short} full={cash} />
+        <Lines
+          items={trend}
+          format={short}
+          full={cash}
+          goal={brand ? undefined : goal}
+          onPick={(key) => open("luy-ke", key)}
+        />
       </ChartCard>
+    ),
+    loai: (
       <ChartCard
-        title="Cơ hội đang mở"
-        unit={"Dự báo " + cash(pipeline(open, config).forecast)}
+        title={byCode ? "Mã bán chạy" : "Doanh số theo dòng sản phẩm"}
+        unit="Gồm VAT"
+        tools={
+          <>
+            <button
+              type="button"
+              aria-pressed={!byCode}
+              onClick={() => code(false)}
+            >
+              Dòng sản phẩm
+            </button>
+            <button
+              type="button"
+              aria-pressed={byCode}
+              onClick={() => code(true)}
+            >
+              Mã bán chạy
+            </button>
+          </>
+        }
+        table={{
+          head: [byCode ? "Mã hàng" : "Dòng sản phẩm", "Doanh số"],
+          rows: money(categories),
+        }}
+      >
+        <Bars
+          items={categories}
+          format={short}
+          onPick={(key) => open(byCode ? "ma" : "loai", key)}
+        />
+      </ChartCard>
+    ),
+    hang: (
+      <ChartCard
+        title="Doanh số theo thương hiệu"
+        unit="Gồm VAT"
+        table={{
+          head: ["Thương hiệu", "Doanh số"],
+          rows: money(brandSales),
+        }}
+      >
+        <Bars
+          items={brandSales}
+          format={short}
+          onPick={(key) => open("hang", key)}
+        />
+      </ChartCard>
+    ),
+    "tuoi-no": (
+      <ChartCard
+        title="Công nợ theo số ngày quá hạn"
+        unit={"Toàn bộ nợ · " + short(owed)}
+        table={{
+          head: ["Nhóm tuổi (ngày)", "Còn phải thu"],
+          rows: money(aging),
+        }}
+      >
+        <Bars
+          format={short}
+          items={aging}
+          onPick={(key) => open("tuoi-no", key)}
+        />
+      </ChartCard>
+    ),
+    "du-kien-thu": (
+      <ChartCard
+        title="Kế hoạch thu tiền 4 tuần"
+        unit="Toàn bộ nợ · theo tuần"
+        table={{ head: ["Khoảng", "Số tiền"], rows: money(coming) }}
+      >
+        <Bars
+          format={short}
+          items={coming}
+          onPick={(key) => open("du-kien-thu", key)}
+        />
+      </ChartCard>
+    ),
+    "co-hoi": (
+      <ChartCard
+        title="Cơ hội đang theo đuổi"
+        unit={"Dự báo " + cash(allForecast)}
+        tools={
+          <>
+            <button
+              type="button"
+              aria-pressed={!tenSteps}
+              onClick={() => spread(false)}
+            >
+              4 nhóm
+            </button>
+            <button
+              type="button"
+              aria-pressed={tenSteps}
+              onClick={() => spread(true)}
+            >
+              10 bước
+            </button>
+          </>
+        }
         table={{
           head: ["Giai đoạn", "Số cơ hội", "Giá trị", "Dự báo"],
           rows: funnel.map((f) => [
             f.label,
-            String(f.count),
+            String(f.entries.length),
             cash(f.value),
             cash(f.forecast),
           ]),
         }}
       >
-        <Bars items={funnel} format={short} />
-      </ChartCard>
-      <ChartCard
-        title="Nhân viên so mục tiêu"
-        unit={"Gồm VAT · " + span + " · vạch là mục tiêu"}
-        table={{
-          head: ["Nhân viên", "Doanh số", "Mục tiêu"],
-          rows: staff.map((s) => [s.label, cash(s.value), cash(s.target)]),
-        }}
-      >
-        <Bars items={staff} format={short} />
-      </ChartCard>
-      <ChartCard
-        title="Doanh số theo loại hàng"
-        unit={"Gồm VAT · " + span}
-        table={{ head: ["Loại hàng", "Doanh số"], rows: money(categories) }}
-      >
-        <Bars items={categories} format={short} />
-      </ChartCard>
-      <ChartCard
-        title="Dự kiến thu 4 tuần"
-        unit="Toàn bộ nợ trong phạm vi · tuần thứ Hai – Chủ nhật"
-        table={{ head: ["Khoảng", "Số tiền"], rows: money(coming) }}
-      >
         <Bars
+          items={funnel}
           format={short}
-          items={coming.map((c, i) => ({
-            ...c,
-            tone: i ? undefined : "late",
-          }))}
+          onPick={(key) => open(tenSteps ? "buoc" : "co-hoi", key)}
         />
       </ChartCard>
+    ),
+    "trang-thai": (
       <ChartCard
-        title="Tình trạng đơn hàng"
-        unit={placed.length + " đơn đặt · " + span}
+        title="Tiến độ đơn hàng"
+        unit={placedCount + " đơn đặt trong kỳ"}
         table={{
           head: ["Việc", "Kết quả"],
           rows: statuses.map((s) => [
@@ -319,11 +325,18 @@ export function DashboardCharts({
           ]),
         }}
       >
-        <Shares rows={statuses} />
+        <Shares
+          rows={statuses}
+          onPick={(row, part) =>
+            open("trang-thai", statusRows[row][0] + "-" + part)
+          }
+        />
       </ChartCard>
+    ),
+    "sap-het": (
       <ChartCard
-        title={"Cảnh báo tồn kho · " + stock.length}
-        unit="Khả dụng / tối thiểu · vạch là mức tối thiểu"
+        title={"Hàng sắp hết · " + stock.length}
+        unit="Khả dụng / mức tối thiểu"
         table={{
           head: ["Mã", "Khả dụng / tối thiểu"],
           rows: stock.map((s) => [s.label, s.display]),
@@ -335,6 +348,6 @@ export function DashboardCharts({
           empty="Không có mã dưới mức tối thiểu."
         />
       </ChartCard>
-    </div>
-  );
+    ),
+  };
 }

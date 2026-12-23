@@ -5,6 +5,7 @@ import { reps } from "../../../lib/crm/presentation";
 import { idFor, type Row } from "../../../lib/crm/sales-model";
 import { ensure, resolveCustomer, vi } from "../../../lib/crm/sales-calc";
 import type { Command } from "../../../lib/crm/sales-store";
+import { clashes } from "../../../lib/crm/calendar";
 
 export type QuickKind = "call" | "task" | "meet" | "message";
 export const quickLabels: [QuickKind, string][] = [
@@ -19,7 +20,7 @@ export const callResults = [
   "Hẹn gọi lại",
   "Sai số",
 ];
-const taskTemplates = ["Lên bản vẽ", "Gửi bản vẽ", "Chuẩn bị tài liệu"];
+export const taskTemplates = ["Lên bản vẽ", "Gửi bản vẽ", "Chuẩn bị tài liệu"];
 const messages: [string, (name: string) => string][] = [
   [
     "Hẹn khảo sát",
@@ -44,10 +45,6 @@ const messages: [string, (name: string) => string][] = [
   ],
 ];
 
-// Appointments saved without an end time are taken to last one hour.
-const hourLater = (time = "00:00") =>
-  String(Number(time.slice(0, 2)) + 1).padStart(2, "0") + time.slice(2);
-
 // Customer and linked record of whatever the popup was opened from.
 function links(row: Row) {
   return {
@@ -55,6 +52,7 @@ function links(row: Row) {
     deal: row.kind === "deal" ? row.id : row.deal,
     order: row.kind === "order" ? row.id : row.order,
     contact: row.kind === "contact" ? row.id : undefined,
+    target: row.kind === "lead" ? row.id : undefined,
   };
 }
 
@@ -77,7 +75,7 @@ export function QuickDialog({
           .rows("contact")
           .find((c) => c.customer === client?.id && c.main && c.active);
   const who = person?.name ?? client?.name ?? row.name,
-    phone = person?.phone || client?.phone;
+    phone = person?.phone || client?.phone || row.phone;
   const defaultRep = m.leader ? row.rep || client?.rep || reps[0] : reps[0];
   const [date, day] = useState(m.today),
     [start, from] = useState("09:00"),
@@ -89,24 +87,14 @@ export function QuickDialog({
     [copied, flag] = useState(false);
   const overlap =
     kind === "meet"
-      ? m
-          .rows("activity")
-          .filter(
-            (a) =>
-              a.group === "Lịch hẹn" &&
-              a.status !== "Hoàn thành" &&
-              a.rep === rep &&
-              a.date === date &&
-              (allDay ||
-                a.allDay ||
-                ((a.time ?? "00:00") < end &&
-                  (a.end || hourLater(a.time)) > start)),
-          )
+      ? clashes(m.rows("activity"), { id: "", rep, date, start, end, allDay })
       : [];
   if (kind === "message")
     return (
       <Dialog title="Soạn tin nhắn / Email" onClose={close}>
-        <p className="gold">Không gửi từ CRM. Chép nội dung rồi gửi ở nơi khác.</p>
+        <p className="gold">
+          Không gửi từ CRM. Chép nội dung rồi gửi ở nơi khác.
+        </p>
         <label className="sx-label">
           Mẫu
           <select
@@ -161,12 +149,13 @@ export function QuickDialog({
       onClose={close}
       onSave={(f) => {
         const get = (k: string) => read(f, k);
-        ensure(client, "Hồ sơ chưa gắn khách hàng.");
+        ensure(client || link.target, "Hồ sơ chưa gắn khách hàng.");
         const id = m.next("activity"),
           owner = m.leader ? get("rep") || defaultRep : reps[0];
         const base = {
           kind: "activity" as const,
-          customer: client.id,
+          customer: client?.id,
+          target: link.target,
           deal: link.deal,
           order: link.order,
           contact: link.contact,
@@ -249,7 +238,7 @@ export function QuickDialog({
       }}
     >
       <p>
-        {client?.name}
+        {client?.name ?? row.name}
         {row.kind !== "customer" && " · " + row.id}
       </p>
       {kind === "call" && phone && (
@@ -390,9 +379,7 @@ export function QuickDialog({
               value={0}
             />
           )}
-          {kind === "meet" && (
-            <Field name="attendees" label="Người tham gia" />
-          )}
+          {kind === "meet" && <Field name="attendees" label="Người tham gia" />}
           <Field name="note" type="textarea" label="Ghi chú" />
         </div>
       </details>

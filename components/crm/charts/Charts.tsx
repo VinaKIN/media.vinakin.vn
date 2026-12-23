@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Mark } from "../Mark";
 
 // Shared dashboard charts. Plain HTML and SVG, axes start at zero.
@@ -15,28 +15,26 @@ export type Point = {
 export function ChartCard({
   title,
   unit,
-  wide,
+  tools,
   table,
   children,
 }: {
   title: string;
   unit: string;
-  wide?: boolean;
+  tools?: ReactNode;
   table: { head: string[]; rows: string[][] };
   children: ReactNode;
 }) {
   return (
-    <section
-      className={"panel vz-card" + (wide ? " vz-wide" : "")}
-      aria-label={title}
-    >
+    <section className="panel vz-card" aria-label={title}>
       <div>
-        <h2>
+        <h3>
           <Mark of={title} />
           {title}
-        </h2>
+        </h3>
         <small>{unit}</small>
       </div>
+      {tools && <div className="sx-line vz-tools">{tools}</div>}
       {children}
       <details className="vz-table">
         <summary>Xem dạng bảng</summary>
@@ -66,7 +64,7 @@ export function ChartCard({
 }
 
 // The full figure of whatever is hovered, focused or tapped.
-function useReadout(hint: string) {
+function useReadout() {
   const [text, show] = useState("");
   return {
     on: (value: string) => ({
@@ -77,7 +75,7 @@ function useReadout(hint: string) {
     }),
     line: (
       <p className="vz-readout" aria-live="polite">
-        {text || hint}
+        {text}
       </p>
     ),
   };
@@ -105,7 +103,7 @@ export function Columns({
   onPick?: (key: string) => void;
   names?: string[];
 }) {
-  const read = useReadout("Chạm hoặc rê vào cột để xem số đầy đủ.");
+  const read = useReadout();
   const max = ceiling(items.flatMap((x) => [x.value, x.target ?? 0]));
   const targets = items.some((x) => x.target !== undefined);
   return (
@@ -163,10 +161,12 @@ export function Bars({
   items,
   format,
   empty = "Chưa có dữ liệu.",
+  onPick,
 }: {
   items: (Point & { display?: string; tone?: "warn" | "late" })[];
   format: (n: number) => string;
   empty?: string;
+  onPick?: (key: string) => void;
 }) {
   const max = Math.max(1, ...items.flatMap((x) => [x.value, x.target ?? 0]));
   if (!items.length) return <p>{empty}</p>;
@@ -197,7 +197,11 @@ export function Bars({
             <strong>{x.display ?? format(x.value)}</strong>
           </>
         );
-        return x.href ? (
+        return onPick ? (
+          <button key={x.key} type="button" onClick={() => onPick(x.key)}>
+            {body}
+          </button>
+        ) : x.href ? (
           <a key={x.key} href={x.href}>
             {body}
           </a>
@@ -213,14 +217,21 @@ export function Lines({
   items,
   format,
   full,
+  onPick,
+  goal,
 }: {
   items: { key: string; label: string; value: number; prior: number | null }[];
+  goal?: number;
   format: (n: number) => string;
   full: (n: number) => string;
+  onPick?: (key: string) => void;
 }) {
-  const read = useReadout("Chạm hoặc rê vào mốc để xem số đầy đủ.");
+  const read = useReadout();
   if (!items.length) return <p>Chưa có dữ liệu.</p>;
-  const max = ceiling(items.flatMap((x) => [x.value, x.prior ?? 0]));
+  const max = ceiling([
+    goal ?? 0,
+    ...items.flatMap((x) => [x.value, x.prior ?? 0]),
+  ]);
   const x = (i: number) =>
     items.length === 1 ? 50 : (100 * (i + 0.5)) / items.length;
   const y = (v: number) => 100 - (100 * v) / max;
@@ -246,6 +257,9 @@ export function Lines({
             )}
             <polyline points={path((p) => p.value)} />
           </svg>
+          {!!goal && (
+            <b className="vz-goal" style={{ top: y(goal) + "%" }} aria-hidden />
+          )}
           {items.map((p, i) => {
             const text =
               "Đến " +
@@ -264,6 +278,7 @@ export function Lines({
                   left: x(i) - 50 / items.length + "%",
                   width: 100 / items.length + "%",
                 }}
+                onClick={() => onPick?.(p.key)}
                 {...read.on(text)}
               >
                 <i style={{ top: y(p.value) + "%" }} />
@@ -286,19 +301,74 @@ export function Lines({
         {compared ? (
           <span className="vz-kdash">Kỳ trước</span>
         ) : (
-          <span>Chưa có kỳ so sánh</span>
+          <span className="vz-none">Chưa có kỳ so sánh</span>
         )}
+        {!!goal && <span className="vz-kline">Mục tiêu {format(goal)}</span>}
       </p>
       {read.line}
     </>
   );
 }
 
+// Small columns in a grid: one row per kind, one column per day. Every cell
+// carries its number, so nothing depends on colour.
+export function Matrix({
+  columns,
+  rows,
+  onPick,
+}: {
+  columns: { key: string; label: string }[];
+  rows: { label: string; cells: { key: string; value: number }[] }[];
+  onPick: (key: string) => void;
+}) {
+  const max = Math.max(1, ...rows.flatMap((r) => r.cells.map((c) => c.value)));
+  const total = (i: number) => rows.reduce((n, r) => n + r.cells[i].value, 0);
+  return (
+    <div
+      className="vz-matrix"
+      style={{
+        gridTemplateColumns: `minmax(62px, auto) repeat(${columns.length}, minmax(0, 1fr))`,
+      }}
+    >
+      {rows.map((r) => (
+        <Fragment key={r.label}>
+          <span>{r.label}</span>
+          {r.cells.map((c, i) => (
+            <button
+              key={c.key}
+              type="button"
+              aria-label={r.label + " " + columns[i].label + ": " + c.value}
+              onClick={() => onPick(c.key)}
+            >
+              <span>{c.value}</span>
+              <i style={{ height: (24 * c.value) / max + "px" }} />
+            </button>
+          ))}
+        </Fragment>
+      ))}
+      <span>Cả ngày</span>
+      {columns.map((d, i) => (
+        <button
+          key={d.key}
+          type="button"
+          aria-label={"Cả ngày " + d.label + ": " + total(i)}
+          onClick={() => onPick(d.key)}
+        >
+          <b>{total(i)}</b>
+          <small>{d.label}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // One 100% bar per question, each part labelled with its count.
 export function Shares({
   rows,
+  onPick,
 }: {
   rows: { label: string; parts: [string, number][] }[];
+  onPick?: (row: number, part: number) => void;
 }) {
   return (
     <div className="vz-shares">
@@ -320,10 +390,15 @@ export function Shares({
             </span>
             <p className="vz-legend">
               {row.parts.map(([name, n], i) => (
-                <span key={name} className={"vz-k" + (i + 1)}>
+                <button
+                  key={name}
+                  type="button"
+                  className={"vz-k" + (i + 1)}
+                  onClick={() => onPick?.(rows.indexOf(row), i)}
+                >
                   {name} {n}
                   {all ? " (" + Math.round((100 * n) / all) + "%)" : ""}
-                </span>
+                </button>
               ))}
             </p>
           </div>

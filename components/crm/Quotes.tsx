@@ -7,6 +7,13 @@ import {
   noteTab,
   recordCounts,
 } from "./record/RecordTabs";
+import {
+  ApprovalSteps,
+  LinkedOrders,
+  PrintQuote,
+  Versions,
+  quoteTabs,
+} from "./record/QuoteTabs";
 import { useState } from "react";
 import { useSales } from "./useSales";
 import {
@@ -501,8 +508,8 @@ export function Quotes() {
           Tạo phiên bản
         </button>
       )}
-      <button type="button" onClick={() => window.print()}>
-        In A4
+      <button type="button" onClick={() => m.set({ op: "print" })}>
+        In báo giá
       </button>
     </>
   );
@@ -535,33 +542,44 @@ export function Quotes() {
         <DocumentForm r={r} />
       ) : r && p.op === "reject" ? (
         <Reason row={r} action="reject" title="Trả lại báo giá" />
+      ) : r && p.op === "print" ? (
+        <PrintQuote row={r} />
       ) : r ? (
         <RecordDialog row={r} title={r.id + " · " + state(r)} bar={actions}>
           <Tabs
-            names={["Chi tiết", "Phiên bản", activityTab, noteTab, "Lịch sử"]}
+            names={[
+              "Chi tiết",
+              quoteTabs.versions,
+              quoteTabs.approval,
+              quoteTabs.orders,
+              activityTab,
+              noteTab,
+              "Lịch sử",
+            ]}
             param="section"
             counts={{
               ...recordCounts(m, r),
-              "Phiên bản": versions.length,
+              [quoteTabs.versions]: versions.length,
+              [quoteTabs.orders]: m
+                .rows("order")
+                .filter((o) => versions.some((v) => v.id === o.quote)).length,
             }}
           />
-          {p.section === "Phiên bản" ? (
-            versions.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                onClick={() => m.set({ view: v.id, section: "" })}
-              >
-                {v.id} · {state(v)} · {cash(total(v))} · Chênh{" "}
-                {cash(total(v) - total(r))} · CK {v.discount || 0}%
-              </button>
-            ))
+          {p.section === quoteTabs.versions ? (
+            <Versions key={r.id} row={r} versions={versions} state={state} />
           ) : p.section === "Lịch sử" ? (
             <Timeline id={r.id} />
           ) : p.section === noteTab ? (
             <Notes row={r} />
           ) : p.section === activityTab ? (
             <Activities row={r} />
+          ) : p.section === quoteTabs.approval ? (
+            <>
+              <ApprovalSteps row={r} />
+              <Approval r={r} />
+            </>
+          ) : p.section === quoteTabs.orders ? (
+            <LinkedOrders versions={versions} />
           ) : (
             <QuoteOverview r={r}>
               <Approval r={r} />

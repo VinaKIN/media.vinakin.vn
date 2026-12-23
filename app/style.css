@@ -273,17 +273,6 @@ main {
   border-radius: 22px;
   font-size: 13px;
 }
-.avatar {
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg, #3a5c8e, #b81c35);
-  color: white;
-  font-size: 12px;
-  font-weight: 600;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-}
 .round em {
   position: absolute;
   top: -4px;
@@ -296,21 +285,6 @@ main {
   border-radius: 12px;
   min-width: 15px;
 }
-#vk-notifications {
-  position: fixed;
-  inset: 52px 30px auto auto;
-  width: min(330px, 92vw);
-  color: var(--fg);
-  box-shadow: 0 18px 46px #03133266;
-}
-#vk-notifications a {
-  display: block;
-  font-size: 14px;
-  padding: 12px 0 4px;
-  border-top: 1px solid var(--line);
-  margin-top: 12px;
-}
-#vk-notifications small,
 .todo small {
   display: block;
   margin-top: 2px;
@@ -1204,7 +1178,6 @@ footer {
   .toolbar > .vk-switch svg + svg,
   .collapse,
   .play span,
-  .avatar,
   .presenting .drawer-open,
   .presenting .toolbar > .vk-switch {
     display: none;
@@ -1287,8 +1260,7 @@ footer {
   .metric small {
     font-size: 11px;
   }
-  .metric-label > svg,
-  .theme ~ .round {
+  .metric-label > svg {
     display: none;
   }
   .hero {

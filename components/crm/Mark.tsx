@@ -15,17 +15,17 @@ import {
 
 // Trang trí của nền sáng (app/light.css). Nền tối và bản in không hiện.
 const marks: [RegExp, LucideIcon, boolean?][] = [
-  [/12 tháng|nhịp mua|thống kê/i, ChartColumn],
+  [/12 tháng|nhịp mua|thống kê|chỉ tiêu/i, ChartColumn],
   [/tuổi nợ|quá hạn/i, Clock3, true],
-  [/lũy kế|theo loại/i, TrendingUp],
-  [/cơ hội/i, Target],
-  [/nhân viên|liên hệ|liên lạc|khách hàng/i, Users],
-  [/loại hàng|hàng hóa/i, Package],
-  [/tồn kho|cảnh báo/i, TriangleAlert, true],
-  [/dự kiến thu|công nợ|thanh toán|giá/i, Wallet],
-  [/đơn/i, FileText],
+  [/lũy kế|theo loại|kỳ trước|theo tháng/i, TrendingUp],
+  [/cơ hội|mục tiêu|tiềm năng/i, Target],
+  [/tồn kho|cảnh báo|sắp hết/i, TriangleAlert, true],
+  [/dự kiến thu|thu tiền|công nợ|thanh toán|giá/i, Wallet],
+  [/nhân viên|liên hệ|liên lạc|khách/i, Users],
+  [/loại hàng|hàng hóa|sản phẩm|mã bán|thương hiệu/i, Package],
   [/lịch|sắp tới/i, CalendarDays, true],
-  [/duyệt|việc|hoạt động/i, ListChecks],
+  [/đơn/i, FileText],
+  [/duyệt|việc|hoạt động|hạn/i, ListChecks],
 ];
 
 /** Ô biểu tượng hai tông trước tiêu đề khối, chọn theo nội dung tiêu đề. */

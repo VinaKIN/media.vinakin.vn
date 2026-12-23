@@ -8,6 +8,7 @@ import {
   list,
   warehouses,
 } from "./sales-model";
+import { reps } from "./presentation";
 const dayMs = 86400000;
 export const localDay = (instant: string) =>
   new Date(Date.parse(instant) + 7 * 3600000).toISOString().slice(0, 10);
@@ -108,8 +109,7 @@ export const netTotal = (r: Row) => total(r) - returned(r);
 export const paid = (r: Row, from = "", to = "9999") =>
   sum(r.payments ?? [], (p) =>
     !p.void && within(p.date, from, to) ? p.amount : 0,
-  ) -
-  sum(r.refunds ?? [], (p) => (within(p.date, from, to) ? p.amount : 0));
+  ) - sum(r.refunds ?? [], (p) => (within(p.date, from, to) ? p.amount : 0));
 export const debt = (r: Row) =>
   confirmed(r) ? Math.max(0, netTotal(r) - paid(r)) : 0;
 export const overpaid = (r: Row) =>
@@ -154,12 +154,7 @@ export function saleLines(r: Row, from = "", to = "9999") {
     );
   return [...sold, ...back].filter((e) => within(e.date, from, to));
 }
-export const productSales = (
-  r: Row,
-  codes: string[],
-  from = "",
-  to = "9999",
-) =>
+export const productSales = (r: Row, codes: string[], from = "", to = "9999") =>
   sum(saleLines(r, from, to), (e) =>
     codes.includes(r.lines![e.index].sku) ? e.amount : 0,
   );
@@ -323,12 +318,17 @@ export function reprice(db: DB, lines: Line[], customer: string, day: string) {
       list: u.unit,
       base,
       price: l.price === l.base ? base : l.price,
+      policy: r?.id ?? "",
       why: u.why + (r ? " · " + r.name + " −" + r.discount + "%" : ""),
       minimum: item.minimum ?? 0,
       parts: item.parts ?? [],
     };
   });
 }
+// Lines saved before the code was kept only name the policy in their note.
+export const usesPolicy = (l: Line, r: Row) =>
+  l.policy ? l.policy === r.id : l.why.includes(" · " + r.name + " −");
+export const policyCut = (l: Line) => mul(quantity(l), l.list - l.base);
 export function components(l: Line) {
   return l.parts.length ? l.parts : [{ sku: l.sku, qty: 1 }];
 }
@@ -429,8 +429,33 @@ export const csv = (rows: string[][]) =>
     )
     .join("\r\n");
 
-export const employeeShare = (index: number) =>
-  [18, 15, 14, 13][index] / 60 || 0;
+const shares = [18, 15, 14, 13];
+export const employeeShare = (index: number) => shares[index] / 60 || 0;
+// One target shared out by the usual ratio in whole millions. The last person
+// takes the remainder, so the parts always add up to the target.
+export function splitGoal(goal: number) {
+  let weight = 0,
+    given = 0;
+  return shares.map((share, i) => {
+    weight += share;
+    const upTo =
+      i === shares.length - 1
+        ? goal
+        : Math.min(goal, Math.round((goal * weight) / 60 / 1e6) * 1e6);
+    const part = upTo - given;
+    given = upTo;
+    return part;
+  });
+}
+// Twelve monthly targets of the company, or of one person.
+export function goalsFor(config: Row, rep?: string): number[] {
+  const goals = config.goals ?? Array<number>(12).fill(0);
+  if (rep === undefined) return goals;
+  return (
+    config.repGoals?.[rep] ??
+    goals.map((goal) => splitGoal(goal)[reps.indexOf(rep)] ?? 0)
+  );
+}
 export function productValue(r: Row, codes: string[]) {
   const lines = r.lines ?? [];
   const { breakdown } = totals(lines, r.discount);
@@ -491,8 +516,7 @@ export function cumulative(
   const start = prev.toISOString().slice(0, 10);
   const rows = orders.filter((r) => confirmed(r) && r.recorded);
   const step = Math.max(1, Math.ceil(length / 6));
-  const upto = (a: string, b: string) =>
-    sum(rows, (r) => saleValue(r, a, b));
+  const upto = (a: string, b: string) => sum(rows, (r) => saleValue(r, a, b));
   return Array.from({ length: Math.ceil(length / step) }, (_, i) => {
     const offset = Math.min(length, (i + 1) * step) - 1;
     const end = plus(from, offset),
@@ -508,35 +532,21 @@ export function cumulative(
 export const ratio = (a: number, b: number) =>
   b ? num((100 * a) / b) + "%" : "Chưa đủ dữ liệu";
 export const monthKey = (i: number) => "2026-" + String(i + 1).padStart(2, "0");
-export function monthlyStats(
-  rows: Row[],
-  config: Row,
-  today: string,
-  weight = 1,
-) {
+export function monthlyStats(rows: Row[], goals: number[], today: string) {
   return Array.from({ length: 12 }, (_, i) => {
     const key = monthKey(i);
     return {
       month: key,
-      goal: Math.round((config.goals?.[i] ?? 0) * weight),
+      goal: goals[i] ?? 0,
       ...stats(rows, key, key + "-31", today),
     };
   });
 }
-export function datedGoal(
-  config: Row,
-  from: string,
-  to: string,
-  weight: number,
-) {
-  return Math.round(
-    sum(
-      (config.goals ?? []).map((goal, i) => ({ goal, key: monthKey(i) })),
-      (x) =>
-        x.key >= from.slice(0, 7) && x.key <= to.slice(0, 7) ? x.goal : 0,
-    ) * weight,
+export const datedGoal = (goals: number[], from: string, to: string) =>
+  sum(
+    goals.map((goal, i) => ({ goal, key: monthKey(i) })),
+    (x) => (x.key >= from.slice(0, 7) && x.key <= to.slice(0, 7) ? x.goal : 0),
   );
-}
 export function signals(
   db: DB,
   today: string,

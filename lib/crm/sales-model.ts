@@ -93,11 +93,12 @@ export const lineSchema = part.extend({
   height: money.default(0),
   minimum: money.default(0),
   why: text.default(""),
+  policy: text.default(""),
   parts: z.array(part).default([]),
   delivered: z.number().nonnegative().default(0),
 });
 export type Line = z.infer<typeof lineSchema>;
-const roles = z.enum(["director", "manager", "sale", "dealer"]);
+export const roles = z.enum(["director", "manager", "sale", "dealer"]);
 const prices = z.object({
   from: date,
   price: money,
@@ -163,6 +164,7 @@ export const entity = z.strictObject({
   proposal: text.optional(),
   stockCheck: z.boolean().optional(),
   feedback: text.optional(),
+  rival: text.optional(),
   priority: money.optional(),
   repeat: text.optional(),
   time: text.optional(),
@@ -282,6 +284,8 @@ export const entity = z.strictObject({
   odds: z.array(pct).length(10).optional(),
   deadlines: z.array(money.positive()).length(10).optional(),
   goals: z.array(money).length(12).optional(),
+  // Monthly targets by person; without them the company target is shared out.
+  repGoals: z.record(text, z.array(money).length(12)).optional(),
 });
 export type Row = z.infer<typeof entity>;
 export type DB = Record<string, Row>;
@@ -308,3 +312,5 @@ export function list(db: DB, kind: Kind) {
 }
 export const idFor = (prefix: string, n: number, width = 3) =>
   prefix + String(n).padStart(width, "0");
+
+export const salesBrands = ["CMECH", "ROMADIO", "GERTIO", "CIVRO", "WINBOSS"];

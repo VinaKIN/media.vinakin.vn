@@ -19,9 +19,10 @@ import type { Row } from "../../../lib/crm/sales-model";
 import { cash, resolveCustomer, total, vi } from "../../../lib/crm/sales-calc";
 import { QuickDialog, quickLabels, type QuickKind } from "./QuickActions";
 import { Handoff, Merge } from "./MenuDialogs";
+import { useRecordPin } from "../workspace/usePins";
 
 const colors = ["Đỏ", "Vàng", "Xanh lá", "Xanh dương"];
-const quickKinds = ["customer", "contact", "deal", "order"];
+const quickKinds = ["customer", "contact", "deal", "order", "lead"];
 const quickIcons: Record<QuickKind, LucideIcon> = {
   call: Phone,
   task: ClipboardCheck,
@@ -101,7 +102,8 @@ export function RecordDialog({
   facts?: [string, ReactNode][];
   children: ReactNode;
 }) {
-  const m = useSales();
+  const m = useSales(),
+    pin = useRecordPin(row);
   const [quick, act] = useState<QuickKind>(),
     [menu, open] = useState<"handoff" | "merge">();
   const own = !["product", "category", "policy"].includes(row.kind) || m.leader;
@@ -143,6 +145,11 @@ export function RecordDialog({
             </label>
           ))}
         </>
+      )}
+      {pin && (
+        <button type="button" aria-pressed={pin.on} onClick={pin.toggle}>
+          {pin.on ? "Bỏ ghim khỏi bàn làm việc" : "Ghim lên bàn làm việc"}
+        </button>
       )}
       {m.leader && ["customer", "deal"].includes(row.kind) && (
         <button type="button" onClick={() => open("handoff")}>

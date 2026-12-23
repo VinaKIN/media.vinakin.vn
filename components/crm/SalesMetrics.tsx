@@ -1,43 +1,42 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { toneOf } from "@/lib/crm/tone";
 
-export type Trend = {
-  /** Số theo từng tháng, vẽ thành đường mờ cuối thẻ. */
-  spark?: number[];
-  /** Phần trăm tăng giảm so với kỳ trước. */
-  change?: number;
-};
-type Metric = Trend & {
+type Metric = {
   title: string;
   icon: LucideIcon;
   value: number | string;
   info?: string;
+  // The first and last card are green and red on the sales figures only.
+  plain?: boolean;
+  change?: string;
+  trend?: number[];
 };
 type SalesCard =
   | Metric
   | (Metric & { link: string })
-  | (Metric & { pressed: boolean; select: () => void });
+  | (Metric & { pressed?: boolean; select: () => void });
 
+// Six months as a thin line; the exact figures are in the popup.
 function Spark({ values }: { values: number[] }) {
-  const top = Math.max(...values),
-    low = Math.min(...values) * 0.8;
-  if (values.length < 3 || top <= low) return null;
-  const line = values
-    .map((v, i) => {
-      const x = (300 * i) / (values.length - 1),
-        y = 70 - (58 * (v - low)) / (top - low);
-      return x.toFixed(1) + " " + y.toFixed(1);
-    })
-    .join("L");
+  const low = Math.min(0, ...values),
+    span = Math.max(1, ...values) - low;
   return (
     <svg
       className="metric-spark"
-      viewBox="0 0 300 80"
+      viewBox="0 0 100 24"
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      <path d={"M" + line + "L300 80L0 80Z"} />
-      <path d={"M" + line} />
+      <polyline
+        points={values
+          .map(
+            (v, i) =>
+              (100 * i) / (values.length - 1) +
+              "," +
+              (22 - (20 * (v - low)) / span),
+          )
+          .join(" ")}
+      />
     </svg>
   );
 }
@@ -52,7 +51,7 @@ export function SalesMetrics({
   return (
     <section className="metrics" aria-label={label}>
       {items.map((item) => {
-        const { title, value, icon: Icon, info, spark, change } = item;
+        const { title, value, icon: Icon, info, plain, change, trend } = item;
         const tone = toneOf(title, value);
         const content = (
           <>
@@ -64,16 +63,16 @@ export function SalesMetrics({
               {"link" in item && <ChevronRight size={15} aria-hidden />}
             </span>
             <strong>{value}</strong>
-            {info && <small>{info}</small>}
-            {change !== undefined && (
-              <em className="metric-change">
-                {(change < 0 ? "▼ " : "▲ ") + Math.abs(change)}% so kỳ trước
-              </em>
+            {info && (
+              <small className={plain ? "metric-change" : undefined}>
+                {info}
+              </small>
             )}
-            {spark && <Spark values={spark} />}
+            {change && <small className="metric-change">{change}</small>}
+            {trend && trend.length > 1 && <Spark values={trend} />}
           </>
         );
-        if ("pressed" in item)
+        if ("select" in item)
           return (
             <button
               type="button"

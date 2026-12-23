@@ -30,5 +30,20 @@ function showPage() {
   );
   window.scrollTo(0, 0);
 }
-window.addEventListener("hashchange", showPage);
+const popup = ["panel", "key", "pt", "row"];
+// The popup only adds its own values to the address. Redrawing the page for
+// them would lose the scroll position when Back closes it.
+function withoutPopup(url: string) {
+  const [key, search] = new URL(url).hash.slice(1).split("?");
+  const params = new URLSearchParams(search);
+  const open = params.has("panel");
+  popup.forEach((name) => params.delete(name));
+  return { open, rest: key + "?" + params };
+}
+window.addEventListener("hashchange", (e) => {
+  const before = withoutPopup(e.oldURL),
+    after = withoutPopup(e.newURL);
+  if ((before.open || after.open) && before.rest === after.rest) return;
+  showPage();
+});
 showPage();

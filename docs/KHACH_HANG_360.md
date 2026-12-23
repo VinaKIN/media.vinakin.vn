@@ -17,3 +17,9 @@ Tên viết tắt, loại hình, ngành nghề, quy mô doanh thu, địa chỉ 
 ## Không làm
 
 Phân tích bằng AI, Marketing và Trao đổi. Phiếu trả hàng, hóa đơn, bảo hành, chăm sóc chỉ đọc; màn hình xử lý thuộc 1B-P5.
+
+## Bản in
+
+- Trang và ngăn khách in ra nền trắng khi gộp với phần in hồ sơ của 1B (`02795ff`). Nhánh này chỉ giữ biểu đồ, nhịp mua, cảnh báo nợ và ngắt trang cho phần Tổng quan.
+- Đã in thử ra PDF bằng Edge trên bản gộp tạm: ngăn khách và thẻ Thông tin 2 trang, thẻ Bán hàng 1 trang.
+- Khi gộp với 1B: xung đột ở `app/sales.css` (giữ cả hai khối), `components/crm/SalesUI.tsx` (danh sách tên trường và bộ lọc thay đổi trong Lịch sử) và `business.html` (chạy lại `npm run preview:static`).
