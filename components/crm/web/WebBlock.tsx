@@ -10,8 +10,11 @@ import { webBoard } from "../../../lib/crm/web-board";
 
 export function WebBlock() {
   const m = useSales(),
-    { db, today, now } = m;
-  const x = useMemo(() => webBoard(db, today, now), [db, today, now]);
+    { db, today, now, ledger } = m;
+  const x = useMemo(
+    () => webBoard(db, today, now, ledger),
+    [db, today, now, ledger],
+  );
   const customers = (q: Record<string, string>) => m.href("crm-customers", q);
   const items: [string, string, string][] = [
     [
@@ -36,7 +39,7 @@ export function WebBlock() {
     ],
     [
       "Đại lý sắp xuống hạng",
-      num(x.falling),
+      num(x.losing),
       customers({ tab: dealerTab, metric: "2" }),
     ],
   ];

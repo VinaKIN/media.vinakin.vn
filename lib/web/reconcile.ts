@@ -39,7 +39,10 @@ export async function reconcileStored(
   driveCsv: Uint8Array,
 ) {
   const drive = byCode(driveCsv);
-  const right = await db.query("select crm.web_right('dossier','read') ok");
+  // Thiếu quyền xem đại lý hoặc khách thì hồ sơ đã gắn bị ẩn, và sẽ bị báo nhầm là thiếu.
+  const right = await db.query(
+    "select crm.web_right('dossier','read') and crm.web_right('dealer','read') and crm.has_op('customer','read') ok",
+  );
   if (m.position !== "director" || right.rows[0].ok !== true) throw Error("Denied");
   const { rows } = await db.query<{ code: string; raw: string; stage: string | null; value: string | null }>(
     "select dossier_code code,stage_raw raw,stage,est_value_vnd::text \"value\" from crm.web_dossiers where tenant=$1 and source=$2 order by ordinal",

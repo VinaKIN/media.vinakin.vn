@@ -3,6 +3,8 @@ import type { Position } from "../group/model";
 import { forms, purposes, sources } from "../web/contract";
 export type Role = Position;
 export const warehouses = ["Hà Nội", "Đà Nẵng", "TP.HCM"];
+// Đà Nẵng is a showroom (Q04): old records may name it, new ones may not.
+export const stockRooms = warehouses.filter((w) => w !== "Đà Nẵng");
 export const steps = [
   "Tiếp nhận",
   "Kiểm tra ban đầu",
@@ -132,6 +134,15 @@ const item = z.object({
 export type Item = z.infer<typeof item>;
 const tier = z.object({ manager: pct.nullable(), director: pct.nullable() });
 const actor = roles.exclude(["dealer"]);
+// How far over the limit (%) and how late (days) a manager may still accept (Q61).
+const creditTier = z.object({ over: pct.nullable(), late: money.nullable() });
+// Goods leave the warehouse once accounting agrees to the seller's request (Q60).
+const release = z.object({
+  state: z.enum(["Chờ duyệt xuất", "Đã duyệt xuất", "Trả lại"]),
+  by: actor,
+  date,
+  reason: text.optional(),
+});
 // Money a seller says has arrived. It counts only once accounting agrees (Q62).
 const claim = z.object({
   date,
@@ -324,6 +335,8 @@ export const entity = z.strictObject({
   sent: date.optional(),
   response: date.optional(),
   limits: tier.optional(),
+  creditTier: creditTier.optional(),
+  release: release.optional(),
   approval: z.array(actor).optional(),
   approved: z.array(actor).optional(),
   payments: z.array(receipt).optional(),

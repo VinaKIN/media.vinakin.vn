@@ -380,10 +380,12 @@ test("R2: exactly on the level counts; drafts, cancelled and unrecorded do not",
       data: { kind: "closing" },
     };
   assert.equal(until, "2026-11-30");
-  assert.equal(dealerRank(s.read(), dealer.id, today), 0);
+  // Q37: every rank belongs to one brand.
+  const brand = base["SP-04"].brand;
+  assert.equal(dealerRank(s.read(), dealer.id, today, brand), 0);
   assert.throws(() => s.go("manager", close));
   s.go("director", close);
-  assert.equal(dealerRank(s.read(), dealer.id, today), 1);
+  assert.equal(dealerRank(s.read(), dealer.id, today, brand), 1);
   assert.throws(() => s.go("director", close));
   // New levels start later and leave the closed period as it was.
   const levels = (from: string, silver: number): Command => ({
@@ -407,7 +409,7 @@ test("R2: exactly on the level counts; drafts, cancelled and unrecorded do not",
   const before = s.read()[close.id];
   s.go("director", levels(today, 2000 * M));
   assert.deepEqual(s.read()[close.id], before);
-  assert.equal(dealerRank(s.read(), dealer.id, today), 1);
+  assert.equal(dealerRank(s.read(), dealer.id, today, brand), 1);
   assert.equal(dealerFigures(s.read(), dealer, today).rank, 0);
   // A stored level cannot be rewritten afterwards.
   assert.throws(() =>
@@ -448,15 +450,23 @@ test("a lower rank waits out the grace period; a Sale reads only its dealers", (
     action: "save",
     data: { kind: "closing" },
   });
-  assert.equal(dealerRank(s.read(), dealer.id, today), 3);
-  assert.equal(dealerRank(s.read(), dealer.id, plus(today, 30)), mine.rank);
+  // Q37: every rank belongs to one brand.
+  assert.equal(dealerRank(s.read(), dealer.id, today, mine.brand), 3);
+  assert.equal(
+    dealerRank(s.read(), dealer.id, plus(today, 30), mine.brand),
+    mine.rank,
+  );
   const sale = scope(s.read(), "sale");
   assert.ok(
     sale["KC-2026-11"].ranks!.every(
       (x) => s.read()[x.customer].rep === "Hoàng Anh",
     ),
   );
-  assert.ok(sale["KC-2026-11"].ranks!.length < dealersOf(base).length);
+  // Q37: one line for each brand, so count the dealers.
+  assert.ok(
+    new Set(sale["KC-2026-11"].ranks!.map((x) => x.customer)).size <
+      dealersOf(base).length,
+  );
 });
 
 test("prices by rank stay off until switched on, and never add up", () => {

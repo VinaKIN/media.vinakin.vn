@@ -1,9 +1,26 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import { customerKey, decodeDirectory } from "../../lib/crm/customer-demo";
 import { layoutKey } from "../../lib/crm/layout";
 import { loadChanges } from "../../lib/crm/sales-store";
 import { salesKey } from "../../lib/crm/sales-model";
+
+// Starts again from the sample records. The old file is kept under a new name.
+export function setAside(file: string, now = new Date()) {
+  if (!existsSync(file)) return undefined;
+  const old = file.replace(
+    /\.json$/,
+    "-cu-" + now.toISOString().replace(/\D/g, "").slice(0, 17) + ".json",
+  );
+  renameSync(file, old);
+  return old;
+}
 
 // Trial data only. Role and theme are left out: they belong to each device.
 const json = (raw: string) => {
@@ -49,12 +66,25 @@ export class TrialStore {
       throw e;
     }
     // A damaged file stops the start, so it is never silently replaced.
-    const saved = JSON.parse(text) as { id: string; values: Values };
-    this.id = saved.id;
-    for (const [key, value] of Object.entries(saved.values)) {
-      if (!this.allowed(key, value)) throw Error("Tệp dữ liệu thử bị lỗi.");
-      this.values.set(key, { value, rev: ++this.rev });
+    try {
+      const saved = JSON.parse(text) as { id: string; values: Values };
+      if (typeof saved.id !== "string") throw Error();
+      this.id = saved.id;
+      for (const [key, value] of Object.entries(saved.values)) {
+        if (!this.allowed(key, value)) throw Error();
+        this.values.set(key, { value, rev: ++this.rev });
+      }
+    } catch {
+      throw Error(
+        "Tệp dữ liệu thử bị lỗi: " +
+          file +
+          (existsSync(file + ".bak")
+            ? ". Có bản của lần mở trước: " + file + ".bak"
+            : ""),
+      );
     }
+    // Readable, so it is a good copy to go back to.
+    copyFileSync(file, file + ".bak");
   }
   private allowed(key: string, value: unknown): value is string | null {
     const check = Object.hasOwn(known, key)

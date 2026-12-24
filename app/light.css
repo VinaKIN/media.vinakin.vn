@@ -265,7 +265,7 @@
     .sx
     :is(.sx-line, .sx-actions, .section-title)
     > :is(button:not(.primary), .sx-link, summary, details > summary),
-  :root .shell.light .sx .sx-line > details > summary {
+  :root .shell.light .sx :is(.sx-line, .sx-fold) > details > summary {
     background: white;
     border-color: #cbdcf2;
     box-shadow: 0 1px 2px #0f27471a;

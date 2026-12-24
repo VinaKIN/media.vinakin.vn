@@ -368,7 +368,12 @@ export async function webSuite(t: TestContext, { admin, runtime, intake }: WebEn
     assert.ok(now.replied_at && now.version === target.version + 1 && !now.overdue);
     assert.equal((await act(manager2, { op: "lead.assign", assignee: sale2.sub }, now.version)).status, 404);
     assert.equal((await act(manager, { op: "lead.assign", assignee: uuid() }, now.version)).status, 404);
-    assert.equal((await act(manager, { op: "lead.assign", assignee: sale2.sub }, now.version)).status, 200);
+    // Đang có người phụ trách thì chuyển đi phải nêu lý do.
+    const bare = await act(manager, { op: "lead.assign", assignee: sale2.sub }, now.version);
+    assert.deepEqual([bare.status, (await bare.json()).error], [400, "reason"]);
+    const moved = { op: "lead.assign", assignee: sale2.sub, reason: "Sale nghỉ phép" };
+    assert.equal((await act(manager, moved, now.version)).status, 200);
+    assert.equal((await one("select reason from crm.web_leads where id=$1", [target.id])).reason, "Sale nghỉ phép");
     assert.equal((await api(sale, "view=lead&id=" + target.id)).status, 404);
     // Bỏ qua API, ghi thẳng bằng phiên của Sale: DB vẫn chặn.
     await assert.rejects(
@@ -468,7 +473,7 @@ export async function webSuite(t: TestContext, { admin, runtime, intake }: WebEn
     // Khách khớp nhưng thuộc người khác: chỉ báo có, không lộ tên hay mã.
     await post(event("lead.submitted", form("TRUNG-2", { phone: row.phone_raw })));
     const third = await leadOf("TRUNG-2");
-    await api(manager, { op: "lead.assign", id: third.id, version: third.version, assignee: sale2.sub });
+    await api(manager, { op: "lead.assign", id: third.id, version: third.version, assignee: sale2.sub, reason: "Chia lại" });
     assert.deepEqual((await detail(sale2, third.id)).matches, [{ customer: null, label: null, code: null }]);
     assert.equal(
       (await api(sale2, { op: "lead.convert", id: third.id, version: third.version + 1, customer: results[0].customer }))

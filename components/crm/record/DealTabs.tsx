@@ -147,7 +147,7 @@ export function DealGoods({ row: r }: { row: Row }) {
               m.db[l.sku]?.name,
               num(quantity(l)) + " " + (m.db[l.sku]?.unit ?? ""),
               (m.db[l.sku]?.nature === "Hàng hóa"
-                ? supplyText(m.stock, m.way, l.sku)
+                ? supplyText(m.stock, m.way, l.sku, "", m.today)
                 : num(left)) + (left < quantity(l) ? " · Thiếu" : ""),
               cash(l.price),
               cash(breakdown[i].amount),

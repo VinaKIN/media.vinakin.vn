@@ -9,7 +9,13 @@ export type Policy = { from: string; levels: Levels };
 export const demoPolicy: Policy = { from: "2026-01-01", levels: [1e9, 3e9, 6e9] };
 
 /** amount gồm VAT; hàng trả đã duyệt là số âm. Đơn nháp, hủy, chưa ghi không đưa vào sổ. */
-export type Entry = { date: string; amount: number; brand?: string };
+export type Entry = {
+  date: string;
+  amount: number;
+  brand?: string;
+  /** Hàng được đánh dấu giữ hạng. */
+  keep?: boolean;
+};
 
 export function policyAt(history: readonly Policy[], date: string) {
   const found = history.filter((p) => p.from <= date).sort((a, b) => a.from.localeCompare(b.from)).at(-1);
@@ -32,29 +38,42 @@ export function rankOf(amount: number, levels: Levels): Rank {
   return levels.reduce<number>((r, level, i) => (amount >= level ? i + 1 : r), 0) as Rank;
 }
 
-export function standing(entries: readonly Entry[], asOf: string, levels: Levels, horizon = 90) {
+export function standing(
+  entries: readonly Entry[],
+  asOf: string,
+  levels: Levels,
+  horizon = 90,
+  /** Hạng đã duyệt ở kỳ chốt gần nhất. Doanh thu xuống dưới hạng này vẫn phải cảnh báo. */
+  approved: Rank = 0,
+) {
   const now = revenue(entries, asOf);
   const rank = rankOf(now, levels);
+  const hold = Math.max(rank, approved) as Rank;
   const later = plusDays(asOf, horizon);
   // Cửa sổ tại ngày sau, không tính đơn mới.
   const remaining = total(entries, shift(later, -12), asOf);
-  const floor = rank ? levels[rank - 1] : 0;
+  const floor = hold ? levels[hold - 1] : 0;
   let deadline: string | null = null;
-  for (let d = 1; rank && d <= horizon; d++) {
+  // Hàng trả ra khỏi cửa sổ thì doanh thu tăng lại, nên mức thấp nhất có thể nằm giữa kỳ.
+  let lowest = remaining;
+  for (let d = 0; hold && d <= horizon; d++) {
     const date = plusDays(asOf, d);
-    if (total(entries, shift(date, -12), asOf) < floor) {
-      deadline = date;
-      break;
-    }
+    const then = total(entries, shift(date, -12), asOf);
+    lowest = Math.min(lowest, then);
+    if (then < floor) deadline ??= date;
   }
   return {
     revenue: now,
     rank,
-    toNext: rank < 3 ? levels[rank as 0 | 1 | 2] - now : 0,
+    /** Mức cần giữ: cao hơn giữa hạng đã duyệt và mức doanh thu đang đạt. */
+    hold,
+    toNext: hold < 3 ? levels[hold as 0 | 1 | 2] - now : 0,
     remaining,
     expectedRank: rankOf(remaining, levels),
-    toKeep: rank ? Math.max(0, floor - remaining) : 0,
-    /** Ngày đầu tiên doanh thu tụt dưới ngưỡng hạng đang có nếu không mua thêm. */
+    /** Hạng thấp nhất có thể chạm tới trong khoảng này nếu không mua thêm. */
+    lowestRank: rankOf(lowest, levels),
+    toKeep: hold ? Math.max(0, floor - lowest) : 0,
+    /** Ngày đầu tiên doanh thu tụt dưới mức cần giữ nếu không mua thêm; asOf nếu đã tụt. */
     deadline,
   };
 }
@@ -81,28 +100,37 @@ export function close(current: Rank, computed: Rank, approvedOn: string, graceDa
   return { rank: current, pending: { rank: computed, from: plusDays(approvedOn, graceDays) } };
 }
 
+type Standing = ReturnType<typeof standing>;
 export function noticeFor(
   dealer: { name: string; consents: readonly ConsentEntry[] },
-  s: ReturnType<typeof standing>,
+  s: Standing,
   /** Hạng đã được duyệt ở kỳ chốt gần nhất; bỏ trống thì dùng hạng tính theo doanh thu. */
   approved: Rank = s.rank,
+  /** Khi xét hạng tách theo thương hiệu: mỗi thương hiệu một đoạn, thay cho số gộp. */
+  brands?: readonly { brand: string; standing: Standing; approved: Rank }[],
 ) {
   if (!hasConsent(dealer.consents, "dealer_notice"))
     return { eligible: false as const, reason: "Chưa đồng ý nhận thông báo hạng" };
+  const lines = brands
+    ? brands.flatMap((b) => ["", b.brand, ...rankLines(b.standing, b.approved)])
+    : rankLines(s, approved);
+  if (brands && !brands.length) lines.push("Chưa có doanh thu trong 12 tháng gần nhất.");
+  return { eligible: true as const, text: [`Kính gửi ${dealer.name},`, ...lines].join("\n") };
+}
+function rankLines(s: Standing, approved: Rank) {
   const vnd = (n: number) => n.toLocaleString("vi-VN") + " đ";
   const day = (d: string) => d.split("-").reverse().join("/");
-  const lines = [
-    `Kính gửi ${dealer.name},`,
-    `Hạng hiện tại: ${tiers[approved]}. Doanh thu 12 tháng: ${vnd(s.revenue)}.`,
-  ];
+  const lines = [`Hạng hiện tại: ${tiers[approved]}. Doanh thu 12 tháng: ${vnd(s.revenue)}.`];
   if (approved !== s.rank)
     lines.push(`Doanh thu đang đạt mức ${tiers[s.rank]}, áp dụng sau khi duyệt kỳ chốt.`);
-  if (s.rank < 3) lines.push(`Còn thiếu ${vnd(s.toNext)} để lên ${tiers[s.rank + 1]}.`);
+  if (s.hold < 3) lines.push(`Còn thiếu ${vnd(s.toNext)} để lên ${tiers[s.hold + 1]}.`);
   if (s.toKeep > 0 && s.deadline)
     lines.push(
-      `Cần mua thêm ${vnd(s.toKeep)} để giữ hạng. Nếu không, từ ${day(s.deadline)} có nguy cơ xuống hạng.`,
+      s.lowestRank < approved
+        ? `Cần mua thêm ${vnd(s.toKeep)} để giữ hạng. Nếu không, từ ${day(s.deadline)} có nguy cơ xuống hạng.`
+        : `Cần mua thêm ${vnd(s.toKeep)} để giữ mức ${tiers[s.hold]}. Nếu không, từ ${day(s.deadline)} doanh thu có thể xuống dưới mức này.`,
     );
-  return { eligible: true as const, text: lines.join("\n") };
+  return lines;
 }
 
 export type KeepInput = {
@@ -116,6 +144,8 @@ export type KeepInput = {
   revenue: number;
   /** Tỷ lệ tối đa trong doanh thu xét hạng; null là chưa chốt. */
   share: number | null;
+  /** Hàng giữ hạng đã mua, đã nằm trong doanh thu xét hạng. */
+  kept?: number;
 };
 /** Gợi ý số lượng cho mức còn thiếu. Không bao giờ vượt tồn hoặc giới hạn tỷ lệ. */
 export function keepPlan(x: KeepInput) {
@@ -123,7 +153,7 @@ export function keepPlan(x: KeepInput) {
   const cap =
     x.share === null || !(x.price > 0)
       ? Infinity
-      : Math.floor(((x.revenue + x.missing) * x.share) / 100 / x.price);
+      : Math.floor((((x.revenue + x.missing) * x.share) / 100 - (x.kept ?? 0)) / x.price);
   const qty = Math.max(0, Math.min(need, Math.floor(x.available), cap));
   const days = x.sold90 > 0 ? Math.ceil((qty * 90) / x.sold90) : null;
   return {

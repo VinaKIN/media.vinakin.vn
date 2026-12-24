@@ -187,8 +187,9 @@ add_action('vinakin_crm_personal', function ($event_id, $attempt) {
     }
 }, 10, 2);
 
-/* Dọn mục quá 24 giờ kể cả khi lịch gửi lại bị mất. */
-add_action('vinakin_crm_purge', function () {
+/** Xóa mục quá 24 giờ; $all = true thì xóa hết. */
+function vinakin_crm_purge_queue($all, $reason)
+{
     global $wpdb;
     $names = $wpdb->get_col($wpdb->prepare(
         "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",
@@ -196,11 +197,16 @@ add_action('vinakin_crm_purge', function () {
     ));
     foreach ($names as $name) {
         $item = get_option($name);
-        if (!is_array($item) || $item['expires'] < time()) {
+        if ($all || !is_array($item) || $item['expires'] < time()) {
             delete_option($name);
-            vinakin_crm_failed(substr($name, strlen('vinakin_crm_q_')), 'expired');
+            vinakin_crm_failed(substr($name, strlen('vinakin_crm_q_')), $reason);
         }
     }
+}
+
+/* Dọn mục quá 24 giờ kể cả khi lịch gửi lại bị mất. */
+add_action('vinakin_crm_purge', function () {
+    vinakin_crm_purge_queue(false, 'expired');
 });
 
 add_action('init', function () {
@@ -209,6 +215,8 @@ add_action('init', function () {
     }
 });
 
+/* Tắt plugin thì lịch dọn cũng dừng, nên xóa luôn hàng chờ có dữ liệu liên hệ. */
 register_deactivation_hook(__FILE__, function () {
+    vinakin_crm_purge_queue(true, 'deactivated');
     wp_clear_scheduled_hook('vinakin_crm_purge');
 });

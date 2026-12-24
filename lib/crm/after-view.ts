@@ -14,6 +14,8 @@ import {
 import { approvedReturns, invoiceable, leadStates } from "./sales-after";
 import {
   accountant,
+  askingRelease,
+  released,
   creditReviewer,
   creditStatus,
   waitingClaims,
@@ -93,6 +95,7 @@ export function nextSteps(r: Row, role: Role): Step[] {
           action: "advance" as const,
           label: status,
           status,
+          ...(status === "Không phù hợp" ? { ask: "reason" as const } : {}),
         })),
     );
     return result;
@@ -219,6 +222,7 @@ export function turnOf(r: Row, role: Role): "approve" | "record" | undefined {
   )
     return "approve";
   return r.recognition === "Đề nghị ghi" &&
+    r.status === "Đã giao" &&
     ["director", "manager"].includes(role) &&
     r.requested !== role
     ? "record"
@@ -227,13 +231,19 @@ export function turnOf(r: Row, role: Role): "approve" | "record" | undefined {
 // Orders waiting for this role to accept debt over the limit or overdue.
 export const creditTurn = (db: DB, r: Row, role: Role, today: string) =>
   r.kind === "order" &&
-  ["Nháp", "Đã duyệt", "Chờ duyệt"].includes(r.status) &&
+  (["Nháp", "Đã duyệt", "Chờ duyệt"].includes(r.status) || askingRelease(r)) &&
   r.creator !== role &&
-  creditReviewer(r) === role &&
+  creditReviewer(db, r, today) === role &&
   creditStatus(db, r, today).pending;
 // Money reported by sellers that accounting still has to agree to.
 export const claimTurn = (r: Row, role: Role) =>
   r.kind === "order" && role === accountant && waitingClaims(r).length > 0;
+// Orders whose goods wait for accounting; debt that needs a decision goes first.
+export const releaseTurn = (db: DB, r: Row, role: Role, today: string) =>
+  r.kind === "order" &&
+  role === accountant &&
+  askingRelease(r) &&
+  !creditStatus(db, r, today).pending;
 // Everything waiting for this role; the bell and the workspace count the same.
 export const myTurn = (db: DB, role: Role, today?: string) =>
   (["quote", "order", ...docKinds] as Kind[]).flatMap((kind) =>
@@ -241,7 +251,8 @@ export const myTurn = (db: DB, role: Role, today?: string) =>
       (r) =>
         turnOf(r, role) ||
         claimTurn(r, role) ||
-        (today && creditTurn(db, r, role, today)),
+        (today &&
+          (creditTurn(db, r, role, today) || releaseTurn(db, r, role, today))),
     ),
   );
 // Who the document is waiting for, in words.
@@ -406,7 +417,7 @@ export const available = (db: DB, kind: DocKind, o: Row, self = "") =>
           : kind === "warranty"
             ? covered(db, o).length > 0
             : kind === "stockout"
-              ? issuable(db, o, self).length > 0
+              ? released(o) && issuable(db, o, self).length > 0
               : true));
 export const overdue = (r: Row, today: string) => {
   const due = r.kind === "warranty" ? r.eta : r.due;

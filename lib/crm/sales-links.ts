@@ -9,6 +9,7 @@ import {
 import {
   components,
   confirmed,
+  days,
   debt,
   dues,
   quantity,
@@ -92,33 +93,60 @@ export function customerWork(db: DB, id: string) {
   };
 }
 
-export function exposure(db: DB, id: string, amount: number, today: string) {
+export function exposure(
+  db: DB,
+  id: string,
+  amount: number,
+  today: string,
+  self?: string,
+) {
   const history = list(db, "order").filter(
     (x) => resolveCustomer(db, x.customer!) === id && confirmed(x),
   );
-  const current = sum(history, debt),
+  // An order already confirmed is in the history; do not count it twice.
+  const current = sum(
+      history.filter((x) => x.id !== self),
+      debt,
+    ),
     projected = current + amount,
     limit = db[id]?.credit;
-  const overdue = sum(
-    history.flatMap(dues).filter((p) => p.date < today),
-    (p) => p.amount,
-  );
+  const late = history.flatMap(dues).filter((p) => p.date < today),
+    overdue = sum(late, (p) => p.amount),
+    oldest = Math.max(0, ...late.map((p) => days(p.date, today)));
+  // Without thresholds only the director may decide.
+  const { over = null, late: patience = null } = db.settings?.creditTier ?? {};
+  const beyond =
+    over === null ||
+    patience === null ||
+    oldest > patience ||
+    (limit !== undefined && projected * 100 > limit * (100 + over));
   return {
     current,
     projected,
     limit,
     overdue,
+    oldest,
+    level: (beyond ? "director" : "manager") as "director" | "manager",
     required: overdue > 0 || (limit !== undefined && projected > limit),
   };
 }
-export const creditReviewer = (r: Row) =>
-  r.creator === "manager" ? "director" : "manager";
+const creditOf = (db: DB, r: Row, today: string) =>
+  exposure(
+    db,
+    resolveCustomer(db, r.customer!),
+    confirmed(r) ? debt(r) : total(r),
+    today,
+    r.id,
+  );
+// The writer never decides on their own order, so a manager's goes up a level.
+export const creditReviewer = (db: DB, r: Row, today: string) =>
+  r.creator === "manager" ? "director" : creditOf(db, r, today).level;
 export function creditStatus(db: DB, r: Row, today: string) {
-  const snapshot = exposure(db, r.customer!, total(r), today);
+  const snapshot = creditOf(db, r, today);
   const a = r.creditApproval;
   const approved =
     !!a &&
-    a.by === creditReviewer(r) &&
+    (a.by === "director" || a.by === creditReviewer(db, r, today)) &&
     a.by !== r.creator &&
     a.current >= snapshot.current &&
     a.overdue >= snapshot.overdue &&
@@ -126,3 +154,10 @@ export function creditStatus(db: DB, r: Row, today: string) {
     a.projected - a.current === total(r);
   return { ...snapshot, approved, pending: snapshot.required && !approved };
 }
+
+// Orders already on their way were let out before this step existed.
+export const released = (r: Row) =>
+  r.release?.state === "Đã duyệt xuất" ||
+  ["Đang giao", "Giao một phần", "Đã giao"].includes(r.status);
+export const askingRelease = (r: Row) =>
+  r.status === "Đã xác nhận" && r.release?.state === "Chờ duyệt xuất";

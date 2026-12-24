@@ -1,10 +1,10 @@
 .sx-record-link {
   color: var(--gold);
   text-decoration: underline;
-  text-underline-offset: .2em;
+  text-underline-offset: 0.2em;
   overflow-wrap: anywhere;
 }
-.sx-check {
+.sx-box {
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -297,14 +297,14 @@ dialog.sx-dialog.side {
   font-size: 22px;
   color: var(--gold);
 }
-.sx .sx-line > select {
+.sx :is(.sx-line, .sx-fold) > select {
   width: auto;
   max-width: 220px;
 }
-.sx .sx-line > label {
+.sx :is(.sx-line, .sx-fold) > label {
   min-width: 0;
 }
-.sx .sx-line > .finder {
+.sx :is(.sx-line, .sx-fold) > .finder {
   max-width: 100%;
 }
 .sx-dialog .sx-line label {
@@ -361,7 +361,7 @@ dialog.sx-dialog.side {
   .sx .finder input[type="search"] {
     width: 100%;
   }
-  .sx .sx-line > select {
+  .sx :is(.sx-line, .sx-fold) > select {
     max-width: 100%;
   }
   .sx-actions {
@@ -376,7 +376,7 @@ dialog.sx-dialog.side {
   .sx-line .finder {
     width: 100%;
   }
-  .sx .sx-line > select {
+  .sx :is(.sx-line, .sx-fold) > select {
     flex: auto;
     max-width: 100%;
   }

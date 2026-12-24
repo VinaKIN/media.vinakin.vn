@@ -8,6 +8,8 @@ import { followUp } from "../../../lib/crm/sales-web";
 import {
   answerDue,
   answerText,
+  becameCustomer,
+  becameCustomerText,
   canErase,
   consentState,
   formNames,
@@ -56,6 +58,12 @@ export function WebBrief({ row: r }: { row: Row }) {
           {noContactText}
         </p>
       )}
+      {r.erase && (
+        <p className="gold" role="status">
+          Khách đã yêu cầu xóa dữ liệu, xử lý trước {vi(r.erase.due)}. Chưa
+          chuyển thành khách hàng được.
+        </p>
+      )}
       {left !== undefined && (
         <p className={left < 0 ? "red" : "gold"} role="status">
           {answerText(m.db, r, m.now)} để phản hồi lần đầu. Đổi trạng thái để
@@ -101,7 +109,8 @@ export function WebBrief({ row: r }: { row: Row }) {
             )}
             <small>
               Không tự gộp. Nếu là khách khác, bấm Chuyển thành khách và chọn
-              Tạo khách mới.
+              Tạo khách mới. Khi gắn, phiếu và việc đang mở chuyển cho người phụ
+              trách khách đó.
             </small>
           </section>
         )
@@ -234,7 +243,9 @@ export function Consents({ row: r }: { row: Row }) {
       {r.kind === "lead" && r.active && (
         <>
           <h3>Xóa dữ liệu cá nhân</h3>
-          {r.erase ? (
+          {becameCustomer(m.db, r) ? (
+            <p>{becameCustomerText}</p>
+          ) : r.erase ? (
             <p className="gold">
               Đã yêu cầu ngày {vi(r.erase.asked)}, xử lý trước {vi(r.erase.due)}
               .
@@ -243,16 +254,19 @@ export function Consents({ row: r }: { row: Row }) {
             <p>Dùng khi khách yêu cầu. QLKD hoặc Giám đốc duyệt.</p>
           )}
           <div className="sx-line">
-            {!r.erase && (
+            {!r.erase && !becameCustomer(m.db, r) && (
               <button type="button" onClick={() => ask("erase")}>
                 Ghi yêu cầu xóa
               </button>
             )}
-            {m.leader && r.erase && canErase(m.db, r) && (
-              <button type="button" onClick={() => ask("forget")}>
-                Duyệt xóa dữ liệu
-              </button>
-            )}
+            {m.leader &&
+              r.erase &&
+              !becameCustomer(m.db, r) &&
+              canErase(m.db, r) && (
+                <button type="button" onClick={() => ask("forget")}>
+                  Duyệt xóa dữ liệu
+                </button>
+              )}
             {!canErase(m.db, r) && (
               <span>Khách đã có đơn, phải giữ chứng từ.</span>
             )}

@@ -6,13 +6,17 @@ import { bookOf, dealersOf, dealerView } from "./dealers";
 import { stages } from "../web/rules";
 import { sources } from "../web/contract";
 
-export function webBoard(db: DB, today: string, now: string) {
+export function webBoard(
+  db: DB,
+  today: string,
+  now: string,
+  book = bookOf(db),
+) {
   const leads = list(db, "lead").filter((r) => r.web && r.active),
     dossiers = list(db, "dossier"),
     running = dossiers.filter(
       (d) => !["done", "failed", ""].includes(d.dossier!.stage),
-    ),
-    book = bookOf(db);
+    );
   return {
     fresh: leads.filter((r) => localDay(r.web!.received) === today).length,
     late: leads.filter((r) => (answerDue(db, r, now) ?? 0) < 0).length,
@@ -20,7 +24,7 @@ export function webBoard(db: DB, today: string, now: string) {
     // An estimate only: never part of sales or of the pipeline forecast.
     value: sum(running, (d) => d.dossier!.value ?? 0),
     running: running.length,
-    falling: dealersOf(db).filter((r) => dealerView(db, r, today, book).falling)
+    losing: dealersOf(db).filter((r) => dealerView(db, r, today, book).losing)
       .length,
     // Newest of what this role can see: a Sale has no list of events.
     last: [

@@ -47,13 +47,15 @@ export function leadReport(
   // Oldest lead first, over all time, so the period shown cannot move an order.
   for (const r of leads) {
     if (!r.deal && !r.customer) continue;
+    // Later merged into another file, the person is still the same.
+    const client = resolveCustomer(db, r.customer ?? "");
+    // Only a customer opened from this very lead; one known before is not its find.
     const isNew =
       !!r.handled &&
-      !!r.customer &&
+      db[r.customer ?? ""]?.date === r.handled &&
       !orders.some(
         (o) =>
-          resolveCustomer(db, o.customer ?? "") === r.customer &&
-          o.date < born(r),
+          resolveCustomer(db, o.customer ?? "") === client && o.date < born(r),
       );
     const mine = orders.filter(
       (o) =>
@@ -61,7 +63,7 @@ export function leadReport(
         ((!!r.deal && o.deal === r.deal) ||
           (isNew &&
             o.date >= r.handled! &&
-            resolveCustomer(db, o.customer ?? "") === r.customer)),
+            resolveCustomer(db, o.customer ?? "") === client)),
     );
     for (const o of mine) taken.add(o.id);
     given.set(r.id, mine);

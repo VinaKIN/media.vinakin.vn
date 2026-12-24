@@ -16,6 +16,7 @@ import {
 } from "../../lib/crm/customer-demo";
 import { seedAll } from "../../lib/crm/sales-seed-web";
 import { incoming } from "../../lib/crm/lots";
+import { bookOf, keepSuggestion } from "../../lib/crm/dealers";
 import { matches, siteTwins } from "../../lib/crm/web-view";
 import {
   type Row,
@@ -90,7 +91,7 @@ function useModel({ role, slug, portable, initial }: Props) {
   const params: Query = Object.fromEntries(new URLSearchParams(query));
   const [notice, say] = useState(""),
     [error, warn] = useState("");
-  const { base, delta, db, stock, way, valid, all } = useMemo(() => {
+  const { base, delta, db, stock, way, valid, all, ledger } = useMemo(() => {
     const directory =
         customers === undefined ? undefined : decodeDirectory(customers),
       base = mergeDirectory(original, directory, today),
@@ -106,6 +107,8 @@ function useModel({ role, slug, portable, initial }: Props) {
       stock,
       way: incoming(all, stock),
       all,
+      // A dealer's sales count in full for whoever looks after it now.
+      ledger: bookOf(all),
     };
   }, [raw, customers, role, original]);
   function href(id: PageSlug, values: Query = {}) {
@@ -254,6 +257,17 @@ function useModel({ role, slug, portable, initial }: Props) {
         seen = found.filter((c) => db[c.id]);
       return { seen, hidden: found.length - seen.length };
     },
+    ledger,
+    keepGoods: (dealer: Row, product: Row, missing: number, brand: string) =>
+      keepSuggestion(
+        all,
+        dealer,
+        product,
+        missing,
+        stock(product.id).available,
+        today,
+        brand,
+      ),
     href,
     set,
     close,

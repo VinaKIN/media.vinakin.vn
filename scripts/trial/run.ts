@@ -2,10 +2,14 @@ import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
+import { Feedback } from "./feedback";
+import { applyPolicy } from "./policy";
 import { trialServer } from "./server";
-import { TrialStore } from "./store";
+import { setAside, TrialStore } from "./store";
 
 // npm run build, then npm run trial. TRIAL_HOST and TRIAL_PORT are optional.
+// TRIAL_ORIGIN is the https address of the tunnel, see docs/HUONG-DAN-TUNNEL.md.
+// npm run trial -- --moi starts again from the sample records.
 const root = join(__dirname, "../.."),
   built = join(root, ".next/standalone"),
   port = Number(process.env.TRIAL_PORT ?? 3183),
@@ -17,7 +21,14 @@ const home = Object.values(networkInterfaces())
       n?.family === "IPv4" &&
       /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address),
   )?.address;
-const host = process.env.TRIAL_HOST ?? home;
+const site = process.env.TRIAL_ORIGIN
+  ? new URL(process.env.TRIAL_ORIGIN)
+  : undefined;
+if (site && site.protocol !== "https:")
+  throw Error("TRIAL_ORIGIN phải bắt đầu bằng https://");
+const host = process.env.TRIAL_HOST ?? (site ? "127.0.0.1" : home);
+if (site && host !== "127.0.0.1")
+  throw Error("Chạy qua Tunnel thì TRIAL_HOST phải là 127.0.0.1.");
 if (!host)
   throw Error("Máy chưa nối mạng nội bộ. Đặt TRIAL_HOST để chọn địa chỉ.");
 if (!existsSync(join(built, "server.js")))
@@ -29,15 +40,32 @@ for (const name of ["assets", "fonts", "index.html"])
   cpSync(join(root, name), join(built, name), { recursive: true });
 mkdirSync(join(root, ".trial"), { recursive: true });
 
-const store = new TrialStore(join(root, ".trial/data.json"));
+const data = join(root, ".trial/data.json");
+if (process.argv.includes("--moi")) {
+  const old = setAside(data);
+  console.log("Bắt đầu lại từ dữ liệu mẫu." + (old ? " Bản cũ: " + old : ""));
+}
+const store = new TrialStore(data);
+console.log(
+  {
+    sample: "Ngưỡng duyệt: số mẫu. Đặt số thật trong .trial/chinh-sach.json.",
+    loaded: "Ngưỡng duyệt: đã nạp từ .trial/chinh-sach.json.",
+    kept: "Ngưỡng duyệt: giữ số đang dùng trong bản thử.",
+  }[applyPolicy(store, join(root, ".trial/chinh-sach.json"))],
+);
 const app = spawn(process.execPath, [join(built, "server.js")], {
   env: { ...process.env, PORT: String(inner), HOSTNAME: "127.0.0.1" },
   stdio: "inherit",
 });
-const server = trialServer(store, new URL("http://127.0.0.1:" + inner));
+const server = trialServer(store, new URL("http://127.0.0.1:" + inner), {
+  site,
+  feedback: new Feedback(join(root, ".trial/gop-y.txt")),
+});
 server.listen(port, host, () =>
   console.log(
-    `Mở trên điện thoại và máy tính: http://${host}:${port}/crm/workspace`,
+    site
+      ? `Mở qua Tunnel: ${site.origin}/crm/workspace (máy này: http://${host}:${port}/crm/workspace)`
+      : `Mở trên điện thoại và máy tính: http://${host}:${port}/crm/workspace`,
   ),
 );
 app.on("exit", (code) => process.exit(code ?? 1));

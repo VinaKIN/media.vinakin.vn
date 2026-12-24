@@ -24,12 +24,10 @@ import { dealerStates, steps, type Row } from "../../../lib/crm/sales-model";
 import { cash, ensure, num, short, sum, vi } from "../../../lib/crm/sales-calc";
 import { reps } from "../../../lib/crm/presentation";
 import {
-  bookOf,
   dealersOf,
   dealerTab,
   dealerView,
   isDealer,
-  keepSuggestion,
   monthlyNotice,
   noticeId,
   paceNames,
@@ -41,6 +39,8 @@ import {
 import {
   dealerMatches,
   dossierLate,
+  noContact,
+  noContactText,
   sourceNames,
   stageLabel,
   stepHint,
@@ -56,13 +56,14 @@ export const dealerModes = [
 ];
 // Every dealer's figures, worked out once per change of the records.
 export function useDealers() {
-  const { db, today } = useSales();
-  return useMemo(() => {
-    const book = bookOf(db);
-    return new Map(
-      dealersOf(db).map((r) => [r.id, dealerView(db, r, today, book)]),
-    );
-  }, [db, today]);
+  const { db, today, ledger } = useSales();
+  return useMemo(
+    () =>
+      new Map(
+        dealersOf(db).map((r) => [r.id, dealerView(db, r, today, ledger)]),
+      ),
+    [db, today, ledger],
+  );
 }
 
 function Frame({ mode }: { mode: string }) {
@@ -124,7 +125,12 @@ function DealerList() {
     state: Column = ["Hợp tác", (x) => profileOf(x).state],
     risk: Column = [
       "Nguy cơ 90 ngày",
-      (x) => (v(x).falling ? "Sắp xuống hạng" : "—"),
+      (x) =>
+        v(x).losing
+          ? "Sắp xuống hạng"
+          : v(x).falling
+            ? "Có thể hụt mức đang đạt"
+            : "—",
     ];
   const count = (label: string, test: (x: Row) => boolean): KPI => [
     label,
@@ -139,6 +145,14 @@ function DealerList() {
         cols={[
           ["Đại lý", (x) => x.name],
           rank,
+          [
+            "Mức chờ chốt",
+            (x) =>
+              v(x)
+                .parts.filter((p) => p.rank !== p.approved)
+                .map((p) => (p.brand ? p.brand + " " : "") + rankNames[p.rank])
+                .join(", ") || "—",
+          ],
           [
             "Doanh thu 12 tháng",
             (x) => v(x).total.revenue,
@@ -155,7 +169,7 @@ function DealerList() {
             (x) => cash(v(x).total.remaining),
           ],
           [
-            "Cần mua để giữ hạng",
+            "Cần mua để giữ mức",
             (x) => v(x).toKeep,
             (x) => (v(x).toKeep ? cash(v(x).toKeep) : "—"),
           ],
@@ -171,7 +185,7 @@ function DealerList() {
         metrics={[
           count("Đại lý", () => true),
           count("Đã có hạng", (x) => v(x).rankText !== rankNames[0]),
-          count("Sắp xuống hạng", (x) => v(x).falling),
+          count("Sắp xuống hạng", (x) => v(x).losing),
           count("Có đà mua", (x) => v(x).total.pace === "momentum"),
         ]}
         before={<Frame mode={dealerTab} />}
@@ -357,8 +371,8 @@ function Standing({ row: r, view: v }: { row: Row; view: DealerView }) {
               ],
               [
                 "Còn thiếu để lên hạng",
-                p.rank < 3
-                  ? cash(p.toNext) + " để lên " + rankNames[p.rank + 1]
+                p.hold < 3
+                  ? cash(p.toNext) + " để lên " + rankNames[p.hold + 1]
                   : "Đang ở hạng cao nhất",
               ],
               [
@@ -366,10 +380,15 @@ function Standing({ row: r, view: v }: { row: Row; view: DealerView }) {
                 cash(p.remaining) + " · " + rankNames[p.expectedRank],
               ],
               [
-                "Cần mua thêm để giữ hạng",
+                p.hold > p.approved
+                  ? "Cần mua thêm để giữ mức " + rankNames[p.hold]
+                  : "Cần mua thêm để giữ hạng",
                 p.toKeep > 0 && p.deadline
-                  ? cash(p.toKeep) + ", trước ngày " + vi(p.deadline)
-                  : p.rank
+                  ? cash(p.toKeep) +
+                    (p.deadline > m.today
+                      ? ", trước ngày " + vi(p.deadline)
+                      : ", doanh thu đã dưới mức")
+                  : p.hold
                     ? "Không cần trong 90 ngày tới"
                     : "Chưa có hạng để giữ",
               ],
@@ -377,10 +396,15 @@ function Standing({ row: r, view: v }: { row: Row; view: DealerView }) {
           />
           {p.falling && p.deadline && (
             <p className="gold" role="status">
-              {p.expectedRank
-                ? "Có nguy cơ xuống " + rankNames[p.expectedRank]
-                : "Có nguy cơ mất hạng"}{" "}
-              từ ngày {vi(p.deadline)}.
+              {!p.losing
+                ? "Doanh thu có thể xuống dưới mức " + rankNames[p.hold]
+                : p.expectedRank
+                  ? "Có nguy cơ xuống " + rankNames[p.expectedRank]
+                  : "Có nguy cơ mất hạng"}{" "}
+              {p.deadline > m.today
+                ? "từ ngày " + vi(p.deadline)
+                : "ở kỳ chốt tới"}
+              .
             </p>
           )}
         </section>
@@ -434,11 +458,15 @@ function Standing({ row: r, view: v }: { row: Row; view: DealerView }) {
 // Goods a dealer may order on its own. The quantity is only a suggestion.
 function KeepGoods({ row: r, view: v }: { row: Row; view: DealerView }) {
   const m = useSales(),
-    goods = m.rows("product").filter((x) => x.keep && x.active),
     part = v.parts.find((p) => p.toKeep) ?? v.parts[0],
+    goods = m
+      .rows("product")
+      .filter(
+        (x) => x.keep && x.active && (!part.brand || x.brand === part.brand),
+      ),
     goals = [
       ["keep", "Giữ hạng", part.toKeep],
-      ["next", "Lên hạng", part.rank < 3 ? part.toNext : 0],
+      ["next", "Lên hạng", part.hold < 3 ? part.toNext : 0],
     ] as const,
     [picked, pick] = useState(part.toKeep ? "keep" : "next"),
     missing = goals.find(([k]) => k === picked)![2],
@@ -468,14 +496,7 @@ function KeepGoods({ row: r, view: v }: { row: Row; view: DealerView }) {
         title="Gợi ý số lượng"
         head={["Hàng hóa", "#Tồn sẵn", "#Gợi ý", "#Thành tiền", "Bán hết sau"]}
         rows={goods.map((g) => {
-          const s = keepSuggestion(
-            m.db,
-            r,
-            g,
-            missing,
-            m.stock(g.id).available,
-            m.today,
-          );
+          const s = m.keepGoods(r, g, missing, part.brand);
           return {
             key: g.id,
             cells: [
@@ -930,6 +951,11 @@ function RequestDetail({ row: r }: { row: Row }) {
         )
       }
     >
+      {noContact(r) && (
+        <p className="red" role="status">
+          {noContactText}
+        </p>
+      )}
       {waiting && likely.length > 0 && (
         <section className="panel sx-stack" aria-label="Khách có thể trùng">
           <h3>Có thể là khách đang có</h3>
@@ -1148,7 +1174,7 @@ function Notices() {
           ],
           ["Hạng", (r) => all.get(r.id)!.rankText],
           [
-            "Cần mua để giữ hạng",
+            "Cần mua để giữ mức",
             (r) => all.get(r.id)!.toKeep,
             (r) => (all.get(r.id)!.toKeep ? cash(all.get(r.id)!.toKeep) : "—"),
           ],

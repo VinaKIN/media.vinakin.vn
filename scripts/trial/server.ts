@@ -7,6 +7,7 @@ import {
   type ServerResponse,
 } from "node:http";
 import { join } from "node:path";
+import { type Feedback } from "./feedback";
 import { maxBytes, type TrialStore } from "./store";
 
 const client = readFileSync(join(__dirname, "client.js"), "utf8");
@@ -34,14 +35,26 @@ async function readBody(req: IncomingMessage) {
   }
 }
 
-// Stands in front of the built CRM on the home network. Trial data only: it
-// has no sign-in, so never put it on the internet or give it real records.
-export function trialServer(store: TrialStore, app: URL) {
+// Stands in front of the built CRM. Trial data only: it has no sign-in of its
+// own, so from outside it may only be reached at `site`, behind Cloudflare Access.
+export function trialServer(
+  store: TrialStore,
+  app: URL,
+  { site, feedback }: { site?: URL; feedback?: Feedback } = {},
+) {
   return createServer(async (req, res) => {
-    const host = `${req.socket.localAddress?.replace(/^::ffff:/, "")}:${req.socket.localPort}`;
+    const host = `${req.socket.localAddress?.replace(/^::ffff:/, "")}:${req.socket.localPort}`,
+      outside = !!site && req.headers.host === site.host,
+      origin = outside ? site.origin : "http://" + host;
     // Another site must not reach this address through the visitor's browser.
-    if (req.headers.host !== host) return reply(res, 421, {});
-    const url = new URL(req.url ?? "/", "http://" + host);
+    if (!outside && req.headers.host !== host) return reply(res, 421, {});
+    // Closes the page when the route is opened before Access is. The tunnel
+    // itself checks the signature ("Protect with Access").
+    if (outside && !req.headers["cf-access-jwt-assertion"])
+      return reply(res, 403, {
+        error: "Chưa bật đăng nhập Cloudflare Access cho địa chỉ này.",
+      });
+    const url = new URL(req.url ?? "/", origin);
     if (url.pathname === "/__sync/state" && req.method === "GET")
       return reply(
         res,
@@ -60,7 +73,7 @@ export function trialServer(store: TrialStore, app: URL) {
     }
     if (url.pathname === "/__sync/write" && req.method === "POST") {
       if (
-        req.headers.origin !== "http://" + host ||
+        req.headers.origin !== origin ||
         req.headers["content-type"] !== "application/json"
       )
         return reply(res, 403, {});
@@ -69,6 +82,19 @@ export function trialServer(store: TrialStore, app: URL) {
       try {
         const result = store.write(body?.key, body?.base, body?.value);
         return reply(res, result.status, result);
+      } catch {
+        return reply(res, 500, {});
+      }
+    }
+    if (url.pathname === "/__sync/feedback" && req.method === "POST") {
+      if (
+        req.headers.origin !== origin ||
+        req.headers["content-type"] !== "application/json"
+      )
+        return reply(res, 403, {});
+      const body = await readBody(req);
+      try {
+        return reply(res, feedback?.add(body) ?? 404, {});
       } catch {
         return reply(res, 500, {});
       }
@@ -91,7 +117,9 @@ export function trialServer(store: TrialStore, app: URL) {
       (from) => {
         const out = { ...from.headers };
         if (out.location)
-          out.location = out.location.replace(app.origin, "http://" + host);
+          out.location = out.location
+            .replace(app.origin, origin)
+            .replace("http://" + req.headers.host, origin);
         if (!out["content-type"]?.startsWith("text/html")) {
           res.writeHead(from.statusCode ?? 502, out);
           return from.pipe(res);

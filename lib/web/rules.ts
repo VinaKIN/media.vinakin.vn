@@ -61,8 +61,9 @@ export type WorkHours = {
   start: number; // phút trong ngày, giờ Việt Nam
   end: number;
   days: number[]; // 0 = Chủ nhật
+  short?: { day: number; end: number }; // ngày nghỉ sớm
 };
-export const defaultHours: WorkHours = { start: 8 * 60, end: 17 * 60 + 30, days: [1, 2, 3, 4, 5, 6] };
+export const defaultHours: WorkHours = { start: 8 * 60, end: 17 * 60 + 30, days: [1, 2, 3, 4, 5, 6], short: { day: 6, end: 12 * 60 } };
 export const defaultResponseMinutes = 30;
 const offset = 7 * 60 * 60_000; // Việt Nam không đổi giờ theo mùa.
 
@@ -70,8 +71,11 @@ function windows(from: number, hours: WorkHours) {
   if (!hours.days.length || hours.end <= hours.start) throw Error("invalid_hours");
   return (function* () {
     for (let d = Math.floor((from + offset) / day); ; d++) {
-      if (!hours.days.includes(new Date(d * day).getUTCDay())) continue;
-      yield [d * day - offset + hours.start * 60_000, d * day - offset + hours.end * 60_000];
+      const weekday = new Date(d * day).getUTCDay();
+      if (!hours.days.includes(weekday)) continue;
+      const end = hours.short?.day === weekday ? Math.min(hours.end, hours.short.end) : hours.end;
+      if (end <= hours.start) continue;
+      yield [d * day - offset + hours.start * 60_000, d * day - offset + end * 60_000];
     }
   })();
 }

@@ -1,5 +1,6 @@
-import { cash, total } from "../../lib/crm/sales-calc";
+import { cash, debt, num, total } from "../../lib/crm/sales-calc";
 import {
+  askingRelease,
   creditReviewer,
   creditStatus,
   customerWork,
@@ -14,7 +15,7 @@ export function Handover({ row }: { row: Row }) {
   const { db } = useSales(),
     w = customerWork(db, row.id);
   return (
-    <section className="sx-stack sx-check">
+    <section className="sx-stack sx-box">
       <h3>Bàn giao · {row.name}</h3>
       <p>
         Khi đổi người phụ trách, chuyển cùng khách hàng {w.contacts.length} liên
@@ -34,7 +35,7 @@ export function StopCheck({ row }: { row: Row }) {
   if (row.kind === "product") {
     const orders = pendingProductOrders(db, row.id);
     return orders.length ? (
-      <section className="sx-stack sx-check">
+      <section className="sx-stack sx-box">
         <p>
           {orders.length} đơn chưa giao hết ·{" "}
           {orders.map((o) => o.id).join(", ")}. Đơn đã xác nhận vẫn được giao.
@@ -51,7 +52,7 @@ export function StopCheck({ row }: { row: Row }) {
   if (row.kind !== "customer") return null;
   const w = customerWork(db, row.id);
   return (
-    <section className="sx-stack sx-check">
+    <section className="sx-stack sx-box">
       <Facts
         items={[
           ["Đơn chưa xong", w.pending.length],
@@ -72,28 +73,37 @@ export function Exposure({
   customer,
   amount,
   approved = false,
+  self,
 }: {
   customer: string;
   amount: number;
   approved?: boolean;
+  self?: string;
 }) {
   const m = useSales();
   if (m.db[customer]?.kind !== "customer") return null;
-  const x = exposure(m.db, customer, amount, m.today);
+  const x = exposure(m.db, customer, amount, m.today, self),
+    over = x.limit ? ((x.projected - x.limit) * 100) / x.limit : 0;
   return (
-    <section className="sx-check sx-stack" aria-label="Kiểm tra công nợ">
+    <section className="sx-box sx-stack" aria-label="Kiểm tra công nợ">
       <Facts
         items={[
           ["Nợ hiện tại", cash(x.current)],
           ["Nợ sau đơn", cash(x.projected)],
           ["Hạn mức", x.limit === undefined ? "Không giới hạn" : cash(x.limit)],
+          ...(over > 0
+            ? [["Vượt hạn mức", num(over) + "%"] as [string, string]]
+            : []),
           ["Nợ quá hạn", cash(x.overdue)],
+          ...(x.oldest > 0
+            ? [["Quá hạn lâu nhất", x.oldest + " ngày"] as [string, string]]
+            : []),
         ]}
       />
       {x.required && !approved && (
         <p className="red">
-          Vượt hạn mức hoặc có nợ quá hạn. Có thể lưu nháp. Cần duyệt ngoại lệ
-          trước khi xác nhận đơn.
+          Vượt hạn mức hoặc có nợ quá hạn. Có thể lưu nháp. Cần{" "}
+          {titles[x.level]} duyệt ngoại lệ trước khi xác nhận đơn.
         </p>
       )}
     </section>
@@ -102,22 +112,23 @@ export function Exposure({
 export function Credit({ row }: { row: Row }) {
   const m = useSales(),
     a = row.creditApproval,
-    reviewer = creditReviewer(row);
-  const open = ["Nháp", "Chờ duyệt", "Đã duyệt", "Trả lại"].includes(
-    row.status,
-  );
+    reviewer = creditReviewer(m.db, row, m.today);
+  const open =
+    ["Nháp", "Chờ duyệt", "Đã duyệt", "Trả lại"].includes(row.status) ||
+    askingRelease(row);
   const pending = open && creditStatus(m.db, row, m.today).pending;
   return (
     <>
       {open && (
         <Exposure
           customer={row.customer!}
-          amount={total(row)}
+          amount={askingRelease(row) ? debt(row) : total(row)}
           approved={!pending}
+          self={row.id}
         />
       )}
       {a && (
-        <section className="sx-stack sx-check">
+        <section className="sx-stack sx-box">
           <b>
             {titles[a.by]} đã duyệt ngoại lệ ·{" "}
             {new Date(a.at).toLocaleString("vi-VN", {

@@ -21,6 +21,7 @@ Hợp đồng đầy đủ: [WEB_INTAKE_API.md](WEB_INTAKE_API.md). **CRM đã c
 - Hàng chờ hồ sơ chỉ lưu mã hồ sơ và phiên bản; dữ liệu đọc lại từ cổng lúc gửi.
 - Gửi lại sau 1, 5, 30 phút, 2 giờ, 12 giờ, cùng `event_id`, timestamp và chữ ký mới.
 - Hàng chờ có dữ liệu liên hệ phải mã hóa và tự xóa sau tối đa 24 giờ. Hết lượt thì báo người phụ trách.
+- Tắt plugin mẫu thì hàng chờ này bị xóa ngay, vì lịch dọn cũng dừng. Chờ hàng chờ trống rồi mới tắt hoặc nâng cấp.
 - Chỉ báo "gửi thành công" cho khách khi CRM đã nhận hoặc hàng chờ đã lưu.
 - **Nếu dùng hàng chờ, câu "không lưu trên máy chủ web" trong chính sách phải được sửa cho đúng.**
 

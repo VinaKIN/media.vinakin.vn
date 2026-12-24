@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
   Building2,
@@ -704,7 +704,15 @@ export function Report({ h }: { h: Hub }) {
     </div>
   );
 }
-export function HubPanel({ h, close }: { h: Hub; close: () => void }) {
+export function HubPanel({
+  h,
+  close,
+  tools,
+}: {
+  h: Hub;
+  close: () => void;
+  tools: ReactNode;
+}) {
   const Page = pages[h.tab],
     review = checks(h.v, h.p, h.thread).allowed;
   const adjust = (width: number) =>
@@ -753,6 +761,7 @@ export function HubPanel({ h, close }: { h: Hub; close: () => void }) {
           <X size={18} />
         </button>
       </div>
+      <div className="ph-phone-tools">{tools}</div>
       <Profile h={h} />
       <div className="ph-tabs" role="group" aria-label="Hồ sơ phòng">
         {tabs.map((tab) => {

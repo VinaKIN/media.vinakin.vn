@@ -86,19 +86,57 @@ export const defaultIntake: NonNullable<Row["intake"]> = {
 export const intakeOf = (db: DB) => db.settings?.intake ?? defaultIntake;
 export const hoursOf = (db: DB) => {
   const { start, end, days } = intakeOf(db);
-  return { start, end, days };
+  // Saturday afternoon is off for everyone (Q70).
+  return { start, end, days, short: defaultHours.short };
 };
 
 // The person asked not to be contacted any more. Never having asked is not that.
 export const noContact = (r: Row) =>
   !!r.consents?.some((c) => c.purpose === "contact") &&
   !hasConsent(r.consents, "contact");
+// Work whose whole point is to reach a person who asked not to be contacted.
+export const callsOff = (db: DB, work: Row) =>
+  ["Cuộc gọi", "Tin nhắn", "Lịch hẹn"].includes(work.group ?? "") &&
+  [work.target, work.customer].some((id) => {
+    const person = db[id ?? ""];
+    return !!person && noContact(person);
+  });
+// One person on several records: the form, the dealer request, the customer.
+export function samePerson(db: DB, r: Row) {
+  const forms =
+      r.kind === "lead"
+        ? [r]
+        : list(db, "lead").filter((x) => x.customer === r.id),
+    asks = list(db, "request").filter(
+      (x) => x.customer === r.id || forms.some((f) => f.id === x.target),
+    ),
+    clients = [...forms, ...asks].map((x) => db[x.customer ?? ""]);
+  return [...new Set([...forms, ...asks, ...clients])].filter(
+    (x) => x && x.id !== r.id,
+  );
+}
+// The latest entry decides; within one instant a refusal wins.
+export const withConsent = (
+  r: Row,
+  entry: NonNullable<Row["consents"]>[number],
+): Row => ({ ...r, consents: [...(r.consents ?? []), entry] });
+// Work still to be done for a lead; it goes with the lead.
+export const openWork = (db: DB, lead: Row) =>
+  list(db, "activity").filter(
+    (w) => w.target === lead.id && w.status !== "Hoàn thành",
+  );
 export const noContactText =
   "Khách đã rút đồng ý liên hệ. Không gọi, nhắn tin hoặc gửi email cho khách.";
 
 // Minutes of working time left before the first answer is due; negative when late.
 export function answerDue(db: DB, r: Row, now: string) {
-  if (!r.web || r.web.responded || r.status !== "Mới" || noContact(r))
+  if (
+    !r.active ||
+    !r.web ||
+    r.web.responded ||
+    r.status !== "Mới" ||
+    noContact(r)
+  )
     return undefined;
   const hours = hoursOf(db),
     deadline = responseDeadline(
@@ -133,6 +171,7 @@ export function answerText(db: DB, r: Row, now: string) {
 }
 export const answerState = (db: DB, r: Row, now: string) => {
   if (!r.web) return "Nhập tay";
+  if (!r.active) return "Đã xóa dữ liệu";
   if (noContact(r)) return "Đã rút đồng ý";
   const left = answerDue(db, r, now);
   return left === undefined
@@ -283,6 +322,7 @@ export function dueErase(db: DB, today: string) {
   return list(db, "lead").filter((r) => {
     if (!r.active || !r.web) return false;
     if (r.erase) return true;
+    if (becameCustomer(db, r)) return false;
     const last = [
       r.web.received.slice(0, 10),
       ...list(db, "activity")
@@ -296,6 +336,14 @@ export function dueErase(db: DB, today: string) {
     return limit.toISOString().slice(0, 10) <= today && canErase(db, r);
   });
 }
+// From then on the customer file holds the person's name, not only this lead.
+export const becameCustomer = (db: DB, r: Row) =>
+  r.status === "Đã chuyển" ||
+  list(db, "request").some((w) => w.target === r.id && !!w.customer);
+export const becameCustomerText =
+  "Phiếu đã thành khách hàng. Xử lý yêu cầu xóa theo hồ sơ khách hàng.";
+export const erasingText =
+  "Khách đã yêu cầu xóa dữ liệu, không chuyển thành khách hàng được.";
 export const canErase = (db: DB, r: Row) =>
   !r.customer || !list(db, "order").some((o) => o.customer === r.customer);
 export const eraseBy = (db: DB, today: string) =>

@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   CircleAlert,
+  CirclePlus,
   ClipboardCheck,
   FileText,
   Info,
@@ -44,6 +45,7 @@ import {
   ComposerTools,
   QuickCommands,
 } from "./HubTools";
+import { usePhone, usePhoneKeyboard } from "./usePhoneKeyboard";
 import { Workspace } from "./Workspace";
 import { MessageTask, Modal } from "./Agenda";
 import { fold, handles, pending } from "../../lib/group/chat-work";
@@ -109,6 +111,8 @@ export default function ChatApp({
     busy,
   } = useGroup(live, false, "vk.chat.position");
   const [light, toggleTheme] = useTheme();
+  const app = useRef<HTMLDivElement>(null);
+  usePhoneKeyboard(app);
   const [searching, setSearch] = useState(false);
   const [id, choose] = useState(selected);
   const [filter, tab] = useState(0);
@@ -300,6 +304,7 @@ export default function ChatApp({
   ) : null;
   return (
     <div
+      ref={app}
       className={"vc-app " + (light ? "vc-day" : "vc-dark") + " pane-" + pane}
     >
       <LauncherMenu chat portable={portable} light={light} />
@@ -533,6 +538,8 @@ function Composer({ v, p, submit, busy }: RoomProps) {
   const payload = prefix + text.trim();
   const [attach, share] = useState("");
   const [tool, open] = useState<"mention" | "file" | null>(null);
+  const [more, setMore] = useState(false);
+  const phone = usePhone();
   const input = useRef<HTMLTextAreaElement>(null);
   const files = v.media.filter(
     (m) => m.brand === p.brand && mediaHead(v.media, m)?.id === m.id,
@@ -567,6 +574,7 @@ function Composer({ v, p, submit, busy }: RoomProps) {
       scope(can(v, "internal"));
       share("");
       open(null);
+      setMore(false);
       input.current?.focus();
     }
   }
@@ -574,7 +582,11 @@ function Composer({ v, p, submit, busy }: RoomProps) {
     return <p className="vc-empty">Bạn có quyền xem hội thoại này.</p>;
   return (
     <form
-      className="vc-compose"
+      className={
+        "vc-compose" +
+        (more ? " vc-open" : "") +
+        (text.length > 14 || text.includes("\n") ? " vc-long" : "")
+      }
       onSubmit={post}
       onKeyDown={(e) => {
         if (e.key === "Escape") open(null);
@@ -690,6 +702,18 @@ function Composer({ v, p, submit, busy }: RoomProps) {
           <X size={14} />
         </button>
       )}
+      <button
+        type="button"
+        className="vc-icon vc-more"
+        aria-label={more ? "Đóng công cụ" : "Mở công cụ: nhắc tên, tệp, ảnh"}
+        aria-expanded={more}
+        onClick={() => {
+          setMore(!more);
+          open(null);
+        }}
+      >
+        <CirclePlus size={24} />
+      </button>
       <textarea
         ref={input}
         aria-label="Tin nhắn"
@@ -698,9 +722,11 @@ function Composer({ v, p, submit, busy }: RoomProps) {
         value={text}
         readOnly={busy}
         placeholder={
-          hub
-            ? "Nhập tin nhắn…  @ nhắc tên  / lệnh nhanh"
-            : "Nhập tin nhắn…  @ để nhắc tên"
+          phone
+            ? "Nhắn tin"
+            : hub
+              ? "Nhập tin nhắn…  @ nhắc tên  / lệnh nhanh"
+              : "Nhập tin nhắn…  @ để nhắc tên"
         }
         onChange={(e) => {
           setText(e.target.value);
@@ -714,38 +740,41 @@ function Composer({ v, p, submit, busy }: RoomProps) {
         }}
       />
       <div className="vc-tools">
-        <button
-          className="vc-icon"
-          type="button"
-          title="Nhắc tên"
-          aria-label="Nhắc tên"
-          aria-expanded={tool === "mention"}
-          onClick={() => open(tool === "mention" ? null : "mention")}
-        >
-          <AtSign size={18} />
-        </button>
-        {can(v, "share") && (
+        <div className="vc-extra">
           <button
-            type="button"
             className="vc-icon"
-            title="Chia sẻ tài sản"
-            aria-label="Chia sẻ tài sản"
-            aria-expanded={tool === "file"}
-            onClick={() => open(tool === "file" ? null : "file")}
+            type="button"
+            title="Nhắc tên"
+            aria-label="Nhắc tên"
+            aria-expanded={tool === "mention"}
+            onClick={() => open(tool === "mention" ? null : "mention")}
           >
-            <Paperclip size={18} />
+            <AtSign size={18} />
           </button>
-        )}
-        {hub && (
-          <ComposerTools
-            insert={(s) => {
-              setText((t) => (t + s).slice(0, 1200));
-              input.current?.focus();
-            }}
-          />
-        )}
-        <label className="vc-scope">
+          {can(v, "share") && (
+            <button
+              type="button"
+              className="vc-icon"
+              title="Chia sẻ tài sản"
+              aria-label="Chia sẻ tài sản"
+              aria-expanded={tool === "file"}
+              onClick={() => open(tool === "file" ? null : "file")}
+            >
+              <Paperclip size={18} />
+            </button>
+          )}
+          {hub && (
+            <ComposerTools
+              insert={(s) => {
+                setText((t) => (t + s).slice(0, 1200));
+                input.current?.focus();
+              }}
+            />
+          )}
+        </div>
+        <label className={"vc-scope" + (internal ? "" : " vc-shared")}>
           {internal ? <LockKeyhole size={14} /> : <Users size={15} />}
+          <span aria-hidden>{internal ? "Nội bộ" : "Cùng đại lý"}</span>
           <select
             aria-label="Phạm vi tin nhắn"
             disabled={!!hub?.locked}
@@ -763,9 +792,10 @@ function Composer({ v, p, submit, busy }: RoomProps) {
           type="submit"
           disabled={!text.trim() || busy || payload.length > 1200}
           className="vc-send"
+          aria-label="Gửi"
         >
           <Send size={16} />
-          Gửi
+          <span>Gửi</span>
         </button>
       </div>
     </form>

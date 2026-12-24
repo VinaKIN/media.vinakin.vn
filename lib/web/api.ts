@@ -33,7 +33,7 @@ const problem = (error: string, status: number, more: object = {}) =>
 const reply = (a: Answer) => ("error" in a ? problem(a.error, a.status) : json(a.data));
 
 const contact = leadContact;
-const late = `(l.status='new' and l.respond_by<clock_timestamp() and ${contact} is not false)`;
+const late = `(l.status='new' and l.replied_at is null and l.respond_by<clock_timestamp() and ${contact} is not false)`;
 const leadSql = `select l.id,l.version,l.source,l.form,l.name,l.phone_raw,l.email,l.province,l.message,l.party,l.detail,
  l.received_at,l.respond_by,l.replied_at,l.status,l.reason,l.assignee,l.customer,l.deal,l.ordinal,${contact} contact,${late} overdue,
  (case when l.status='converted' then 0 else (select count(*)::int from crm.web_matches('lead',l.id)) end) matches
@@ -43,7 +43,7 @@ const dossierSql = `select d.id,d.version,d.source,d.dossier_code,d.dealer_ref,d
  from crm.web_dossiers d left join crm.dealers e on e.tenant=d.tenant and e.id=d.dealer
  left join crm.customer_profiles p on p.tenant=e.tenant and p.id=e.customer where d.tenant=$1`;
 const requestSql = `select q.id,q.version,q.source,q.company,q.contact,q.phone_raw,q.email,q.province,q.note,q.sale_email,
- q.received_at,q.status,q.reason,q.dealer,q.ordinal from crm.dealer_requests q where q.tenant=$1`;
+ q.received_at,q.status,q.reason,q.dealer,q.ordinal,crm.person_contact('request',q.id) may_contact from crm.dealer_requests q where q.tenant=$1`;
 
 type Db = PoolClient;
 const allowed = async (db: Db, key: (typeof rightKeys)[number]) =>
@@ -290,7 +290,7 @@ async function leadCommand(db: Db, m: Membership, c: Extract<WebCommand, { op: `
     if (c.status === "rejected" && !c.reason) return problem("reason", 400);
     if (c.status !== "rejected" && lead.contact === false) return problem("no_contact", 409);
     await db.query(
-      `update crm.web_leads set status=$3,reason=$4,replied_at=case when $3='rejected' then replied_at else coalesce(replied_at,clock_timestamp()) end,
+      `update crm.web_leads set status=$3,reason=coalesce($4,reason),replied_at=case when $3='rejected' then replied_at else coalesce(replied_at,clock_timestamp()) end,
        contacted_at=case when $3='rejected' then contacted_at else clock_timestamp() end,version=version+1 where tenant=$1 and id=$2`,
       [t, c.id, c.status, c.reason ?? null],
     );
@@ -299,9 +299,10 @@ async function leadCommand(db: Db, m: Membership, c: Extract<WebCommand, { op: `
   if (c.op === "lead.assign") {
     const holder = (await staff(db)).find((s) => s.actor === c.assignee);
     if (!holder) return problem("not_found", 404);
+    if (lead.assignee && lead.assignee !== holder.actor && !c.reason) return problem("reason", 400);
     await db.query(
-      "update crm.web_leads set team=$3,assignee=$4,version=version+1 where tenant=$1 and id=$2",
-      [t, c.id, holder.team, holder.actor],
+      "update crm.web_leads set team=$3,assignee=$4,reason=coalesce($5,reason),version=version+1 where tenant=$1 and id=$2",
+      [t, c.id, holder.team, holder.actor, c.reason ?? null],
     );
     return json({ ok: true });
   }

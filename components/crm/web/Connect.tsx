@@ -382,6 +382,7 @@ function IntakeForm({ close }: { close: () => void }) {
           </label>
         ))}
       </fieldset>
+      <p>Thứ Bảy nghỉ từ 12:00.</p>
       <h3>Chia khách theo tỉnh, thành</h3>
       <p>
         Nhiều người cùng tỉnh thì giao cho người đang giữ ít khách mới nhất.

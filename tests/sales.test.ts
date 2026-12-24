@@ -246,6 +246,9 @@ test("T3, T4 and Q1: complete scenario from qualification to revenue recognition
   assert.equal(read()[id].status, "Thắng");
   const stock = () => inventory(read())("SP-04");
   assert.deepEqual([stock().held, stock().available], [140, 170]);
+  // Q60: asked for by sales, agreed by accounting.
+  go("sale", { id: o, action: "askRelease" });
+  go("director", { id: o, action: "release" });
   assert.throws(() => go("sale", { id: o, action: "ship", qty: 11, index: 0 }));
   go("sale", { id: o, action: "ship", qty: 4, index: 0 });
   assert.deepEqual(
@@ -267,6 +270,10 @@ test("T3, T4 and Q1: complete scenario from qualification to revenue recognition
     ],
     [3730 * M, 1158512000, 4860 * M, 1818512000],
   );
+  // Q30: booked only after everything is delivered.
+  assert.throws(() => go("sale", { id: o, action: "request" }), /giao đủ/);
+  go("sale", { id: o, action: "ship", qty: 6, index: 0 });
+  go("sale", { id: o, action: "ship", qty: 10, index: 1 });
   go("sale", { id: o, action: "request" });
   go("manager", { id: o, action: "record" });
   assert.deepEqual(
@@ -358,10 +365,13 @@ test("T4 shortage requires an ETA and never reserves more than physical stock", 
   go("sale", { id, action: "save", data });
   assert.throws(() => go("sale", { id, action: "confirm" }), /Thiếu hàng/);
   go("sale", { id, action: "save", data: { ...data, eta: plus(today, 3) } });
-  // Q61, Q121: the order takes KH-101 over its limit, so a manager accepts it.
+  // Q61, Q121: the order takes KH-101 over its limit, so the director accepts it.
   assert.throws(() => go("sale", { id, action: "confirm" }), /hạn mức/);
-  go("manager", { id, action: "approveCredit", reason: "Khách trả đúng hạn" });
+  go("director", { id, action: "approveCredit", reason: "Khách trả đúng hạn" });
   go("sale", { id, action: "confirm" });
+  // Q60: asked for by sales, agreed by accounting.
+  go("sale", { id, action: "askRelease" });
+  go("director", { id, action: "release" });
   const s = inventory(read())("SP-04", warehouse);
   assert.equal(s.held, s.actual);
   assert.equal(s.available, 0);
@@ -493,6 +503,9 @@ test("T4 reserve by confirmation order and dispatch once", () => {
   const stock = inventory(read())("SP-04", "Hà Nội");
   assert.equal(stock.orders[b], 100);
   assert.ok(stock.orders[a] < 100);
+  // Q60: asked for by sales, agreed by accounting.
+  go("sale", { action: "askRelease", id: b });
+  go("director", { action: "release", id: b });
   go("sale", { action: "dispatch", id: b });
   assert.equal(read()[b].status, "Đang giao");
   assert.throws(() => go("sale", { action: "dispatch", id: b }));

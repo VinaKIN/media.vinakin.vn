@@ -64,8 +64,8 @@ async function run() {
       note: batch ? "Đã ghi xong." : "Mọi dòng đã có trong CRM. Không ghi gì.",
     });
   } catch (error) {
-    // TextDecoder báo TypeError khi file không phải UTF-8.
-    stop(error instanceof TypeError ? "File không phải CSV UTF-8. Chưa ghi gì." : explainFailure(error));
+    const encoding = (error as { code?: unknown }).code === "ERR_ENCODING_INVALID_ENCODED_DATA";
+    stop(encoding ? "File không phải CSV UTF-8. Chưa ghi gì." : explainFailure(error));
   }
 }
 void run();

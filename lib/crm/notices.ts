@@ -2,6 +2,7 @@
 import { isOpenTask, list, type DB, type Role, type Row } from "./sales-model";
 import { cash, days, debt, dues, sum, vi } from "./sales-calc";
 import {
+  releaseTurn,
   docKinds,
   docLabels,
   isDoc,
@@ -10,7 +11,7 @@ import {
   overdue,
   turnOf,
 } from "./after-view";
-import { answerDue, answerText } from "./web-view";
+import { answerDue, answerText, callsOff } from "./web-view";
 import { lateLot } from "./lots";
 
 export const noticeGroups = [
@@ -70,7 +71,9 @@ export function notices(
               ? "Đơn hàng"
               : claimTurn(r, role)
                 ? "Xác nhận thu tiền · đơn"
-                : "Công nợ vượt mức · đơn") +
+                : releaseTurn(db, r, role, today)
+                  ? "Duyệt xuất kho · đơn"
+                  : "Công nợ vượt mức · đơn") +
         " " +
         r.id,
       r.name,
@@ -116,7 +119,7 @@ export function notices(
       );
   }
   for (const a of list(db, "activity")) {
-    if (!isOpenTask(a) || a.date > today) continue;
+    if (!isOpenTask(a) || a.date > today || callsOff(db, a)) continue;
     push(
       a.date < today ? "Hoạt động quá hạn" : "Đến giờ hôm nay",
       a,

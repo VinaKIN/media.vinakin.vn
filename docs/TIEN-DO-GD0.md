@@ -2,20 +2,48 @@
 
 Nhánh `feature/gd0-dung-thu`, tách từ `xem-thu/2026-12-23` (e0c0cb3). Cập nhật 24/12/2026.
 
-| Mốc                                     | Tình trạng | Bằng chứng                                                                        |
-| --------------------------------------- | ---------- | --------------------------------------------------------------------------------- |
-| Gộp `crm-m8-links` (99d20e1)            | Xong       | Không còn commit thiếu từ bốn nhánh; lint, typecheck, test đạt                    |
-| Q43 bàn giao khách                      | Xong       | Một cách làm cho mọi lối vào, `tests/record.test.ts`, `tests/sales-links.test.ts` |
-| Q62 Sale báo thu, Kế toán xác nhận      | Xong       | `tests/receipts.test.ts`; bấm thử ở 390 và 1280 px                                |
-| Q121 test T4 có bước duyệt vượt hạn mức | Xong       | `tests/sales.test.ts`                                                             |
-| Q61 mức duyệt theo 20% và 60 ngày       | Chưa       | Đang dùng mức của nhánh Codex: QLKD duyệt, đơn do QLKD lập thì Giám đốc duyệt     |
-| Q04, Q30, Q34, Q37, Q38, Q60, Q70       | Chưa       | Việc 4 trong sổ việc                                                              |
-| Dời thư mục theo Q120                   | Chưa       | Chờ hết việc trên `crm-web-dealer` và `crm-phone`                                 |
+| Mốc                                                                  | Tình trạng         | Bằng chứng                                                                                                                            |
+| -------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Gộp bốn nhánh, tới 24/12/2026 (đợt 2 tới N8, điện thoại tới 0a6b978) | Xong               | Không còn commit thiếu; lint, typecheck, test, build đạt. `npm run integration` đạt 67/67 trên bản gộp (78c807b), do phiên đợt 2 chạy |
+| Q04 Đà Nẵng không phải kho                                           | Xong, còn chỗ lệch | `tests/decisions.test.ts`                                                                                                             |
+| Q30 ghi doanh số khi giao đủ                                         | Xong, còn chỗ lệch | `tests/decisions.test.ts`, `tests/sales.test.ts`                                                                                      |
+| Q34 ngưỡng chiết khấu                                                | Xong               | `tests/decisions.test.ts`; form báo giá hiện ai duyệt                                                                                 |
+| Q37 hạng tách theo thương hiệu                                       | Xong               | `tests/decisions.test.ts`, `tests/sites-lots-ranks.test.ts`                                                                           |
+| Q38 báo giá hiệu lực có hạn                                          | Xong               | `tests/decisions.test.ts`                                                                                                             |
+| Q43 bàn giao khách                                                   | Xong               | `tests/record.test.ts`, `tests/sales-links.test.ts`                                                                                   |
+| Q60 duyệt xuất kho                                                   | Xong               | `tests/decisions.test.ts`, `tests/after-sales.test.ts`                                                                                |
+| Q61 cấp duyệt công nợ                                                | Xong               | `tests/decisions.test.ts`                                                                                                             |
+| Q62 Sale báo thu, Kế toán xác nhận                                   | Xong               | `tests/receipts.test.ts`                                                                                                              |
+| Q70 nghỉ chiều thứ Bảy                                               | Xong               | `tests/decisions.test.ts`, `tests/web-rules.test.ts`                                                                                  |
+| Q121 test T4 có bước duyệt                                           | Xong               | `tests/sales.test.ts`                                                                                                                 |
+| 0.3 Bản dùng thử chung                                               | Xong               | `tests/trial-sync.test.ts`, `tests/trial-policy.test.ts`; bấm thử ở 1280 và 390 px                                                    |
+| 0.5 Hướng dẫn mở qua Tunnel                                          | Xong phần viết     | `docs/HUONG-DAN-TUNNEL.md`; phần Cloudflare chưa ai thử trên tài khoản thật                                                           |
+| Dời thư mục theo Q120                                                | Chưa               | Chờ hết việc trên `crm-web-dealer` và `crm-phone`                                                                                     |
+
+## Ngưỡng duyệt
+
+Mã nguồn và trang công khai chỉ có số mẫu. Bản dùng thử đọc số của công ty từ `.trial/chinh-sach.json`, tệp này không vào kho mã. Đã đổi trong bản thử thì giữ số đang dùng. Mẫu tệp (số ví dụ):
+
+```json
+{
+  "limits": { "manager": 4, "director": 9 },
+  "creditTier": { "over": 12, "late": 40 }
+}
+```
+
+`limits`: chiết khấu vượt mức nào thì QLKD, Giám đốc duyệt (%). `creditTier`: QLKD được duyệt vượt hạn mức nợ tới bao nhiêu %, nợ quá hạn tới bao nhiêu ngày. Để trống thì mọi ngoại lệ công nợ do Giám đốc duyệt.
+
+## Chỗ lệch trong dữ liệu mẫu
+
+- ĐH-1206, ĐH-1207, ĐH-1208 đã ghi doanh số nhưng chưa giao đủ, trái Q30. Sửa thành đã giao thì số đơn "đã giao" và tồn kho đổi, lệch chế độ Trình bày. Chờ chủ dự án chọn. Luật mới vẫn áp dụng cho mọi thao tác từ nay.
+- Kho Đà Nẵng còn tồn mẫu. Chỉ chuyển đi được, không nhập, không xuất đơn mới từ đó.
 
 ## Giả định
 
-- Chưa có vai trò Kế toán. Giám đốc xác nhận khoản thu thay, màn hình ghi rõ.
-- Khoản Sale báo được lưu riêng (`claims`), chỉ vào `payments` khi xác nhận, nên mọi phép tính nợ giữ nguyên.
-- Ngày thu là ngày Sale báo tiền vào, không phải ngày xác nhận.
-- Hủy khoản thu đã xác nhận vẫn theo quyền cũ: QLKD và Giám đốc.
-- Đơn còn khoản chờ xác nhận thì không hủy được.
+- Chưa có vai trò Kế toán. Giám đốc xác nhận khoản thu và duyệt xuất kho thay, màn hình ghi rõ.
+- Khoản Sale báo được lưu riêng (`claims`), chỉ vào `payments` khi xác nhận. Ngày thu là ngày Sale báo tiền vào.
+- Hủy khoản thu đã xác nhận vẫn theo quyền cũ: QLKD và Giám đốc. Đơn còn khoản chờ xác nhận thì không hủy được.
+- Công nợ được kiểm hai lần: khi xác nhận đơn và khi duyệt xuất kho. Nợ xấu đi sau lần duyệt trước thì phải duyệt lại.
+- Mỗi đơn duyệt xuất một lần, giao nhiều đợt không phải duyệt lại. Đơn đang giao từ trước coi như đã duyệt.
+- Chiết khấu vượt ngưỡng Giám đốc thì QLKD duyệt trước, Giám đốc duyệt sau. Người lập không tự duyệt, kể cả QLKD.
+- Khách chưa đặt hạn mức vẫn coi là không giới hạn ở bản mô phỏng; bản thật phải chặn theo `DATA-SCHEMA.md`.

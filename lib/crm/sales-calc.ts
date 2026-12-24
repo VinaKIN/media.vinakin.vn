@@ -223,8 +223,12 @@ export function pipeline(deals: Row[], config: Row) {
     win: closed ? num((100 * won) / closed) + "%" : "Chưa đủ dữ liệu",
   };
 }
+// A quote stands this many days (Q38).
+export const quoteDays = 15;
 export function approvals(rate: number, limits: NonNullable<Row["limits"]>) {
   const queue: Exclude<Role, "dealer">[] = [];
+  // Amounts are whole đồng, so a cut of exactly the limit may read a hair above it.
+  rate = Math.round(rate * 100) / 100;
   if (rate > (limits.manager ?? 0)) queue.push("manager");
   if (limits.director !== null && rate > limits.director)
     queue.push("director");

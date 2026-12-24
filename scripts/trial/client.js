@@ -168,13 +168,18 @@
 
   // First visit: what this device had is kept aside before the shared copy
   // replaces it, or becomes the shared copy when there is none yet.
-  var first = get.call(localStorage, joinedKey) !== start.id;
+  var joined = get.call(localStorage, joinedKey),
+    first = joined !== start.id;
   Object.keys(localStorage).forEach(function (key) {
     if (!shared.test(key)) return;
     var mine = get.call(localStorage, key);
     if (!Object.hasOwn(start.values, key)) {
       try {
-        send(key, null, mine);
+        // A copy of an earlier trial must not come back after a fresh start.
+        if (first && joined) {
+          put.call(localStorage, "vk.trial.before." + key, mine);
+          drop.call(localStorage, key);
+        } else send(key, null, mine);
       } catch {}
     } else if (first && mine !== start.values[key])
       try {
@@ -183,6 +188,130 @@
   });
   apply(start.values);
   put.call(localStorage, joinedKey, start.id);
+
+  // The notice stands above the page in normal flow, so it covers nothing.
+  function el(name, text, css) {
+    var x = document.createElement(name);
+    if (text) x.textContent = text;
+    if (css) x.style.cssText = css;
+    return x;
+  }
+  var font = "font:14px/1.45 Arimo,Arial,sans-serif;",
+    button =
+      font +
+      "min-height:40px;padding:0 14px;border:1px solid #d9b26a;border-radius:8px;background:#10243f;color:#fff;cursor:pointer;",
+    field =
+      font +
+      "font-size:16px;display:block;width:100%;box-sizing:border-box;margin:4px 0 12px;padding:8px 10px;border:1px solid #56719a;border-radius:8px;background:#0b1a30;color:#fff;";
+  function strip() {
+    var top = el(
+        "div",
+        "",
+        font +
+          "box-sizing:border-box;min-height:48px;padding:4px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;background:#f3d9a4;color:#1d1403;",
+      ),
+      open = el("button", "Gửi góp ý", button);
+    top.id = "vk-trial-strip";
+    top.setAttribute("role", "note");
+    open.type = "button";
+    open.onclick = opinion;
+    top.append(el("b", "Bản dùng thử, không nhập dữ liệu thật"), open);
+    document.documentElement.insertBefore(top, document.body);
+    var css = el(
+      "style",
+      ".vc-app:not([data-keyboard]){height:calc(100dvh - var(--vk-strip,0px))!important}" +
+        "@media print{#vk-trial-strip{display:none!important}}",
+    );
+    document.head.append(css);
+    // Chat fills the whole screen, so it gives up the height of the notice.
+    var fit = function () {
+      document.documentElement.style.setProperty(
+        "--vk-strip",
+        top.offsetHeight + "px",
+      );
+    };
+    fit();
+    addEventListener("resize", fit);
+  }
+  function opinion() {
+    var box = el(
+        "dialog",
+        "",
+        font +
+          "width:min(460px,calc(100vw - 24px));box-sizing:border-box;margin:auto;padding:18px;border:1px solid #d9b26a;border-radius:12px;background:#10243f;color:#fff;",
+      ),
+      form = el("form"),
+      title = el("h2", "Gửi góp ý", "margin:0 0 12px;font-size:18px;"),
+      what = el("textarea", "", field + "min-height:120px;resize:vertical;"),
+      who = el("input", "", field),
+      note = el("p", "", "margin:0 0 12px;min-height:20px;"),
+      row = el("div", "", "display:flex;justify-content:flex-end;gap:8px;"),
+      close = el("button", "Đóng", button),
+      go = el(
+        "button",
+        "Gửi",
+        button + "background:#d9b26a;color:#1d1403;font-weight:700;",
+      ),
+      one = el("label", "Bạn thấy chỗ nào chưa ổn? *"),
+      two = el("label", "Tên bạn (không bắt buộc)");
+    box.setAttribute("aria-label", "Gửi góp ý");
+    what.required = true;
+    what.maxLength = 2000;
+    who.maxLength = 80;
+    note.setAttribute("role", "status");
+    note.textContent = "Góp ý kèm tên màn hình đang mở và vai trò đang chọn.";
+    close.type = "button";
+    close.onclick = function () {
+      box.close();
+    };
+    box.onclose = function () {
+      box.remove();
+    };
+    one.append(what);
+    two.append(who);
+    row.append(close, go);
+    form.append(title, one, two, note, row);
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (!what.value.trim()) return what.focus();
+      go.disabled = true;
+      var role = "";
+      try {
+        role = JSON.parse(sessionStorage.getItem("vk.group.position")) || "";
+      } catch {
+        role = sessionStorage.getItem("vk.group.position") || "";
+      }
+      fetch("/__sync/feedback", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          text: what.value,
+          by: who.value,
+          role: String(role).slice(0, 20),
+          page: (location.pathname + location.search).slice(0, 300),
+        }),
+      })
+        .then(function (r) {
+          if (!r.ok) throw Error(r.status);
+          box.close();
+          say("Đã gửi góp ý. Cảm ơn bạn.");
+        })
+        .catch(function (x) {
+          go.disabled = false;
+          note.textContent =
+            x.message === "429"
+              ? "Đang có nhiều góp ý. Bạn chờ một phút rồi gửi lại."
+              : "Chưa gửi được. Nội dung vẫn còn, bạn thử lại nhé.";
+        });
+    };
+    box.append(form);
+    document.body.append(box);
+    box.showModal();
+    what.focus();
+  }
+  // After the page has finished starting up, so React finds what it expects.
+  if (document.readyState === "complete") strip();
+  else addEventListener("load", strip);
 
   setInterval(function () {
     if (!document.hidden) check();

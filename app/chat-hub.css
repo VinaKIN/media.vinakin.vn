@@ -687,6 +687,16 @@
   }
 }
 
+/* Chỉ dùng trên điện thoại; màn hình rộng giữ hàng công cụ đầy đủ. */
+.vc-extra {
+  display: contents;
+}
+.vc-app .vc-more,
+.ph-phone-tools,
+.vc-scope > span {
+  display: none;
+}
+
 /* Điện thoại: chữ ô nhập 16px để Safari không phóng to trang, vùng bấm 40px. */
 @media screen and (max-width: 760px) {
   .vc-app :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
@@ -708,5 +718,239 @@
     padding-right: 16px;
     letter-spacing: -0.02em;
     text-overflow: ellipsis;
+  }
+
+  .vc-app .vc-top {
+    min-height: 48px;
+  }
+  .vc-app .cw-prompts {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  .vc-app .cw-prompts button {
+    flex: none;
+  }
+
+  /* Hộp thư: hàng thấp lại để thấy được nhiều cuộc trò chuyện hơn. */
+  .vc-app .vc-inbox-head {
+    padding: 10px 12px 6px;
+  }
+  .vc-app .vc-inbox-head::before {
+    top: 0;
+    width: 36px;
+    height: 43px;
+  }
+  .vc-app .vc-inbox-head h2 {
+    font-size: 20px;
+  }
+  .vc-app .vc-search {
+    margin: 8px 0 6px;
+    padding: 0 12px;
+  }
+  .vc-app .vc-thread {
+    padding: 10px 8px;
+    margin-bottom: 0;
+  }
+  .vc-app .vc-thread-text small {
+    margin-top: 1px;
+  }
+  .vc-app .vc-thread-text em {
+    margin-top: 2px;
+  }
+
+  /* Trong phòng: một thanh đầu, một hàng ô soạn, không có menu dưới. */
+  .vc-app:is(.pane-room, .pane-details):not(:has(.cw-existing[hidden]))
+    :is(.vc-top, .cw-rail) {
+    display: none;
+  }
+  .vc-app .vc-room-head {
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-height: 56px;
+    padding: 4px 6px;
+  }
+  .vc-app .vc-room-head > .vc-avatar {
+    margin-right: 4px;
+  }
+  .vc-app .vc-room-head h2 {
+    font-size: 16px;
+  }
+  .vc-app .vc-room-head small {
+    display: block;
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .vc-app .ph-frame .vc-room-head .ph-tools {
+    order: 0;
+    flex: none;
+    gap: 0;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  /* Tìm, tin đã lưu và tóm tắt nằm trong Thông tin hội thoại. */
+  .vc-app .vc-room-head .ph-tools .vc-icon:not(:nth-child(2), :nth-child(3)) {
+    display: none;
+  }
+  .ph-phone-tools {
+    display: block;
+  }
+  .ph-phone-tools .ph-tools {
+    display: flex;
+    justify-content: space-around;
+    padding-bottom: 4px;
+  }
+  .vc-app .vc-log {
+    padding: 0 10px 6px;
+  }
+  .vc-app .vc-msg {
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .vc-app .vc-msg small {
+    gap: 4px;
+    margin-bottom: 2px;
+    font-size: 12px;
+  }
+  /* Vùng bấm vẫn 40px, chỉ không đẩy cao dòng tên người gửi. */
+  .vc-app .vc-msg .cw-from {
+    margin: -9px -6px;
+  }
+  .vc-app .vc-bubble {
+    padding: 8px 12px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .vc-app .vc-event {
+    margin: 8px auto;
+    padding: 3px 10px;
+  }
+  .vc-app .vc-date {
+    margin: 10px 0;
+  }
+
+  .vc-app .vc-compose {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0 4px;
+    margin: 0;
+    padding: 5px 6px max(5px, env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid var(--vc-line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .vc-app .vc-compose > :is(.ph-quote, .vc-chip, small) {
+    flex: 1 0 100%;
+  }
+  .vc-app .vc-compose .vc-more {
+    display: inline-flex;
+    order: 2;
+    color: var(--vc-accent);
+  }
+  .vc-app .vc-compose textarea {
+    order: 4;
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    height: 40px;
+    min-height: 40px;
+    max-height: 96px;
+    padding: 8px 12px 8px 86px;
+    border-radius: 20px;
+    background: var(--vk-hover);
+    line-height: 24px;
+    field-sizing: content;
+  }
+  @supports (field-sizing: content) {
+    .vc-app .vc-compose textarea {
+      height: auto;
+    }
+  }
+  .vc-app .vc-compose .vc-tools {
+    display: contents;
+  }
+  .vc-app .vc-compose .vc-extra {
+    display: none;
+  }
+  .vc-app .vc-compose.vc-open .vc-extra {
+    display: flex;
+    flex: 1 0 100%;
+    order: 1;
+    justify-content: space-around;
+  }
+  .vc-app .vc-compose .vc-tools .vc-scope {
+    position: relative;
+    display: inline-flex;
+    order: 3;
+    align-items: center;
+    align-self: flex-end;
+    justify-content: center;
+    width: 74px;
+    height: 28px;
+    margin: 6px -84px 6px 6px;
+    z-index: 1;
+    padding: 0 8px;
+    border-radius: 14px;
+    background: var(--vc-selected);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .vc-app .vc-compose .vc-tools .vc-scope.vc-shared {
+    width: 104px;
+    margin-right: -114px;
+    outline: 1px solid currentColor;
+  }
+  .vc-app .vc-compose:has(.vc-shared) textarea {
+    padding-left: 116px;
+  }
+  /* Tin dài: nhãn lên một dòng riêng trong ô, chữ chạy hết bề ngang và khi
+     cuộn không chui xuống dưới nhãn. */
+  .vc-app .vc-compose.vc-long textarea {
+    max-height: 132px;
+    padding: 0 12px 8px;
+    border-top: 34px solid transparent;
+  }
+  .vc-app .vc-compose.vc-long .vc-tools .vc-scope {
+    align-self: flex-start;
+    margin-block: 4px;
+  }
+  .vc-app .vc-compose .vc-scope > span {
+    display: inline;
+  }
+  /* Ô chọn trong suốt phủ lên nhãn, vùng bấm cao 40px. */
+  .vc-app .vc-compose .vc-scope select {
+    position: absolute;
+    inset: -6px 0;
+    width: 100%;
+    opacity: 0;
+  }
+  .vc-app .vc-compose .vc-scope:focus-within {
+    outline: 2px solid var(--vc-accent);
+  }
+  .vc-app .vc-compose .vc-tools .vc-send {
+    order: 5;
+    width: 40px;
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .vc-app .vc-compose .vc-send > span {
+    display: none;
+  }
+
+  /* Bàn phím đang mở (usePhoneKeyboard): khung co theo phần còn nhìn thấy. */
+  .vc-app[data-keyboard] {
+    position: fixed;
+    top: var(--vc-view-top);
+    right: 0;
+    left: 0;
+    height: var(--vc-view-height);
+  }
+  .vc-app[data-keyboard] :is(.vc-top, .cw-rail) {
+    display: none;
   }
 }

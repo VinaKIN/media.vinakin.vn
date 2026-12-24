@@ -287,8 +287,8 @@ test("W3, W7: revisions, sources, unknown stages and unknown dealers", () => {
 
 test("L1: response time skips nights and Sundays; a lead converts once", () => {
   const s = session();
-  // Saturday 17:20 plus 30 minutes ends on Monday 8:20.
-  s.event(lead(1), "gertio", "2026-12-19T10:20:00.000Z");
+  // Q70: Saturday 11:50 plus 30 minutes ends on Monday 8:20.
+  s.event(lead(1), "gertio", "2026-12-19T04:50:00.000Z");
   const id = names(s.read()).at(-1)!.id;
   const left = (now: string) => answerDue(s.read(), s.read()[id], now);
   assert.equal(left("2026-12-19T10:30:00.000Z"), 20);
@@ -471,7 +471,7 @@ test("erasing a person clears every trace but keeps the papers", () => {
   assert.ok(
     !nextSteps(s.read()[id], "manager").some((x) => x.action === "convert"),
   );
-  assert.throws(() => s.go("manager", { id, action: "convert" }), /chờ xóa/);
+  assert.throws(() => s.go("manager", { id, action: "convert" }), /yêu cầu xóa/);
   s.go("manager", { id, action: "forget" });
   const text = JSON.stringify([
     s.read()[id],

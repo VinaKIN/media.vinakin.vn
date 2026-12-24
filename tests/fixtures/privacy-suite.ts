@@ -26,7 +26,7 @@ export const customerLines = (prefix = "") =>
   });
 
 /** Tenant giả định riêng cho từng bộ test, cùng các lối gọi như người dùng thật. */
-async function setup({ admin, runtime, intake }: WebEnv) {
+export async function setup({ admin, runtime, intake }: WebEnv) {
   const tenant = uuid(),
     other = uuid(),
     g = uuid(),
@@ -735,6 +735,9 @@ export async function privacySuite(t: TestContext, env: WebEnv) {
       "ma_ho_so,phien_ban,trang_thai,gia_tri,thoi_diem\nA,1,quoting,100,x\nC,1,production,301,x\nD,1,intake,1,x",
     );
     const run = (u: User, bytes = drive) => as(u, (c, m) => reconcileStored(c, m, "gertio", bytes));
+    // Thiếu quyền xem đại lý thì hồ sơ đã gắn bị ẩn, nên phải dừng thay vì báo thiếu.
+    await assert.rejects(run(director), /Denied/);
+    await grant(director, "web.dealer:read");
     const before = await count("audit_log");
     assert.deepEqual(await run(director), { missingInCrm: ["D"], missingInDrive: ["B"], stageDiff: ["C"], valueDiff: ["C"] });
     assert.equal(await count("audit_log"), before);

@@ -17,13 +17,9 @@ const stale: Answer = { error: "conflict", status: 409 };
 export const plain = (row: QueryResultRow) =>
   Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v instanceof Date ? v.toISOString() : v]));
 
-// Lần trả lời gần nhất về liên hệ, gồm cả lời khách nói sau khi phiếu đã thành khách hàng.
-// Cùng thời điểm thì rút đồng ý thắng, như hasConsent.
-export const leadContact = `(select c.granted from (
-  select w.granted,w.at from crm.web_consents w where w.tenant=l.tenant and w.source=l.source
-   and w.subject='submission' and w.ref=l.submission_id and w.purpose='contact'
-  union all select k.granted,k.at from crm.customer_consents k where k.tenant=l.tenant and k.customer=l.customer and k.purpose='contact'
- ) c order by c.at desc,c.granted limit 1)`;
+// Lần trả lời gần nhất về liên hệ, dù người đó nói ở phiếu, ở yêu cầu đại lý, ở hồ sơ khách hay qua tài khoản web.
+// Hàm trong DB đọc đủ mọi nơi, kể cả nơi người đang xem không có quyền mở. Cùng thời điểm thì rút đồng ý thắng.
+export const leadContact = "crm.person_contact('lead',l.id)";
 
 /** Hàm trong DB tìm trước rồi mới xét phạm vi từng người khớp, nên vẫn nhanh khi có nhiều khách. */
 async function find(db: Db, text: string) {
@@ -68,7 +64,7 @@ export async function readPerson(db: Db, t: string, kind: Kind, id: string): Pro
       select c.purpose,c.granted,c.at,c.note,c.notice_id,c.actor is not null by_staff from crm.web_consents c where c.tenant=$1 and (
        (c.subject='submission' and exists(select from crm.web_leads l where l.tenant=$1 and l.source=c.source and l.submission_id=c.ref and l.id=any($3::uuid[])))
        or (c.subject='request' and exists(select from crm.dealer_requests q left join crm.dealers d on d.tenant=q.tenant and d.id=q.dealer
-        where q.tenant=$1 and q.source=c.source and q.request_id=c.ref and $2 in (q.id,d.customer)))
+        where q.tenant=$1 and q.lead is null and q.source=c.source and q.request_id=c.ref and $2 in (q.id,d.customer)))
        or (c.subject='dealer' and exists(select from crm.dealer_accounts a join crm.dealers d on d.tenant=a.tenant and d.id=a.dealer
         where a.tenant=$1 and a.source=c.source and a.dealer_ref=c.ref and d.customer=$2)))
       union all select k.purpose,k.granted,k.at,k.note,null,true from crm.customer_consents k where k.tenant=$1 and k.customer=$2
@@ -86,7 +82,7 @@ export async function readPerson(db: Db, t: string, kind: Kind, id: string): Pro
     data: personView.parse({
       ...plain(person),
       kind,
-      editable: live && kind !== "request",
+      editable: live,
       erasable: live && !asked.rows.some((e) => e.status === "open"),
       forms: forms.rows.map(plain),
       accounts: accounts.rows,
@@ -126,7 +122,7 @@ export async function privacyCommand(db: Db, m: Membership, c: Command): Promise
       const p = personView.parse(now.data);
       if (p.version !== c.version || !p.editable) return stale;
       // Phiếu web luôn có số điện thoại; chỉ khách nhập từ file mới có thể trống.
-      if (c.kind === "lead" && !c.phone) return { error: "phone", status: 400 };
+      if (c.kind !== "customer" && !c.phone) return { error: "phone", status: 400 };
       await db.query("select crm.privacy_correct($1,$2,$3,$4,$5,$6,$7,$8)", [
         c.kind,
         c.id,
@@ -140,8 +136,14 @@ export async function privacyCommand(db: Db, m: Membership, c: Command): Promise
       return { data: { ok: true } };
     }
     case "privacy.consent": {
-      const now = await readPerson(db, t, "customer", c.id);
+      const now = await readPerson(db, t, c.kind, c.id);
       if ("error" in now) return now;
+      if (c.kind === "request") {
+        const p = personView.parse(now.data);
+        if (!p.editable) return { error: p.customer ? "converted" : "conflict", status: 409 };
+        await db.query("select crm.privacy_consent($1,$2,$3,$4)", [c.id, c.purpose, c.granted, c.reason]);
+        return { data: { ok: true } };
+      }
       await db.query(
         "insert into crm.customer_consents(tenant,customer,purpose,granted,note,actor) values($1,$2,$3,$4,$5,$6)",
         [t, c.id, c.purpose, c.granted, c.reason, m.actor],

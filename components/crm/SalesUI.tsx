@@ -424,6 +424,8 @@ const fieldNames: Record<string, string> = {
   discount: "Chiết khấu",
   lines: "Dòng hàng",
   payments: "Khoản thu",
+  creditTier: "Ngưỡng duyệt công nợ",
+  release: "Duyệt xuất kho",
   claims: "Khoản Sale báo thu",
   shipments: "Phiếu giao",
   recognition: "Ghi doanh số",
@@ -596,6 +598,9 @@ const eventNames: Record<string, string> = {
   send: "Đánh dấu gửi",
   confirm: "Xác nhận đơn",
   dispatch: "Bắt đầu giao",
+  askRelease: "Đề nghị xuất kho",
+  release: "Duyệt xuất kho",
+  holdRelease: "Trả lại đề nghị xuất kho",
   ship: "Giao hàng",
   receive: "Thu tiền",
   clearReceipt: "Xác nhận khoản thu",
@@ -681,6 +686,44 @@ export function NewButton({ label }: { label: string }) {
   );
 }
 const pageSizes = [20, 50, 100];
+// Trên điện thoại các ô chọn nằm sau một nút để danh sách lên đầu màn hình;
+// màn hình rộng không thấy nút này và giữ nguyên hàng lọc.
+export function Fold({
+  label,
+  note,
+  active = 0,
+  children,
+}: {
+  label: string;
+  note?: string;
+  active?: number;
+  children: ReactNode;
+}) {
+  const [open, set] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className={"sx-fold-toggle" + (note ? " sx-fold-wide" : "")}
+        aria-expanded={open}
+        onClick={() => set(!open)}
+      >
+        {note && (
+          <span>
+            <b>{label}</b>
+            <small>{note}</small>
+          </span>
+        )}
+        <Filter size={16} aria-hidden="true" />
+        {note ? "Lọc" : label}
+        {active > 0 && <span className="count">{active}</span>}
+      </button>
+      <div className={"sx-fold" + (open ? " sx-fold-open" : "")}>
+        {children}
+      </div>
+    </>
+  );
+}
 export function Grid({
   title,
   rows,
@@ -790,68 +833,75 @@ export function Grid({
               onChange={(e) => m.set({ q: e.target.value, page: "" }, true)}
             />
           </label>
-          {filters.map(([label, f], i) => (
-            <select
-              key={label}
-              aria-label={label}
-              value={p["f" + i] ?? ""}
-              onChange={(e) => m.set({ ["f" + i]: e.target.value, page: "" })}
-            >
-              <option value="">{label}</option>
-              {Array.from(new Set(rows.map(f)))
-                .filter(Boolean)
-                .map((x) => (
-                  <option key={x}>{x}</option>
+          <Fold
+            label="Lọc"
+            active={filters.filter((_, i) => p["f" + i]).length}
+          >
+            {filters.map(([label, f], i) => (
+              <select
+                key={label}
+                aria-label={label}
+                value={p["f" + i] ?? ""}
+                onChange={(e) => m.set({ ["f" + i]: e.target.value, page: "" })}
+              >
+                <option value="">{label}</option>
+                {Array.from(new Set(rows.map(f)))
+                  .filter(Boolean)
+                  .map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+              </select>
+            ))}
+            <details onToggle={keepInside}>
+              <summary>
+                <TableProperties size={16} /> Cột
+              </summary>
+              <div className="sx-pop panel">
+                {order.map((i) => (
+                  <label key={i}>
+                    <input
+                      type="checkbox"
+                      disabled={!i}
+                      checked={!hidden.includes(String(i))}
+                      onChange={(e) =>
+                        m.set({
+                          hide: (e.target.checked
+                            ? hidden.filter((x) => x !== String(i))
+                            : [...hidden, String(i)]
+                          ).join(","),
+                        })
+                      }
+                    />
+                    {cols[i][0]}
+                  </label>
                 ))}
-            </select>
-          ))}
-          <details onToggle={keepInside}>
-            <summary>
-              <TableProperties size={16} /> Cột
-            </summary>
-            <div className="sx-pop panel">
-              {order.map((i) => (
-                <label key={i}>
-                  <input
-                    type="checkbox"
-                    disabled={!i}
-                    checked={!hidden.includes(String(i))}
-                    onChange={(e) =>
-                      m.set({
-                        hide: (e.target.checked
-                          ? hidden.filter((x) => x !== String(i))
-                          : [...hidden, String(i)]
-                        ).join(","),
-                      })
-                    }
-                  />
-                  {cols[i][0]}
-                </label>
-              ))}
-            </div>
-          </details>
-          <button onClick={() => m.set({ layout: p.layout ? "" : "cards" })}>
-            <Filter size={15} />
-            {p.layout ? "Bảng" : card ? "Thẻ ảnh" : "Thẻ"}
-          </button>
-          {showCSV && (
-            <button
-              onClick={() =>
-                download(title, [
-                  columns.map((c) => c[0]),
-                  ...found.map(values),
-                ])
-              }
-            >
-              <Download size={15} />
-              CSV
+              </div>
+            </details>
+            <button onClick={() => m.set({ layout: p.layout ? "" : "cards" })}>
+              <Filter size={15} />
+              {p.layout ? "Bảng" : card ? "Thẻ ảnh" : "Thẻ"}
             </button>
-          )}
-          {["crm-customers", "crm-deals"].includes(m.slug) && <SavedFilters />}
-          <button onClick={reset}>
-            <RotateCcw size={15} />
-            Bỏ lọc
-          </button>
+            {showCSV && (
+              <button
+                onClick={() =>
+                  download(title, [
+                    columns.map((c) => c[0]),
+                    ...found.map(values),
+                  ])
+                }
+              >
+                <Download size={15} />
+                CSV
+              </button>
+            )}
+            {["crm-customers", "crm-deals"].includes(m.slug) && (
+              <SavedFilters />
+            )}
+            <button onClick={reset}>
+              <RotateCcw size={15} />
+              Bỏ lọc
+            </button>
+          </Fold>
         </div>
         {chosen.length > 0 && bulk && (
           <div className="sx-line">

@@ -62,7 +62,7 @@ export function RoomInfo({
   close: () => void;
 }) {
   const h = useHub();
-  return h ? <HubPanel h={h} close={close} /> : children;
+  return h ? <HubPanel h={h} close={close} tools={<RoomTools />} /> : children;
 }
 export function RoomTools() {
   const h = useHub();

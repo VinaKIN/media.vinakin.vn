@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ChatApp from "../components/chat/ChatApp";
+import { keyboardShown } from "../components/chat/usePhoneKeyboard";
 import { demoView, initialDemo, applyDemo } from "../lib/group/demo";
 import { timeline } from "../lib/group/model";
 import { seedAgenda } from "../lib/group/chat-work";
@@ -144,4 +145,14 @@ test("Financial illustrations reconcile issued quotes and filter dealer view bef
     [],
   );
   assert.ok(!JSON.stringify(digest).includes("@GiamDoc"));
+});
+
+test("Bố cục bàn phím chỉ bật trên điện thoại khi đang gõ, tắt khi bàn phím đóng", () => {
+  assert.equal(keyboardShown(390, 284, false, true), true);
+  // Chạm nút trong ô soạn làm mất tiêu điểm: giữ nguyên để nút không nhảy chỗ.
+  assert.equal(keyboardShown(390, 284, true, false), true);
+  assert.equal(keyboardShown(390, 0, true, true), false);
+  assert.equal(keyboardShown(390, 100, false, true), false);
+  assert.equal(keyboardShown(390, 284, false, false), false);
+  assert.equal(keyboardShown(1280, 400, false, true), false);
 });

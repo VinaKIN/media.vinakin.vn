@@ -26,7 +26,7 @@ import {
 } from "../../lib/crm/sales-calc";
 import { reps } from "../../lib/crm/presentation";
 import { menu, type ModuleSlug } from "../../config/business-menu.config";
-import { Grid, Dialog, Metrics, type Column, type KPI } from "./SalesUI";
+import { Grid, Dialog, Fold, Metrics, type Column, type KPI } from "./SalesUI";
 import { Progress } from "./SalesDemo";
 import { Goals } from "./reports/Goals";
 import { ReportLibrary, reportNames } from "./reports/Library";
@@ -138,13 +138,21 @@ export function Header() {
     </section>
   );
 }
-export function Filters({ brands }: { brands?: string[] }) {
+export function Filters({
+  brands,
+  folded = false,
+}: {
+  brands?: string[];
+  // The page already keeps these fields behind its own button on a phone.
+  folded?: boolean;
+}) {
   const m = useSales(),
     { from, to, key, scope } = useBoard();
-  return (
-    <div className="sx sx-line sx-filters">
+  const range = vi(from) + " – " + vi(to);
+  const fields = (
+    <>
       <b>
-        {scope} · {vi(from)} – {vi(to)}
+        {scope} · {range}
       </b>
       <select
         aria-label="Kỳ xem"
@@ -197,6 +205,17 @@ export function Filters({ brands }: { brands?: string[] }) {
         </select>
       )}
       {from > to && <p className="red">Ngày kết thúc phải từ ngày bắt đầu.</p>}
+    </>
+  );
+  return (
+    <div className="sx sx-line sx-filters">
+      {folded ? (
+        fields
+      ) : (
+        <Fold label={scope} note={range}>
+          {fields}
+        </Fold>
+      )}
     </div>
   );
 }

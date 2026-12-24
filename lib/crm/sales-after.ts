@@ -21,9 +21,11 @@ import {
   sum,
   warrantyEnd,
 } from "./sales-calc";
+import { released } from "./sales-links";
 import { reps } from "./presentation";
 import type { Command } from "./sales-store";
-import { followDays, siteSteps } from "./web-view";
+import { hasConsent } from "../web/rules";
+import { erasingText, followDays, openWork, siteSteps } from "./web-view";
 
 export const afterKinds: Kind[] = [
   "return",
@@ -100,6 +102,11 @@ export const cycleOf = (db: DB, ids: string[]) =>
       .map((o) => o.date),
   );
 
+// Always with whoever looks after the customer: contacts, and a dealer's web files.
+export const attached = (db: DB, customer: string) =>
+  [...list(db, "contact"), ...list(db, "dossier")].filter(
+    (x) => x.customer === customer,
+  );
 // Records that move with a handoff. Orders are never re-assigned here.
 export function handoffTargets(db: DB, row: Row, include: string[]) {
   const mine = (x: Row) =>
@@ -176,7 +183,20 @@ export function after(x: AfterContext) {
     ))
       if (Object.hasOwn(data, key))
         Object.assign(chosen, { [key]: Reflect.get(data, key) });
+    // Web accounts, their files and every answer on consent go with the person.
+    if (r.dealer) {
+      const profile = target.dealer ?? r.dealer;
+      chosen.dealer = {
+        ...profile,
+        accounts: [...(target.dealer?.accounts ?? []), ...r.dealer.accounts],
+      };
+      r.dealer = { ...r.dealer, accounts: [] };
+    }
+    if (r.consents)
+      chosen.consents = [...(target.consents ?? []), ...r.consents];
     put(chosen);
+    for (const d of list(db, "dossier").filter((d) => d.customer === r.id))
+      put({ ...d, customer: target.id, rep: target.rep });
     r.mergedInto = target.id;
     r.active = false;
     r.status = "Đã gộp";
@@ -260,6 +280,7 @@ export function after(x: AfterContext) {
       );
   }
   function checkStockout(o: Row) {
+    ensure(released(o), "Cần Kế toán duyệt xuất kho trước khi yêu cầu kho.");
     const held = peers(["Chờ xử lý", "Đã chuẩn bị"]);
     for (const i of items()) {
       const line = o.lines![i.index];
@@ -372,6 +393,14 @@ export function after(x: AfterContext) {
       r.status ||= "Mới";
       if (role === "sale") r.rep = reps[0];
       ensure(!r.rep || reps.includes(r.rep), "Chọn nhân viên.");
+      const old = db[r.id];
+      if (old && old.rep !== r.rep) {
+        ensure(
+          !r.web || !old.rep,
+          "Khách từ web: dùng Chuyển người phụ trách và ghi lý do.",
+        );
+        for (const work of openWork(db, r)) put({ ...work, rep: r.rep });
+      }
     }
     if (kind === "note") {
       const target = r.target ? db[r.target] : undefined;
@@ -533,6 +562,7 @@ export function after(x: AfterContext) {
         "Không chuyển được trạng thái.",
       );
       ensure(r.active, "Hồ sơ đã xóa dữ liệu.");
+      if (next === "Không phù hợp") requireReason();
       if (next !== "Mới") answered();
       if (reason) r.reason = reason;
     } else {
@@ -555,24 +585,40 @@ export function after(x: AfterContext) {
     ensure(kind === "lead", "Thao tác không hợp lệ.");
     lead();
     ensure(c.rep && reps.includes(c.rep), "Chọn nhân viên.");
+    ensure(
+      r.active && r.status !== "Đã chuyển",
+      r.id + " đã chuyển thành khách hoặc đã xóa dữ liệu, không giao lại được.",
+    );
     if (r.web && r.rep && r.rep !== c.rep) {
       requireReason();
       r.reason = reason;
     }
     r.rep = c.rep;
+    for (const work of openWork(db, r)) put({ ...work, rep: r.rep });
   } else if (a === "convert") {
     ensure(kind === "lead" && r.active, "Thao tác không hợp lệ.");
     ensure(
       r.status !== "Đã chuyển" && r.status !== "Không phù hợp",
       "Tiềm năng này không chuyển đổi được.",
     );
-    ensure(!r.erase, "Khách đang chờ xóa dữ liệu, không chuyển đổi được.");
+    ensure(!r.erase, erasingText);
     ensure(r.rep, "Phân công người phụ trách trước.");
     let client: Row;
     const chosen = data.customer ?? r.customer;
     if (chosen) {
       client = own(chosen, "customer");
       ensure(client.active, "Khách hàng đã ngừng theo dõi.");
+      // What this person refused holds for the customer too; a yes does not widen.
+      const refused = (r.consents ?? []).filter(
+        (c) => !c.granted && !hasConsent(r.consents!, c.purpose),
+      );
+      if (refused.length) {
+        client = {
+          ...client,
+          consents: [...(client.consents ?? []), ...refused],
+        };
+        put(client);
+      }
     } else {
       client = {
         kind: "customer",

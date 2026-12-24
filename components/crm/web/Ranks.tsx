@@ -311,7 +311,7 @@ function RulesForm({ close }: { close: () => void }) {
               data: {
                 tiers: {
                   ...rules,
-                  scope: read(f, "scope") as (typeof rankScopes)[number],
+                  scope: rankScopes[1],
                   grace: Number(read(f, "grace")),
                   growth: Number(read(f, "growth")),
                   active: Number(read(f, "active")),
@@ -327,14 +327,7 @@ function RulesForm({ close }: { close: () => void }) {
           close();
       }}
     >
-      <Field
-        name="scope"
-        label="Phạm vi xét"
-        options={rankScopes}
-        required
-        value={rules.scope}
-        hint="Đổi phạm vi thì hạng tính lại từ kỳ chốt sau."
-      />
+      <p>Hạng xét tách theo từng thương hiệu.</p>
       <div className="sx-fields">
         <Field
           name="grace"

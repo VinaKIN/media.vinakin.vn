@@ -24,6 +24,8 @@ Không thêm phân hệ hay tag. Các màn mới là thẻ trong trang có sẵn
 |crm-pricing-policy|Hạng đại lý|KC-|Xem chung, Giám đốc sửa mức và chốt kỳ|
 |crm-reports|Nguồn khách||Theo phạm vi của vai trò|
 
+Màn live (`CRM_GROUP_MODE=authenticated`) chỉ có ở crm-customers: Tiềm năng, Hồ sơ web, Đại lý, Chờ xét, Kết nối web, Dữ liệu cá nhân. Thẻ nào hiện tùy quyền `web.*` đã duyệt của phiên.
+
 ## Tình trạng đối chiếu
 
 Hợp đồng nội bộ lấy từ đặc tả người dùng ngày 18/12/2026 và mô tả 10 màn hình trong hội thoại. Ảnh cung cấp chỉ xác nhận vị trí nút trong Marketing. Không tìm thấy cấu trúc gốc, screenKey hay thứ tự slug được chứng thực trong repo hoặc Prompt-VinaKIN.md. Chưa xác minh tương thích MISA. Tất cả 34 slug có source null và nằm trong pendingEvidence để chờ chứng cứ. Metadata tự động hóa riêng có source custom_extension. Không dùng ảnh Marketing để gán nguồn tag.
@@ -106,6 +108,7 @@ Bảng áp dụng độc lập cho từng chức danh. D là từ chối. Mọi 
 |hàng hóa, chính sách giá, báo cáo, AI|D|D|D|D|D|D|Theo phạm vi bên dưới|
 |project_locks và yêu cầu chuyển|D|D|D|D|D|D|Theo phạm vi bên dưới|
 |outbox, DLQ|D|D|D|D|D|D|Theo phạm vi bên dưới|
+|web.lead, web.dossier, web.dealer, web.request, web.event, web.privacy|D|D|D|D|D|D|Sale chỉ đọc và sửa khách mình giữ. [Từng quyền](docs/WEB_INTAKE_API.md)|
 |Giá vốn|D|D|D|D|D|D|Dịch vụ độc lập, Sale và Đại lý luôn cấm|
 |Audit|D|D|D|D|D|D|Chỉ trigger ghi, xác minh riêng|
 

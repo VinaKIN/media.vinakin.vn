@@ -299,7 +299,7 @@ test("K7: issuing a warehouse request takes stock once", () => {
   });
   const stock = () => inventory(s.read())("SP-04", warehouse);
   const before = stock().actual;
-  s.go("sale", {
+  const ask: Command = {
     id: "XK-101",
     action: "save",
     data: {
@@ -307,7 +307,12 @@ test("K7: issuing a warehouse request takes stock once", () => {
       order: id,
       items: [{ index: 0, qty: 3, value: 0, condition: "Còn bán được" }],
     },
-  });
+  };
+  // Q60: accounting lets the goods out before the warehouse is asked.
+  assert.throws(() => s.go("sale", ask), /Kế toán duyệt xuất/);
+  s.go("sale", { id, action: "askRelease" });
+  s.go("director", { id, action: "release" });
+  s.go("sale", ask);
   assert.throws(() => s.go("sale", { id: "XK-101", action: "prepare" }));
   s.go("manager", { id: "XK-101", action: "prepare" });
   assert.equal(stock().actual, before);

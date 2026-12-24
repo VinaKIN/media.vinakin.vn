@@ -90,10 +90,14 @@ test("T4 bổ sung: đơn thiếu tồn vẫn giữ đúng tồn thực sau khi 
   assert.throws(() => s.go(order, "confirm", "sale"), /Thiếu hàng/);
   s.go(order, "save", "sale", { data: { eta: plus(today, 3) } });
   assert.throws(() => s.go(order, "confirm", "sale"), /ngoại lệ/);
-  s.go(order, "approveCredit", "manager", {
+  // Q61: this far over the limit is the director's decision.
+  s.go(order, "approveCredit", "director", {
     reason: "Duyệt theo kế hoạch thu tiền",
   });
   s.go(order, "confirm", "sale");
+  // Q60: asked for by sales, agreed by accounting.
+  s.go(order, "askRelease", "sale");
+  s.go(order, "release", "director");
   const stock = inventory(s.read())("SP-04", "Hà Nội");
   assert.equal(stock.held, stock.actual);
   assert.equal(stock.available, 0);
@@ -107,7 +111,8 @@ test("T4 bổ sung: đơn thiếu tồn vẫn giữ đúng tồn thực sau khi 
 test("03e đổi hạn mức hoặc có khoản quá hạn mới làm mất hiệu lực duyệt cũ", () => {
   const s = session({ ...base, [customer]: { ...base[customer], credit: 1 } });
   s.go(order, "save", "sale", { data: fields });
-  s.go(order, "approveCredit", "manager", { reason });
+  // Q61: this far over the limit is the director's decision.
+  s.go(order, "approveCredit", "director", { reason });
   s.go(customer, "save", "manager", { data: { credit: 2 } });
   assert.throws(() => s.go(order, "confirm", "sale"), /ngoại lệ/);
   const x = session({
@@ -407,7 +412,8 @@ test("03b chỉ cấp trên hợp lệ có lý do được duyệt; thay đổi 
     const approver = author === "sale" ? "manager" : "director";
     const s = session({
       ...base,
-      [customer]: { ...base[customer], credit: 1000 },
+      // Q61: 8% over, within what a manager may accept.
+      [customer]: { ...base[customer], credit: 2_000_000 },
     });
     s.go(order, "save", author, { data: fields });
     assert.throws(() => s.go(order, "approveCredit", author, { reason }));
@@ -430,7 +436,8 @@ test("03b chỉ cấp trên hợp lệ có lý do được duyệt; thay đổi 
     s.go("DH-Z", "approveCredit", approver, { reason });
     s.go("DH-Z", "confirm", author);
     assert.throws(() => s.go(order, "confirm", author), /ngoại lệ|hạn mức/i);
-    s.go(order, "approveCredit", approver, { reason });
+    // Q61: the second order goes far over the limit, so the director decides.
+    s.go(order, "approveCredit", "director", { reason });
     s.go(order, "confirm", author);
     assert.equal(s.read()[order].status, "Đã xác nhận");
   }

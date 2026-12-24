@@ -22,7 +22,8 @@ export const forms = [
 
 const line = (max: number) => z.string().trim().min(1).max(max);
 const code = line(80);
-const at = z.iso.datetime({ offset: true });
+// Năm quá xa thì cơ sở dữ liệu không nhận, nên từ chối ngay ở đây.
+const at = z.iso.datetime({ offset: true }).refine((v) => Date.parse(v) >= Date.UTC(2000, 0));
 const money = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const phone = z
   .string()
@@ -154,7 +155,15 @@ export type Dossier = z.infer<typeof dossier>;
 export function normalizePhone(raw: string) {
   const digits = raw.replace(/\D/g, "");
   if (raw.trim().startsWith("+") && !digits.startsWith("84")) return "+" + digits;
-  if (digits.startsWith("0084")) return "0" + digits.slice(4);
-  if (digits.startsWith("84") && digits.length >= 11) return "0" + digits.slice(2);
+  // "+84 (0) 900…": bỏ số 0 viết thừa sau mã nước.
+  const local = (rest: string) => "0" + rest.replace(/^0+/, "");
+  if (digits.startsWith("0084")) return local(digits.slice(4));
+  if (digits.startsWith("84") && digits.length >= 11) return local(digits.slice(2));
   return digits;
 }
+
+/** Đọc JSON và bỏ những ký tự PostgreSQL không lưu được: NUL và nửa ký tự emoji do web cắt chuỗi. */
+export const parseBody = (text: string): unknown =>
+  JSON.parse(text, (_, v) =>
+    typeof v === "string" ? v.replaceAll("\0", "").replace(/\p{Surrogate}/gu, "\uFFFD") : v,
+  );

@@ -2,7 +2,7 @@ Nếu có thư mục `.agents/` trên máy: đọc `.agents/README.md` và `.age
 
 # VinaKIN CRM Kinh doanh
 
-Đọc docs/CRM_PROGRESS.md để tiếp tục. Chỉ commit trên nhánh tính năng sau khi kiểm tra tệp, không push hoặc triển khai. Các nguyên tắc dưới đây áp dụng cho luồng bán hàng chạy trong trình duyệt. Không thay đổi các trang Marketing và Chat.
+Đọc docs/CRM_PROGRESS.md để tiếp tục. Chỉ commit trên nhánh tính năng sau khi kiểm tra tệp, đẩy lên `main` theo quy trình phát hành, không viết đè lịch sử. Các nguyên tắc dưới đây áp dụng cho luồng bán hàng chạy trong trình duyệt. Không thay đổi các trang Marketing và Chat.
 
 # 2. RÀNG BUỘC KHÔNG ĐƯỢC PHÁ
 

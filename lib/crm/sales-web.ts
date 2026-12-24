@@ -3,7 +3,8 @@
 // with the server side.
 import {
   list,
-  warehouses,
+  rankScopes,
+  stockRooms,
   type DB,
   type Kind,
   type Role,
@@ -14,6 +15,7 @@ import { reps } from "./presentation";
 import type { Command } from "./sales-store";
 import {
   eventSchema,
+  parseBody,
   sourceHosts,
   type Source,
   type WebEvent,
@@ -28,13 +30,19 @@ import {
 } from "../web/rules";
 import { receiveLot } from "../web/inbound";
 import {
+  becameCustomer,
+  becameCustomerText,
   canErase,
+  erasingText,
   eraseBy,
   followDays,
   intakeOf,
   noContact,
   noContactText,
+  openWork,
+  samePerson,
   siteTwins,
+  withConsent,
   sourceNames,
 } from "./web-view";
 import { asLot, incoming, nextLotState, openLot } from "./lots";
@@ -126,7 +134,7 @@ export function followUp(r: Row): Partial<Row> | undefined {
 }
 function addFollowUp(x: WebContext, lead: Row) {
   const work = followUp(lead);
-  if (!work) return;
+  if (!work || noContact(lead)) return;
   x.put({
     ...blank(x, "activity", x.next("activity"), work.name!),
     ...work,
@@ -226,7 +234,9 @@ function requestDealer(
 ): Outcome {
   const d = e.data;
   const known = list(x.db, "request").find(
-    (r) => r.inlet?.source === source && r.inlet.ref === d.request_id,
+    // A form in the queue carries its own number, which may be the same one.
+    (r) =>
+      !r.target && r.inlet?.source === source && r.inlet.ref === d.request_id,
   );
   if (known) return { result: "Trùng", target: known.id };
   const row: Row = {
@@ -284,8 +294,11 @@ function upsertDossier(
     name: d.project_name ?? known?.name ?? d.dossier_code,
     city: d.province ?? known?.city,
     brand: d.brand ?? known?.brand,
-    customer: dealer?.id ?? known?.customer,
-    rep: dealer?.rep ?? known?.rep ?? "",
+    // Another account on the web is another dealer until a person says otherwise.
+    customer:
+      dealer?.id ??
+      (old?.dealer === d.dealer_ref ? known?.customer : undefined),
+    rep: dealer?.rep ?? (old?.dealer === d.dealer_ref ? known!.rep : ""),
     status: dealer && stage ? "Đã gắn" : "Chờ đối chiếu",
     dossier: {
       source,
@@ -305,6 +318,7 @@ function upsertDossier(
     },
   };
   x.put(row);
+  if (row.status === "Đã gắn") clearWaiting(x, [row.id]);
   return row.status === "Đã gắn"
     ? { result: "Đã nhận", target: row.id }
     : {
@@ -326,18 +340,16 @@ function changeConsent(
       )
     : accountOf(db, source, d.dealer_ref!);
   if (!row) return { result: "Lỗi", code: "unknown_subject" };
-  x.put({
-    ...row,
-    consents: [
-      ...(row.consents ?? []),
-      {
+  // A refusal holds wherever this person is on file; a yes only where it was given.
+  for (const p of [row, ...(d.granted ? [] : samePerson(db, row))])
+    x.put(
+      withConsent(p, {
         purpose: d.purpose,
         granted: d.granted,
         at: e.occurred_at,
         notice: "Web " + sourceNames[source],
-      },
-    ],
-  });
+      }),
+    );
   return { result: "Đã nhận", target: row.id };
 }
 function handle(x: WebContext, e: WebEvent, source: Source): Outcome {
@@ -353,7 +365,7 @@ function receiveEvent(x: WebContext) {
   const source = given.source;
   let body: unknown;
   try {
-    body = JSON.parse(given.body);
+    body = parseBody(given.body);
   } catch {}
   const parsed = eventSchema.safeParse(body),
     e = parsed.success ? parsed.data : undefined;
@@ -461,6 +473,11 @@ export function web(x: WebContext) {
       if (data.customer) {
         const client = own(data.customer, "customer");
         ensure(client.active, "Khách hàng đã ngừng theo dõi.");
+        // The person already has someone looking after them.
+        if (client.rep !== r.rep) {
+          r.rep = client.rep;
+          for (const work of openWork(db, r)) put({ ...work, rep: r.rep });
+        }
       }
       r.customer = data.customer || undefined;
       r.reason = reason;
@@ -480,13 +497,20 @@ export function web(x: WebContext) {
       "Chọn mục đích đồng ý.",
     );
     requireReason();
-    // History only grows; the latest entry decides.
-    // Within one instant a refusal wins, so an entry by hand comes just after.
-    const before = (r.consents ?? [])
+    // History only grows, and an entry by hand comes just after the last one.
+    const entry = (p: Row) => {
+      const before = (p.consents ?? [])
         .filter((c) => c.purpose === added.purpose)
-        .map((c) => Date.parse(c.at) + 1),
-      at = new Date(Math.max(Date.parse(now), ...before)).toISOString();
-    r.consents = [...(r.consents ?? []), { ...added, at, notice: reason }];
+        .map((c) => Date.parse(c.at) + 1);
+      return withConsent(p, {
+        ...added,
+        at: new Date(Math.max(Date.parse(now), ...before)).toISOString(),
+        notice: reason,
+      });
+    };
+    r.consents = entry(r).consents;
+    // A refusal holds wherever this person is on file.
+    for (const p of added.granted ? [] : samePerson(db, r)) put(entry(p));
     return;
   }
   if (a === "followup") {
@@ -518,6 +542,7 @@ export function web(x: WebContext) {
   }
   if (a === "erase") {
     ensure(kind === "lead" && r.active, "Chỉ dành cho khách tiềm năng.");
+    ensure(!becameCustomer(db, r), becameCustomerText);
     requireReason();
     r.erase = { asked: day, due: eraseBy(db, day) };
     r.reason = reason;
@@ -527,6 +552,7 @@ export function web(x: WebContext) {
     ensure(kind === "lead" && r.active, "Chỉ dành cho khách tiềm năng.");
     lead();
     ensure(canErase(db, r), "Khách đã có đơn, phải giữ chứng từ.");
+    ensure(!becameCustomer(db, r), becameCustomerText);
     // Papers keep their code; everything that names the person goes.
     const cleared: Row = {
       ...r,
@@ -591,7 +617,7 @@ export function web(x: WebContext) {
     );
     settle(
       r,
-      handle(x, eventSchema.parse(JSON.parse(r.event!.body)), r.event!.source),
+      handle(x, eventSchema.parse(parseBody(r.event!.body)), r.event!.source),
     );
     return;
   }
@@ -599,14 +625,27 @@ export function web(x: WebContext) {
   if (kind === "request") {
     lead();
     ensure(r.status === "Chờ xét", "Yêu cầu đã xử lý.");
+    // The form behind it is answered by this decision, whichever it is.
+    const answer = (more: Partial<Row>) => {
+      const form = db[r.target ?? ""];
+      if (form?.kind !== "lead" || !form.active) return;
+      const open = form.status === "Đã chuyển" ? {} : more;
+      put({
+        ...form,
+        ...open,
+        web: form.web && { ...form.web, responded: form.web.responded ?? now },
+      });
+    };
     if (a === "reject") {
       requireReason();
+      answer({});
       r.status = "Từ chối";
       r.reason = reason;
       r.handled = day;
       return;
     }
     ensure(a === "approve", "Thao tác không hợp lệ.");
+    ensure(!db[r.target ?? ""]?.erase, erasingText);
     let client: Row;
     if (data.customer) {
       const old = own(data.customer, "customer");
@@ -629,6 +668,12 @@ export function web(x: WebContext) {
     put(client);
     if (data.external)
       giveAccount(x, db[client.id], r.inlet!.source, data.external);
+    answer({
+      status: "Đã chuyển",
+      customer: client.id,
+      rep: client.rep,
+      handled: day,
+    });
     r.customer = client.id;
     r.status = "Đã nhận làm đại lý";
     r.handled = day;
@@ -782,8 +827,20 @@ export function web(x: WebContext) {
         r.cargo ??= need.parts!.map((p) => ({ ...p, received: 0 }));
         put({ ...need, status: "Đã đặt", target: r.id });
       }
+      // The request is closed by this one lot, so the lot has to cover it.
+      for (const p of db[r.target ?? ""]?.parts ?? [])
+        ensure(
+          (r.cargo?.find((l) => l.sku === p.sku)?.qty ?? 0) >= p.qty,
+          "Lô theo " +
+            r.target +
+            " cần đủ " +
+            p.sku +
+            ", ít nhất " +
+            p.qty +
+            ".",
+        );
       ensure(r.org, "Nhập nhà cung cấp.");
-      ensure(warehouses.includes(r.warehouse ?? ""), "Chọn kho nhận.");
+      ensure(stockRooms.includes(r.warehouse ?? ""), "Chọn kho nhận.");
       ensure(r.eta && r.eta >= r.date, "Ngày về phải từ ngày đặt.");
       ensure(
         r.cargo?.length &&
@@ -843,14 +900,18 @@ export function web(x: WebContext) {
       ];
       r.eta = c.date;
       for (const id of orders) {
-        const o = db[id];
+        const o = db[id],
+          name = "Báo khách ngày hàng về mới · " + id;
+        // Moved again before the customer was told: one call, with the last date.
+        const waiting = list(db, "activity").find(
+          (w) =>
+            w.order === id &&
+            w.name === name &&
+            w.status !== "Hoàn thành" &&
+            w.note?.startsWith("Lô " + r.id + " "),
+        );
         put({
-          ...blank(
-            x,
-            "activity",
-            x.next("activity"),
-            "Báo khách ngày hàng về mới · " + id,
-          ),
+          ...(waiting ?? blank(x, "activity", x.next("activity"), name)),
           group: "Cuộc gọi",
           status: "Cần làm",
           priority: 1,
@@ -936,7 +997,15 @@ export function checkTiers(db: DB, before: Row, next: Row) {
       .map((c) => c.until!)
       .sort()
       .at(-1);
+  ensure(
+    next.tiers!.scope === rankScopes[1],
+    "Hạng đại lý xét tách theo từng thương hiệu.",
+  );
   const now = next.tiers!.history;
+  ensure(
+    new Set(now.map((p) => p.from)).size === now.length,
+    "Mỗi ngày hiệu lực chỉ có một mức.",
+  );
   ensure(
     old.every((p) =>
       now.some(

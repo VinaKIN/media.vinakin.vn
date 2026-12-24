@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useSales } from "../useSales";
 import { useLayout } from "../useLayout";
-import { Grid, type Column } from "../SalesUI";
+import { Fold, Grid, type Column } from "../SalesUI";
 import { Progress } from "../SalesDemo";
 import { SalesMetrics } from "../SalesMetrics";
 import { Mark } from "../Mark";
@@ -174,31 +174,39 @@ export function Dashboard() {
         <div className="mascot" aria-hidden="true" />
       </section>
       <div className="ws-toolbar">
-        <div className="sx sx-line ws-actions">
-          <label className="sx-board-pick">
-            Bảng
-            <select
-              aria-label="Bảng"
-              value={board}
-              onChange={(e) => {
-                const next = e.target.value as BoardId;
-                change(() => ({ board: next }));
-                m.set({ board: next, pick: "", page: "", f0: "", q: "" });
-              }}
-            >
-              {boardIds.map((id) => (
-                <option key={id} value={id}>
-                  {boards[id].name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="button" onClick={() => customize(true)}>
-            <Settings2 size={16} />
-            Tùy chỉnh
-          </button>
-        </div>
-        <Filters brands={board === "kinh-doanh" ? salesBrands : undefined} />
+        <Fold
+          label={boards[board].name}
+          note={f.scope + " · " + vi(from) + " – " + vi(to)}
+        >
+          <div className="sx sx-line ws-actions">
+            <label className="sx-board-pick">
+              Bảng
+              <select
+                aria-label="Bảng"
+                value={board}
+                onChange={(e) => {
+                  const next = e.target.value as BoardId;
+                  change(() => ({ board: next }));
+                  m.set({ board: next, pick: "", page: "", f0: "", q: "" });
+                }}
+              >
+                {boardIds.map((id) => (
+                  <option key={id} value={id}>
+                    {boards[id].name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" onClick={() => customize(true)}>
+              <Settings2 size={16} />
+              Tùy chỉnh
+            </button>
+          </div>
+          <Filters
+            brands={board === "kinh-doanh" ? salesBrands : undefined}
+            folded
+          />
+        </Fold>
       </div>
       <Cards
         board={board}

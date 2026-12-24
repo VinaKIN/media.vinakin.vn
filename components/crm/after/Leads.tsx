@@ -72,6 +72,8 @@ export function CustomerListTabs({ current = "Khách hàng" }) {
 function LeadForm({ row }: { row?: Row }) {
   const m = useSales(),
     [warned, warn] = useState("");
+  // Handing a web lead over needs a reason, so it has its own button.
+  const moving = !!row?.web && !!row.rep;
   return (
     <Dialog
       title={row ? "Sửa " + row.id : "Thêm tiềm năng"}
@@ -83,7 +85,7 @@ function LeadForm({ row }: { row?: Row }) {
           " ",
         ))
           Object.assign(data, { [k]: get(k) });
-        data.rep = m.leader ? get("rep") : reps[0];
+        data.rep = moving ? row!.rep : m.leader ? get("rep") : reps[0];
         const ok = parseCustomer({
           name: data.name,
           phone: data.phone,
@@ -121,7 +123,12 @@ function LeadForm({ row }: { row?: Row }) {
           name="rep"
           label="Phụ trách"
           options={m.leader ? reps : [reps[0]]}
-          disabled={!m.leader}
+          disabled={!m.leader || moving}
+          hint={
+            m.leader && moving
+              ? "Đổi bằng nút Chuyển người phụ trách, kèm lý do."
+              : undefined
+          }
           value={row?.rep ?? (m.leader ? "" : reps[0])}
         />
         <Field
@@ -222,7 +229,9 @@ function Convert({ row, close }: { row: Row; close: () => void }) {
               id: row.id,
               action: "convert",
               data: {
-                ...(customer ? { customer } : { group: read(f, "group") }),
+                // Empty means a new customer, even when the lead was linked before.
+                customer,
+                ...(customer ? {} : { group: read(f, "group") }),
                 ...(read(f, "site") ? { site: read(f, "site") } : {}),
               },
             },
@@ -508,7 +517,19 @@ export function Leads() {
         bulk={
           m.leader
             ? (chosen) => (
-                <button type="button" onClick={() => assign(chosen)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const open = chosen.filter(
+                      (x) => x.active && x.status !== "Đã chuyển",
+                    );
+                    if (open.length) assign(open);
+                    else
+                      m.warn(
+                        "Các phiếu đã chọn đều đã chuyển thành khách hoặc đã xóa dữ liệu.",
+                      );
+                  }}
+                >
                   Giao phụ trách
                 </button>
               )

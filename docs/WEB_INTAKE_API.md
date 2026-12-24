@@ -1,6 +1,6 @@
 # Đầu nhận dữ liệu web · POST /api/intake/web
 
-**Trạng thái: đã có mã, mặc định tắt.** Route, migration 010 đến 012 và kho PostgreSQL đã viết. Chưa có máy chủ, khóa hay kênh nào được mở, nên chưa web nào gọi được.
+**Trạng thái: đã có mã, mặc định tắt.** Route, migration 010 đến 013 và kho PostgreSQL đã viết. Chưa có máy chủ, khóa hay kênh nào được mở, nên chưa web nào gọi được.
 
 Máy chủ web gọi máy chủ CRM. Trình duyệt không gọi trực tiếp: không bật CORS, yêu cầu mang header `Origin` bị từ chối.
 
@@ -27,7 +27,9 @@ Kết quả: `52ac38f7bc11fabe8a986baaef3fc89277d061600b46e9da919d46a94e47893e`
 
 ## Khung chung
 
-`schema` = `"1"`, `event_id` (UUID), `type`, `occurred_at` (ISO 8601 có múi giờ), `data`. Trường lạ ở bất kỳ cấp nào làm cả sự kiện bị từ chối. Không gửi `source`, `tenant`. Trường không có giá trị thì **bỏ hẳn**, không gửi `null` (ngoại lệ duy nhất: `est_value_vnd`).
+`schema` = `"1"`, `event_id` (UUID), `type`, `occurred_at` (ISO 8601 có múi giờ), `data`. Trường lạ ở bất kỳ cấp nào làm cả sự kiện bị từ chối. Không gửi `source`, `tenant`. Trường không có giá trị thì **bỏ hẳn**, không gửi `null` (ngoại lệ duy nhất: `est_value_vnd`). Thời điểm phải từ năm 2000 trở đi.
+
+Ký tự rỗng (NUL) bị bỏ, nửa ký tự emoji do cắt chuỗi được thay bằng `�`. Chữ ký vẫn tính trên đúng byte đã gửi.
 
 `consent`: `purpose` (contact, drawing, dealer_notice, marketing), `granted`, `at`, `policy_version`, `notice_id`. Mỗi biểu mẫu mang một mục đích. Mục đích thêm gửi bằng `consent.changed`.
 
@@ -43,7 +45,7 @@ Không bắt buộc: `email`, `province`, `message`, `party` (homeowner, archite
 
 ## dealer.requested
 
-Bắt buộc: `request_id`, `company_name`, `contact_name`, `phone`, `email`, `consent`. Không bắt buộc: `note`, `sale_email`. Không gửi mật khẩu; CRM không cấp tài khoản web.
+Bắt buộc: `request_id`, `company_name`, `contact_name`, `phone`, `email`, `consent`. Không bắt buộc: `note`, `sale_email`. Không gửi mật khẩu; CRM không cấp tài khoản web. `request_id` và `submission_id` là hai dãy số riêng, trùng nhau không sao.
 
 ```json
 {"schema":"1","event_id":"6f9b2a10-1111-4c4e-9d3a-000000000002","type":"dealer.requested","occurred_at":"2026-12-22T10:05:00+07:00","data":{"request_id":"RM-DEMO-0001","company_name":"Đại lý Giả Định","contact_name":"Người Giả Định","phone":"0900000003","email":"daily@example.test","consent":{"purpose":"contact","granted":true,"at":"2026-12-22T10:05:00+07:00","policy_version":"2026-01","notice_id":"dealer-vi-1"}}}
@@ -116,9 +118,9 @@ CRM_INTAKE_KEYS=[{"id":"gertio-1","secret":"GIA-TRI-GIA-khong-dung-that-00000000
 
 ## Lưu và xử lý
 
-`crm.web_accept` là hàm duy nhất `crm_intake` gọi được. Mỗi sự kiện được lưu và xử lý trong cùng một giao dịch, CRM chỉ trả 202 sau khi giao dịch ghi xong. Nếu nội dung không xử lý được, sự kiện vẫn được giữ ở hàng lỗi để xử lý lại, và web nhận 202. Nếu cơ sở dữ liệu hỏng, CRM trả 503, không lưu gì, web gửi lại.
+`crm.web_accept` là hàm duy nhất `crm_intake` gọi được. Mỗi sự kiện được lưu và xử lý trong cùng một giao dịch, CRM chỉ trả 202 sau khi giao dịch ghi xong. Lời đồng ý trong biểu mẫu luôn được coi là lời đầu tiên: lần rút đồng ý tới trước biểu mẫu vẫn thắng, dù đồng hồ của web chạy nhanh. Nếu nội dung không xử lý được, sự kiện vẫn được giữ ở hàng lỗi để xử lý lại, và web nhận 202. Nếu cơ sở dữ liệu hỏng, CRM trả 503, không lưu gì, web gửi lại.
 
-`crm.web_events` không chứa tên, điện thoại, email hay nội dung. Nội dung của sự kiện lỗi nằm ở `crm.web_failures`, không ai đọc được qua API, và bị xóa khi xử lý lại thành công.
+`crm.web_events` không chứa tên, điện thoại, email hay nội dung. Nội dung của sự kiện lỗi nằm ở `crm.web_failures`, không ai đọc được qua API, và bị xóa khi xử lý lại thành công hoặc khi người đó được duyệt xóa dữ liệu.
 
 ## API cho người dùng: /api/web
 
@@ -131,10 +133,13 @@ Chạy qua `guarded` (phiên thật, proxy mTLS). Mọi quyền mặc định b�
 | `web.dealer` read, approve | Xem; gắn tài khoản web với đại lý |
 | `web.request` read, approve | Xem; duyệt hoặc từ chối yêu cầu đại lý |
 | `web.event` read, replay | Xem kênh và sự kiện; xử lý lại sự kiện lỗi |
-| `web.privacy` read, update, approve | Tìm và xem dữ liệu một người; sửa, ghi đồng ý, yêu cầu xóa; duyệt xóa và xem danh sách đến hạn |
+| `web.privacy` read, update, approve | Tìm và xem dữ liệu một người; sửa, ghi đồng ý, yêu cầu xóa (gồm cả yêu cầu mở tài khoản đại lý); duyệt xóa và xem danh sách đến hạn |
 
 Sale chỉ dùng được read và update của lead, dossier, dealer, privacy, trong phạm vi khách mình giữ. Tạo khách và cơ hội còn cần quyền create của `customer` và `deal`.
 
 - `GET ?view=` me, leads, lead, dossiers, dossier, requests, request, dealers, channels, events, person, erasures, due. Danh sách nhận `limit` (1–100, mặc định 25) và `before` để sang trang.
 - `POST` một lệnh `op`: lead.status, lead.assign, lead.convert, lead.consent, request.accept, request.reject, dossier.link, dossier.stage, dossier.deal, event.retry, privacy.find, privacy.correct, privacy.consent, privacy.request, privacy.decide, privacy.expire. Lệnh sửa gửi kèm `version`; bản cũ bị trả 409.
 - lead.convert và request.accept trả 409 `erasing` khi người đó đang chờ duyệt xóa, 409 `erased` khi gắn vào khách đã xóa. privacy.request trả 409 `converted` khi phiếu đã thành khách hàng: gửi yêu cầu cho khách đó.
+- lead.assign cần `reason` khi phiếu đang có người phụ trách, thiếu thì trả 400 `reason`.
+- request.accept đóng luôn phiếu gốc (đã chuyển, gắn vào khách của đại lý); request.reject tính là đã trả lời phiếu đó.
+- Trạng thái được liên hệ của một phiếu gộp mọi nơi người đó từng trả lời: phiếu, yêu cầu đại lý, hồ sơ khách, tài khoản web của đại lý. Lần sau cùng quyết định. Yêu cầu đại lý có thêm `may_contact`.

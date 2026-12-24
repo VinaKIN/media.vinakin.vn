@@ -178,6 +178,9 @@ test("04e Đơn xác nhận từ trước vẫn giao được khi ngừng bán t
   s.run({ id: draft, action: "save", data: fields("SP-36") });
   s.run({ id: draft, action: "confirm" });
   s.stop("SP-05");
+  // Q60: asked for by sales, agreed by accounting.
+  s.run({ id: draft, action: "askRelease" });
+  s.run({ id: draft, action: "release" }, "director");
   s.run({ id: draft, action: "ship", index: 0, qty: 1 });
   assert.equal(s.read()[draft].status, "Đã giao");
 });

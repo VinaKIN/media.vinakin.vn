@@ -41,7 +41,8 @@ export function postgresStore(pool: Pool): IntakeStore {
           source,
           event.event_id,
           event.type,
-          event.occurred_at,
+          // PostgreSQL không nhận mọi múi giờ mà chuẩn ISO cho phép.
+          new Date(event.occurred_at).toISOString(),
           Buffer.from(contentHash, "hex"),
           JSON.stringify(event.data),
           JSON.stringify(derive(incoming)),

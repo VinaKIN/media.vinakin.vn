@@ -15,13 +15,13 @@ import {
 const vn = (s: string) => new Date(s + "+07:00");
 
 test("L1 thời hạn qua cuối ngày và Chủ nhật", () => {
-  // 26/12/2026 là thứ Bảy.
+  // 26/12/2026 là thứ Bảy, nghỉ từ 12:00 (Q70).
   assert.deepEqual(responseDeadline(vn("2026-12-22T09:00:00")), vn("2026-12-22T09:30:00"));
   assert.deepEqual(responseDeadline(vn("2026-12-22T17:20:00")), vn("2026-12-23T08:20:00"));
-  assert.deepEqual(responseDeadline(vn("2026-12-26T17:15:00")), vn("2026-12-28T08:15:00"));
+  assert.deepEqual(responseDeadline(vn("2026-12-26T11:45:00")), vn("2026-12-28T08:15:00"));
   assert.deepEqual(responseDeadline(vn("2026-12-27T10:00:00")), vn("2026-12-28T08:30:00"));
   const due = vn("2026-12-28T08:15:00");
-  assert.equal(responseRemaining(due, vn("2026-12-26T17:15:00")), 30);
+  assert.equal(responseRemaining(due, vn("2026-12-26T11:45:00")), 30);
   assert.equal(responseRemaining(due, vn("2026-12-28T09:15:00")), -60);
 });
 

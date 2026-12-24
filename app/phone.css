@@ -1,3 +1,11 @@
+/* Nút gom bộ lọc chỉ có trên điện thoại. */
+.sx-fold {
+  display: contents;
+}
+:root .shell .sx-fold-toggle {
+  display: none;
+}
+
 /* Điện thoại, dùng cho cả nền sáng và nền tối. Tải sau cùng, không áp dụng khi in. */
 @media screen and (max-width: 760px) {
   /* Safari trên iPhone tự phóng to trang khi ô nhập có chữ dưới 16px. */
@@ -45,5 +53,210 @@
   .shell .sx-check input {
     width: 20px;
     height: 20px;
+  }
+
+  /* Đầu trang: banner còn một dải, số liệu và danh sách lên trước. */
+  .sheet {
+    gap: 10px;
+    padding: 10px;
+  }
+  .shell:not(.presenting):has(.qb-panel) .sx-role {
+    display: none;
+  }
+  .shell:not(.presenting) .hero {
+    flex-wrap: nowrap;
+    min-height: 0;
+    padding: 10px 12px;
+  }
+  .shell:not(.presenting) .hero > div:first-child {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .shell:not(.presenting) .hero .progress-note {
+    display: none;
+  }
+  :root .shell:not(.presenting) .hero h2,
+  :root .shell.light:not(.presenting) .hero:has(.ws-shortcuts) h2 {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.3;
+  }
+  :root .shell:not(.presenting) .hero > div:first-child > p {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  :root .shell:not(.presenting) .hero:has(.ws-shortcuts) > div:first-child > p {
+    display: none;
+  }
+  .shell:not(.presenting) .hero .mascot {
+    position: static;
+    flex: none;
+    width: 40px;
+    height: 46px;
+    transform: none;
+  }
+  .shell:not(.presenting) .hero:has(.customer-button, .ws-shortcuts) .mascot {
+    display: none;
+  }
+  .shell:not(.presenting) .hero .ws-shortcuts {
+    margin-top: 8px;
+  }
+
+  .shell .metrics {
+    gap: 8px;
+  }
+  .shell .metric,
+  .shell .metric[data-overview] {
+    min-height: 0;
+    padding: 9px 10px;
+    gap: 2px;
+  }
+  .shell .metric .metric-label {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .shell .metric .metric-label i {
+    width: 24px;
+    height: 24px;
+  }
+  .shell .metric strong {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.25;
+  }
+  .shell .metric small {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  :root .shell .sx-fold-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 12px;
+  }
+  .shell .sx-fold-toggle.sx-fold-wide {
+    width: 100%;
+    min-height: 44px !important;
+    padding: 4px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--fg);
+    text-align: left;
+  }
+  .sx-fold-wide > span {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+  .sx-fold-wide :is(b, small) {
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sx-fold-wide small {
+    color: var(--soft);
+    font-size: 12px;
+  }
+  .sx-fold {
+    display: none;
+  }
+  .sx-fold.sx-fold-open {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  /* Nút gom đã ghi phạm vi và ngày, không lặp lại bên trong. */
+  .sx-fold > b,
+  .sx-fold > .sx-filters > b {
+    display: none;
+  }
+  .sx-board-pick {
+    white-space: nowrap;
+  }
+  .sx-fold > select {
+    flex: 1 1 40%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .sx-grid > .sx-line > .finder {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Thẻ danh sách: nhãn và số liệu cùng một dòng, tên và ô chọn ở trên. */
+  .shell .panel {
+    padding: 12px;
+  }
+  .shell .sx-rows tbody tr {
+    gap: 2px 12px;
+    padding: 6px 0 8px;
+  }
+  .shell .sx-grid .sx-rows tbody td {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .shell .sx-rows tbody td::before {
+    display: inline;
+    margin-right: 5px;
+  }
+  .shell .sx-rows tbody td:is(:first-child, :last-child)::before {
+    display: none;
+  }
+  .shell .sx-grid .sx-rows tbody td:last-child {
+    top: 16px;
+  }
+  .shell .sx-rows .status,
+  .shell .sx-rows .sx-tag {
+    padding-block: 0;
+  }
+  .shell .sx-rows-bar {
+    padding-bottom: 0;
+  }
+  .shell .sx-grid > .section-title {
+    gap: 6px;
+  }
+
+  /* Hàng thẻ chuyển mục nằm một dòng, vuốt ngang để xem tiếp. */
+  .shell .sx-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 3px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .shell .sx-tabs > * {
+    flex: none;
+  }
+
+  /* Tên khách không bị bẻ dòng; vùng bấm 40px mà không đẩy cao hàng. */
+  .shell .sx-rows tbody tr {
+    grid-auto-flow: dense;
+  }
+  .shell .sx-rows td:has(> .sx-record-link, > * > .sx-record-link) {
+    grid-column: 1 / -1;
+  }
+  .shell .sx-rows .sx-record-link {
+    display: inline-block;
+    margin: -11px -6px;
+    padding: 11px 6px;
+  }
+  .shell .bar h1 {
+    overflow: hidden;
+    min-width: 0;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

@@ -7,7 +7,7 @@ import type { Row } from "../../../lib/crm/sales-model";
 // Where the goods of one order come from: the warehouse, or a lot on the way.
 export function OrderSupply({ row: r }: { row: Row }) {
   const m = useSales();
-  if (["Hủy", "Đã giao"].includes(r.status)) return null;
+  if (["Đã hủy", "Đã giao"].includes(r.status)) return null;
   const lines = (r.lines ?? []).filter(
     (l) => m.db[l.sku]?.nature === "Hàng hóa",
   );
@@ -29,7 +29,7 @@ export function OrderSupply({ row: r }: { row: Row }) {
           cells: [
             l.sku + " · " + m.db[l.sku].name,
             num(quantity(l) - (l.delivered ?? 0)),
-            supplyText(m.stock, m.way, l.sku, r.warehouse),
+            supplyText(m.stock, m.way, l.sku, r.warehouse, m.today),
           ],
         }))}
         empty=""

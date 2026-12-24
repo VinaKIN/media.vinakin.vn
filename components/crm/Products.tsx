@@ -18,7 +18,12 @@ import {
   type KPI,
   type Column,
 } from "./SalesUI";
-import { type Row, warehouses, buyers } from "../../lib/crm/sales-model";
+import {
+  type Row,
+  stockRooms,
+  warehouses,
+  buyers,
+} from "../../lib/crm/sales-model";
 import {
   area,
   retailValue,
@@ -342,8 +347,12 @@ function ProductForm({ source, editing }: { source?: Row; editing: boolean }) {
         <Field
           name="warehouse"
           label="Kho mặc định"
-          value={source?.warehouse ?? warehouses[0]}
-          options={warehouses}
+          value={
+            stockRooms.includes(source?.warehouse ?? "")
+              ? source?.warehouse
+              : stockRooms[0]
+          }
+          options={stockRooms}
         />
         {stringFields.map(([k, label]) => (
           <Field
@@ -527,7 +536,10 @@ function ProductDetail({ row: r }: { row: Row }) {
               ["Tình trạng", r.active ? "Đang bán" : "Ngừng theo dõi"],
               ...(r.nature === "Hàng hóa"
                 ? ([
-                    ["Nguồn hàng", supplyText(m.stock, m.way, r.id)],
+                    [
+                      "Nguồn hàng",
+                      supplyText(m.stock, m.way, r.id, "", m.today),
+                    ],
                     ["Hàng giữ hạng", r.keep ? "Có" : "Không"],
                   ] as [string, string][])
                 : []),
@@ -991,9 +1003,14 @@ function Movement() {
             m.rows("product").filter((x) => x.nature === "Hàng hóa"),
           )}
         />
-        <Field name="warehouse" label="Kho" options={warehouses} required />
+        <Field
+          name="warehouse"
+          label="Kho"
+          options={mode === "Chuyển kho" ? warehouses : stockRooms}
+          required
+        />
         {mode === "Chuyển kho" && (
-          <Field name="to" label="Kho nhận" options={warehouses} required />
+          <Field name="to" label="Kho nhận" options={stockRooms} required />
         )}
         <Field
           name="qty"
@@ -1449,7 +1466,9 @@ export function Rules() {
         ["Hiệu lực", (r) => vi(r.from) + " – " + vi(r.until)],
         ["Trạng thái", (r) => status(r) + (overlaps(r) ? " · Chồng chéo" : "")],
       ];
-  const limits = m.db.settings.limits!;
+  const limits = m.db.settings.limits!,
+    tier = m.db.settings.creditTier,
+    unset = "Chưa cấu hình";
   function tree(parent: string): React.ReactNode {
     return rows
       .filter((x) => (x.parent || "") === parent)
@@ -1503,6 +1522,16 @@ export function Rules() {
                           ? "Chưa đặt"
                           : limits.director + "%",
                       ],
+                      [
+                        "QLKD duyệt vượt hạn mức nợ",
+                        tier?.over == null ? unset : "Tới " + tier.over + "%",
+                      ],
+                      [
+                        "QLKD duyệt nợ quá hạn",
+                        tier?.late == null
+                          ? unset
+                          : "Tới " + tier.late + " ngày",
+                      ],
                     ]}
                   />
                   {m.role === "director" && (
@@ -1528,6 +1557,7 @@ export function Rules() {
                 action: "save",
                 data: {
                   limits: { manager: n("manager"), director: n("director") },
+                  creditTier: { over: n("over"), late: n("late") },
                 },
               })
             )
@@ -1549,10 +1579,25 @@ export function Rules() {
               max={100}
               value={limits.director ?? ""}
             />
+            <Field
+              name="over"
+              label="QLKD duyệt vượt hạn mức nợ tới (%)"
+              type="number"
+              max={100}
+              value={tier?.over ?? ""}
+            />
+            <Field
+              name="late"
+              label="QLKD duyệt nợ quá hạn tới (ngày)"
+              type="number"
+              step={1}
+              value={tier?.late ?? ""}
+            />
           </div>
           <p>
             Khi để trống, mọi chiết khấu thêm đều cần QLKD duyệt. Phiếu đang chờ
-            giữ nguyên ngưỡng đã gửi.
+            giữ nguyên ngưỡng đã gửi. Hai ngưỡng công nợ để trống thì mọi ngoại
+            lệ đều do Giám đốc duyệt.
           </p>
         </Dialog>
       ) : p.op === "toggle" && r && m.leader ? (

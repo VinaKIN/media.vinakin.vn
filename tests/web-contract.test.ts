@@ -188,3 +188,52 @@ test("hợp đồng khách tiềm năng", () => {
   assert.equal(normalizePhone("+84 900.000.002"), "0900000002");
   assert.equal(normalizePhone("0900 000 002"), "0900000002");
 });
+
+test("chữ mà cơ sở dữ liệu không lưu được thì làm sạch trước khi ghi, không trả lỗi mãi", async () => {
+  const m = memory();
+  const body = JSON.stringify({
+    schema: "1",
+    event_id: "0b7c1f5e-6c1d-4a53-9d0e-2f5a6f0c1a03",
+    type: "lead.submitted",
+    occurred_at: "2026-12-22T03:00:00Z",
+    data: {
+      submission_id: "GT-DEMO-0002",
+      form: "contact",
+      name: "Khách\u0000 Giả Định 😀",
+      phone: "+84 (0) 900 000 001",
+      message: "Cửa đẹp \ud83d",
+      consent: { purpose: "contact", granted: true, at: "2026-12-22T03:00:00Z", policy_version: "2026-01", notice_id: "n1" },
+    },
+  });
+  assert.equal(await send(body, m.store), 202);
+  const { data } = [...m.seen.values()][0].event;
+  assert.ok("name" in data && "message" in data);
+  assert.deepEqual([data.name, data.message], ["Khách Giả Định 😀", "Cửa đẹp \uFFFD"]);
+  // Năm ngoài khoảng cơ sở dữ liệu nhận được thì từ chối, web không gửi lại vô ích.
+  const odd = body.replace('"occurred_at":"2026', '"occurred_at":"0000');
+  assert.equal(await send(odd, memory().store), 400);
+});
+
+test("số điện thoại viết thừa số 0 sau mã nước vẫn khớp với số trong nước", () => {
+  for (const p of ["+84 (0) 900 000 001", "+840900000001", "0084 0900 000 001", "+84 900 000 001", "0900.000.001"])
+    assert.equal(normalizePhone(p), "0900000001", p);
+});
+
+test("cấu hình máy chủ sai: trả 503, không lộ địa chỉ kết nối", async (t) => {
+  const { handleIntake } = await import("../lib/web/server");
+  const lines: string[] = [];
+  for (const level of ["log", "warn", "error"] as const)
+    t.mock.method(console, level, (...args: unknown[]) => void lines.push(args.map(String).join(" ")));
+  const names = ["CRM_INTAKE", "CRM_INTAKE_KEYS", "CRM_INTAKE_DATABASE_URL", "CRM_REDIS_URL"] as const;
+  const before = names.map((n) => process.env[n]);
+  t.after(() => names.forEach((n, i) => (before[i] === undefined ? delete process.env[n] : (process.env[n] = before[i]))));
+  Object.assign(process.env, {
+    CRM_INTAKE: "enabled",
+    CRM_INTAKE_KEYS: JSON.stringify([keys[0]]),
+    CRM_INTAKE_DATABASE_URL: "postgres://127.0.0.1:1/x",
+    CRM_REDIS_URL: "bi-mat-gia@127.0.0.1:6379",
+  });
+  const reply = await handleIntake(request(vector));
+  assert.equal(reply.status, 503);
+  assert.ok(!(lines.join("\n") + (await reply.text())).includes("bi-mat-gia"));
+});

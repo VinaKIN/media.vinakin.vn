@@ -85,10 +85,12 @@ export function supplyText(
   way: Incoming,
   sku: string,
   warehouse = "",
+  today = "",
 ) {
   const [first] = way.next(sku, warehouse),
     have = "Có sẵn " + num(stock(sku, warehouse).available);
-  return first
-    ? have + "; dự kiến " + vi(first.eta) + " thêm " + num(first.qty)
-    : have;
+  if (!first) return have;
+  return first.eta < today
+    ? have + "; lô " + first.id + " trễ hẹn, thêm " + num(first.qty)
+    : have + "; dự kiến " + vi(first.eta) + " thêm " + num(first.qty);
 }

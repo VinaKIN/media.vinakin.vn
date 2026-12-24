@@ -6,7 +6,7 @@ Chưa việc nào dưới đây được làm. Điền tên người chịu trá
 |---|---|---|---|
 | Máy chủ CRM, PostgreSQL 17, Redis, HTTPS, proxy mTLS | Chưa giao | Kết quả kiểm tra cấu hình, origin bị chặn truy cập trực tiếp | [ ] |
 | Đăng nhập thật (IdP, MFA, phiên) và cấp quyền | Chưa giao | Ma trận quyền đã duyệt, thử đủ 4 vai trò | [ ] |
-| Migration 010, route, màn live: nhập khách, lưu giữ và xóa (migration 011, 012): đã đạt `npm run integration` 56/56 trên máy phát triển 24/12/2026 | Chưa giao | Chạy lại đạt trên đúng phiên bản PostgreSQL và Redis của máy chủ thử | [ ] |
+| Chạy migration 010 đến 013 và kiểm tra lại đầu nhận, màn live, nhập khách, xóa dữ liệu. Trên máy phát triển, 010 đến 013 đã đạt `npm run integration` 67/67 ngày 24/12/2026 với PostgreSQL 17.8 và Redis 7.4.11 | Chưa giao | Chạy lại đạt trên đúng phiên bản PostgreSQL và Redis của máy chủ thử | [ ] |
 | Login riêng cho đầu nhận, chỉ thuộc nhóm `crm_intake` | Chưa giao | Đầu nhận từ chối login thuộc hai nhóm | [ ] |
 | Mở kênh, chia tỉnh, tên nhân viên (`crm.web_channels`, `web_routes`, `web_staff`) và duyệt quyền `web.*` | Chưa giao | Bảng phân công đã duyệt, thử đủ 4 vai trò | [ ] |
 | Khóa ký cho từng web, cách đổi khóa | Chưa giao | Khóa nằm trong kho bí mật; vectơ chữ ký khớp trên web | [ ] |

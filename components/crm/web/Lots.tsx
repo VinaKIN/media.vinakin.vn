@@ -15,7 +15,7 @@ import {
 } from "../SalesUI";
 import { MiniTable, Status } from "../record/CustomerTabs";
 import { RecordDialog } from "../record/RecordDialog";
-import { warehouses, type Row } from "../../../lib/crm/sales-model";
+import { stockRooms, type Row } from "../../../lib/crm/sales-model";
 import { days, num, plus, sum, vi } from "../../../lib/crm/sales-calc";
 import {
   lateLot,
@@ -170,9 +170,13 @@ function LotForm({ row }: { row?: Row }) {
         <Field
           name="warehouse"
           label="Kho nhận"
-          options={warehouses}
+          options={stockRooms}
           required
-          value={row?.warehouse ?? warehouses[0]}
+          value={
+            stockRooms.includes(row?.warehouse ?? "")
+              ? row?.warehouse
+              : stockRooms[0]
+          }
         />
         <Field
           name="date"

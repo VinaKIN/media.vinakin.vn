@@ -118,7 +118,7 @@ function PersonDetail({ c, kind, id, close }: Person & { c: Ctx; close: () => vo
       </Drawer>
     );
   const update = c.can("privacy.update"),
-    editable = p.editable && update && (kind === "customer" || c.can("lead.update"));
+    editable = p.editable && update && (kind !== "lead" || c.can("lead.update"));
   return (
     <Drawer c={c} title={p.name} close={close}>
       {p.erased_at && (
@@ -212,7 +212,7 @@ function PersonDetail({ c, kind, id, close }: Person & { c: Ctx; close: () => vo
             void c.send(
               {
                 op: "privacy.correct",
-                kind: kind === "customer" ? "customer" : "lead",
+                kind,
                 id,
                 version: p.version,
                 name: read(f, "name"),
@@ -224,13 +224,18 @@ function PersonDetail({ c, kind, id, close }: Person & { c: Ctx; close: () => vo
             )
           }
         >
-          <Field name="name" label="Tên" value={p.name} required />
-          <Field name="phone" label="Điện thoại" value={p.phone_raw ?? ""} required={kind === "lead"} />
+          <Field
+            name="name"
+            label={kind === "request" ? "Người liên hệ" : "Tên"}
+            value={p.contact_name ?? p.name}
+            required
+          />
+          <Field name="phone" label="Điện thoại" value={p.phone_raw ?? ""} required={kind !== "customer"} />
           <Field name="email" type="email" label="Email" value={p.email ?? ""} />
           <Field name="province" label="Tỉnh" value={p.province ?? ""} />
         </Form>
       )}
-      {update && !p.erased_at && kind === "customer" && (
+      {update && !p.erased_at && kind !== "lead" && !p.customer && (
         <Form
           key={"consent" + p.consents.length}
           c={c}
@@ -240,6 +245,7 @@ function PersonDetail({ c, kind, id, close }: Person & { c: Ctx; close: () => vo
             void c.send(
               {
                 op: "privacy.consent",
+                kind,
                 id,
                 purpose: read(f, "purpose") as Purpose,
                 granted: read(f, "granted") === "yes",

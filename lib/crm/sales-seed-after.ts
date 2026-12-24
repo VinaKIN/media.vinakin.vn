@@ -9,6 +9,7 @@ import {
   warrantyEnd,
 } from "./sales-calc";
 import { careTypes, receiving, serviceDays } from "./sales-after";
+import { released } from "./sales-links";
 import { reps } from "./presentation";
 
 export function seedAfter(
@@ -127,6 +128,12 @@ export function seedAfter(
     });
   }
   open.slice(-3).forEach((o, i) => {
+    // The warehouse gets a request only after accounting lets the goods out (Q60).
+    if (!released(o))
+      add({
+        ...o,
+        release: { state: "Đã duyệt xuất", by: "director", date: o.date },
+      });
     const index = o.lines!.findIndex((l) => l.delivered < quantity(l));
     doc(
       "stockout",

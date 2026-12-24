@@ -38,7 +38,9 @@ test("lệnh nhập khách: chạy thử khi chưa cấu hình, bước ghi đan
     CRM_JWKS: "https://idp.example.test/jwks",
     CRM_DATABASE_URL: "postgres://127.0.0.1:1/x",
   };
-  const [dry, short, write, closed, bad, usage, none, drive] = await Promise.all([
+  const part = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const unsigned = [part({ alg: "RS256", kid: "t" }), part({ sub: "a" }), "AAAA"].join(".");
+  const [dry, short, write, closed, bad, usage, none, drive, offline] = await Promise.all([
     run("import-customers.ts", [good, "--expect", "3183"]),
     run("import-customers.ts", [good, "--expect", "3182"]),
     run("import-customers.ts", [good, "--confirm", "0123456789ab"]),
@@ -47,6 +49,8 @@ test("lệnh nhập khách: chạy thử khi chưa cấu hình, bước ghi đan
     run("import-customers.ts", [good, "--ghi"]),
     run("import-customers.ts", [join(dir, "Nguyen-Van-Gia-0900000001.csv")]),
     run("reconcile-dossiers.ts", ["gertio", good]),
+    // Không tới được nơi cấp khóa xác thực: file vẫn đúng, không được đổ cho file.
+    run("import-customers.ts", [good], { ...operator, CRM_OPERATOR_TOKEN: unsigned, CRM_JWKS: "https://127.0.0.1:1/jwks" }),
   ]);
   const report = JSON.parse(dry.out);
   assert.deepEqual([dry.code, report.read, report.create, report.confirm], [0, 3183, 3183, null]);
@@ -57,6 +61,8 @@ test("lệnh nhập khách: chạy thử khi chưa cấu hình, bước ghi đan
     assert.match(r.err, /Bước ghi đang tắt.*Chưa ghi gì/);
   }
   assert.deepEqual([bad.code, bad.err.trim()], [1, "File không phải CSV UTF-8. Chưa ghi gì."]);
+  assert.equal(offline.code, 1);
+  assert.ok(offline.err.trim() && !/CSV|127\.0\.0\.1/.test(offline.err), offline.err);
   assert.equal(usage.code, 2);
   assert.deepEqual([none.code, none.err.trim()], [1, "Không đọc được file."]);
   assert.deepEqual([drive.code, drive.err.trim()], [1, "Chưa cấu hình phiên nên không đọc được CRM."]);

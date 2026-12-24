@@ -24,7 +24,8 @@ export const webCommand = z.discriminatedUnion("op", [
     status: z.enum(["contacting", "qualified", "rejected"]),
     reason: reason.optional(),
   }),
-  z.strictObject({ op: z.literal("lead.assign"), id, version, assignee: id }),
+  // Khách đã có người phụ trách thì chuyển đi phải có lý do.
+  z.strictObject({ op: z.literal("lead.assign"), id, version, assignee: id, reason: reason.optional() }),
   // Thiếu cả customer lẫn create mà có hồ sơ khớp thì API trả 409 để người dùng chọn.
   z.strictObject({
     op: z.literal("lead.convert"),
@@ -56,9 +57,10 @@ export const webCommand = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("privacy.find"), text: z.string().trim().min(3).max(160) }),
   z.strictObject({
     op: z.literal("privacy.correct"),
-    kind: z.enum(["lead", "customer"]),
+    kind: person,
     id,
     version,
+    // Với yêu cầu đại lý, đây là tên người liên hệ.
     name: z.string().trim().min(1).max(160),
     phone: optional(30).refine((v) => !v || (/^\+?[\d\s().-]+$/.test(v) && v.replace(/\D/g, "").length >= 9)),
     email: z.union([z.literal(""), z.email().max(254)]),
@@ -66,6 +68,7 @@ export const webCommand = z.discriminatedUnion("op", [
   }),
   z.strictObject({
     op: z.literal("privacy.consent"),
+    kind: z.enum(["request", "customer"]).default("customer"),
     id,
     purpose: z.enum(purposes),
     granted: z.boolean(),
@@ -239,6 +242,8 @@ export const requestRow = z.object({
   status: z.enum(requestStates),
   reason: some,
   dealer: id.nullable(),
+  /** false: người này không muốn được liên hệ; null: chưa từng hỏi. */
+  may_contact: z.boolean().nullable(),
 });
 export const requestView = z.object({ request: requestRow, matches: z.array(match) });
 export const dealerRow = z.object({

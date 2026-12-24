@@ -12,10 +12,12 @@ import {
   list,
   reasons,
   salesKey,
+  stockRooms,
   warehouses,
 } from "./sales-model";
 import {
   approvals,
+  quoteDays,
   confirmed,
   components,
   debt,
@@ -32,13 +34,15 @@ import {
   netTotal,
   resolveCustomer,
 } from "./sales-calc";
-import { after, afterKinds, handoffTargets } from "./sales-after";
+import { after, afterKinds, attached, handoffTargets } from "./sales-after";
 import { checkTiers, web, webActions, webKinds } from "./sales-web";
 import { closingFor } from "./dealers";
 import { checkIntake } from "./web-view";
 import { reps } from "./presentation";
 import {
   accountant,
+  askingRelease,
+  released,
   activeOrder,
   claimed,
   creditReviewer,
@@ -237,6 +241,9 @@ export type Action =
   | "approveCredit"
   | "dispatch"
   | "ship"
+  | "askRelease"
+  | "release"
+  | "holdRelease"
   | "receive"
   | "clearReceipt"
   | "returnReceipt"
@@ -302,7 +309,8 @@ const keys: Record<Row["kind"], string> = {
   quote: "name customer deal lines discount until note",
   order:
     "name customer quote lines discount due eta note warehouse address receiver",
-  config: "odds deadlines goals repGoals limits service intake tiers",
+  config:
+    "odds deadlines goals repGoals limits creditTier service intake tiers",
   // After-sales kinds keep their own field lists in sales-after.
   return: "",
   refund: "",
@@ -331,6 +339,10 @@ function shipLine(
   day: string,
 ) {
   const line = r.lines?.[index];
+  ensure(
+    !confirmed(r) || released(r),
+    "Cần Kế toán duyệt xuất kho trước khi giao.",
+  );
   ensure(
     confirmed(r) &&
       line &&
@@ -458,8 +470,15 @@ export function execute(
       leader && reps.includes(rep),
       "Chỉ quản lý được bàn giao cho nhân viên hợp lệ.",
     );
-    const { contacts, deals, tasks, quotes, drafts } = customerWork(db, r.id);
-    for (const x of [...contacts, ...deals, ...tasks, ...quotes, ...drafts]) {
+    const { deals, tasks, quotes, drafts } = customerWork(db, r.id);
+    // Contacts and the dealer's web records always follow the customer.
+    for (const x of [
+      ...attached(db, r.id),
+      ...deals,
+      ...tasks,
+      ...quotes,
+      ...drafts,
+    ]) {
       if (x.rep !== rep) put({ ...x, rep, creditApproval: undefined });
     }
     r.rep = rep;
@@ -700,13 +719,15 @@ export function execute(
         !before &&
           r.qty &&
           r.note &&
-          warehouses.includes(r.warehouse ?? "") &&
+          // Stock still written at the showroom can only be moved out.
+          (stockRooms.includes(r.warehouse ?? "") ||
+            (!!r.to && warehouses.includes(r.warehouse ?? ""))) &&
           own(r.sku, "product").nature === "Hàng hóa",
         "Phiếu cần mã hàng, kho, số lượng và lý do.",
       );
       if (r.to)
         ensure(
-          r.qty < 0 && warehouses.includes(r.to) && r.to !== r.warehouse,
+          r.qty < 0 && stockRooms.includes(r.to) && r.to !== r.warehouse,
           "Kiểm tra kho chuyển.",
         );
       ensure(
@@ -758,6 +779,10 @@ export function execute(
         r.series ??= r.id;
         r.version ??= 1;
         ensure(r.until && r.until >= day, "Báo giá đã hết hiệu lực.");
+        ensure(
+          r.until <= plus(day, quoteDays) || r.until === before?.until,
+          "Báo giá có hiệu lực tối đa " + quoteDays + " ngày.",
+        );
       }
       if (!r.quote) {
         for (const l of r.lines)
@@ -874,7 +899,7 @@ export function execute(
       response: undefined,
       reason: undefined,
       date: day,
-      until: plus(day, 30),
+      until: plus(day, quoteDays),
     });
   } else if (a === "send" || a === "agree" || a === "decline") {
     must("quote");
@@ -894,11 +919,11 @@ export function execute(
   } else if (a === "approveCredit") {
     must("order");
     ensure(
-      ["Nháp", "Đã duyệt", "Chờ duyệt"].includes(r.status),
+      ["Nháp", "Đã duyệt", "Chờ duyệt"].includes(r.status) || askingRelease(r),
       "Đơn đã đóng hoặc chưa sẵn sàng.",
     );
     ensure(
-      role === creditReviewer(r) && role !== r.creator,
+      role === creditReviewer(db, r, day) && role !== r.creator,
       "Không được tự duyệt hoặc duyệt sai cấp.",
     );
     requireReason();
@@ -932,7 +957,7 @@ export function execute(
       r.receiver &&
         r.address &&
         r.due &&
-        warehouses.includes(r.warehouse ?? ""),
+        stockRooms.includes(r.warehouse ?? ""),
       "Nhập người nhận, địa chỉ, hạn thu và kho.",
     );
     if (r.quote) {
@@ -1011,7 +1036,30 @@ export function execute(
   } else if (a === "dispatch") {
     must("order");
     ensure(r.status === "Đã xác nhận", "Đơn chưa sẵn sàng bàn giao.");
+    ensure(released(r), "Cần Kế toán duyệt xuất kho trước khi giao.");
     r.status = "Đang giao";
+  } else if (a === "askRelease") {
+    must("order");
+    ensure(
+      r.status === "Đã xác nhận" && !askingRelease(r) && !released(r),
+      "Đơn chưa xác nhận, đang chờ hoặc đã được duyệt xuất.",
+    );
+    ensure(role !== accountant, "Kinh doanh đề nghị, Kế toán duyệt xuất kho.");
+    r.release = { state: "Chờ duyệt xuất", by: role, date: day };
+  } else if (a === "release" || a === "holdRelease") {
+    must("order");
+    ensure(role === accountant, "Cần Kế toán duyệt xuất kho.");
+    ensure(askingRelease(r), "Đơn không chờ duyệt xuất.");
+    if (a === "holdRelease") {
+      requireReason();
+      r.release = { state: "Trả lại", by: role, date: day, reason };
+    } else {
+      ensure(
+        !creditStatus(db, r, day).pending,
+        "Vượt hạn mức hoặc nợ quá hạn. Cần duyệt ngoại lệ trước khi xuất kho.",
+      );
+      r.release = { state: "Đã duyệt xuất", by: role, date: day };
+    }
   } else if (a === "ship") {
     must("order");
     shipLine(db, r, c.index ?? -1, c.qty, day);
@@ -1074,6 +1122,10 @@ export function execute(
   } else if (a === "request" || a === "record" || a === "return") {
     must("order");
     ensure(confirmed(r) && !r.recorded, "Đơn chưa xác nhận hoặc đã ghi.");
+    ensure(
+      a === "return" || r.status === "Đã giao",
+      "Chỉ ghi doanh số khi đơn đã giao đủ.",
+    );
     if (a === "request") {
       ensure(r.recognition !== "Đề nghị ghi", "Đang chờ.");
       r.requested = role;

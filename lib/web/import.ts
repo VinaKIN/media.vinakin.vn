@@ -29,7 +29,16 @@ export type Known = {
   /** Tên hiển thị của nhân viên. Tên trùng nhau thì không có ở đây. */
   holders: ReadonlyMap<string, Holder>;
 };
-type Reason = "no_code" | "no_name" | "duplicate_code" | "too_long" | "bad_text";
+type Reason = "no_code" | "no_name" | "duplicate_code" | "too_long" | "bad_text" | "bad_phone";
+
+// Một ô có thể ghi nhiều số. Ô gốc được giữ nguyên, số đầu tiên dùng để tìm trùng.
+const phonesIn = (cell: string) =>
+  cell
+    .split(/[;,/|\n]+/)
+    .map(normalizePhone)
+    .filter(Boolean);
+// Số điện thoại quốc tế dài nhất có 15 chữ số.
+const maxPhone = 16;
 
 // Chỉ nhận ngày ISO. "02/01/2026" có hai cách hiểu nên không đoán.
 const moment = z.union([
@@ -57,6 +66,7 @@ export function planImport(
   const reject: { row: number; code: string; reason: Reason }[] = [];
   const phones = new Map<string, number[]>();
   const paddedCodes: number[] = [];
+  const manyPhoneRows: number[] = [];
   const phoneInCrmRows: number[] = [];
   const unknownHolderRows: number[] = [];
   const consentIncompleteRows: number[] = [];
@@ -74,10 +84,13 @@ export function planImport(
             ? "too_long"
             : Object.values(r).some((v) => v.includes("\0"))
               ? "bad_text"
-              : null;
+              : phonesIn(r.dien_thoai).some((p) => p.length > maxPhone)
+                ? "bad_phone"
+                : null;
     if (reason) return void reject.push({ row, code: code.slice(0, 80), reason });
     if (code !== code.trim()) paddedCodes.push(row);
-    const phone = normalizePhone(r.dien_thoai);
+    const [phone = "", ...more] = phonesIn(r.dien_thoai);
+    if (more.length) manyPhoneRows.push(row);
     if (phone) phones.set(phone, [...(phones.get(phone) ?? []), row]);
     if (existingCodes.has(code)) return void match.push(code);
 
@@ -124,6 +137,7 @@ export function planImport(
     match,
     reject,
     samePhoneRows: [...phones.values()].filter((list) => list.length > 1),
+    manyPhoneRows,
     phoneInCrmRows,
     unknownHolderRows,
     consentIncompleteRows,
@@ -141,6 +155,7 @@ export const importReport = (plan: ImportPlan) => ({
   match: plan.match.length,
   reject: plan.reject,
   samePhoneRows: plan.samePhoneRows,
+  manyPhoneRows: plan.manyPhoneRows,
   phoneInCrmRows: plan.phoneInCrmRows,
   unknownHolderRows: plan.unknownHolderRows,
   consentIncompleteRows: plan.consentIncompleteRows,

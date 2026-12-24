@@ -38,7 +38,9 @@ import { Credit } from "./SalesChecks";
 import {
   accountant,
   claimed,
+  askingRelease,
   creditStatus,
+  released,
   historicalOrder,
   stoppedSku,
 } from "../../lib/crm/sales-links";
@@ -83,6 +85,7 @@ function Detail({ row: r }: { row: Row }) {
   // Accounting books receipts and settles what sellers report (Q62).
   const books = m.role === accountant,
     waiting = claimed(r),
+    asking = askingRelease(r),
     canCollect = active && debt(r) > (books ? 0 : waiting);
   const stopped = !active && r.status !== "Đã hủy" && stoppedSku(m.db, r.lines);
   if (!transferred && p.op === "approveCredit")
@@ -100,6 +103,7 @@ function Detail({ row: r }: { row: Row }) {
     (p.op === "cancel" ||
       p.op === "void" ||
       (books && p.op === "returnReceipt") ||
+      (books && p.op === "holdRelease") ||
       p.op === "return" ||
       p.op === "reject")
   )
@@ -114,12 +118,14 @@ function Detail({ row: r }: { row: Row }) {
               ? "Hủy khoản thu"
               : p.op === "returnReceipt"
                 ? "Trả lại khoản thu"
-                : "Trả lại"
+                : p.op === "holdRelease"
+                  ? "Trả lại đề nghị xuất kho"
+                  : "Trả lại"
         }
       />
     );
   if (
-    (!transferred && p.op === "ship") ||
+    (!transferred && released(r) && p.op === "ship") ||
     (canCollect && (p.op === "receive" || p.op === "plan"))
   ) {
     const action = p.op;
@@ -303,12 +309,47 @@ function Detail({ row: r }: { row: Row }) {
               </span>
             </div>
           ))}
-          {!transferred && r.status === "Đã xác nhận" && (
+          {!released(r) && (
+            <section className="sx-stack sx-box">
+              <b>
+                Xuất kho · {r.release?.state ?? "Chưa đề nghị"}
+                {r.release?.reason ? " · " + r.release.reason : ""}
+              </b>
+              {asking && <Credit row={r} />}
+              {transferred ? null : !asking ? (
+                books ? (
+                  <p>Kinh doanh đề nghị xuất kho trước, Kế toán duyệt sau.</p>
+                ) : (
+                  <button type="button" onClick={() => run("askRelease")}>
+                    Đề nghị xuất kho
+                  </button>
+                )
+              ) : books ? (
+                <>
+                  <div className="sx-line">
+                    <button
+                      type="button"
+                      disabled={creditStatus(m.db, r, m.today).pending}
+                      onClick={() => run("release")}
+                    >
+                      Duyệt xuất kho
+                    </button>
+                    {button("Trả lại", "holdRelease")}
+                  </div>
+                  <p>Giám đốc đang duyệt thay Kế toán.</p>
+                </>
+              ) : (
+                <p>Chờ Kế toán kiểm công nợ rồi duyệt xuất kho.</p>
+              )}
+            </section>
+          )}
+          {!transferred && released(r) && r.status === "Đã xác nhận" && (
             <button type="button" onClick={() => run("dispatch")}>
               Bắt đầu giao
             </button>
           )}
           {!transferred &&
+            released(r) &&
             r.status !== "Đã giao" &&
             button("Lập phiếu giao", "ship")}
           {deliveries(r).map((s, i) => (
@@ -425,6 +466,8 @@ function Detail({ row: r }: { row: Row }) {
             </p>
           ) : transferred ? (
             <p>Đơn thuộc lịch sử bàn giao.</p>
+          ) : r.status !== "Đã giao" ? (
+            <p>Đơn giao đủ mới đề nghị ghi doanh số.</p>
           ) : r.recognition !== "Đề nghị ghi" ? (
             <button type="button" onClick={() => run("request")}>
               Đề nghị ghi doanh số

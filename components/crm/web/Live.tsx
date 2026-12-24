@@ -46,6 +46,7 @@ import {
   page,
   requestRow,
   requestView,
+  type DealerRow,
 } from "../../../lib/web/live";
 
 const leadNames = {
@@ -251,7 +252,7 @@ function Leads({ c }: { c: Ctx }) {
         clock(l.received_at),
         l.contact === false ? (
           <Status key="s" value="Từ chối liên hệ" />
-        ) : l.status !== "new" ? (
+        ) : l.status !== "new" || l.replied_at ? (
           "—"
         ) : l.overdue ? (
           <Status key="s" value={"Quá hạn từ " + clock(l.respond_by)} />
@@ -339,7 +340,11 @@ function LeadDetail({ c, id, close }: { c: Ctx; id: string; close: () => void })
           {!l.assignee && <p>Giao người phụ trách trước khi chuyển thành cơ hội.</p>}
         </>
       )}
-      {done && <p className="sx-good">Đã có khách hàng và cơ hội từ phiếu này.</p>}
+      {done && (
+        <p className="sx-good">
+          {l.deal ? "Đã có khách hàng và cơ hội từ phiếu này." : "Đã thành đại lý từ phiếu này."}
+        </p>
+      )}
       {c.can("lead.transfer") && !done && (
         <Form
           key={"assign" + l.version}
@@ -347,10 +352,32 @@ function LeadDetail({ c, id, close }: { c: Ctx; id: string; close: () => void })
           title="Giao người phụ trách"
           save="Giao"
           onSave={(f) =>
-            void c.send({ op: "lead.assign", ...base, assignee: read(f, "assignee") }, "Đã giao người phụ trách.")
+            void c.send(
+              {
+                op: "lead.assign",
+                ...base,
+                assignee: read(f, "assignee"),
+                reason: read(f, "reason").trim() || undefined,
+              },
+              "Đã giao người phụ trách.",
+            )
           }
         >
-          <Field name="assignee" label="Người phụ trách" value={l.assignee ?? ""} options={c.staff} required />
+          <Field
+            name="assignee"
+            label="Người phụ trách"
+            value={l.assignee ?? ""}
+            options={c.staff}
+            required
+          />
+          <Field
+            name="reason"
+            label="Lý do"
+            hint={
+              l.assignee ? "Cần có khi chuyển sang người khác." : undefined
+            }
+            required={!!l.assignee}
+          />
         </Form>
       )}
       {update && !done && l.status !== "rejected" && (
@@ -522,17 +549,49 @@ function DossierDetail({ c, id, close }: { c: Ctx; id: string; close: () => void
 }
 
 const dealerPage = page(dealerRow);
+// Đọc hết các trang, để đại lý cũ vẫn chọn được.
 function DealerField({ c }: { c: Ctx }) {
-  const { data } = useDetail(c, dealerPage, "view=dealers&limit=100");
+  const [rows, set] = useState<DealerRow[]>([]),
+    [failed, fail] = useState(false),
+    { lost } = c;
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const all: DealerRow[] = [];
+      let next: number | null = 0;
+      try {
+        while (active && next !== null) {
+          const got: z.infer<typeof dealerPage> = await call(
+            dealerPage,
+            "view=dealers&limit=100" + (next ? "&before=" + next : ""),
+          );
+          all.push(...got.rows);
+          next = got.next;
+        }
+        if (active) set(all);
+      } catch (e) {
+        if (!active) return;
+        if (denied(e)) return lost();
+        fail(true);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [lost]);
   return (
     <Field
       name="dealer"
       label="Đại lý"
-      options={(data?.rows ?? []).map((x) => [
+      options={rows.map((x) => [
         x.id,
         [x.code, x.name].filter(Boolean).join(" · ") || "Đại lý chưa có tên",
       ])}
-      hint="Chưa có đại lý trong danh sách thì duyệt yêu cầu ở mục Chờ xét trước."
+      hint={
+        failed
+          ? "Chưa tải được danh sách đại lý. Đóng rồi mở lại hồ sơ."
+          : "Chưa có đại lý trong danh sách thì duyệt yêu cầu ở mục Chờ xét trước."
+      }
       required
     />
   );
@@ -593,6 +652,11 @@ function RequestDetail({ c, id, close }: { c: Ctx; id: string; close: () => void
     void c.send({ op: "request.accept", ...base, ...more }, "Đã mở đại lý.");
   return (
     <Drawer c={c} title={q.company} close={close}>
+      {q.may_contact === false && (
+        <p className="sx-bad" role="status">
+          {noContactText}
+        </p>
+      )}
       <Facts
         items={[
           ["Trạng thái", <Status key="s" value={requestNames[q.status]} />],

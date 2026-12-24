@@ -34,6 +34,7 @@ import { Drawing } from "./Products";
 import { supplyText } from "../../lib/crm/lots";
 import { titles } from "../../lib/group/model";
 import {
+  approvals,
   area,
   makeLine,
   reprice,
@@ -44,11 +45,12 @@ import {
   cash,
   total,
   plus,
+  quoteDays,
   confirmed,
   ensure,
   tariff,
 } from "../../lib/crm/sales-calc";
-import { type Row, warehouses, type Line } from "../../lib/crm/sales-model";
+import { type Row, stockRooms, type Line } from "../../lib/crm/sales-model";
 import { latest } from "../../lib/crm/sales-store";
 import { activeOrder, stoppedSku } from "../../lib/crm/sales-links";
 import { RecordLink, RelatedActivities } from "./RecordLink";
@@ -210,8 +212,12 @@ export function DocumentForm({
             <Field
               name="warehouse"
               label="Kho"
-              value={r?.warehouse || warehouses[0]}
-              options={warehouses}
+              value={
+                stockRooms.includes(r?.warehouse ?? "")
+                  ? r?.warehouse
+                  : stockRooms[0]
+              }
+              options={stockRooms}
             />
             <Field
               name="receiver"
@@ -246,7 +252,8 @@ export function DocumentForm({
             name="until"
             label="Hiệu lực đến"
             type="date"
-            value={r?.until || plus(m.today, 30)}
+            value={r?.until || plus(m.today, quoteDays)}
+            hint={"Tối đa " + quoteDays + " ngày."}
             required
           />
         )}
@@ -382,7 +389,7 @@ export function DocumentForm({
               <small>
                 {l.why} · Chuẩn {cash(l.base)}
                 {product.nature === "Hàng hóa" &&
-                  " · " + supplyText(m.stock, m.way, l.sku)}
+                  " · " + supplyText(m.stock, m.way, l.sku, "", m.today)}
               </small>
               <b>{cash(amount.breakdown[i].amount)}</b>
             </div>
@@ -412,6 +419,17 @@ export function DocumentForm({
       </div>
       {selected && <Exposure customer={selected.id} amount={amount.amount} />}
       <Amounts lines={lines} discount={discount} />
+      <p>
+        Chiết khấu so với giá chuẩn {num(totals(lines, discount).rate)}% ·{" "}
+        <b>
+          {
+            ["Bạn tự quyết", "QLKD duyệt", "QLKD rồi Giám đốc duyệt"][
+              approvals(totals(lines, discount).rate, m.db.settings.limits!)
+                .length
+            ]
+          }
+        </b>
+      </p>
     </Dialog>
   );
 }

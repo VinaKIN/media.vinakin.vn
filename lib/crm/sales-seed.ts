@@ -21,7 +21,14 @@ import {
 } from "./sales-model";
 import { seedAfter } from "./sales-seed-after";
 import { profile } from "./sales-seed-profile";
-import { inventory, makeLine, plus, localDay, total } from "./sales-calc";
+import {
+  inventory,
+  makeLine,
+  plus,
+  localDay,
+  quoteDays,
+  total,
+} from "./sales-calc";
 export const monthly = [
   3200, 2100, 3900, 4150, 4480, 4260, 3980, 4320, 4750, 5240, 5900, 4860,
 ];
@@ -133,6 +140,8 @@ export function seed(now: string): DB {
     kind: "config",
     name: "Kinh doanh",
     limits: { manager: null, director: null },
+    // Sample thresholds; the real ones are never kept in the source.
+    creditTier: { over: 10, late: 30 },
     odds: [5, 10, 20, 30, 40, 50, 60, 80, 100, 100],
     deadlines: [1, 2, 3, 1, 2, 5, 7, 3, 1, 14],
     goals: goals.map((x) => x * M),
@@ -321,7 +330,7 @@ export function seed(now: string): DB {
       deal: d.id,
       status,
       creator: "sale",
-      until: plus(d.date, 30),
+      until: plus(d.date, quoteDays),
       sent: version === 1 ? d.date : undefined,
       response: ["Đồng ý", "Từ chối"].includes(status)
         ? plus(d.date, 1)

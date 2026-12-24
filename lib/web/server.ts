@@ -30,8 +30,14 @@ export async function handleIntake(req: Request) {
   const { CRM_INTAKE_DATABASE_URL: db, CRM_REDIS_URL: url } = process.env;
   const keys = db && url ? intakeKeys(process.env) : null;
   if (!keys || !db || !url) return receive(req, off);
-  pool ??= openPool(db);
-  cache ??= openCache(url);
+  try {
+    pool ??= openPool(db);
+    cache ??= openCache(url);
+  } catch {
+    // Lỗi địa chỉ có thể kèm nguyên chuỗi kết nối, nên không ghi nội dung lỗi.
+    console.warn("crm.intake_misconfigured");
+    return receive(req, off);
+  }
   const redis = cache;
   return receive(req, {
     keys,

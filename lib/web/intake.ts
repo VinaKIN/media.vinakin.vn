@@ -1,6 +1,6 @@
 // Đầu nhận /api/intake/web. Kho lưu được truyền vào; kho PostgreSQL ở store.ts.
 import { createHash } from "node:crypto";
-import { eventSchema, type Source, type WebEvent } from "./contract";
+import { eventSchema, parseBody, type Source, type WebEvent } from "./contract";
 import type { Stage } from "./rules";
 import { verifySignature, type IntakeKey } from "./signature";
 
@@ -74,7 +74,7 @@ export async function receive(req: Request, deps: IntakeDeps) {
 
     let json: unknown;
     try {
-      json = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body));
+      json = parseBody(new TextDecoder("utf-8", { fatal: true }).decode(body));
     } catch {
       return reply(400, "invalid_json");
     }
