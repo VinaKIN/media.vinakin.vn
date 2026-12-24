@@ -25,21 +25,21 @@
     min-height: 40px;
   }
 
-  /* Cột đầu của danh sách: đủ rộng để tên không bị tách từng chữ. */
-  .shell .sx-grid :is(td, th):first-child {
+  /* Bảng không chuyển thành thẻ: cột đầu đủ rộng để tên không bị tách từng chữ. */
+  .shell .sx-grid .scroll:not(.sx-rows) :is(td, th):first-child {
     min-width: 124px;
     max-width: 172px;
   }
-  .shell .sx-grid :is(td, th):first-child button {
+  .shell .sx-grid .scroll:not(.sx-rows) :is(td, th):first-child button {
     max-width: 132px;
     overflow-wrap: break-word;
   }
   .sx-check {
     display: inline-grid;
-    place-items: center;
+    place-items: center start;
     width: 40px;
     height: 40px;
-    margin: -4px -4px -4px -10px;
+    margin: -4px 0;
     vertical-align: middle;
   }
   .shell .sx-check input {
