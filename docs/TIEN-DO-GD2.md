@@ -1,13 +1,24 @@
 # Đi tuyến và công tác
 
-Trong Kinh doanh, mở **Đi tuyến** (biểu tượng đường nối hai điểm). Quản lý vào thẳng **Theo dõi tuyến**. Sale bắt đầu ở **Tuyến hôm nay**. Nút **Lịch hẹn, cuộc gọi và nhiệm vụ** mở lại danh sách hoạt động cũ. Bản xem thử chỉ lưu dữ liệu giả trên trình duyệt và không xin quyền camera hay GPS.
+Trong Kinh doanh, mở **Đi tuyến** (biểu tượng đường nối hai điểm). Quản lý vào thẳng **Theo dõi tuyến**. Sale bắt đầu ở **Tuyến hôm nay**. Vào **Khác** để xem bản đồ, lịch sử, công tác phí hoặc lịch hẹn, cuộc gọi và nhiệm vụ. Trên điện thoại, chọn mục bằng danh sách cạnh nút **Lập tuyến**. Bản xem thử chỉ lưu dữ liệu giả trên trình duyệt và không xin quyền camera hay GPS.
+
+## Nhập Excel và nối hồ sơ
+
+1. Mở **Tất cả**. Trên mỗi thẻ, bấm tên nguồn để xem dữ liệu hoặc chọn **Nhập Excel**. Các số cạnh tên nguồn là số hồ sơ trong phạm vi được xem. Thẻ báo cáo và gợi ý dùng chung nguồn với các nghiệp vụ. Nhập đơn không tự ghi doanh số, công nợ hoặc khoản thu.
+2. Tải mẫu một nguồn hoặc **Mẫu liên kết**. Thay các dòng ví dụ bằng số liệu giả định. Giữ mã và điện thoại ở dạng văn bản. Quản lý có thể nhập chung 11 trang tính gồm loại hàng, hàng hóa, khách hàng, liên hệ, tiềm năng, chính sách giá, phiếu kho, cơ hội, báo giá, đơn hàng và lịch chăm sóc. Sale nhập khách, liên hệ và tiềm năng trong phạm vi cá nhân.
+3. Chọn tệp .xlsx, .csv hoặc dán bảng. Giới hạn 10 MB và 2.000 dòng. Kiểm tra các trang đã chọn, tên cột, chế độ thêm hoặc cập nhật. Cần mã riêng cho từng hồ sơ. Ô trống giữ giá trị đã lưu. Lặp mã chứng từ khi có nhiều dòng hàng. Khi thay đổi hàng phải nhập đủ danh sách mới.
+4. Bấm **Kiểm tra dữ liệu**. Nếu một dòng lỗi thì cả lần nhập chưa ghi. Có thể tải danh sách lỗi để sửa trong tệp gốc. Kiểm tra giá trị cũ và mới rồi xác nhận. Bấm mã trong kết quả để mở hồ sơ. Nếu dữ liệu đã thay đổi trong lúc kiểm tra, cần kiểm tra lại.
+5. Kiểm tra liên kết tại hồ sơ khách và cơ hội. Báo giá và đơn chỉ lưu Nháp. Đơn tạo từ cơ hội có mã do CRM cấp và giữ mã nhập để đối chiếu lần sau. Phiếu kho đã ghi không được ghi đè. Muốn điều chỉnh tồn cần mã phiếu khác, lượng tăng hoặc giảm và lý do.
+6. Với **Đi tuyến**, tải mẫu riêng sau khi nhập khách. Một dòng cho một điểm hẹn, dùng chung mã kế hoạch nếu cùng tuyến tuần. Chỉ sửa kế hoạch của mình ở trạng thái Nháp hoặc Trả lại. Khi sửa phải nhập đủ các điểm. Mở kế hoạch để trình duyệt. Excel không thay bằng chứng GPS, ảnh, kết quả ghé hay phê duyệt.
+
+**Giả định**. Mỗi lần nhập thuộc một trong hai nhóm dữ liệu là hồ sơ kinh doanh hoặc kế hoạch đi tuyến. Hai nhóm dùng chung mã khách nhưng lưu riêng để tránh trường hợp chỉ ghi được một phần. Bản xem thử không đồng bộ giữa thiết bị và không dùng dữ liệu thật.
 
 ## Theo dõi nhân viên
 
-Chọn ngày hẹn, khu vực và nhân viên. Có thể tìm theo tên không dấu hoặc mã hiển thị. Trên điện thoại, vuốt danh sách nhân viên sang ngang. Các bộ lọc tách người đang gặp khách, có lượt cần kiểm tra, đã rời điểm và chưa ghé. Nhân viên chưa được giao tuyến có nhãn riêng trong danh sách.
+Chọn ngày hẹn, khu vực và nhân viên. Tìm theo tên không dấu hoặc mã hiển thị. Bảng **Danh sách** cho biết trạng thái, số điểm đã đến trên tổng số hẹn, số lượt hợp lệ và mốc gần nhất. Trên điện thoại, mỗi người một thẻ. Chọn một người để mở lộ trình. Các bộ lọc tách người đang gặp khách, có lượt cần kiểm tra, đã rời điểm và chưa ghé. Nhân viên chưa được giao tuyến có nhãn riêng trong danh sách.
 
 - **Lộ trình** hiển thị các điểm thuộc tuyến đã duyệt hoặc đã kết thúc. Mở điểm để xem hồ sơ, đối chiếu giải trình và xác minh theo quyền.
-- **Theo dõi** hiển thị mốc gần nhất hoặc lịch hẹn đầu tiên trên sơ đồ minh họa ở bản công khai. Bản nội bộ cần chọn nhân viên và nhập lý do mới mở được các mốc đã ghi. Mỗi lần mở đều ghi nhật ký. Chế độ này không tải ảnh kèm tọa độ. Các đường nối chỉ cho biết thứ tự các mốc.
+- **Sơ đồ** hiển thị mốc gần nhất hoặc lịch hẹn đầu tiên trên sơ đồ minh họa ở bản công khai. Bản nội bộ cần chọn nhân viên và nhập lý do mới mở được các mốc đã ghi. Mỗi lần mở đều ghi nhật ký. Chế độ này không tải ảnh kèm tọa độ. Các đường nối chỉ cho biết thứ tự các mốc.
 - **Hình ảnh** tập hợp ảnh đến và ảnh rời theo bộ lọc. Mở bằng chứng cần lý do và quyền riêng. Mỗi điểm đã check-in tính một lần vào số đã đến. Chỉ tính hợp lệ sau khi check-out, có báo cáo và đã xử lý ngoại lệ nếu cần.
 
 ## Thử quy trình đi tuyến

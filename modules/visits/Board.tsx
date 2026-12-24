@@ -22,8 +22,8 @@ import { VisitDialog, EventLine, type Target } from "./VisitDialog";
 import type { BoardProps } from "./types";
 import { Tracking } from "./Tracking";
 const tabs = [
-  ["today", "Tuyến hôm nay", Route],
   ["track", "Theo dõi tuyến", LocateFixed],
+  ["today", "Tuyến hôm nay", Route],
   ["week", "Kế hoạch tuần", CalendarDays],
   ["map", "Bản đồ tuyến", MapPinned],
   ["history", "Lịch sử ghé thăm", Clock3],
@@ -418,41 +418,68 @@ export function Board(p: BoardProps) {
   ] as const;
   const zones = [...new Set(p.clients.map((c) => c.city).filter(Boolean))].sort();
   const byOwner = [...new Set(p.routes.map((r) => r.owner))];
+  const secondary = tabs.filter(([key]) => ["cost", "map", "history"].includes(key));
+  const available = tabs.filter(([key]) => key !== "manage" || me.leader);
+  function choosePage(key: string) {
+    if (key === "tasks" && p.activitiesHref) {
+      location.assign(p.activitiesHref);
+      return;
+    }
+    navigate(key);
+    setWeek("");
+    say("");
+  }
+  const pendingCount = p.routes.filter((r) => r.owner !== me.id && r.status === "Chờ duyệt").length;
   return (
-    <div className="vt vt-stack">
-      {page !== "track" && (
-        <section className="vt-head panel vt-row">
-          <div>
-            <small>KINH DOANH / ĐI TUYẾN</small>
-            <h2>Đi tuyến &amp; Công tác</h2>
-            <span>
-              {dateText(p.today)} ·{" "}
-              {p.demo ? "Mô phỏng GPS và ảnh · Không dùng cảm biến" : "Chỉ ghi vị trí khi đến và khi rời điểm"}
-            </span>
-          </div>
-          <button className="vt-main" onClick={() => open({ mode: "plan" })}>
-            <Plus size={18} /> Lập tuyến
-          </button>
-        </section>
-      )}
+    <div className="vt vt-stack vt-board">
       <nav aria-label="Đi tuyến" className="vt-tabs">
-        {tabs
-          .filter(([k]) => k !== "manage" || me.leader)
+        {available
+          .filter(([k]) => !secondary.some(([key]) => key === k))
           .map(([k, label, Icon]) => (
-            <button
-              key={k}
-              aria-current={page === k ? "page" : undefined}
-              onClick={() => {
-                navigate(k);
-                setWeek("");
-                say("");
-              }}
-            >
+            <button key={k} aria-current={page === k ? "page" : undefined} onClick={() => choosePage(k)}>
               <Icon size={16} />
               {label}
+              {k === "manage" && pendingCount > 0 && <b>{pendingCount}</b>}
             </button>
           ))}
+        <select
+          aria-label="Chức năng đi tuyến khác"
+          value={secondary.some(([key]) => key === page) ? page : ""}
+          onChange={(e) => choosePage(e.target.value)}
+        >
+          <option value="" disabled>
+            Khác
+          </option>
+          {secondary.map(([key, label]) => (
+            <option value={key} key={key}>
+              {label}
+            </option>
+          ))}
+          {p.activitiesHref && <option value="tasks">Lịch hẹn, cuộc gọi và nhiệm vụ</option>}
+        </select>
+        <select
+          className="vt-mobile-pages"
+          aria-label="Chọn mục đi tuyến"
+          value={page}
+          onChange={(e) => choosePage(e.target.value)}
+        >
+          {available.map(([key, label]) => (
+            <option value={key} key={key}>
+              {label}
+              {key === "manage" && pendingCount ? " (" + pendingCount + ")" : ""}
+            </option>
+          ))}
+          {p.activitiesHref && <option value="tasks">Lịch hẹn, cuộc gọi và nhiệm vụ</option>}
+        </select>
+        <button className="vt-main" onClick={() => open({ mode: "plan" })}>
+          <Plus size={16} /> Lập tuyến
+        </button>
       </nav>
+      {page !== "track" && (
+        <small>
+          {dateText(p.today)} · {p.demo ? "Mô phỏng GPS và ảnh" : "Ghi vị trí khi đến và rời điểm"}
+        </small>
+      )}
       {page === "track" ? (
         <Tracking
           p={p}

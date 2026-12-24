@@ -8,12 +8,13 @@ import {
 } from "../../config/group.config";
 import { GroupWorkspace } from "./GroupWorkspace";
 import { SalesMetrics } from "./SalesMetrics";
-import { SalesProvider, type SalesScope } from "./useSales";
+import { SalesProvider, useSales, type SalesScope } from "./useSales";
 import { QuickBar } from "./QuickBar";
 import { Trail } from "./relations/RelationUI";
 import { kindFor } from "../../lib/crm/relations";
 import { SalesPage } from "./SalesPage";
 import {VisitArea} from "../../modules/visits/preview";
+import {ExcelButton, ExcelProvider, SourceLink, useExcel} from "../../modules/excel/Excel";
 import { positions, titles } from "../../lib/group/model";
 import { setDemoRole, useDemoRole } from "./useGroup";
 import { tags } from "../../config/crm-tags.config";
@@ -208,6 +209,7 @@ export default function Catalog({
           Đóng menu
         </button>
       </aside>
+      <ExcelProvider>
       <main>
         <header className="bar">
           <button
@@ -293,7 +295,9 @@ export default function Catalog({
 
         <div className="sheet">
           {!live && !presenting && !isExtension(active) && (
-            <div className="sx-role">
+            <div className="vx-toolbar">
+              {sales&&<ExcelButton slug={active}/>}
+              <div className="sx-role">
               <label>
                 Vai trò{" "}
                 <select
@@ -310,6 +314,7 @@ export default function Catalog({
                   ))}
                 </select>
               </label>
+              </div>
             </div>
           )}
           {live && slug === "crm-customers" && customers}
@@ -395,6 +400,7 @@ export default function Catalog({
           </footer>
         </div>
       </main>
+      </ExcelProvider>
     </div>
   );
   return (
@@ -428,12 +434,12 @@ const tagGroups = [
 const tagStatus: Record<string, string> = {
   "action-create": "Chọn loại hồ sơ được phép tạo.",
   "action-import":
-    "Dán từ Excel. Chỉ hỗ trợ khách hàng và hàng hóa theo quyền.",
+    "Chọn tệp Excel hoặc CSV, ghép cột và kiểm tra liên kết trước khi ghi.",
   "action-from-customer": "Chọn khách để tạo cơ hội, báo giá hoặc đơn mua lại.",
   "action-from-deal":
-    "Mở cơ hội để lập báo giá. Chỉ tạo đơn sau khi khách đồng ý báo giá.",
+    "Mở cơ hội để lập báo giá hoặc tạo đơn và trình duyệt.",
   "action-convert-lead":
-    "Chưa có chuyển đổi tự động. Có thể lập cơ hội thủ công.",
+    "Mở danh sách tiềm năng để kiểm tra và chuyển đổi hồ sơ.",
   "action-ai-ad-image": "Minh họa bằng SVG. Chưa kết nối dịch vụ tạo ảnh.",
   "action-ai-report": "Gợi ý theo quy tắc. Chưa kết nối AI.",
   "activity-route": "Lập tuyến tuần, duyệt điểm ghé, kiểm tra ảnh và GPS mô phỏng.",
@@ -449,7 +455,7 @@ function target(slug: string, context: ModuleSlug, portable: boolean) {
   const aliases: Record<string, string> = {
     "action-create": "all?op=action-create",
     "action-import": "all?op=action-import",
-    "action-convert-lead": "deals?view=new",
+    "action-convert-lead": "customers?tab=Tiềm năng",
     "action-from-customer": "all?op=action-from-customer",
     "action-from-deal": "deals?metric=0",
     "action-filter": "products",
@@ -474,6 +480,8 @@ function target(slug: string, context: ModuleSlug, portable: boolean) {
   return root(aliases[slug] ?? slug.slice(4));
 }
 function TagGrid({ slug, href }: { slug: ModuleSlug; href: string }) {
+  const openExcel=useExcel();
+  const sales=useSales();
   const [q, query] = useState("");
   const [kind, choose] = useState<(typeof tagGroups)[number]["kind"]>("all");
   const rows = slug === "crm-all" ? tags : getTagsByModule(slug);
@@ -516,14 +524,16 @@ function TagGrid({ slug, href }: { slug: ModuleSlug; href: string }) {
       </div>
       <div className="tag-grid">
         {result.map((t) => (
+          <div className="vx-tag" key={t.slug}>
           <a
             className="panel"
-            key={t.slug}
             href={href + "?tag=" + t.slug}
             onClick={(e) => {
               if (e.ctrlKey || e.metaKey || e.shiftKey) return;
               e.preventDefault();
-              location.assign(target(t.slug, slug, href.startsWith("#")));
+              if(t.slug==="action-import")openExcel(t.slug);
+              else if(t.slug==="crm-activities"&&sales.leader)location.assign(sales.href("crm-activities",{tour:"all",vt:"track"}));
+              else location.assign(target(t.slug, slug, href.startsWith("#")));
             }}
           >
             <span className="tag-icon">
@@ -539,6 +549,8 @@ function TagGrid({ slug, href }: { slug: ModuleSlug; href: string }) {
             </div>
             <ChevronRight size={15} aria-hidden />
           </a>
+          <div className="vx-tools"><SourceLink slug={t.slug}/><ExcelButton slug={t.slug} compact/></div>
+          </div>
         ))}
       </div>
       {!result.length && <p>Không tìm thấy chức năng.</p>}
@@ -578,7 +590,8 @@ function TagDetail({
         </a>
       </div>
       <p>{tagStatus[selected] ?? detail.description}</p>
-      {selected !== "report-ecommerce" && (
+      <ExcelButton slug={detail.slug} compact/>
+      {selected !== "report-ecommerce" && selected !== "action-import" && (
         <a
           className="text-link"
           href={target(selected, slug, back.startsWith("#"))}

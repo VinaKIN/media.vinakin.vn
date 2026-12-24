@@ -29,8 +29,9 @@ import { SamplePhoto, type Target } from "./VisitDialog";
 import type { BoardProps } from "./types";
 type Props = { p: BoardProps; open: (t: Target) => void; go: (id: string) => void };
 const sections = [
+  ["team", "Danh sách", Users],
   ["route", "Lộ trình", Route],
-  ["watch", "Theo dõi", LocateFixed],
+  ["watch", "Sơ đồ", LocateFixed],
   ["photos", "Hình ảnh", Photo],
 ] as const;
 const statuses = Object.keys(statusNames) as Status[];
@@ -89,7 +90,7 @@ export function Tracking({ p, open, go }: Props) {
   const [id, pick] = useState(initial?.person || ""),
     [area, filter] = useState(initial?.area || "");
   const [section, tab] = useState(
-    initial?.section === "route" || initial?.section === "photos" ? initial.section : "watch",
+    initial?.section && sections.some(([k]) => k === initial.section) ? initial.section : "team",
   );
   const [status, group] = useState<Status | "">(""),
     [term, search] = useState(""),
@@ -108,7 +109,8 @@ export function Tracking({ p, open, go }: Props) {
   const matched = searchTeam(roster, term);
   const visible = matched.filter((x) => !status || x.status === status);
   const person = visible.find((x) => x.id === id) ?? (visible.length === 1 ? visible[0] : undefined);
-  const selected = person ? [person] : visible;
+  const overview = section === "team";
+  const selected = !overview && person ? [person] : visible;
   const rows = selected.flatMap((m) => m.rows);
   const visited = selected.reduce((n, m) => n + m.arrived, 0),
     done = selected.reduce((n, m) => n + m.done, 0);
@@ -125,7 +127,8 @@ export function Tracking({ p, open, go }: Props) {
   };
   const switchTab = (name: string) => {
     tab(name);
-    p.onTrack?.({ tsection: name });
+    if (name === "team") pick("");
+    p.onTrack?.(name === "team" ? { tsection: name, tperson: "" } : { tsection: name });
   };
   const changeDay = (value: string) => {
     if (!value || value.length !== 10) return;
@@ -187,9 +190,9 @@ export function Tracking({ p, open, go }: Props) {
     );
   }
   return (
-    <section className="tr" aria-label="Theo dõi nhân viên">
+    <section className={overview ? "tr tr-summary" : "tr"} aria-label="Theo dõi nhân viên">
       <header className="tr-head">
-        <h2>{p.actor.leader ? "Theo dõi nhân viên" : "Tuyến của tôi"}</h2>
+        <h2>{p.actor.leader ? "Nhân viên đi tuyến" : "Tuyến của tôi"}</h2>
         <nav aria-label="Theo dõi nhân viên">
           {sections.map(([key, label, Icon]) => (
             <button key={key} aria-current={section === key ? "page" : undefined} onClick={() => switchTab(key)}>
@@ -226,7 +229,7 @@ export function Tracking({ p, open, go }: Props) {
                 p.onTrack?.({ tarea: e.target.value, tperson: "" });
               }}
             >
-              <option value="">Tất cả khu vực</option>
+              <option value="">Mọi khu vực</option>
               {cities.map((c) => (
                 <option key={c}>{c}</option>
               ))}
@@ -242,6 +245,7 @@ export function Tracking({ p, open, go }: Props) {
               }}
             >
               <Users size={17} />
+              {overview && <span>Tất cả</span>}
               {matched.length}
             </button>
             {statuses.map((k) => {
@@ -259,6 +263,7 @@ export function Tracking({ p, open, go }: Props) {
                   }}
                 >
                   <UserRound fill="currentColor" size={17} />
+                  {overview && <span>{statusNames[k]}</span>}
                   {n}
                 </button>
               );
@@ -278,14 +283,29 @@ export function Tracking({ p, open, go }: Props) {
             />
           </label>
           <div className="tr-people">
+            {overview && (
+              <div className="tr-columns">
+                <span>Nhân viên</span>
+                <span>Trạng thái</span>
+                <span>Đã đến / Hẹn</span>
+                <span>Hợp lệ</span>
+                <span>Mốc gần nhất hoặc lịch hẹn</span>
+                <span />
+              </div>
+            )}
             {visible.map((m) => (
               <button
                 key={m.id}
                 className="tr-person"
-                aria-pressed={m.id === person?.id}
-                onClick={() => select(id === m.id ? "" : m.id)}
+                aria-pressed={!overview && m.id === person?.id}
+                onClick={() => {
+                  if (!overview) return select(id === m.id ? "" : m.id);
+                  pick(m.id);
+                  tab("route");
+                  p.onTrack?.({ tperson: m.id, tsection: "route" });
+                }}
               >
-                <Person m={m} />
+                {overview ? <TeamRow member={m} /> : <Person m={m} />}
               </button>
             ))}
             {!visible.length && (
@@ -297,6 +317,11 @@ export function Tracking({ p, open, go }: Props) {
           </div>
           <footer>
             <b>{visible.length} nhân viên</b>
+            {overview && (
+              <span>
+                {rows.length} điểm hẹn · {visited} đã đến · {done} hợp lệ
+              </span>
+            )}
             {!!(id || term || status || area) && <button onClick={reset}>Bỏ lọc</button>}
             {p.refresh && (
               <button
@@ -320,79 +345,125 @@ export function Tracking({ p, open, go }: Props) {
             )}
           </footer>
         </section>
-        <section className="tr-right">
-          <div className="tr-total">
-            <b>{person?.name ?? "Tất cả nhân viên"}</b>
-            <span>{rows.length} điểm hẹn</span>
-            <span>{visited} đã đến</span>
-            <span>{done} hợp lệ</span>
-            {person && visible.length > 1 && <button onClick={() => select("")}>Xem tất cả</button>}
-          </div>
-          {section === "watch" && (
-            <TrackingMap
-              key={[day, area, person?.id, visible.map((m) => m.id).join(","), rows.map(stopKey).join(",")].join(
-                "/",
-              )}
-              p={p}
-              people={visible}
-              person={person}
-              select={select}
-              details={(row) => {
-                select(row.r.owner);
-                switchTab("route");
-              }}
-            />
-          )}
-          {section === "route" && (
-            <div className="tr-log">
-              {rows.map(result)}
-              {!rows.length && <p className="tr-empty">Chưa có điểm hẹn đã duyệt ngày {dateText(day)}.</p>}
+        {!overview && (
+          <section className="tr-right">
+            <div className="tr-total">
+              <b>{person?.name ?? "Tất cả nhân viên"}</b>
+              <span>{rows.length} điểm hẹn</span>
+              <span>{visited} đã đến</span>
+              <span>{done} hợp lệ</span>
+              {person && visible.length > 1 && <button onClick={() => select("")}>Xem tất cả</button>}
             </div>
-          )}
-          {section === "photos" && (
-            <div className="tr-log">
-              {photos.length ? (
-                <>
-                  <small>Ảnh đến và rời điểm. Việc mở bằng chứng cần lý do và được ghi nhật ký.</small>
-                  <div className="tr-photos">
-                    {photos.map(({ row: { r, s }, e }) => (
-                      <button key={e.id} onClick={() => open({ mode: "proof", r, s, proof: e })}>
-                        {p.demo ? (
-                          <SamplePhoto />
-                        ) : (
-                          <span className="tr-protected">
-                            <Camera size={24} /> Mở bằng chứng
-                          </span>
-                        )}
-                        <b>{s.site}</b>
-                        <span>{names.get(r.owner)}</span>
-                        <small>
-                          {e.kind === "in" ? "Đến" : "Rời"} · {timeText(e.at)}
-                        </small>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <p className="tr-empty">Chưa có ảnh ghé thăm cho bộ lọc này.</p>
-              )}
+            {section === "watch" && (
+              <TrackingMap
+                key={[day, area, person?.id, visible.map((m) => m.id).join(","), rows.map(stopKey).join(",")].join(
+                  "/",
+                )}
+                p={p}
+                people={visible}
+                person={person}
+                select={select}
+                details={(row) => {
+                  select(row.r.owner);
+                  switchTab("route");
+                }}
+              />
+            )}
+            {section === "route" && (
+              <div className="tr-log">
+                {rows.map(result)}
+                {!rows.length && <p className="tr-empty">Chưa có điểm hẹn đã duyệt ngày {dateText(day)}.</p>}
+              </div>
+            )}
+            {section === "photos" && (
+              <div className="tr-log">
+                {photos.length ? (
+                  <>
+                    <small>Ảnh đến và rời điểm. Việc mở bằng chứng cần lý do và được ghi nhật ký.</small>
+                    <div className="tr-photos">
+                      {photos.map(({ row: { r, s }, e }) => (
+                        <button key={e.id} onClick={() => open({ mode: "proof", r, s, proof: e })}>
+                          {p.demo ? (
+                            <SamplePhoto />
+                          ) : (
+                            <span className="tr-protected">
+                              <Camera size={24} /> Mở bằng chứng
+                            </span>
+                          )}
+                          <b>{s.site}</b>
+                          <span>{names.get(r.owner)}</span>
+                          <small>
+                            {e.kind === "in" ? "Đến" : "Rời"} · {timeText(e.at)}
+                          </small>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p className="tr-empty">Chưa có ảnh ghé thăm cho bộ lọc này.</p>
+                )}
+              </div>
+            )}
+            <div className="tr-legend">
+              {statuses.map((k) => (
+                <span key={k} data-marker={k}>
+                  <i />
+                  {statusNames[k]}
+                </span>
+              ))}
             </div>
-          )}
-          <div className="tr-legend">
-            {statuses.map((k) => (
-              <span key={k} data-marker={k}>
-                <i />
-                {statusNames[k]}
-              </span>
-            ))}
-          </div>
-        </section>
+          </section>
+        )}
       </div>
       <small className="tr-note" role="status">
         {feedback && feedback + " · "}
-        {p.demo ? "Mô phỏng điểm ghé và ảnh. " : ""}Theo ngày hẹn. Chỉ ghi nhận lúc đến và rời điểm. Không theo dõi
-        vị trí liên tục.
+        {p.demo ? "GPS và ảnh mô phỏng. " : ""}Chỉ ghi nhận mốc đến và rời điểm theo ngày hẹn.
       </small>
     </section>
+  );
+}
+function TeamRow({ member: m }: { member: Member }) {
+  const event = m.latest?.s.events.at(-1);
+  const next = m.rows[0]?.s;
+  return (
+    <>
+      <span className="tr-who">
+        <span className="tr-avatar" data-marker={m.status}>
+          {m.name
+            .split(/\s+/)
+            .slice(-2)
+            .map((s) => s[0])
+            .join("")
+            .toUpperCase()}
+          <i />
+        </span>
+        <span>
+          <strong>{m.name}</strong>
+          <small>{m.code}</small>
+        </span>
+      </span>
+      <span className="tr-badge" data-marker={m.status}>
+        {m.rows.length ? statusNames[m.status] : "Chưa có tuyến"}
+        {m.pending > 0 ? " · " + m.pending : ""}
+      </span>
+      <span className="tr-progress">
+        <b>
+          {m.arrived}/{m.rows.length}
+        </b>
+        <progress aria-label="Điểm đã đến" max={m.rows.length || 1} value={m.arrived} />
+      </span>
+      <span className="tr-valid">
+        <span>Hợp lệ </span>
+        {m.done}
+      </span>
+      <span className="tr-place">
+        {event
+          ? (event.kind === "in" ? "Đến " : "Rời ") + clock(event.at) + " · " + m.latest?.s.site
+          : next
+            ? "Hẹn " + next.time + " · " + next.site
+            : "Chưa có điểm hẹn"}
+      </span>
+      <ChevronRight size={16} />
+    </>
   );
 }

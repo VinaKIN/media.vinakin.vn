@@ -3,6 +3,7 @@ import { menu, type ModuleSlug } from "../../config/business-menu.config";
 import { confirmed } from "../../lib/crm/sales-calc";
 import { Dialog } from "./SalesUI";
 import { useSales } from "./useSales";
+import { Workbook } from "../../modules/excel/Excel";
 
 const forms: ModuleSlug[] = [
   "crm-customers",
@@ -23,26 +24,18 @@ export function SalesChooser() {
   const m = useSales(),
     op = m.params.op,
     [id, set] = useState("");
-  const paste = op === "action-import",
-    choose = op === "action-from-customer";
-  if (!paste && !choose && op !== "action-create") return null;
+  if (op === "action-import") return <Workbook slug="action-import" close={m.close} />;
+  const choose = op === "action-from-customer";
+  if (!choose && op !== "action-create") return null;
   const types = choose
     ? fromCustomer
-    : paste
-      ? ["crm-customers", ...(m.leader ? ["crm-products"] : [])]
-      : [...forms, ...(m.leader ? management : [])];
+    : [...forms, ...(m.leader ? management : [])];
   const customer = m.db[id];
   const canOrder =
     !choose || m.rows("order").some((o) => o.customer === id && confirmed(o));
   return (
     <Dialog
-      title={
-        choose
-          ? "Chọn khách hàng"
-          : paste
-            ? "Chọn loại nhập từ Excel"
-            : "Chọn loại hồ sơ"
-      }
+      title={choose ? "Chọn khách hàng" : "Chọn loại hồ sơ"}
     >
       {choose && (
         <label>
@@ -64,7 +57,6 @@ export function SalesChooser() {
           </select>
         </label>
       )}
-      {paste && <p>Dán dữ liệu sao chép từ Excel và kiểm tra trước khi lưu.</p>}
       {(!choose || customer?.active) && (
         <div className="sx-stack">
           {menu
@@ -79,12 +71,7 @@ export function SalesChooser() {
                 <a
                   className="sx-link"
                   key={t.slug}
-                  href={m.href(
-                    t.slug,
-                    paste
-                      ? { op: "paste" }
-                      : { view: "new", from: choose ? id : "" },
-                  )}
+                  href={m.href(t.slug, { view: "new", from: choose ? id : "" })}
                 >
                   {t.label}
                 </a>

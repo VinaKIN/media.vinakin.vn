@@ -77,6 +77,7 @@ const cost = z.strictObject({
 });
 export const trip = z.strictObject({
   id,
+  sheetCode: id.optional(),
   week: date,
   owner: id,
   creator: id,

@@ -48,7 +48,7 @@ function read() {
     return "!";
   }
 }
-function usePreview() {
+export function usePreview() {
   const m = useSales(),
     raw = useSyncExternalStore(subscribe, read, () => null);
   const actor = {
@@ -229,7 +229,38 @@ function usePreview() {
           : undefined,
     };
   }
-  return { m, book, visible, actor, clients, send, links, reveal };
+  function savePlans(plans: { input: Command; code: string }[]) {
+    if (!book || !plans.length) throw Error("Chưa có kế hoạch hợp lệ.");
+    const next = structuredClone(book);
+    for (const plan of plans) {
+      const c = command.parse(plan.input);
+      if (
+        c.op.action !== "plan" ||
+        !c.op.points.every(
+          (point) =>
+            m.db[point.customer]?.kind === "customer" &&
+            m.db[point.customer].active &&
+            !m.db[point.customer].mergedInto,
+        )
+      )
+        throw Error("Kiểm tra lại điểm ghé.");
+      const old = next.routes.find((r) => r.id === c.route);
+      if (next.routes.some((r) => r.owner === actor.id && r.sheetCode === plan.code && r.id !== c.route))
+        throw Error("Trùng mã kế hoạch.");
+      const route = transition(old, c, actor, m.now, false);
+      route.sheetCode = plan.code;
+      next.routes = [route, ...next.routes.filter((r) => r.id !== route.id)];
+      next.seen.push(c.key);
+    }
+    if (read() !== raw) throw Error("Tuyến đã thay đổi. Kiểm tra lại tệp.");
+    try {
+      localStorage.setItem(key, JSON.stringify(data.parse(next)));
+    } catch {
+      throw Error("Không lưu được kế hoạch. Dữ liệu cũ được giữ nguyên.");
+    }
+    window.dispatchEvent(new Event(notice));
+  }
+  return { m, book, visible, actor, clients, send, links, reveal, savePlans, raw };
 }
 function Simulate({ mode, value, onChange }: CaptureProps) {
   const m = useSales(),
@@ -359,6 +390,7 @@ export function VisitPreview() {
       defaultPage={p.view === "new" ? "new" : p.vt}
       onNavigate={(tour, vt) => m.set({ tour: tour || "all", vt, view: "", type: "", from: "" }, true)}
       clientHref={(id) => m.href("crm-customers", { view: id })}
+      activitiesHref={m.href("crm-activities")}
       create={create}
     />
   );
@@ -384,7 +416,6 @@ export function VisitArea({ children }: { children: ReactNode }) {
   )
     return (
       <>
-        <VisitEntry back />
         <VisitPreview key={m.role + (p.vt === "track" ? "/track" : "")} />
       </>
     );

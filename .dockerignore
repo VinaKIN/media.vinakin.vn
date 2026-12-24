@@ -14,6 +14,12 @@
 !modules/
 !modules/visits/
 !modules/visits/**
+!modules/excel/
+!modules/excel/**
+!shared/
+!shared/data/
+!shared/data/logic/
+!shared/data/logic/sheet.ts
 !scripts/
 !scripts/**
 !tests/

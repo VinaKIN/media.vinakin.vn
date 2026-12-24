@@ -4,6 +4,7 @@ export type Capture = { photo?: string; position?: Fix; deviceAt: string; offlin
 export type CaptureProps = { mode: "in" | "out" | "expense"; onChange: (e: Capture) => void; value?: Capture };
 export type BoardProps = {
   actor: Actor;
+  activitiesHref?: string;
   today: string;
   config: Config;
   routes: Trip[];
