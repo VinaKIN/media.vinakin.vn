@@ -35,7 +35,7 @@ jobs:
       - run: docker compose -f docker-compose.staging.yml config -q && docker build -t crm:test .
       - run: |
           docker run -d --name vk-crm -p 127.0.0.1:3100:3000 crm:test
-          curl --retry 10 --retry-connrefused --fail http://127.0.0.1:3100/api/health
+          curl --retry 20 --retry-delay 1 --retry-all-errors --fail http://127.0.0.1:3100/api/health
           curl --fail http://127.0.0.1:3100/crm/workspace > /dev/null
           docker stop vk-crm
   release-verify:
