@@ -1,0 +1,559 @@
+/* Nền sáng trên màn hình: khung trắng, màu tươi từ xanh và đỏ của logo.
+   Biến màu nằm ở assets/crm/navigation.css, dùng chung với Marketing và Chat. */
+.sx-mark,
+.sx-avatar {
+  display: none;
+}
+@media screen {
+  /* Hình dạng dùng chung cho cả nền tối: chuyển nền chỉ đổi màu. */
+  .shell :is(h2, h3):has(> .sx-mark) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+  .shell .sx-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    color: var(--gold);
+    background: var(--wash);
+  }
+  .shell h3 > .sx-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+  }
+  .shell .sx-avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin-right: 9px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--fg);
+    background: var(--hover);
+  }
+  .shell .vz-track i {
+    left: 16%;
+    right: 16%;
+    border-radius: 7px 7px 2px 2px;
+  }
+  .shell .vz-track i.vz-neg {
+    border-radius: 2px 2px 7px 7px;
+    transform-origin: top;
+  }
+  .shell .vz-track b {
+    height: 3px;
+    border-radius: 2px;
+  }
+  .shell .vz-lines polyline {
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .shell .vz-lines button i {
+    width: 11px;
+    height: 11px;
+    margin: -5.5px;
+    background: var(--ink);
+    box-shadow: 0 0 0 3px var(--vz-1);
+  }
+  .shell .vz-rail {
+    height: 11px;
+    border-radius: 9px;
+  }
+  .shell .vz-rail i {
+    border-radius: 9px;
+  }
+  .shell :is(.vz-track, .vz-rail) i.vz-nil {
+    border-radius: 0;
+  }
+  .shell .vz-stack {
+    height: 16px;
+  }
+  .shell .vz-stack i {
+    border-radius: 5px;
+  }
+
+  html:has(.shell.light) {
+    color-scheme: light;
+  }
+  body:has(> .shell.light, > div > .shell.light) {
+    background: var(--bg-surface-light);
+  }
+  :root .shell.light {
+    --shadow: var(--vk-shadow);
+    --shadow-up:
+      0 2px 4px #1762c21a, 0 14px 26px -12px #1762c24d,
+      0 30px 50px -30px #1762c266;
+  }
+  :root .shell.light :is(.panel, .hero) {
+    border-radius: 12px;
+  }
+  :root .shell.light .panel {
+    border-color: #e3edfa;
+  }
+  :root .shell.light h2 {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  :root .shell.light h3 {
+    font-weight: 700;
+  }
+  :root .shell.light main small {
+    font-size: 13px;
+  }
+  :root .shell.light :is(.vz-columns, .vz-ticks) small,
+  :root .shell.light .vz-axis {
+    font-size: 12px;
+  }
+  :root
+    .shell.light
+    :is(.vz-legend, .vz-readout, .vz-table summary, .status, .count) {
+    font-size: 12.5px;
+  }
+
+  /* Khung: thanh bên và thanh trên trắng. */
+  :root .shell.light > aside {
+    background: var(--vk-rail);
+    border-right-color: var(--vk-rail-line);
+    scrollbar-color: #c2d5ee transparent;
+  }
+  :root .shell.light > aside nav a:not([aria-current]) svg {
+    color: var(--vk-rail-icon);
+  }
+  :root .shell.light > aside nav a[aria-current] {
+    color: white;
+    background: var(--vk-on);
+    box-shadow: var(--vk-on-shadow);
+  }
+  :root .shell.light > aside .brand-logo {
+    box-shadow: 0 0 0 1px var(--vk-line);
+  }
+  :root .shell.light .bar {
+    background: var(--vk-rail);
+    border: 0;
+    border-bottom: 1px solid var(--vk-rail-line);
+    box-shadow: 0 10px 24px -22px #0f274780;
+  }
+  :root .shell.light .bar h1 {
+    font-weight: 700;
+  }
+
+  /* Băng đầu trang: xanh, nét mạch, tiêu đề lớn. */
+  :root .shell.light .hero {
+    --fg: #ffffff;
+    --soft: #f0f6ff;
+    --muted: #dbe8fb;
+    --gold: #ffe9b8;
+    --line: #ffffff38;
+    --wash: #ffffff14;
+    --hover: #ffffff26;
+    color: var(--fg);
+    border-color: transparent;
+    background:
+      var(--vk-circuit) right 150px center / min(560px, 48%) auto no-repeat,
+      var(--vk-hero);
+    box-shadow: 0 20px 34px -22px #155bb5;
+  }
+  :root .shell.light .hero h2 {
+    font-size: clamp(25px, 2.5vw, 34px);
+  }
+  :root .shell.light .hero p {
+    font-size: 15px;
+  }
+  :root .shell.light .hero .demo-tag {
+    background: #ffffff1f;
+  }
+  :root .shell.light .hero > .circuit {
+    display: none;
+  }
+
+  /* Thẻ số liệu nền đậm, chữ trắng. */
+  :root .shell.light .metric {
+    --fill: var(--vk-fill-base);
+    --glow: #1c6fd6;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border: 0;
+    color: white;
+    background: var(--fill);
+    box-shadow:
+      0 1px 2px #0f274726,
+      0 16px 28px -18px var(--glow);
+  }
+  :root .shell.light .metric[data-tone="good"] {
+    --fill: var(--vk-fill-good);
+    --glow: #0a7d6e;
+  }
+  :root .shell.light .metric[data-tone="wait"] {
+    --fill: var(--vk-fill-wait);
+    --glow: #c2500a;
+  }
+  :root .shell.light .metric[data-tone="late"] {
+    --fill: var(--vk-fill-late);
+    --glow: #d5183b;
+  }
+  :root .shell.light .metric:first-child {
+    --fill: var(--vk-fill-first);
+    --glow: #143d88;
+  }
+  :root .shell.light .metric :is(strong, small, .metric-label) {
+    color: white;
+  }
+  :root .shell.light .metric strong {
+    font-size: clamp(26px, 2.35vw, 35px);
+    font-weight: 700;
+  }
+  :root .shell.light .metric i {
+    color: white;
+    background: #ffffff26;
+    box-shadow: inset 0 0 0 1px #ffffff40;
+  }
+  :root .shell.light .metric[aria-pressed="true"] {
+    box-shadow:
+      0 0 0 2px white,
+      0 0 0 4px var(--glow),
+      0 16px 28px -18px var(--glow);
+  }
+  :root .shell.light .metric-spark polyline {
+    stroke: #ffffffb3;
+    stroke-width: 2;
+  }
+  :root .shell.light .metric small + .metric-change {
+    justify-self: start;
+    padding: 1px 8px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--vk-fg);
+    background: #ffffffeb;
+  }
+
+  /* Biểu tượng hai tông ở tiêu đề khối. */
+  :root .shell.light .sx-mark {
+    color: var(--vk-base);
+    background: var(--vk-base-bg);
+  }
+  :root .shell.light .sx-mark[data-alert] {
+    color: var(--vk-late);
+    background: var(--vk-late-bg);
+  }
+  :root .shell.light .vz-card small {
+    margin-top: 4px;
+  }
+
+  /* Nút và ô nhập. */
+  :root .shell.light .customer-button.primary {
+    color: white;
+    border-color: transparent;
+    background: var(--vk-cta-fill);
+    box-shadow: var(--vk-cta-shadow);
+  }
+  :root .shell.light .customer-button.primary:hover {
+    background: var(--vk-cta-fill-hover);
+  }
+  :root
+    .shell.light
+    .sx
+    :is(.sx-line, .sx-actions, .section-title)
+    > :is(button:not(.primary), .sx-link, summary, details > summary),
+  :root .shell.light .sx .sx-line > details > summary {
+    background: white;
+    border-color: #cbdcf2;
+    box-shadow: 0 1px 2px #0f27471a;
+  }
+  :root
+    .shell.light
+    .sx
+    :is(.sx-line, .sx-actions, .section-title)
+    > button:not(.primary):hover {
+    color: var(--vk-primary);
+    border-color: #8fb8ea;
+    background: #f5faff;
+  }
+  :root .shell.light :is(select, input:not([type="checkbox"]), textarea),
+  :root .shell.light .finder {
+    background-color: white;
+    border-color: var(--vk-field);
+  }
+  :root .shell.light :is(select, input:not([type="checkbox"]), textarea):focus,
+  :root .shell.light .finder:focus-within {
+    outline: 0;
+    border-color: var(--vk-band);
+    box-shadow: 0 0 0 3px #1c6fd63d;
+  }
+  :root .shell.light :is(.finder, .qb-input) input,
+  :root .shell.light :is(.finder, .qb-input) input:focus {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* Thẻ con: khối liền, mục chọn nền trắng nổi. */
+  :root .shell.light .sx-tabs {
+    width: fit-content;
+    max-width: 100%;
+    gap: 2px;
+    padding: 4px;
+    border: 0;
+    border-radius: 11px;
+    background: #e1edfc;
+  }
+  :root .shell.light .sx-body .sx-tabs {
+    scrollbar-width: none;
+  }
+  :root .shell.light .sx-tabs button {
+    border: 0;
+    background: none;
+    color: #2c4666;
+  }
+  :root .shell.light .sx-body .sx-tabs button {
+    padding-inline: 9px;
+  }
+  :root .shell.light .sx-tabs button:hover {
+    background: #ffffff80;
+  }
+  :root .shell.light .sx-tabs button[aria-pressed="true"] {
+    color: var(--vk-primary);
+    font-weight: 700;
+    background: white;
+    box-shadow:
+      0 1px 2px #0f274726,
+      0 6px 12px -6px #0f274740;
+  }
+  :root
+    .shell.light
+    .vz-card
+    .vz-tools
+    > button[aria-pressed="true"]:not(.primary) {
+    color: var(--vk-primary);
+    font-weight: 700;
+    background: #e1edfc;
+    border-color: var(--vk-primary);
+  }
+
+  /* Bảng. */
+  :root .shell.light :is(th, .sx-grid th button:not(.primary)) {
+    color: #10367a;
+    font-weight: 700;
+  }
+  :root .shell.light tbody tr {
+    transition: box-shadow 0.18s;
+  }
+  :root .shell.light tbody tr:hover {
+    position: relative;
+    z-index: 2;
+    box-shadow:
+      0 1px 0 #cbdcf2,
+      0 10px 22px -10px #0f27476b;
+  }
+  :root .shell.light tbody tr:hover td {
+    background: white;
+  }
+  :root .shell.light .record {
+    font-weight: 700;
+  }
+  :root .shell.light .status {
+    align-items: center;
+    gap: 6px;
+    padding-inline: 9px;
+  }
+  :root .shell.light .status::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  :root .shell.light .sx-avatar {
+    color: white;
+    background: var(--hue);
+  }
+  [data-hue="0"] {
+    --hue: #1c6fd6;
+  }
+  [data-hue="1"] {
+    --hue: #0a7d6e;
+  }
+  [data-hue="2"] {
+    --hue: #c2500a;
+  }
+  [data-hue="3"] {
+    --hue: #6b4fd8;
+  }
+  [data-hue="4"] {
+    --hue: #c2255c;
+  }
+  [data-hue="5"] {
+    --hue: #0b76a0;
+  }
+  [data-hue="6"] {
+    --hue: #3b7a1e;
+  }
+  [data-hue="7"] {
+    --hue: #4a6488;
+  }
+
+  /* Hồ sơ: ô số có nền theo ý nghĩa, các phần tách bằng khoảng trắng. */
+  :root .shell.light .sx-face {
+    border: 0;
+    background: var(--hue, var(--vk-band));
+  }
+  :root .shell.light .sx-act span {
+    border-radius: 10px;
+  }
+  :root .shell.light .cx-tiles {
+    gap: 10px;
+    border: 0;
+    background: none;
+    overflow: visible;
+  }
+  :root .shell.light .cx-tile {
+    border-radius: 10px;
+    background: var(--tone-bg, #eaf3ff);
+  }
+  :root .shell.light .cx-tile strong {
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--tone, var(--vk-base));
+  }
+  :root .shell.light :is(.cx-overview, .cx-info) section {
+    border: 0;
+  }
+  :root
+    .shell.light
+    :is(.cx-side, .sx-brief)
+    :is(li, dl > div, section > div, section > a) {
+    border-color: transparent;
+  }
+
+  /* Biểu đồ: xanh là phần đạt được, đỏ là mốc so sánh hoặc phần cần chú ý. */
+  :root .shell.light .vz-shares {
+    --vz-2: #7db3f4;
+  }
+  /* Số âm và số 0 giữ kiểu của sales.css để không lẫn với phần đạt được. */
+  :root .shell.light .vz-track i:not(.vz-neg, .vz-nil, .vz-warn) {
+    background: linear-gradient(180deg, #b3d4fb, #74adf2);
+  }
+  :root
+    .shell.light
+    .vz-columns
+    [data-now]
+    .vz-track
+    i:not(.vz-neg, .vz-nil, .vz-warn) {
+    background: linear-gradient(180deg, #3c90f5, #1558b4);
+    box-shadow: 0 10px 18px -8px #1c6fd6;
+  }
+  :root .shell.light .vz-columns [data-now] small {
+    font-weight: 700;
+    color: var(--fg);
+  }
+  :root .shell.light .vz-track b,
+  :root .shell.light .vz-legend span.vz-kline::before {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--vz-2);
+  }
+  :root .shell.light .vz-ticks ~ .vz-legend span.vz-kline::before {
+    background: var(--fg);
+  }
+  :root .shell.light .vz-rail {
+    background: #e8f1fc;
+  }
+  :root .shell.light .vz-rail i:not(.vz-neg, .vz-nil, .vz-warn) {
+    background: linear-gradient(
+      90deg,
+      var(--from, #3c90f5),
+      var(--to, #1762c2)
+    );
+  }
+  :root .shell.light .vz-bars > :nth-child(6n + 2) {
+    --from: #38b2f0;
+    --to: #0f82cc;
+  }
+  :root .shell.light .vz-bars > :nth-child(6n + 3) {
+    --from: #4fd0de;
+    --to: #159fb4;
+  }
+  :root .shell.light .vz-bars > :nth-child(6n + 4) {
+    --from: #a3c9fa;
+    --to: #6ba5ee;
+  }
+  :root .shell.light .vz-bars > :nth-child(6n + 5) {
+    --from: #8fdbe6;
+    --to: #4fb8ca;
+  }
+  :root .shell.light .vz-bars > :nth-child(6n + 6) {
+    --from: #c3dbfa;
+    --to: #93bdf0;
+  }
+  :root .shell.light .vz-track i.vz-warn {
+    background:
+      repeating-linear-gradient(135deg, #ffffff4d 0 4px, transparent 4px 9px),
+      linear-gradient(180deg, #ff7388, #e01b41);
+  }
+  :root .shell.light .vz-rail i.vz-warn {
+    background:
+      repeating-linear-gradient(135deg, #ffffff4d 0 4px, transparent 4px 9px),
+      linear-gradient(90deg, #ff7388, #e01b41);
+  }
+  :root .shell.light .vz-rail b {
+    background: var(--vz-2);
+  }
+
+  /* Danh sách trống: linh vật và câu gợi ý. */
+  :root .shell.light :is(.sx-empty > p:first-child, .no-results) {
+    padding: 138px 16px 14px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    background: url("/assets/mascot2/brand/vk-brand-16-m.webp") center 14px /
+      auto 116px no-repeat;
+  }
+}
+@media screen and (max-width: 900px) {
+  :root .shell.light .hero {
+    background: var(--vk-hero);
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root .shell.light .panel:not(.sx-pop, .sx-grid) {
+    transition:
+      transform 0.2s,
+      box-shadow 0.2s;
+  }
+  :root .shell.light :is(.metric, .vz-card, .tag-grid a):hover {
+    transform: translateY(-3px);
+  }
+  :root .shell.light :is(.vz-card, .tag-grid a):hover {
+    box-shadow: var(--shadow-up);
+  }
+  :root .shell.light .vz-track i:not(.vz-neg) {
+    transform-origin: bottom;
+  }
+  :root .shell.light .vz-track i {
+    animation: vz-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  :root .shell.light .vz-rail i {
+    transform-origin: left;
+    animation: vz-grow 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+}
+@keyframes vz-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes vz-grow {
+  from {
+    transform: scaleX(0);
+  }
+}

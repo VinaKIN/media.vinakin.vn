@@ -1,0 +1,43 @@
+name: vinakin-crm-staging
+services:
+  web:
+    build: .
+    environment:
+      CRM_ENV: staging
+      CRM_SEND: disabled
+      CRM_REDIS_URL: redis://redis:6379
+    ports: ["127.0.0.1:3100:3000"]
+    depends_on:
+      pg: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    networks: [private, frontend]
+  pg:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: crm_staging
+      POSTGRES_PASSWORD_FILE: /run/secrets/staging_pg
+    secrets: [staging_pg]
+    volumes: ["pg_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -d crm_staging"]
+      interval: 5s
+      retries: 10
+    networks: [private]
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes"]
+    volumes: ["redis_data:/data"]
+    networks: [private]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      retries: 10
+volumes:
+  pg_data:
+  redis_data:
+networks:
+  private: {internal: true}
+  frontend: {}
+secrets:
+  staging_pg:
+    file: ${CRM_STAGING_PG_FILE:-./.env.staging-pg}

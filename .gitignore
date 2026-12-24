@@ -1,0 +1,22 @@
+node_modules/
+.next/
+.env*
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+*.dump
+*.age
+*.pem
+*.key
+*.log
+.trial/
+
+# File khách thật phải nằm ngoài repo
+khach-hang*.csv
+*.customers.csv
+
+# Chỉ ở trên máy: tài liệu nội bộ, luật cho AI, kho lưu trữ. Không đưa lên GitHub.
+.agents/
+.cursor/
+docs/thiet-ke/
+_luu-tru/

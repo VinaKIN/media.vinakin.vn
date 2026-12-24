@@ -1,0 +1,2458 @@
+.sx-record-link {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  overflow-wrap: anywhere;
+}
+.sx-check {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--wash);
+}
+.shell .sx-role {
+  display: flex;
+  justify-content: flex-end;
+  color: var(--soft);
+  font-size: 13px;
+}
+.sx-role select,
+.sx :is(select, input:not([type="checkbox"]), textarea) {
+  color: var(--fg);
+  background: var(--ink);
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 11px;
+  min-width: 0;
+  max-width: 100%;
+}
+.sx-role select {
+  margin-left: 8px;
+  min-width: 130px;
+}
+.sx {
+  font-size: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sx :is(p, small, label, dt) {
+  color: var(--soft);
+}
+.sx small {
+  display: block;
+  font-size: 12px;
+}
+.sx :is(button:not(.primary), .sx-link, summary),
+.sx-tabs button,
+.sx-notice button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--fg);
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  background: var(--wash);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 36px;
+  max-width: 100%;
+}
+.sx :is(button:not(.primary), .sx-link, summary):hover,
+.sx button[aria-pressed="true"],
+.sx-tabs button[aria-pressed="true"] {
+  background: var(--hover);
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.sx :is(input, textarea, select, button):focus-visible,
+.sx-tabs button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.sx-tabs,
+.sx-line,
+.sx-actions,
+.sx-dialog header,
+.sx-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.sx-tabs {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.sx-grid,
+.sx-stack,
+.sx-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.sx-grid .scroll {
+  margin: 0;
+  padding-bottom: 5px;
+}
+.sx-grid :is(td, th) {
+  white-space: nowrap;
+  max-width: 300px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  padding: 10px;
+}
+.sx-grid :is(td, th):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--ink);
+  max-width: 210px;
+}
+.sx-grid :is(td, th) button:not(.primary) {
+  display: inline-block;
+  min-height: 30px;
+  border: 0;
+  background: none;
+  padding: 3px;
+  text-align: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.sx-grid th button:not(.primary) {
+  color: var(--soft);
+  font-size: 12px;
+}
+.sx-grid .sx-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sx input[type="checkbox"] {
+  accent-color: var(--vk-primary);
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+  margin-right: 7px;
+}
+.sx details {
+  position: relative;
+}
+.sx-pop {
+  position: absolute;
+  display: grid;
+  gap: 8px;
+  top: 100%;
+  right: 0;
+  min-width: 180px;
+  max-height: 270px;
+  overflow: auto;
+  z-index: 5;
+}
+.sx .finder {
+  padding: 0 8px;
+}
+.sx .finder input[type="search"] {
+  background: none;
+  border: 0;
+  width: 190px;
+}
+.sx-pager,
+.sx-actions {
+  justify-content: flex-end;
+}
+.sx-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  gap: 12px;
+}
+.sx .sx-cards button:not(.primary) {
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  padding: 15px;
+  justify-content: flex-start;
+}
+.sx-empty {
+  text-align: center;
+  padding: 22px;
+}
+.sx-empty p {
+  margin-bottom: 12px;
+}
+.sx-notice {
+  padding: 10px 16px;
+  justify-content: space-between;
+}
+dialog.sx-dialog {
+  width: min(710px, 96vw);
+  max-width: none;
+  max-height: 94dvh;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--fg);
+}
+dialog.sx-dialog.wide {
+  width: min(1050px, 96vw);
+}
+dialog.sx-dialog.side {
+  width: min(600px, 100%);
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  border-radius: 0;
+}
+.sx-dialog form,
+.sx-frame {
+  display: flex;
+  flex-direction: column;
+  max-height: 94dvh;
+  height: 100%;
+  min-height: 0;
+}
+.sx-dialog.side form,
+.sx-dialog .sx-frame {
+  max-height: 100dvh;
+}
+.sx p.sx-bad {
+  color: var(--red);
+}
+.sx p.sx-good {
+  color: var(--green);
+}
+/* Small forms inside a live drawer keep their own height. */
+.sx-dialog .sx-frame form {
+  height: auto;
+  max-height: none;
+  display: grid;
+}
+.sx-dialog header,
+.sx-actions {
+  padding: 14px 20px;
+  background: var(--card);
+  flex-shrink: 0;
+}
+.sx-dialog header {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.sx-dialog header h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.sx-actions {
+  border-top: 1px solid var(--line);
+}
+.sx-body {
+  padding: 20px;
+  overflow: auto;
+  align-content: start;
+  flex: 1 1 auto;
+}
+.sx-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.sx-fields label,
+.sx-label {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  font-weight: 500;
+  min-width: 0;
+}
+.sx-fields textarea {
+  resize: vertical;
+}
+.sx-error {
+  background: var(--wash);
+  padding: 12px;
+  color: var(--red) !important;
+  max-height: 100px;
+  overflow: auto;
+}
+.sx-event {
+  display: grid;
+  gap: 5px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+.sx dl {
+  margin: 0;
+}
+.sx dt {
+  min-width: 32%;
+}
+.sx b,
+.sx strong {
+  overflow-wrap: anywhere;
+}
+.sx .amount {
+  font-size: 22px;
+  color: var(--gold);
+}
+.sx .sx-line > select {
+  width: auto;
+  max-width: 220px;
+}
+.sx .sx-line > label {
+  min-width: 0;
+}
+.sx .sx-line > .finder {
+  max-width: 100%;
+}
+.sx-dialog .sx-line label {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 125px;
+}
+.sx .panel {
+  box-shadow: none;
+}
+.sx-body > h3 {
+  color: var(--gold);
+}
+.sx textarea {
+  width: 100%;
+}
+@media (max-width: 760px) {
+  dialog.sx-dialog,
+  dialog.sx-dialog.wide {
+    height: 100dvh;
+    max-height: 100dvh;
+    width: 100%;
+    margin: 0;
+    border-radius: 0;
+  }
+  .sx-dialog form {
+    max-height: 100dvh;
+  }
+  .sx-body,
+  .sx-dialog header,
+  .sx-actions {
+    padding: 12px;
+  }
+  .sx-grid :is(td, th):first-child {
+    max-width: 140px;
+    min-width: 112px;
+  }
+  .shell .sx :is(button, select, summary, .sx-link),
+  .sx-tabs button,
+  .shell .toolbar button,
+  .shell .drawer-open,
+  .shell .toolbar .vk-switch,
+  .shell nav a {
+    min-height: 40px;
+  }
+  .shell .toolbar :is(button, .vk-switch),
+  .shell .drawer-open {
+    min-width: 40px;
+  }
+  .sx .sx-pop {
+    position: static;
+  }
+  .sx .finder input[type="search"] {
+    width: 100%;
+  }
+  .sx .sx-line > select {
+    max-width: 100%;
+  }
+  .sx-actions {
+    max-height: 28dvh;
+    overflow: auto;
+  }
+}
+@media (max-width: 530px) {
+  .sx-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sx-line .finder {
+    width: 100%;
+  }
+  .sx .sx-line > select {
+    flex: auto;
+    max-width: 100%;
+  }
+  .sx-body .sx-line {
+    align-items: stretch;
+  }
+}
+
+.sx-drawing {
+  width: 100%;
+  height: 148px;
+  max-width: 100%;
+  border-radius: 10px;
+  background:
+    linear-gradient(135deg, #578ec022, transparent),
+    repeating-linear-gradient(0deg, var(--wash) 0 1px, transparent 1px 15px),
+    repeating-linear-gradient(90deg, var(--wash) 0 1px, transparent 1px 15px);
+}
+.sx-size {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 12px;
+}
+.sx .sx-size .sx-line label {
+  min-width: 80px;
+}
+@media (max-width: 520px) {
+  .sx-size {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sx-sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sx-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.sx-board .panel {
+  padding: 12px;
+  align-content: start;
+}
+.sx-board .panel button:not(.primary) {
+  width: 100%;
+  display: grid;
+  justify-content: start;
+  text-align: left;
+  margin-top: 6px;
+}
+.sx-board .panel h3 {
+  color: var(--gold);
+}
+@media (max-width: 1100px) {
+  .sx-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .sx-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sx-print {
+  display: none;
+}
+@page {
+  size: A4;
+  margin: 14mm;
+}
+@media print {
+  body:has(.sx-document),
+  body:has(.sx-document) .shell {
+    background: white;
+    color: black;
+  }
+  body:has(.sx-document) * {
+    visibility: hidden;
+  }
+  .sx-dialog:has(.sx-document)::backdrop {
+    display: none;
+    background: white;
+    backdrop-filter: none;
+  }
+  .shell dialog.sx-dialog:has(.sx-document),
+  .sx-dialog:has(.sx-document) :is(form, .sx-body) {
+    position: static;
+    display: block;
+    max-height: none;
+    height: auto;
+    max-width: none;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: white;
+    color: #0b2545;
+    box-shadow: none;
+  }
+  .sx-dialog:has(.sx-document)
+    :is(header, .sx-actions, .sx-body > :not(.sx-document, .cx-overview)) {
+    display: none;
+  }
+  .shell .sx-document,
+  .shell .sx-document * {
+    visibility: visible;
+    color: #0b2545;
+  }
+  .sx-document .sx-print {
+    display: block;
+    border-top: 1px solid #999;
+    padding-top: 10px;
+  }
+  .sx-event {
+    break-inside: avoid;
+  }
+}
+
+.shell:not(.presenting) .hero {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  min-height: 142px;
+}
+.shell:not(.presenting) .hero > div:first-child {
+  flex: 1 1 320px;
+}
+.shell:not(.presenting) .hero .customer-button {
+  flex-shrink: 0;
+}
+.sx-filters b {
+  margin-right: auto;
+}
+.sx-filters select {
+  max-width: 100%;
+}
+.sx-chart {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(1px, 0.5vw, 10px);
+  height: 185px;
+  background: repeating-linear-gradient(
+    0deg,
+    var(--line) 0 1px,
+    transparent 1px 38px
+  );
+}
+.sx .sx-chart button:not(.primary) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: none;
+  background: none;
+  justify-content: flex-end;
+  font-size: 11px;
+  height: 100%;
+  min-width: 0;
+}
+.sx-chart span {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  height: 145px;
+  gap: 2px;
+}
+.sx-chart i {
+  width: 36%;
+  border-radius: 4px 4px 0 0;
+  background: var(--gold);
+}
+.sx-chart i + i {
+  background: #7194c9;
+}
+.sx-chart button:hover i {
+  opacity: 0.65;
+}
+.sx-jump {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sx-jump:hover {
+  color: var(--gold);
+}
+.sx button.sx-jump:not(.primary) {
+  justify-content: space-between;
+  width: 100%;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+.sx-stack {
+  align-content: start;
+}
+.sx .gold {
+  color: var(--gold);
+}
+@media (max-width: 760px) {
+  .shell:not(.presenting) .hero {
+    gap: 10px;
+  }
+  .shell:not(.presenting) .hero h2 {
+    overflow-wrap: anywhere;
+  }
+  .shell:not(.presenting) .hero .customer-button {
+    white-space: normal;
+    max-width: 100%;
+    min-height: 40px;
+  }
+  .sx-chart span {
+    gap: 1px;
+  }
+  .sx-filters input {
+    max-width: 46%;
+  }
+}
+
+.sx-thumb {
+  display: inline-flex;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.sx-thumb .sx-drawing {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+}
+
+.sx-list:not([hidden]) {
+  display: contents;
+}
+.sx-record {
+  display: grid;
+  gap: 14px;
+}
+.sx-record > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+}
+.sx-record > header h2 {
+  margin: 0 auto 0 0;
+  font-size: 18px;
+}
+.sx-record-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.sx-record-cols > aside {
+  position: static;
+  height: auto;
+  padding: 14px;
+  /* Stay below the top bar instead of covering it. */
+  top: 60px;
+  height: auto;
+  max-height: calc(100dvh - 72px);
+  overflow: auto;
+  z-index: 1;
+}
+.sx-record .sx-body {
+  overflow: visible;
+  padding: 16px;
+}
+.sx-record .sx-tabs,
+.sx-dialog.side .sx-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.sx-tabs button {
+  flex-shrink: 0;
+}
+.sx-tabs .count {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.sx-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+}
+.sx-quick .sx-pop {
+  min-width: 220px;
+  max-height: 340px;
+}
+/* Alone on its line the menu opens to the right, after buttons to the left. */
+.sx-quick > details:first-child .sx-pop {
+  left: 0;
+  right: auto;
+}
+.sx-record > header .sx-pop {
+  min-width: 240px;
+  max-height: min(420px, 70dvh);
+}
+.sx-tag {
+  border: 1px solid currentColor;
+  border-radius: 99px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+.sx-tag[data-color="Đỏ"] {
+  color: var(--red);
+}
+.sx-tag[data-color="Vàng"] {
+  color: var(--gold);
+}
+.sx-tag[data-color="Xanh lá"] {
+  color: var(--green);
+}
+.sx-tag[data-color="Xanh dương"] {
+  color: #8fb8f5;
+}
+.light .sx-tag[data-color="Xanh dương"] {
+  color: #2b5cab;
+}
+.sx-dialog header h2 {
+  margin-right: auto;
+}
+@media (max-width: 860px) {
+  .sx-record-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sx-record-cols > aside {
+    position: static;
+    max-height: none;
+  }
+  /* The rest is in the "Thông tin" tab; keep the page itself near the top. */
+  .sx-record-cols > aside dl > div:nth-child(n + 8) {
+    display: none;
+  }
+}
+
+.sx-body {
+  grid-auto-rows: max-content;
+}
+.sx-report {
+  display: inline-flex;
+}
+.sx .sx-report button:not(.primary) + button {
+  margin-left: -1px;
+  padding-inline: 10px;
+}
+.sx-goals {
+  min-width: 720px;
+}
+.sx-goals input {
+  width: 100%;
+  min-width: 88px;
+  text-align: right;
+}
+.sx-goals :is(td, th) {
+  padding: 4px 6px;
+}
+.sx-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.sx-weekday {
+  text-align: center;
+  font-size: 12px;
+  color: var(--soft);
+}
+.sx-calendar section {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px;
+  min-height: 96px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+}
+.sx-calendar.week section {
+  min-height: 260px;
+}
+.sx-calendar section[data-other] {
+  opacity: 0.55;
+}
+.sx-calendar header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.sx .sx-calendar header button:not(.primary),
+.sx .sx-hours .sx-add {
+  min-height: 30px;
+  gap: 0;
+  padding: 4px 8px;
+  border-color: transparent;
+  background: none;
+}
+.sx .sx-calendar header button[aria-current] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.sx-daylabel {
+  display: none;
+}
+.sx .sx-slot:not(.primary) {
+  display: grid;
+  justify-content: stretch;
+  text-align: left;
+  gap: 0;
+  padding: 4px 8px;
+  width: 100%;
+  min-width: 0;
+}
+.sx-slot :is(b, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.sx-hours > div {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 8px;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+  align-items: start;
+}
+.sx-hours > div > span {
+  color: var(--soft);
+  padding-top: 8px;
+}
+.sx-hours > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sx .sx-hours .sx-slot:not(.primary) {
+  width: auto;
+  max-width: 100%;
+}
+@media (max-width: 860px) {
+  .sx-calendar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sx-weekday,
+  .sx-calendar.month section[data-empty],
+  .sx-calendar.month section[data-other] {
+    display: none;
+  }
+  .sx-calendar section,
+  .sx-calendar.week section {
+    min-height: 0;
+  }
+  .sx-daylabel {
+    display: inline;
+  }
+  .sx .sx-calendar button:not(.primary),
+  .sx .sx-hours button:not(.primary) {
+    min-height: 40px;
+  }
+}
+.sx-progress {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sx-care {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.sx-care > section {
+  padding: 14px;
+}
+.sx .sx-care > .sx-stack button {
+  justify-content: flex-start;
+  text-align: left;
+}
+.sx fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+@media (max-width: 760px) {
+  .sx-care {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sx-care > div.sx-stack {
+    max-height: 220px;
+    overflow: auto;
+    grid-auto-rows: max-content;
+  }
+}
+
+.sx :is(input, select, textarea, button):disabled {
+  opacity: 0.45;
+}
+
+.vz-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  --vz-1: #b8860b;
+  --vz-2: #4a86d9;
+  --vz-3: #2a9d7a;
+}
+.shell.light .vz-grid,
+html[data-theme="light"] .vz-grid {
+  --vz-1: #1c6fd6;
+  --vz-2: #e01b41;
+  --vz-3: #e01b41;
+}
+.vz-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+.vz-block {
+  display: grid;
+  min-width: 0;
+  grid-column: span var(--w3);
+}
+.vz-block > * {
+  min-width: 0;
+}
+.vz-card h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.vz-plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+.vz-axis {
+  position: relative;
+  width: 52px;
+  height: 160px;
+  font-size: 11px;
+  color: var(--soft);
+}
+.vz-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  white-space: nowrap;
+}
+.vz-axis span:first-child {
+  transform: translateY(100%);
+}
+.vz-axis span:last-child {
+  transform: none;
+}
+.vz-columns {
+  display: grid;
+  gap: clamp(1px, 0.6vw, 8px);
+}
+.sx .vz-columns button:not(.primary) {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  min-width: 0;
+}
+.vz-track,
+.vz-lines {
+  position: relative;
+  display: block;
+  height: 160px;
+  background:
+    linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat;
+}
+.vz-track i {
+  position: absolute;
+  bottom: 0;
+  left: 18%;
+  right: 18%;
+  border-radius: 4px 4px 0 0;
+  background: var(--vz-1);
+}
+.vz-track i.vz-warn,
+.vz-rail i.vz-warn {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--vz-2) 0 5px,
+    color-mix(in srgb, var(--vz-2) 65%, transparent) 5px 8px
+  );
+}
+.vz-track i.vz-neg,
+.vz-rail i.vz-neg {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--red) 0 4px,
+    color-mix(in srgb, var(--red) 35%, transparent) 4px 7px
+  );
+}
+.vz-track i.vz-neg {
+  border-radius: 0 0 4px 4px;
+}
+.vz-track i.vz-nil {
+  min-height: 3px;
+  border-radius: 0;
+  background: var(--soft);
+}
+.vz-rail i.vz-nil {
+  min-width: 3px;
+  border-radius: 0;
+  background: var(--soft);
+}
+.vz-track em {
+  position: absolute;
+  left: 0;
+  right: 0;
+  color: var(--soft);
+  font-style: normal;
+  text-align: center;
+}
+.vz-zero {
+  position: absolute;
+  background: var(--fg);
+}
+.vz-track .vz-zero,
+.vz-lines .vz-zero {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+.vz-rail .vz-zero {
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+}
+.vz-signed .vz-track,
+.vz-lines.vz-signed {
+  background:
+    linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat;
+}
+.vz-columns strong {
+  font-size: 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.vz-track b {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  height: 2px;
+  background: var(--fg);
+}
+.sx .vz-columns button:not(.primary):is(:hover, :focus-visible) i {
+  filter: brightness(1.3);
+}
+.vz-columns small {
+  font-size: 11px;
+  text-align: center;
+}
+.vz-lines svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.vz-lines polyline {
+  fill: none;
+  stroke: var(--vz-1);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.vz-lines polyline.vz-prior {
+  stroke: var(--vz-2);
+  stroke-dasharray: 6 4;
+}
+.sx .vz-lines button:not(.primary) {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.vz-lines button i {
+  position: absolute;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px;
+  border-radius: 50%;
+  background: var(--vz-1);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.vz-ticks {
+  display: grid;
+  margin-left: 60px;
+  text-align: center;
+  font-size: 11px;
+}
+.vz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  font-size: 12px;
+}
+.vz-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 2px;
+}
+.vz-k1::before,
+.vz-s0 {
+  background: var(--vz-1);
+}
+.vz-k2::before,
+.vz-s1 {
+  background: var(--vz-2);
+}
+.vz-k3::before,
+.vz-s2 {
+  background: var(--vz-3);
+}
+.vz-legend span.vz-kline::before {
+  height: 2px;
+  vertical-align: middle;
+  background: var(--fg);
+}
+.vz-legend span.vz-kdash::before {
+  height: 0;
+  vertical-align: middle;
+  border-top: 2px dashed var(--vz-2);
+}
+.vz-readout {
+  margin: 0;
+  min-height: 2.6em;
+  font-size: 12px;
+}
+.vz-bars {
+  display: grid;
+  gap: 10px;
+}
+.vz-bars > * {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  color: var(--fg);
+}
+.vz-bars > a:hover .vz-name {
+  color: var(--gold);
+}
+.vz-name small {
+  display: inline;
+  margin-left: 6px;
+}
+.vz-bars strong {
+  font-variant-numeric: tabular-nums;
+}
+.vz-rail {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 9px;
+  border-radius: 4px;
+  background: var(--wash);
+}
+.vz-rail i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 0 4px 4px 0;
+  background: var(--vz-1);
+}
+.vz-rail i.vz-neg {
+  border-radius: 4px 0 0 4px;
+}
+.vz-rail b {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--fg);
+}
+.vz-shares {
+  display: grid;
+  gap: 14px;
+}
+.vz-shares > div {
+  display: grid;
+  gap: 6px;
+}
+.vz-stack {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+}
+.vz-stack i {
+  flex-basis: 0;
+  border-radius: 3px;
+}
+.vz-table summary {
+  font-size: 12px;
+}
+.vz-table table {
+  width: 100%;
+  font-size: 12px;
+}
+.vz-table :is(td, th) {
+  padding: 6px;
+  text-align: left;
+}
+@media (max-width: 1100px) {
+  .vz-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vz-block {
+    grid-column: span var(--w2);
+  }
+}
+@media (max-width: 720px) {
+  .vz-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vz-block {
+    grid-column: auto;
+  }
+}
+
+.sx .vz-columns button:not(.primary) {
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+}
+
+.vz-head {
+  display: grid;
+  gap: 4px;
+}
+.vz-list :is(td, th) {
+  white-space: nowrap;
+  padding: 8px;
+  text-align: left;
+}
+.vz-list table {
+  width: 100%;
+}
+.vz-list td small {
+  display: block;
+}
+.vz-list .vz-left {
+  opacity: 0.7;
+}
+.vz-acts {
+  display: flex;
+  gap: 6px;
+}
+.sx .vz-act:not(.primary) {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+}
+/* On a phone each record becomes a card, so its actions stay in reach. */
+@media screen and (max-width: 760px) {
+  .sx .vz-act:not(.primary) {
+    width: 40px;
+    min-height: 40px;
+  }
+  .vz-list :is(table, tbody, tfoot, th, td) {
+    display: block;
+  }
+  .vz-list thead {
+    display: none;
+  }
+  .vz-list tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .sx .vz-list tbody td {
+    width: auto;
+    max-width: none;
+    padding: 4px 8px;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .vz-list tbody td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    color: var(--soft);
+  }
+  .vz-list tbody td:is(:first-child, :last-child) {
+    grid-column: 1 / -1;
+  }
+  .vz-list tbody td:is(:first-child, :last-child)::before {
+    display: none;
+  }
+  .vz-acts {
+    flex-wrap: wrap;
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+}
+/* Phones zoom into a field with smaller text and lose the layout. */
+@media (max-width: 760px) and (pointer: coarse) {
+  .shell
+    :is(
+      select,
+      textarea,
+      input:not([type="checkbox"], [type="radio"], [type="range"])
+    ) {
+    font-size: 16px;
+  }
+}
+.sx-rows-bar {
+  display: none;
+}
+/* The lists of every page follow the same card form on a phone. */
+@media screen and (max-width: 760px) {
+  .sx-rows-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+  .sx-rows-bar label {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+  }
+  .sx-rows-bar select {
+    flex: 1;
+    min-width: 0;
+  }
+  .sx-rows :is(table, tbody, td) {
+    display: block;
+  }
+  .sx-rows thead {
+    display: none;
+  }
+  .sx-rows tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .sx-grid .sx-rows tbody td {
+    position: static;
+    overflow: visible;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .sx-rows tbody td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--soft);
+    font-size: 12px;
+  }
+  .sx-grid .sx-rows tbody td:first-child {
+    display: flex;
+    align-items: center;
+    grid-column: 1 / -1;
+    padding-right: 28px;
+  }
+  .sx-grid .sx-rows tbody td:last-child {
+    position: absolute;
+    top: 24px;
+    right: 0;
+    color: var(--soft);
+  }
+  .sx-rows tbody td:is(:first-child, :last-child)::before {
+    display: none;
+  }
+  .sx-grid .sx-rows td:first-child button.record {
+    flex: 1;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+  }
+  .sx-rows td:first-child input[type="checkbox"] {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-right: 10px;
+  }
+}
+.sx .vz-bars > button:not(.primary) {
+  display: grid;
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 0;
+  justify-content: stretch;
+  align-items: center;
+  text-align: left;
+}
+.sx .vz-legend button:not(.primary) {
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  min-height: 24px;
+  font-size: 12px;
+}
+.vz-legend button::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.sx .vz-tools button:not(.primary) {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .sx .vz-bars > button:not(.primary),
+  .sx .vz-legend button:not(.primary),
+  .sx .vz-tools button:not(.primary),
+  .sx-role select,
+  .sx input:not([type="checkbox"]),
+  .shell .tools-list > summary {
+    min-height: 40px;
+  }
+}
+
+.vz-total {
+  position: sticky;
+  left: 8px;
+}
+.shell .sx-dialog {
+  --vz-1: #b8860b;
+  --vz-2: #4a86d9;
+  --vz-3: #2a9d7a;
+}
+.shell.light .sx-dialog,
+html[data-theme="light"] .shell .sx-dialog {
+  --vz-1: #2a6bc4;
+  --vz-2: #b06f00;
+  --vz-3: #0f8a68;
+}
+.vz-board {
+  display: grid;
+  gap: 28px;
+}
+.vz-section {
+  display: grid;
+  gap: 12px;
+}
+.vz-section > h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.vz-section .vz-card {
+  min-width: 0;
+}
+.vz-readout {
+  min-height: 1.4em;
+}
+.vz-table {
+  margin-top: auto;
+}
+.sx .vz-table summary {
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 24px;
+  justify-content: flex-start;
+  color: var(--soft);
+  text-decoration: underline;
+}
+@media (max-width: 1100px) {
+}
+@media (max-width: 720px) {
+  .vz-board {
+    gap: 22px;
+  }
+  .sx .vz-table summary {
+    min-height: 40px;
+  }
+}
+.vz-goal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--fg);
+}
+.vz-legend span.vz-none::before {
+  display: none;
+}
+.vz-matrix {
+  display: grid;
+  gap: 4px;
+  align-items: end;
+  font-size: 12px;
+}
+.vz-matrix > span {
+  align-self: center;
+}
+.sx .vz-matrix button:not(.primary) {
+  display: grid;
+  gap: 2px;
+  align-content: end;
+  justify-items: stretch;
+  text-align: center;
+  height: 52px;
+  min-height: 52px;
+  padding: 4px 2px;
+  border-color: transparent;
+  border-bottom-color: var(--line);
+  border-radius: 0;
+  background: none;
+}
+.vz-matrix i {
+  margin: 0 auto;
+  width: min(70%, 28px);
+  border-radius: 3px 3px 0 0;
+  background: var(--vz-1);
+}
+.vz-watch {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+}
+.vz-watch > div {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.sx .vz-watch > div > button:not(.primary) {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+}
+.vz-watch > div > button > span {
+  display: grid;
+  gap: 2px;
+}
+.vz-watch > div > button > span + span {
+  text-align: right;
+}
+.vz-watch strong {
+  font-variant-numeric: tabular-nums;
+}
+.metric small.metric-change {
+  color: var(--soft);
+}
+.metric-spark {
+  width: 100%;
+  height: 24px;
+  margin-top: auto;
+  overflow: visible;
+}
+.metric-spark polyline {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.sx .sx-board-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sx-arrange {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.sx-arrange li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: grab;
+}
+.sx-arrange li[data-held] {
+  opacity: 0.5;
+}
+.sx-arrange li > label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sx .sx-arrange li > select {
+  width: auto;
+}
+.sx-said {
+  min-height: 1.4em;
+  margin: 0;
+}
+
+.sx-steps {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(84px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 6px;
+  list-style: none;
+  overflow-x: auto;
+}
+.sx .sx-steps button:not(.primary) {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: 8px 6px;
+  font-size: 12px;
+  text-align: center;
+  border-width: 1px 1px 3px;
+}
+.sx .sx-steps li[data-done] button:not(.primary) {
+  border-bottom-color: var(--gold);
+}
+.sx .sx-steps button[aria-current]:not(.primary) {
+  border-color: var(--gold);
+  background: var(--hover);
+  opacity: 1;
+}
+.sx-paper {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.sx-paper table {
+  width: 100%;
+}
+.sx-paper h4 {
+  margin: 14px 0 4px;
+}
+.sx-paper ul {
+  margin: 0 0 10px;
+  padding-left: 18px;
+}
+.shell .sx.sx-notices summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+.sx-remind {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.sx-notices details > button {
+  margin: 8px 0;
+}
+.sx-notices .sx-remind a {
+  margin: 0;
+  padding: 0 0 6px;
+  border: 0;
+}
+@media print {
+  .sx-steps {
+    display: none;
+  }
+  .sx-document .scroll {
+    overflow: visible;
+  }
+  .sx-paper {
+    padding: 0;
+    border: 0;
+  }
+  .sx-paper .scroll {
+    margin: 10px 0 12px;
+  }
+  /* The page behind the preview must not add blank sheets. */
+  .shell:has(.sx-paper) :not(:has(.sx-paper)):not(.sx-paper):not(.sx-paper *) {
+    display: none !important;
+  }
+  .shell:has(.sx-paper),
+  .shell :has(.sx-paper) {
+    position: static;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .shell .sx-paper :is(th, td) {
+    position: static;
+    width: auto;
+    padding: 6px;
+    font-size: 11px;
+    overflow-wrap: normal;
+    white-space: normal;
+    border: 1px solid #999;
+    background: white;
+  }
+  .shell .sx-paper td:not(:first-child) {
+    white-space: nowrap;
+  }
+}
+
+/* Printing a record: only the record itself, black on white, in either theme.
+   A quote or order prints its document; other records print what is shown. */
+@media print {
+  body:has(.sx-record, .sx-dialog.side) {
+    background: white;
+  }
+  .shell:has(.sx-record)
+    :not(:has(.sx-record)):not(.sx-record):not(.sx-record *),
+  .sx-record:has(.sx-document)
+    :not(:has(.sx-document)):not(.sx-document):not(.sx-document *),
+  .shell:has(.sx-dialog.side):not(:has(.sx-record))
+    :not(:has(.sx-dialog.side)):not(.sx-dialog.side):not(.sx-dialog.side *) {
+    display: none !important;
+  }
+  .shell:has(.sx-record, .sx-dialog.side),
+  .shell :has(.sx-record, .sx-dialog.side),
+  .shell .sx-record,
+  .shell .sx-record-cols,
+  .sx-record :has(.sx-document),
+  .shell .sx-dialog.side,
+  .sx-dialog.side > form,
+  .shell :is(.sx-record, .sx-dialog.side) .sx-body {
+    position: static;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: white;
+    box-shadow: none;
+  }
+  .sx-dialog.side::backdrop {
+    display: none;
+  }
+  .shell :is(.sx-record, .sx-dialog.side) * {
+    color: #0b2545 !important;
+    border-color: #bbb !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  :is(.sx-record, .sx-dialog.side)
+    :is(
+      button,
+      .sx-link,
+      .sx-tabs,
+      .sx-quick,
+      .sx-actions,
+      .sx-open,
+      summary,
+      [role="status"]
+    ) {
+    display: none !important;
+  }
+  .sx-record .panel {
+    padding: 0 0 12px;
+    border: 0;
+  }
+}
+html:has(.shell.light) {
+  color-scheme: light;
+}
+
+/* Customer page: figures, buying rhythm, tables and the care view. */
+.cx-overview,
+.cx-main,
+.cx-side,
+.cx-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-content: start;
+}
+.cx-overview section,
+.cx-info section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+.cx-overview h3,
+.cx-info h3,
+.sx-care h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.cx-overview p {
+  margin: 0;
+}
+.cx-overview .section-title {
+  margin: 0;
+}
+.sx-record .cx-contact {
+  display: none;
+}
+.cx-overview .red,
+.cx-tile .red {
+  color: var(--red);
+}
+.cx-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--line);
+}
+.cx-main,
+.cx-care > .panel {
+  container-type: inline-size;
+}
+@container (min-width: 620px) {
+  .cx-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.cx-tile {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  padding: 12px;
+  background: var(--ink);
+}
+.cx-tile span {
+  color: var(--soft);
+  font-size: 12px;
+}
+.cx-tile strong {
+  font-size: 18px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.sx .cx-check > summary {
+  justify-content: flex-start;
+  color: var(--gold);
+}
+.cx-check {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.cx-check ul {
+  margin: 10px 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 5px;
+}
+.cx-check a,
+.cx-table td a,
+.cx-info a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cx-line {
+  position: relative;
+  height: 28px;
+  margin: 0 8px;
+}
+.cx-line > * {
+  position: absolute;
+}
+.cx-rail {
+  top: 13px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--line);
+}
+.cx-line i,
+.cx-line em {
+  top: 8px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+}
+.cx-line i,
+.cx-k-buy::before {
+  background: var(--gold);
+}
+.cx-line em,
+.cx-k-next::before {
+  border: 2px dashed var(--gold);
+  background: var(--ink);
+}
+.cx-line b {
+  top: 2px;
+  width: 2px;
+  height: 24px;
+  margin-left: -1px;
+}
+.cx-line b,
+.cx-k-now::before {
+  background: var(--fg);
+}
+.cx-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 12px;
+}
+.cx-keys span::before {
+  content: "";
+  display: inline-block;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+.cx-keys .cx-k-now::before {
+  width: 2px;
+  border-radius: 0;
+}
+.cx-chart {
+  --vz-1: #b8860b;
+}
+.shell.light .cx-chart,
+html[data-theme="light"] .cx-chart {
+  --vz-1: #1c6fd6;
+}
+.cx-table {
+  margin: 0;
+}
+.cx-table :is(td, th) {
+  padding: 9px 10px;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cx-table th {
+  color: var(--soft);
+  font-size: 12px;
+}
+.cx-table .sx-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cx-copy,
+.cx-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.cx-ship {
+  display: grid;
+  gap: 6px;
+}
+.cx-range {
+  margin-right: auto;
+  color: var(--soft);
+}
+.sx-care.cx-care {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.cx-pick {
+  max-height: 72vh;
+}
+.sx .cx-pick td button:not(.primary) {
+  display: block;
+  border: 0;
+  background: none;
+  padding: 3px;
+  text-align: left;
+}
+.cx-pick tr {
+  cursor: pointer;
+}
+.cx-pick .cx-on > td {
+  background: var(--hover);
+  color: var(--fg);
+}
+/* On paper: plain blocks, so a table running onto the next page pushes what
+   follows, and the chart and buying line keep their marks. */
+@media print {
+  .shell :is(.cx-overview, .cx-main, .cx-side, .cx-overview section) {
+    display: block;
+  }
+  .shell :is(.cx-main, .cx-side) > * {
+    margin-bottom: 16px;
+  }
+  .shell .cx-overview section > * + * {
+    margin-top: 10px;
+  }
+  .shell .cx-overview :is(.cx-tiles, .vz-plot, tr, li) {
+    break-inside: avoid;
+  }
+  .shell .cx-overview h3 {
+    break-after: avoid;
+  }
+  .shell .cx-overview :is(.cx-line *, .cx-keys span, .vz-track, .vz-track i) {
+    print-color-adjust: exact;
+  }
+  .shell .cx-overview :is(.cx-line i, .vz-track i),
+  .shell .cx-overview .cx-keys .cx-k-buy::before {
+    background: #b8860b !important;
+  }
+  .shell .cx-overview .cx-line em,
+  .shell .cx-overview .cx-keys .cx-k-next::before {
+    border-color: #b8860b !important;
+    background: white !important;
+  }
+  .shell .cx-overview .cx-line .cx-rail {
+    background: #bbb !important;
+  }
+  .shell .cx-overview .cx-line b,
+  .shell .cx-overview .cx-keys .cx-k-now::before {
+    background: #0b2545 !important;
+  }
+  .shell .cx-overview .vz-columns button {
+    display: grid !important;
+  }
+  .shell .cx-overview .red[role="status"] {
+    display: block !important;
+  }
+  .shell .cx-overview .vz-track {
+    border-bottom: 1px solid;
+  }
+  .shell .cx-overview select {
+    appearance: none;
+    border: 0;
+    padding: 0;
+  }
+  .shell .cx-overview .vz-readout,
+  .shell .sx-record a.customer-button {
+    display: none !important;
+  }
+}
+@media (min-width: 1180px) {
+  .sx-record .cx-overview {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 270px);
+    gap: 24px;
+  }
+  .sx-record .cx-info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+@media (max-width: 1100px) {
+  .sx-care.cx-care {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cx-pick {
+    max-height: 300px;
+  }
+}
+
+/* Record pages: identity, round quick actions, progress and page parts. */
+.sx-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sx-who b {
+  font-size: 16px;
+}
+.sx-face {
+  display: grid;
+  place-items: center;
+  flex: 0 0 52px;
+  height: 52px;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  background: var(--wash);
+  color: var(--gold);
+  font-size: 17px;
+  font-weight: 600;
+}
+.sx-acts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  flex: 0 1 340px;
+}
+.sx .sx-act:not(.primary) {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--soft);
+}
+.sx-act span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--wash);
+  color: var(--fg);
+}
+.sx .sx-act:not(.primary):hover {
+  color: var(--gold);
+}
+.sx-act:hover span {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.sx-record-cols > aside :is(.sx-acts, .sx-brief) {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.sx-brief h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.cx-go {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cx-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cx-bars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 24px;
+}
+.cx-bar {
+  display: grid;
+  gap: 6px;
+  color: var(--soft);
+}
+.cx-bar b {
+  color: var(--fg);
+}
+.cx-track {
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--line);
+}
+.cx-track i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+@media print {
+  .cx-overview:has(.sx-document),
+  .cx-main:has(.sx-document),
+  .sx-record-cols:has(.sx-document) {
+    display: block;
+  }
+  .cx-overview:has(.sx-document) > .cx-side,
+  .cx-main:has(.sx-document) > :not(.sx-document),
+  .sx-body:has(.sx-document) > :not(.sx-document, .cx-overview),
+  .sx-record:has(.sx-document) > header,
+  .sx-record-cols:has(.sx-document) > aside,
+  .shell:has(.sx-record .sx-document) :is(nav, .hero, .toolbar) {
+    display: none;
+  }
+}
+
+/* Nền sáng: hồ sơ chi tiết dùng cùng màu ý nghĩa với thẻ số liệu. */
+.shell.light .sx-grid th:first-child {
+  background: var(--vk-head);
+}
+.shell.light .cx-tile[data-tone] strong {
+  color: var(--tone);
+}
+.shell.light .sx-face {
+  color: white;
+  background: var(--vk-band);
+  border-color: var(--vk-band);
+}
+.shell.light .sx-act span {
+  color: var(--vk-base);
+  background: var(--vk-base-bg);
+  border-color: transparent;
+}
+.shell.light .sx-act:hover span {
+  color: white;
+  background: var(--vk-band);
+}
+
+.shell.light .sx-tag {
+  border-color: transparent;
+  color: var(--tag);
+  background: var(--tag-bg);
+}
+.shell.light .sx-tag[data-color="Đỏ"] {
+  --tag: var(--vk-late);
+  --tag-bg: var(--vk-late-bg);
+}
+.shell.light .sx-tag[data-color="Vàng"] {
+  --tag: var(--vk-wait);
+  --tag-bg: var(--vk-wait-bg);
+}
+.shell.light .sx-tag[data-color="Xanh lá"] {
+  --tag: var(--vk-good);
+  --tag-bg: var(--vk-good-bg);
+}
+.shell.light .sx-tag[data-color="Xanh dương"] {
+  --tag: var(--vk-base);
+  --tag-bg: var(--vk-base-bg);
+}
+.sx-web-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.sx-web-counts a {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-height: 60px;
+  padding: 10px 12px;
+  color: var(--fg);
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.sx-web-counts a:hover {
+  border-color: var(--gold);
+}
+.sx-web-counts b {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.sx-web-counts small {
+  color: var(--soft);
+  font-size: 12px;
+}
+
+/* Printing a dashboard, list or report: black on white in either theme. Bars
+   keep their own greys, so they can be told apart without colour. */
+@media print {
+  .shell:not(:has(.sx-record, .sx-document, .sx-dialog.side)) {
+    --fg: #000;
+    --soft: #333;
+    --muted: #333;
+    --line: #999;
+    --gold: #000;
+    --green: #000;
+    --red: #000;
+    --aqua: #000;
+    --ink: #fff;
+    --card: #fff;
+    --wash: transparent;
+    --hover: transparent;
+    --shadow: none;
+    display: block;
+    min-height: 0;
+    background: white;
+    color: black;
+  }
+  body:has(.shell) {
+    background: white;
+  }
+  .shell:not(:has(.sx-record, .sx-document, .sx-dialog.side))
+    :is(
+      .bar,
+      .sx-role,
+      .mascot,
+      .hero .customer-button,
+      .tools-list,
+      .sx-tabs,
+      .panel:has(.sx-reports),
+      .sx-line:not(.sx-filters),
+      .sx-filters :is(label, button, select),
+      .vz-card [aria-pressed="false"],
+      .vz-table summary,
+      .vz-readout
+    ) {
+    display: none;
+  }
+  .shell:not(:has(.sx-record, .sx-document, .sx-dialog.side)) .sheet {
+    padding: 0;
+  }
+  .shell .sheet > :last-child,
+  .shell .sheet footer {
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+  .shell:not(:has(.sx-record, .sx-document, .sx-dialog.side))
+    .sheet
+    :is(.hero, .panel, .metric, th, td, button, a, select, input) {
+    background: none;
+    color: #000;
+    box-shadow: none;
+    text-shadow: none;
+  }
+  .shell .hero {
+    min-height: 0;
+    padding: 0 0 8px;
+    border: 0;
+  }
+  .shell .sheet :is(.metric, .vz-card, .vz-block, tr) {
+    break-inside: avoid;
+  }
+  .shell .sheet :is(h2, h3) {
+    break-after: avoid;
+  }
+  .shell .sheet :is(.vz-grid, .vz-board, .vz-card) {
+    --vz-1: #777;
+    --vz-2: #b8b8b8;
+    --vz-3: #e6e6e6;
+  }
+  .shell .sheet :is(.vz-card, .vz-board, .vz-grid, .metric) * {
+    print-color-adjust: exact;
+  }
+  .shell .vz-stack i,
+  .shell .vz-legend span::before,
+  .shell .vz-rail {
+    outline: 1px solid #777;
+  }
+  .shell .sx-grid .scroll {
+    overflow: visible;
+  }
+  .shell .sx-grid :is(td, th) {
+    position: static;
+    max-width: none;
+    padding: 5px 6px;
+    font-size: 11px;
+    overflow: visible;
+  }
+  .shell .sx-grid :is(td, th) button:not(.primary) {
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: visible;
+  }
+  .shell .sx-grid :is(td, th):has(> input[type="checkbox"]),
+  .shell .sx-grid .sx-check,
+  .shell .sx-grid th svg {
+    display: none;
+  }
+}
+
+/* An open dashboard popup prints on its own, without the page behind it. */
+@media print {
+  .shell:has(.vz-head) :not(:has(.vz-head)):not(dialog:has(.vz-head) *) {
+    display: none !important;
+  }
+  .shell:has(.vz-head),
+  .shell :has(.vz-head),
+  .shell .sx-dialog:has(.vz-head) .sx-body {
+    position: static;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: white;
+    box-shadow: none;
+  }
+  .sx-dialog:has(.vz-head)::backdrop {
+    display: none;
+  }
+  .shell .sx-dialog:has(.vz-head) {
+    --vz-1: #777;
+    --vz-2: #b8b8b8;
+    --vz-3: #e6e6e6;
+    color: #000;
+  }
+  .shell .sx-dialog:has(.vz-head) header {
+    padding: 0 0 8px;
+    background: none;
+  }
+  .shell .sx-dialog:has(.vz-head) .sx-body > * + * {
+    margin-top: 12px;
+  }
+  .shell
+    .sx-dialog:has(.vz-head)
+    :is(
+      header button,
+      .sx-actions,
+      .sx-tabs,
+      .sx-pager,
+      .sx-line:has(input, select),
+      .vz-acts,
+      .vz-readout
+    ) {
+    display: none;
+  }
+  .shell .sx-dialog:has(.vz-head) :is(td, th, button, a, strong, b, small) {
+    position: static;
+    color: #000;
+    background: none;
+  }
+  .shell .sx-dialog:has(.vz-head) .scroll {
+    overflow: visible;
+  }
+  .shell .vz-list td :is(button, .sx-link):not(.primary) {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+  }
+  .shell .vz-list :is(thead th, tbody td):last-child {
+    display: none;
+  }
+  .shell .vz-head .sx-line {
+    display: flex !important;
+  }
+  .shell .vz-head .sx-line button {
+    display: none;
+  }
+  .shell .vz-list tr {
+    break-inside: avoid;
+  }
+  .shell .sx-dialog:has(.vz-head) :is(.vz-plot, .vz-bars, i) {
+    print-color-adjust: exact;
+  }
+}
