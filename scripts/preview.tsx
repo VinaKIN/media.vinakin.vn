@@ -57,6 +57,7 @@ const html = standalone("scripts/portable.tsx", "VinaKIN · CRM Kinh doanh", [
   "app/light.css",
   "app/phone.css",
   "app/relations.css",
+  "app/visits.css",
 ]);
 const chat = standalone("scripts/chat.tsx", "VINAKIN CHAT", [
   "app/chat.css",

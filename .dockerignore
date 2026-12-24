@@ -11,6 +11,9 @@
 !fonts/**
 !lib/
 !lib/**
+!modules/
+!modules/visits/
+!modules/visits/**
 !scripts/
 !scripts/**
 !tests/

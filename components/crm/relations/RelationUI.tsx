@@ -18,6 +18,7 @@ import {
 } from "../../../lib/crm/relations";
 import { list, type Row } from "../../../lib/crm/sales-model";
 import { isDirect } from "../../../lib/crm/relations-model";
+import {VisitShortcuts} from "../../../modules/visits/preview";
 
 export function Trail({ label }: { label: string }) {
   const m = useSales(),
@@ -267,6 +268,7 @@ export function ContextRail({ row }: { row: Row }) {
         <h3>
           <Link2 size={16} /> Hồ sơ liên kết
         </h3>
+        <VisitShortcuts id={row.id}/>
         {!links.length && <small>Chưa có hồ sơ liên kết.</small>}
         {(Object.keys(routes) as RelationKind[]).map((k) => {
           const group = links.filter((t) => m.db[t.entityId]?.kind === k);

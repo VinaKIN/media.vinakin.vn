@@ -3,6 +3,7 @@ import { menu } from "../../../config/business-menu.config";
 import { notFound } from "next/navigation";
 import Catalog from "../../../components/crm/Catalog";
 import { LiveWeb } from "../../../components/crm/web/Live";
+import {LiveVisits} from "../../../modules/visits/LiveVisits";
 export default async function Page({
   params,
   searchParams,
@@ -19,6 +20,7 @@ export default async function Page({
   return (
     <Catalog
       live={live}
+      visits={live && process.env.CRM_VISITS_ENABLED==="enabled" && <LiveVisits/>}
       customers={live && <LiveWeb />}
       slug={item.slug}
       path={"/crm/" + path.join("/")}

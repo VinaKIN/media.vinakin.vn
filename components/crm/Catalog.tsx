@@ -13,6 +13,7 @@ import { QuickBar } from "./QuickBar";
 import { Trail } from "./relations/RelationUI";
 import { kindFor } from "../../lib/crm/relations";
 import { SalesPage } from "./SalesPage";
+import {VisitArea} from "../../modules/visits/preview";
 import { positions, titles } from "../../lib/group/model";
 import { setDemoRole, useDemoRole } from "./useGroup";
 import { tags } from "../../config/crm-tags.config";
@@ -46,6 +47,7 @@ const groups: Record<number, string> = {
 type Props = {
   slug: PageSlug;
   live?: boolean;
+  visits?: ReactNode;
   path: string;
   selected?: string;
   portable?: boolean;
@@ -60,6 +62,7 @@ export default function Catalog({
   selected,
   portable = false,
   live = false,
+  visits,
   view,
   query = {},
   customers,
@@ -156,7 +159,7 @@ export default function Catalog({
                 ["crm-workspace", "crm-orders", "crm-quotes"].includes(
                   m.slug,
                 ) ||
-                (!!customers && m.slug === "crm-customers"),
+                (!!customers && m.slug === "crm-customers") || (!!visits && m.slug === "crm-activities"),
             )
             .map((item) => (
               <Fragment key={item.slug}>
@@ -308,7 +311,8 @@ export default function Catalog({
             </div>
           )}
           {live && slug === "crm-customers" && customers}
-          {live && !group && !(slug === "crm-customers" && customers) && (
+          {live && slug==="crm-activities" && visits}
+          {live && !group && !(slug === "crm-customers" && customers) && !(slug==="crm-activities"&&visits) && (
             <section className="panel sx">
               <h2>Phân hệ chưa kết nối</h2>
               <p>Chức năng này chỉ có trong phiên dùng dữ liệu mẫu.</p>
@@ -354,7 +358,7 @@ export default function Catalog({
               {presenting ? (
                 <Summary slug={active} href={href} />
               ) : (
-                <SalesPage />
+                <VisitArea><SalesPage /></VisitArea>
               )}
               {!presenting &&
                 (all ? (
@@ -430,7 +434,7 @@ const tagStatus: Record<string, string> = {
     "Chưa có chuyển đổi tự động. Có thể lập cơ hội thủ công.",
   "action-ai-ad-image": "Minh họa bằng SVG. Chưa kết nối dịch vụ tạo ảnh.",
   "action-ai-report": "Gợi ý theo quy tắc. Chưa kết nối AI.",
-  "activity-route": "Ghi điểm đi tuyến bằng văn bản. Chưa có GPS và chụp ảnh.",
+  "activity-route": "Lập tuyến tuần, duyệt điểm ghé, kiểm tra ảnh và GPS mô phỏng.",
   "report-promotion": "Chưa có báo cáo khuyến mại riêng. Có thể xem báo giá.",
   "report-ecommerce": "Chưa có nguồn dữ liệu gian hàng.",
   "product-points": "Minh họa quy đổi điểm, chưa ghi nhận giao dịch.",
@@ -457,7 +461,7 @@ function target(slug: string, context: ModuleSlug, portable: boolean) {
     "report-ecommerce": "all?tag=report-ecommerce",
     "activity-task": "activities?view=new&type=Nhiệm vụ",
     "activity-call": "activities?view=new&type=Cuộc gọi",
-    "activity-route": "activities?view=new&type=Đi tuyến",
+    "activity-route": "activities?tour=all",
     "activity-meeting": "activities?view=new&type=Lịch hẹn",
     "product-discount-accumulated":
       "products?tab=Chiết khấu %26 điểm&section=CKTL",

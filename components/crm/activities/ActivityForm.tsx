@@ -138,7 +138,7 @@ export function ActivityForm({ r }: { r?: Row }) {
             key={k}
             type="button"
             aria-pressed={k === type}
-            onClick={() => pick(k)}
+            onClick={() => k==="Đi tuyến"&&!r?m.set({tour:"all",vt:"new",view:"",type:"",from:customer}):pick(k)}
           >
             {k}
           </button>

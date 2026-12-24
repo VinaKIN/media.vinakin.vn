@@ -1,0 +1,24 @@
+import type { Actor, Command, Config, Fix, Trip, Stop, Op } from "./logic/routes";
+import type { Customer, Link } from "./logic/summary";
+export type Capture = { photo?: string; position?: Fix; deviceAt: string; offline: boolean };
+export type CaptureProps = { mode: "in" | "out" | "expense"; onChange: (e: Capture) => void; value?: Capture };
+export type BoardProps = {
+  actor: Actor;
+  today: string;
+  config: Config;
+  routes: Trip[];
+  clients: Customer[];
+  links: Link[];
+  CapturePanel: React.ComponentType<CaptureProps>;
+  send: (command: Command) => Promise<Trip>;
+  reveal: (route: string, key: string, reason: string) => Promise<Capture>;
+  create?: (kind: Link["kind"] | "again", s: Stop) => string | undefined;
+  clientHref?: (id: string) => string;
+  demo?: boolean;
+  initial?: string;
+  legacy?: string;
+  preselect?: string;
+  defaultPage?: string;
+  onNavigate?: (id: string, page: string) => void;
+};
+export type Save = (op: Op, r?: Trip) => Promise<void>;

@@ -1,0 +1,440 @@
+/* Đi tuyến sử dụng bảng màu của từng giao diện Kinh doanh. */
+.vt,
+.vt-modal {
+  min-width: 0;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.vt-stack {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.vt-row,
+.vt-actions,
+.vt-name,
+.vt-tabs,
+.vt-counts span,
+.vt a,
+.vt button,
+.vt-modal button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.vt-actions,
+.vt-row {
+  flex-wrap: wrap;
+}
+.vt-actions:has(.vt-jump) {
+  margin: 0 0 12px;
+}
+.vt-row {
+  justify-content: space-between;
+  gap: 10px;
+}
+.vt-name {
+  gap: 12px;
+}
+.vt h2,
+.vt h3,
+.vt p,
+.vt-modal p {
+  margin: 0;
+}
+.vt h3 {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.vt h2 {
+  font-size: clamp(21px, 2.1vw, 30px);
+  margin: 4px 0;
+}
+.vt :is(button, a, select),
+.vt-modal :is(button, input, textarea, select) {
+  box-sizing: border-box;
+  min-height: 39px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  max-width: 100%;
+}
+.vt :is(button, a),
+.vt-modal button {
+  cursor: pointer;
+  justify-content: center;
+  text-decoration: none;
+  font-weight: 600;
+}
+.vt button:hover,
+.vt a:hover,
+.vt-modal button:hover,
+.vt button[aria-pressed="true"] {
+  border-color: var(--gold);
+}
+.vt button:disabled,
+.vt-modal button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.vt :is(button, a).vt-main,
+.vt-modal button.vt-main {
+  background: linear-gradient(110deg, #ffeab2, #efc274);
+  color: #0d2548;
+  border-color: transparent;
+  padding-inline: 18px;
+}
+.vt .vt-txt,
+.vt a,
+.vt .vt-jump {
+  background: transparent;
+  color: var(--aqua);
+  justify-content: flex-start;
+}
+.vt .vt-jump {
+  color: var(--gold);
+  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+  padding-inline: 16px;
+}
+.vt :is(.vt-txt, a:not(.vt-jump)) {
+  padding: 0 3px;
+  border: 0;
+}
+.vt .vt-txt:hover,
+.vt a:hover {
+  text-decoration: underline;
+}
+.vt summary {
+  cursor: pointer;
+  color: var(--soft);
+  font-weight: 600;
+  font-size: 13px;
+}
+.vt small,
+.vt-modal small {
+  font-size: 12px;
+  display: block;
+  color: var(--muted);
+}
+.vt-head {
+  padding: 21px 24px;
+  position: relative;
+  background: radial-gradient(ellipse at 85% 10%, #3d90bc26, transparent 60%), var(--card);
+}
+.vt-head small {
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+}
+.vt-head span {
+  font-size: 13px;
+  color: var(--soft);
+}
+.vt-tabs {
+  overflow: auto;
+  padding: 3px 0 8px;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+.vt-tabs button {
+  flex: none;
+  background: transparent;
+  white-space: nowrap;
+  border-color: transparent;
+  color: var(--soft);
+}
+.vt-tabs button[aria-current="page"] {
+  background: var(--card);
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.vt-counts,
+.vt-cards,
+.vt-stats,
+.vt-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  min-width: 0;
+}
+.vt-counts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+}
+.vt-counts button {
+  display: grid;
+  justify-content: start;
+  text-align: left;
+  padding: 14px 16px;
+  gap: 6px;
+  min-width: 0;
+}
+.vt-counts b {
+  font-size: 26px;
+  color: var(--gold);
+}
+.vt-counts button:nth-child(2) b {
+  color: var(--green);
+}
+.vt-counts span {
+  color: var(--soft);
+}
+.vt-counts svg,
+.vt-pin {
+  color: var(--gold);
+}
+.vt-box,
+.vt-note,
+.vt-stats > div {
+  padding: 16px 18px;
+  background: var(--card);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.vt-stop {
+  border-top: 2px solid color-mix(in srgb, var(--aqua) 45%, var(--line));
+}
+.vt-stop .vt-row + .vt-row {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.vt-pin {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.vt-status,
+.vt-map b {
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--ink);
+  color: var(--soft);
+  padding: 5px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+}
+.vt [data-state="Hoàn thành"] {
+  color: var(--green);
+}
+.vt [data-state="Đang gặp"] {
+  color: var(--aqua);
+}
+.vt [data-state="Chờ xác minh"],
+.vt [data-state="Không đạt"] {
+  color: var(--gold);
+}
+.vt-note {
+  background: color-mix(in srgb, var(--gold) 8%, var(--ink));
+  color: var(--gold);
+  font-size: 13px;
+  padding: 10px 12px;
+}
+.vt-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(164px, 100%), 1fr));
+}
+.vt-stats strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 19px;
+  color: var(--gold);
+}
+.vt progress {
+  width: min(250px, 100%);
+  height: 8px;
+  accent-color: var(--aqua);
+}
+.vt-map {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  background-color: var(--ink);
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 14px 14px;
+  padding: 24px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.vt-map button {
+  position: relative;
+  text-align: left;
+}
+.vt-map button + button:before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  width: 25px;
+  border-top: 2px dashed var(--muted);
+}
+.vt-modal {
+  box-sizing: border-box;
+  width: min(550px, 95vw);
+  max-height: 94dvh;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 0;
+  margin: auto;
+  background: var(--ink);
+  box-shadow: var(--shadow);
+}
+.vt-modal::backdrop {
+  background: #030f2d99;
+  backdrop-filter: blur(4px);
+}
+.vt-modal form {
+  display: flex;
+  flex-direction: column;
+  max-height: 93dvh;
+}
+.vt-modal header,
+.vt-modal footer {
+  flex: none;
+  background: var(--card);
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.vt-modal header {
+  font-size: 17px;
+}
+.vt-modal form footer {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  justify-content: flex-end;
+}
+.vt-middle {
+  padding: 20px;
+  overflow: auto;
+}
+.vt-modal label,
+.vt label {
+  display: grid;
+  gap: 6px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+.vt-modal :is(input, textarea, select),
+.vt select {
+  background-color: var(--ink);
+  font-size: 14px;
+  border-color: var(--line);
+  min-width: 0;
+}
+.vt-modal textarea {
+  resize: vertical;
+}
+.vt-modal :is(input, textarea, select),
+.vt-photo {
+  display: block;
+  width: 100%;
+}
+.vt-photo {
+  border-radius: 10px;
+  max-height: 300px;
+  object-fit: contain;
+}
+.vt-photo[hidden] {
+  display: none;
+}
+.vt-modal input[type="checkbox"] {
+  width: 20px;
+  min-height: 20px;
+}
+.vt-wide {
+  grid-column: 1/-1;
+}
+.vt svg:not(.vt-photo) {
+  flex: none;
+}
+@media (max-width: 980px) {
+  .vt-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .vt-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .vt-counts button {
+    padding: 10px;
+    font-size: 12px;
+    gap: 2px;
+  }
+  .vt-counts b {
+    font-size: 21px;
+  }
+  .vt-head,
+  .vt-box,
+  .vt-middle {
+    padding: 14px;
+  }
+  .vt-head .vt-main {
+    width: 100%;
+  }
+  .vt :is(a, button, select),
+  .vt-modal :is(button, input, select) {
+    min-height: 42px;
+  }
+  .vt-modal :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  .vt-modal {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 100dvh;
+    border-radius: 16px 16px 0 0;
+    margin: auto 0 0;
+  }
+  .vt-modal form {
+    max-height: 98dvh;
+  }
+  .vt-modal form footer {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .vt-name {
+    gap: 8px;
+  }
+  .vt h3 {
+    font-size: 15px;
+  }
+  .vt-pin {
+    width: 34px;
+    height: 34px;
+  }
+  .vt-map {
+    padding: 12px;
+    display: grid;
+    gap: 12px;
+  }
+  .vt-map button + button:before {
+    top: -13px;
+    left: 50%;
+    width: 0;
+    height: 12px;
+    border-left: 2px dashed var(--muted);
+  }
+}
+@media print {
+  .vt-modal,
+  .vt-photo,
+  .vt button,
+  .vt-tabs {
+    display: none;
+  }
+}
