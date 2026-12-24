@@ -289,6 +289,9 @@ test("isolated fresh install and upgrade with real PostgreSQL", async (t) => {
   const factor = await db.connect();
   try {
     await factor.query("begin");
+    // Mã chỉ sống trong khoảng 30 giây: sắp hết khoảng thì chờ sang khoảng mới rồi mới tạo.
+    const left = 30_000 - (Date.now() % 30_000);
+    if (left < 3_000) await new Promise((r) => setTimeout(r, left + 50));
     const token = generateSync({ secret }),
       kms = { decrypt: async () => Buffer.from(secret) };
     assert.equal(await totp(factor, a.sub, token), false);

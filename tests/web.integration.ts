@@ -48,7 +48,8 @@ test("đợt 2 với PostgreSQL và Redis thật", async (t) => {
   }
   t.after(async () => {
     await Promise.all(pools.map((p) => p.end()));
-    await root.query("drop database " + name + " with (force)");
+    // Không dùng "with (force)": kết nối đang đóng dở bị cắt sẽ báo lỗi muộn và làm hỏng cả tệp. Lệnh thường tự chờ tới 5 giây.
+    await root.query("drop database " + name);
     if (logins.length) await root.query("drop role " + logins.join(","));
     await root.end();
   });
