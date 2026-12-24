@@ -8,6 +8,7 @@ import "./phone.css";
 import "./relations.css";
 import "./visits.css";
 import "./tracking.css";
+import "./today.css";
 import "./excel.css";
 export const metadata = {
   title: "VinaKIN · CRM Kinh doanh",

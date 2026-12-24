@@ -2,6 +2,18 @@
 
 Trong Kinh doanh, mở **Đi tuyến** (biểu tượng đường nối hai điểm). Quản lý vào thẳng **Theo dõi tuyến**. Sale bắt đầu ở **Tuyến hôm nay**. Vào **Khác** để xem bản đồ, lịch sử, công tác phí hoặc lịch hẹn, cuộc gọi và nhiệm vụ. Trên điện thoại, chọn mục bằng danh sách cạnh nút **Lập tuyến**. Bản xem thử chỉ lưu dữ liệu giả trên trình duyệt và không xin quyền camera hay GPS.
 
+## Tuyến hôm nay
+
+- **Quản lý** mở **Theo nhân viên** để xem mỗi người trên một dòng. Tỷ lệ là số điểm hẹn hợp lệ trên số điểm kế hoạch cả ngày của người đó. Điểm phát sinh hiện riêng, không tăng mẫu số. Bấm tên để xem toàn tuyến hoặc chọn một điểm để mở chi tiết. **Theo giờ** đối chiếu giờ hẹn với giờ đến và rời thực tế.
+- **Sale** thấy lịch của mình. Lượt đang gặp đứng đầu, tiếp theo là lịch sắp đến và các điểm đã quá giờ. Bấm **Check-in** khi đến, **Check-out và báo cáo** khi rời. Nếu còn lượt mở từ hôm trước, dùng nút **Mở để Check-out** trước khi bắt đầu lượt mới. Lượt cũ không tính vào chỉ số hôm nay.
+- Tìm theo tên khách, điểm ghé, tên nhân viên hoặc tên tuyến, có thể gõ không dấu. Lọc theo khu vực và người phụ trách. Bấm một trong bốn chỉ số để xem những điểm tương ứng, bấm **Bỏ lọc** để trở lại. Danh sách chia 20 dòng mỗi trang. Từ khóa tìm kiếm chỉ giữ trên màn hình hiện tại.
+- **Cần xử lý** ưu tiên lượt chờ xác minh, lượt chưa Check-out cần đối chiếu, trùng giờ, thiếu báo cáo, quá giờ hẹn và lịch nhiều tỉnh. Giờ tính theo Việt Nam. Chỉ nhắc quá giờ khi đã qua phút hẹn mà chưa có Check-in. Nhắc Check-out khi có vấn đề bằng chứng, đã đến giờ hẹn kế tiếp hoặc lượt còn mở khác ngày. Cần kiểm tra đồng bộ với nhân viên trước khi kết luận.
+- Khi lập và duyệt, hệ thống đối chiếu các tuyến đã duyệt của cùng người. Hai điểm khác tuyến cùng ngày giờ hoặc lịch nhiều tỉnh cần xem lại. Mỗi nhóm giờ trùng và mỗi lịch nhiều tỉnh tính một việc, có thể cùng xuất hiện với cảnh báo của từng điểm. Cảnh báo không tự sửa lịch, duyệt, từ chối hay trừ KPI.
+- **Lượt ghé** hiển thị báo cáo, các mốc và bằng chứng theo quyền. Quản lý không tự xác minh tuyến mình tạo hoặc phụ trách. **Khách & bán hàng** mở hồ sơ, cho sao chép địa chỉ để dán vào bản đồ và đối chiếu công nợ nếu có dữ liệu. Tại bản xem thử có thể mở cơ hội, báo giá, lập đơn qua cơ hội hoặc hẹn lại. Bấm **Về lượt ghé** để quay lại đúng điểm trong ngày. Chỉ gắn hồ sơ cùng khách sau khi đã hoàn tất báo cáo. Một hồ sơ chỉ gắn với một lượt ghé.
+- **Chi phí** tổng hợp cho cả tuyến. Chỉ nhập mỗi khoản một lần. Có thể thêm chứng từ và mở công tác phí để đối chiếu. Các khoản này không tự ghi lương hay thanh toán.
+
+Bản công khai dùng ngày mẫu và giờ Việt Nam hiện tại, mô phỏng GPS và ảnh. Bản nội bộ dùng dữ liệu được cấp theo phiên, không đọc dữ liệu mẫu. Khi chưa được cấp thông tin công nợ, màn hình báo chưa có dữ liệu. Màn hình không theo dõi vị trí nền và không gửi địa chỉ sang dịch vụ bản đồ.
+
 ## Nhập Excel và nối hồ sơ
 
 1. Mở **Tất cả**. Trên mỗi thẻ, bấm tên nguồn để xem dữ liệu hoặc chọn **Nhập Excel**. Các số cạnh tên nguồn là số hồ sơ trong phạm vi được xem. Thẻ báo cáo và gợi ý dùng chung nguồn với các nghiệp vụ. Nhập đơn không tự ghi doanh số, công nợ hoặc khoản thu.

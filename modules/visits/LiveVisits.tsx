@@ -47,6 +47,14 @@ function predict(s: Snapshot, c: Command) {
 const exclusive = <T,>(scope: string, fn: () => Promise<T>) =>
   navigator.locks ? navigator.locks.request("work." + scope, fn) : fn();
 const until = (s: Snapshot) => Math.min(Date.parse(s.validUntil), Date.now() + s.days * 86400000);
+function remember(params: Record<string, string | undefined>) {
+  const url = new URL(location.href);
+  for (const [name, value] of Object.entries(params)) {
+    if (value) url.searchParams.set(name, value);
+    else url.searchParams.delete(name);
+  }
+  history.replaceState(history.state, "", url);
+}
 const errorText = (e: unknown) =>
   e instanceof ServiceError ? e.message : "Chưa thể kết nối hoặc mở bộ nhớ an toàn. Vui lòng thử lại.";
 export function LiveVisits() {
@@ -179,6 +187,7 @@ export function LiveVisits() {
       lock.current = false;
     }
   }
+  const query = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
   return (
     <div className="vt vt-stack">
       <div className="vt-box vt-stack">
@@ -222,7 +231,17 @@ export function LiveVisits() {
         <Board
           key={snapshot.scope}
           {...snapshot}
-          defaultPage={snapshot.actor.leader ? "track" : "today"}
+          defaultPage={query.get("vt") || (snapshot.actor.leader ? "track" : "today")}
+          onNavigate={(_, vt) => remember({ vt })}
+          daily={{
+            view: query.get("dview") ?? "",
+            metric: query.get("dmetric") ?? "",
+            person: query.get("dperson") ?? "",
+            area: query.get("darea") ?? "",
+          }}
+          onDaily={({ view, metric, person, area }) =>
+            remember({ dview: view, dmetric: metric, dperson: person, darea: area })
+          }
           refresh={() => sync()}
           CapturePanel={CapturePanel}
           send={send}

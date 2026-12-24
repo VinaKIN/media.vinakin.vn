@@ -21,6 +21,7 @@ import { dateText, timeText, percent, entries, measure, money, type Row } from "
 import { VisitDialog, EventLine, type Target } from "./VisitDialog";
 import type { BoardProps } from "./types";
 import { Tracking } from "./Tracking";
+import { Today } from "./Today";
 const tabs = [
   ["track", "Theo dõi tuyến", LocateFixed],
   ["today", "Tuyến hôm nay", Route],
@@ -166,12 +167,7 @@ export function Board(p: BoardProps) {
   );
   const picked = routes.find((r) => r.id === selected);
   const current = picked ? [picked] : routes;
-  const rows = entries(current).filter(
-    ({ r, s }) =>
-      (!city || clients.get(s.customer)?.city === city) &&
-      (page !== "today" ||
-        ((s.day === p.today || state(s) === "Đang gặp") && ["Đã duyệt", "Đã kết thúc"].includes(r.status))),
-  );
+  const rows = entries(current).filter(({ s }) => !city || clients.get(s.customer)?.city === city);
   const summary = measure(rows, p.links, current);
   const visible = rows
     .filter(
@@ -194,10 +190,13 @@ export function Board(p: BoardProps) {
     say(
       mode === "plan"
         ? "Đã lưu nháp. Trình quản lý duyệt trước khi đi."
-        : mode === "out"
-          ? "Đã ghi lượt ghé. Xem trạng thái xác minh bên dưới."
-          : "Đã ghi nhận thay đổi.",
+        : mode === "in"
+          ? "Đã Check-in. Khi rời điểm, chọn Check-out và báo cáo."
+          : mode === "out"
+            ? "Đã ghi lượt ghé. Xem trạng thái xác minh bên dưới."
+            : "Đã ghi nhận thay đổi.",
     );
+    if (page === "today" && ["in", "out", "link", "expense", "review"].includes(mode)) return;
     navigate(
       mode === "expense" ? "cost" : mode === "out" || mode === "link" || mode === "review" ? "history" : "week",
       r.id,
@@ -475,12 +474,24 @@ export function Board(p: BoardProps) {
           <Plus size={16} /> Lập tuyến
         </button>
       </nav>
-      {page !== "track" && (
+      {page !== "track" && page !== "today" && (
         <small>
           {dateText(p.today)} · {p.demo ? "Mô phỏng GPS và ảnh" : "Ghi vị trí khi đến và rời điểm"}
         </small>
       )}
-      {page === "track" ? (
+      {page === "today" ? (
+        <Today
+          p={p}
+          open={open}
+          message={msg}
+          go={(name, id) => {
+            setCity("");
+            setOwner("");
+            setWeek("");
+            navigate(name, id);
+          }}
+        />
+      ) : page === "track" ? (
         <Tracking
           p={p}
           open={open}
@@ -509,26 +520,24 @@ export function Board(p: BoardProps) {
                 ))}
               </select>
             )}
-            {page !== "today" && (
-              <select
-                aria-label="Tuần"
-                value={week}
-                onChange={(e) => {
-                  setWeek(e.target.value);
-                  select("");
-                }}
-              >
-                <option value="">Tất cả tuần</option>
-                {[...new Set(p.routes.map((x) => x.week))]
-                  .sort()
-                  .reverse()
-                  .map((x) => (
-                    <option key={x} value={x}>
-                      Tuần {dateText(x)}
-                    </option>
-                  ))}
-              </select>
-            )}
+            <select
+              aria-label="Tuần"
+              value={week}
+              onChange={(e) => {
+                setWeek(e.target.value);
+                select("");
+              }}
+            >
+              <option value="">Tất cả tuần</option>
+              {[...new Set(p.routes.map((x) => x.week))]
+                .sort()
+                .reverse()
+                .map((x) => (
+                  <option key={x} value={x}>
+                    Tuần {dateText(x)}
+                  </option>
+                ))}
+            </select>
             <select
               aria-label="Khu vực"
               value={city}
@@ -551,7 +560,7 @@ export function Board(p: BoardProps) {
                 className="panel"
                 aria-pressed={filter === v}
                 onClick={() => {
-                  if (!["today", "history", "map"].includes(page)) navigate("history", selected);
+                  if (!["history", "map"].includes(page)) navigate("history", selected);
                   choose(filter === v ? "" : v);
                 }}
               >
@@ -622,10 +631,10 @@ export function Board(p: BoardProps) {
             ))}
           {page === "map" && <MapView rows={visible} open={({ r }) => navigate("week", r.id)} />}
           {page === "report" && <Reports p={p} rows={rows} routes={current} />}
-          {(["today", "history", "map"].includes(page) || (page === "week" && picked)) && (
+          {(["history", "map"].includes(page) || (page === "week" && picked)) && (
             <div className="vt-cards">{visible.map(card)}</div>
           )}
-          {(!current.length || (!visible.length && ["today", "history", "map"].includes(page))) && (
+          {(!current.length || (!visible.length && ["history", "map"].includes(page))) && (
             <section className="vt-box vt-stack">
               <h3>Chưa có điểm phù hợp</h3>
               <span>Chọn tuần khác, bỏ lọc hoặc lập kế hoạch mới.</span>

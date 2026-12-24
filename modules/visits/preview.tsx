@@ -3,6 +3,7 @@ import { Route, Camera, MapPin } from "lucide-react";
 import { z } from "zod";
 import { useSales } from "../../components/crm/useSales";
 import { saleValue } from "../../lib/crm/sales-calc";
+import { figuresOf } from "../../lib/crm/customer-360";
 import { routes } from "../../lib/crm/relations";
 import { reps } from "../../lib/crm/presentation";
 import { Board } from "./Board";
@@ -371,6 +372,16 @@ export function VisitPreview() {
       today={m.today}
       routes={visible}
       actor={actor}
+      daily={{ view: p.dview, metric: p.dmetric, person: p.dperson, area: p.darea }}
+      onDaily={({ view, metric, person, area }) =>
+        m.set({ dview: view ?? "", dmetric: metric ?? "", dperson: person ?? "", darea: area ?? "" }, true)
+      }
+      profile={(id) => {
+        const row = m.db[id];
+        if (row?.kind !== "customer" || !row.active || row.mergedInto) return;
+        const { count, sales, debt, late, last } = figuresOf(m.db, row, m.today);
+        return { address: row.address ?? "", phone: row.phone ?? "", count, sales, debt, late, last };
+      }}
       staff={(actor.leader ? previewStaff : [actor.id]).map((id) => ({ id, name: id }))}
       tracking={{ day: p.tday, person: previewStaff[Number(p.tperson) - 1], section: p.tsection, area: p.tarea }}
       onTrack={(next) =>
@@ -385,11 +396,15 @@ export function VisitPreview() {
       reveal={reveal}
       CapturePanel={Simulate}
       initial={p.tour}
+      focusStop={p.focusStop}
       legacy={legacy?.points}
       preselect={legacy?.customer || p.from}
       defaultPage={p.view === "new" ? "new" : p.vt}
-      onNavigate={(tour, vt) => m.set({ tour: tour || "all", vt, view: "", type: "", from: "" }, true)}
-      clientHref={(id) => m.href("crm-customers", { view: id })}
+      onNavigate={(tour, vt) =>
+        m.set({ tour: tour || "all", vt, view: "", type: "", from: "", focusStop: "" }, true)
+      }
+      clientHref={(id, visit) => m.href("crm-customers", { view: id, visit: visit ?? "" })}
+      recordHref={(record, visit) => m.href(routes[record.kind], { view: record.id, visit })}
       activitiesHref={m.href("crm-activities")}
       create={create}
     />
@@ -430,13 +445,23 @@ export function VisitArea({ children }: { children: ReactNode }) {
 function ReturnLink({ stop }: { stop: string }) {
   const { m, visible } = usePreview(),
     row = entries(visible).find((x) => x.s.id === stop);
-  return row ? (
+  if (!row) return null;
+  const inDay =
+    (row.s.day === m.today || row.s.events.length === 1) && ["Đã duyệt", "Đã kết thúc"].includes(row.r.status);
+  return (
     <div className="vt vt-actions">
-      <a className="vt-jump" href={m.href("crm-activities", { tour: row.r.id, vt: "history" })}>
+      <a
+        className="vt-jump"
+        href={m.href("crm-activities", {
+          tour: row.r.id,
+          vt: inDay ? "today" : "history",
+          focusStop: inDay ? row.s.id : "",
+        })}
+      >
         Về lượt ghé · {row.s.site}
       </a>
     </div>
-  ) : null;
+  );
 }
 export function VisitEntry({ back = false }: { back?: boolean }) {
   const m = useSales();

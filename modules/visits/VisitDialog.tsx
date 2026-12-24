@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { planNotes } from "./logic/today";
 import { Camera, MapPin, Plus, X, Trash2 } from "lucide-react";
 import { monday, flags, issues, type Op, type Trip, type Stop, type Visit, type Cost } from "./logic/routes";
 import { timeText, dateText } from "./logic/summary";
@@ -269,6 +270,15 @@ export function VisitDialog({
       value={capture}
     />
   );
+  const preview =
+    mode === "decide"
+      ? r?.stops
+      : mode === "plan"
+        ? points
+        : mode === "extra"
+          ? [...(r?.stops ?? []), ...points]
+          : undefined;
+  const warnings = preview ? planNotes(p.routes, p.clients, r?.owner ?? p.actor.id, route, preview) : [];
   let body: ReactNode;
   if (mode === "plan" || mode === "extra")
     body = (
@@ -477,20 +487,24 @@ export function VisitDialog({
       </>
     );
   if (mode === "proof") body = <Proof p={p} r={r!} file={proof!} />;
+  const used =
+    mode === "link" ? new Set(p.routes.flatMap((route) => route.stops.flatMap((stop) => stop.links))) : undefined;
+  const available = used ? p.links.filter((l) => l.customer === s?.customer && !used.has(l.id)) : [];
   if (mode === "link")
     body = (
       <label>
         Hồ sơ của khách
         <select name="record" required>
           <option value="">Chọn hồ sơ</option>
-          {p.links
-            .filter((l) => l.customer === s?.customer && !s.links.includes(l.id))
-            .map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.id}
-              </option>
-            ))}
+          {available.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.id}
+            </option>
+          ))}
         </select>
+        {!available.length && (
+          <small>Không còn hồ sơ cùng khách có thể gắn. Mỗi hồ sơ chỉ gắn với một lượt ghé.</small>
+        )}
       </label>
     );
   return (
@@ -511,7 +525,17 @@ export function VisitDialog({
             <X size={17} />
           </button>
         </header>
-        <div className="vt-stack vt-middle">{body}</div>
+        <div className="vt-stack vt-middle">
+          {body}
+          {!!warnings.length && (
+            <section className="vt-note" role="status">
+              <b>Đối chiếu lịch trước khi xác nhận</b>
+              {warnings.map((t) => (
+                <p key={t}>{t}</p>
+              ))}
+            </section>
+          )}
+        </div>
         {error && (
           <div role="alert" className="vt-note">
             {error}
@@ -534,7 +558,11 @@ export function VisitDialog({
                 Đóng
               </button>
               {mode !== "proof" && (
-                <button type="submit" className="vt-main" disabled={busy}>
+                <button
+                  type="submit"
+                  className="vt-main"
+                  disabled={busy || (mode === "link" && !available.length)}
+                >
                   {busy
                     ? "Đang lưu…"
                     : mode === "in"
