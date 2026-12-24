@@ -10,12 +10,12 @@ import {
   ClipboardCheck,
   Ellipsis,
   FileText,
-  LockKeyhole,
   Pin,
   Reply,
   Smile,
+  ThumbsUp,
 } from "lucide-react";
-import { emojis, memberName } from "../../../lib/group/chat-rooms";
+import { emojis, memberName, seenAt } from "../../../lib/group/chat-rooms";
 import { seenBy, textOf, type Item } from "../../../lib/group/chat-view";
 import { mediaHead, titles } from "../../../lib/group/model";
 import { usePhone } from "../usePhoneKeyboard";
@@ -25,12 +25,12 @@ import { Avatar, CardView, clock, day, Rich } from "./parts";
 const near = 5 * 60000;
 export function Log({ look }: { look: (last: string) => void }) {
   const c = useCurrent()!,
-    { items, room, me } = c,
+    { shown: items, room, me } = c,
     list = useRef<HTMLDivElement>(null),
     [since, hold] = useState<string | null>(null),
     [low, sink] = useState(true),
     last = items.at(-1)?.id,
-    seen = room.seen[me.id];
+    seen = c.split ? seenAt(room, me.id, c.side) : room.seen[me.id];
   // Runs only while the log is really on screen, so a room behind another
   // page never counts as read.
   const visible = useCallback(() => {
@@ -64,11 +64,12 @@ export function Log({ look }: { look: (last: string) => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [last, visible, mine]);
 
-  const at = since === null ? -1 : items.findIndex((i) => i.id === since),
+  // Counted in the whole room: the mark may be a message of the other side.
+  const at = since === null ? -1 : c.items.findIndex((i) => i.id === since),
     fresh =
       since === null || (since && at < 0)
         ? undefined
-        : items.slice(at + 1).find((i) => !i.mine)?.id,
+        : c.items.slice(at + 1).find((i) => !i.mine && items.includes(i))?.id,
     own = items.findLast((i) => i.mine && !i.step);
   return (
     <div className="cr-log">
@@ -118,7 +119,13 @@ export function Log({ look }: { look: (last: string) => void }) {
           );
         })}
         {!items.length && (
-          <p className="vc-empty">Hãy gửi tin nhắn đầu tiên cho nhóm.</p>
+          <p className="vc-empty">
+            {c.split && c.side === "out"
+              ? "Chưa có tin nào ở ngăn này. " +
+                c.outside.join(", ") +
+                " đọc được mọi tin bạn gửi ở đây."
+              : "Hãy gửi tin nhắn đầu tiên cho nhóm."}
+          </p>
         )}
       </div>
       {!low && (
@@ -183,10 +190,7 @@ function Bubble({ c, i, joined }: { c: Current; i: Item; joined: boolean }) {
   return (
     <div
       className={
-        "vc-msg" +
-        (i.mine ? " vc-own" : "") +
-        (joined ? " cr-next" : "") +
-        (i.internal && c.outside.length ? " cr-inside" : "")
+        "vc-msg" + (i.mine ? " vc-own" : "") + (joined ? " cr-next" : "")
       }
     >
       {!i.mine && <Avatar label={i.who} title={i.who} />}
@@ -197,12 +201,6 @@ function Bubble({ c, i, joined }: { c: Current; i: Item; joined: boolean }) {
             {i.outside && !i.mine && <em className="cr-out">Người ngoài</em>}
             {!i.outside && !m && i.event && " · " + titles[i.event.position]}
             {" · " + clock(i.at)}
-            {i.internal && !!c.outside.length && (
-              <span>
-                <LockKeyhole size={11} />
-                Nội bộ
-              </span>
-            )}
           </small>
         )}
         <div className="cr-line">
@@ -251,6 +249,19 @@ function Bubble({ c, i, joined }: { c: Current; i: Item; joined: boolean }) {
               <Pin className="cr-pin" size={12} aria-label="Đã ghim" />
             )}
           </div>
+          {phone &&
+            !i.mine &&
+            !m?.recalled &&
+            !c.room.reactions[i.id]?.[c.me.id] && (
+              <button
+                type="button"
+                className="cr-like"
+                aria-label={"Thích tin của " + i.who}
+                onClick={() => react("👍")}
+              >
+                <ThumbsUp size={15} />
+              </button>
+            )}
           {!m?.recalled && (
             <div className="cr-do">
               <button

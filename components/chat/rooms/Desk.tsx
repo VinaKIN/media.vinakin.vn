@@ -5,24 +5,33 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ArrowLeft, Info, MessageCircle, ShieldAlert } from "lucide-react";
+import {
+  ArrowLeft,
+  Info,
+  LockKeyhole,
+  MessageCircle,
+  Users,
+} from "lucide-react";
 import type { Person } from "../../../lib/group/chat-people";
 import { quiet, type Device } from "../../../lib/group/chat-prefs";
 import {
   applyRoom,
   memberOf,
+  hasOutside,
   roomCommand,
   type Rooms,
+  type Side,
 } from "../../../lib/group/chat-rooms";
 import {
   callsMe,
   cardLabel,
   itemsOf,
+  onSide,
   outsiders,
   projectView,
   textOf,
   titleOf,
-  unreadItems,
+  unreadBySide,
   type Item,
 } from "../../../lib/group/chat-view";
 import { pending, type Section } from "../../../lib/group/chat-work";
@@ -37,6 +46,7 @@ import { HubFrame, RoomInfo, RoomTools } from "../HubTools";
 import { Workspace } from "../Workspace";
 import { Compose } from "./Compose";
 import {
+  useCurrent,
   CurrentContext,
   DeskContext,
   type Current,
@@ -48,7 +58,14 @@ import {
 import { DeskDialogs, RoomDialogs } from "./Dialogs";
 import { Inbox } from "./Inbox";
 import { Log } from "./Log";
-import { DueBar, GroupPanel, PinBar, RoomButtons } from "./Panel";
+import {
+  CallButtons,
+  DueBar,
+  GroupPanel,
+  PinBar,
+  RoomButtons,
+  WaitBar,
+} from "./Panel";
 import { Avatar } from "./parts";
 import {
   saveDevice,
@@ -87,7 +104,8 @@ export function Desk(props: DeskProps) {
   const [chosen, choose] = useState(props.selected),
     [page, turn] = useState<Section>(props.selected ? "messages" : "home"),
     [dialog, ask] = useState<Dialog | null>(null),
-    [target, aim] = useState("");
+    [target, aim] = useState(""),
+    [sides, setSides] = useState<Record<string, Side>>({});
   // Projects registered after the groups were first saved get a room on the fly.
   const rooms = useMemo<Rooms | null>(
     () => state && complete(state, base),
@@ -103,7 +121,7 @@ export function Desk(props: DeskProps) {
       .filter((r) => memberOf(r, me.id))
       .map((room) => {
         const items = itemsOf(room, me.id, v),
-          fresh = unreadItems(items, room.seen[me.id]);
+          fresh = unreadBySide(room, items, me.id).all;
         return {
           room,
           items,
@@ -144,8 +162,23 @@ export function Desk(props: DeskProps) {
     },
     [show],
   );
+  // Shows a message, on whichever side of the room it is.
+  const reach = useCallback(
+    (room: string, message: string) => {
+      const item = entries
+        .find((e) => e.room.id === room)
+        ?.items.find((i) => i.id === message);
+      if (item && !item.step)
+        setSides((s) => ({ ...s, [room]: item.internal ? "in" : "out" }));
+      aim(message);
+    },
+    [entries],
+  );
   const open = useCallback(
     (room: string, message = "") => {
+      const e = entries.find((x) => x.room.id === room);
+      if (message) reach(room, message);
+      else if (e) setSides((s) => ({ ...s, [room]: firstSide(e, me.id) }));
       choose(room);
       aim(message);
       turn("messages");
@@ -157,7 +190,7 @@ export function Desk(props: DeskProps) {
     },
     // The setters of the parent never change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [prefs, save, show],
+    [prefs, save, show, entries, reach],
   );
   useEffect(() => {
     if (!target) return;
@@ -354,10 +387,12 @@ export function Desk(props: DeskProps) {
       key={entry.room.id}
       desk={desk}
       entry={entry}
+      chosen={sides[entry.room.id]}
+      turn={(side) => setSides((s) => ({ ...s, [entry.room.id]: side }))}
       back={() => show("list")}
       jump={(id) => {
         if (small()) show("room");
-        flash(id);
+        reach(entry.room.id, id);
       }}
       toggle={() => {
         if (!wide()) return show(pane === "details" ? "room" : "details");
@@ -433,6 +468,7 @@ export function Desk(props: DeskProps) {
                     }),
             }}
             show={reveal}
+            reach={(id) => reach(project.id, id)}
           >
             {inbox}
           </HubScope>
@@ -486,6 +522,11 @@ function complete(s: Rooms, v: View): Rooms {
     ],
   };
 }
+// A room opens on the inside, unless only the shared side has news.
+function firstSide(e: Entry, me: string): Side {
+  const fresh = unreadBySide(e.room, e.items, me);
+  return fresh.out.length && !fresh.in.length ? "out" : "in";
+}
 function flash(id: string) {
   const node = document.getElementById("event-" + id);
   node?.scrollIntoView?.({ block: "center", behavior: "smooth" });
@@ -498,6 +539,8 @@ function flash(id: string) {
 function Conversation({
   desk,
   entry,
+  chosen,
+  turn,
   back,
   jump,
   toggle,
@@ -505,6 +548,8 @@ function Conversation({
 }: {
   desk: DeskValue;
   entry: Entry;
+  chosen?: Side;
+  turn: (s: Side) => void;
   back: () => void;
   jump: (id: string) => void;
   toggle: () => void;
@@ -514,8 +559,12 @@ function Conversation({
     mine = memberOf(room, desk.me.id)!,
     [reply, respond] = useState<Item>(),
     // Kept from when the room was opened, for the summary.
-    [fresh] = useState(() => unreadItems(items, room.seen[desk.me.id])),
-    outside = outsiders(room).filter((n) => n !== desk.me.name);
+    [fresh] = useState(() => unreadBySide(room, items, desk.me.id).all),
+    [first] = useState(() => firstSide(entry, desk.me.id)),
+    outside = outsiders(room).filter((n) => n !== desk.me.name),
+    split = !desk.me.outside && hasOutside(room),
+    side = split ? (chosen ?? first) : desk.me.outside ? "out" : "in",
+    unread = unreadBySide(room, items, desk.me.id);
   const c: Current = {
     ...desk,
     entry,
@@ -529,9 +578,20 @@ function Conversation({
     reply:
       reply && items.find((i) => i.id === reply.id && !i.message?.recalled),
     respond,
+    side,
+    split,
+    shown: split ? items.filter((i) => onSide(i, side)) : items,
+    turn: (s) => {
+      // A quote from one side must not travel to the other.
+      respond(undefined);
+      turn(s);
+    },
+    waits: { in: unread.in.length, out: unread.out.length },
     fresh,
     jump,
   };
+  // Nobody follows a quote across: jumping to the other side drops it too.
+  if (c.reply && split && !onSide(c.reply, side)) c.reply = undefined;
   const { me } = desk,
     look = useCallback(
       (last: string) => {
@@ -541,13 +601,18 @@ function Conversation({
             ? applyRoom(
                 s,
                 me.id,
-                { op: "seen", room: room.id, message: last },
+                {
+                  op: "seen",
+                  room: room.id,
+                  message: last,
+                  ...(split ? { side } : {}),
+                },
                 new Date().toISOString(),
               )
             : s,
         );
       },
-      [me.id, room.id],
+      [me.id, room.id, split, side],
     );
   const staff = room.members.length - outsiders(room).length;
   const wrap = (children: ReactNode) => (
@@ -581,6 +646,7 @@ function Conversation({
             </small>
           </div>
           <RoomButtons />
+          <CallButtons />
           <RoomTools />
           <button
             className="vc-icon vc-info"
@@ -592,22 +658,50 @@ function Conversation({
             <Info size={19} />
           </button>
         </div>
-        {!!c.outside.length && room.kind === "group" && (
-          <p className="cr-banner">
-            <ShieldAlert size={14} />
-            Phòng có người ngoài: {c.outside.join(", ")}. Kiểm tra phạm vi trước
-            khi gửi.
-          </p>
-        )}
+        <Sides />
+        <WaitBar />
         <PinBar />
         <DueBar />
-        <Log look={look} />
-        <Compose />
+        <Log key={"log-" + side} look={look} />
+        <Compose key={"o-" + side} />
       </div>
       <RoomInfo close={hide}>
         <GroupPanel close={hide} />
       </RoomInfo>
       <RoomDialogs />
     </>,
+  );
+}
+
+// The dealer's name when there is one, else how many people are outside.
+export const outName = (c: Current) =>
+  c.outside.length === 1
+    ? c.outside[0]
+    : (c.room.kind === "project" ? "Đại lý" : "Người ngoài") +
+      " · " +
+      c.outside.length;
+function Sides() {
+  const c = useCurrent()!;
+  if (!c.split) return null;
+  return (
+    <div className="cr-sides" role="group" aria-label="Ngăn trò chuyện">
+      {(["in", "out"] as const).map((s) => (
+        <button
+          key={s}
+          type="button"
+          className={"cr-side-" + s}
+          aria-pressed={c.side === s}
+          onClick={() => c.side !== s && c.turn(s)}
+        >
+          {s === "in" ? <LockKeyhole size={14} /> : <Users size={15} />}
+          <span>{s === "in" ? "Nội bộ" : outName(c)}</span>
+          {!!c.waits[s] && c.side !== s && (
+            <b aria-label={c.waits[s] + " tin mới"}>
+              {c.waits[s] > 99 ? "99+" : c.waits[s]}
+            </b>
+          )}
+        </button>
+      ))}
+    </div>
   );
 }

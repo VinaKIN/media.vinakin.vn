@@ -191,3 +191,22 @@ export function CardView({ card }: { card: Card }) {
     </span>
   );
 }
+
+// Hands a text to another app through the phone's own share list. Browsers
+// without one, Zalo's included, get it copied. Returns what to tell the person.
+export async function sendOut(text: string, url = "") {
+  if (typeof navigator.share === "function")
+    try {
+      await navigator.share({ text, ...(url ? { url } : {}) });
+      return "";
+    } catch (e) {
+      // Closed without choosing an app: nothing to say.
+      if (e instanceof DOMException && e.name === "AbortError") return "";
+    }
+  try {
+    await navigator.clipboard.writeText(text + (url ? "\n" + url : ""));
+    return "Đã chép. Mở Zalo, chọn người nhận rồi dán.";
+  } catch {
+    return "Chưa chép được. Bạn giữ tay lên chữ để chép.";
+  }
+}

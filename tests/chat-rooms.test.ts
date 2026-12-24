@@ -16,12 +16,17 @@ import {
 } from "../lib/group/chat-rooms";
 import { meOf, people, personas } from "../lib/group/chat-people";
 import {
+  dialUrl,
   emptyPrefs,
+  phoneOf,
   quiet,
   readDevice,
   readPrefs,
+  zaloUrl,
 } from "../lib/group/chat-prefs";
 import { qr } from "../lib/group/qr";
+import { itemsOf, onSide, seenBy, unreadBySide } from "../lib/group/chat-view";
+import { demoView, initialDemo } from "../lib/group/demo";
 
 const now = "2026-12-24T03:00:00.000Z",
   later = "2026-12-25T03:00:00.000Z",
@@ -445,7 +450,17 @@ test("Nhắc tên, tắt thông báo và thiết lập riêng", () => {
   assert.ok(quiet(p, "a", now) && quiet(p, "b", now));
   assert.ok(!quiet(p, "b", "2026-12-26T00:00:00.000Z") && !quiet(p, "c", now));
   assert.equal(readPrefs('{"pins":1}'), null);
-  assert.deepEqual(readDevice("{"), { drafts: {}, roomy: false, panel: true });
+  assert.deepEqual(readDevice("{"), {
+    drafts: {},
+    roomy: false,
+    panel: true,
+    phones: {},
+  });
+  // Saved before phone numbers were kept.
+  assert.deepEqual(
+    readDevice('{"drafts":{},"roomy":true,"panel":false}').phones,
+    {},
+  );
 });
 test("Mã QR: khung đúng cỡ, ba ô định vị, liên kết quá dài thì báo", () => {
   for (const n of [5, 40, 90, 180, 213]) {
@@ -459,4 +474,100 @@ test("Mã QR: khung đúng cỡ, ba ô định vị, liên kết quá dài thì 
       for (let i = 0; i < 7; i++) assert.ok(g[y][x + i] && g[y + 6][x + i]);
   }
   assert.throws(() => qr("a".repeat(214)), /quá dài/);
+});
+
+test("Hai ngăn đọc riêng: xem ngăn này không làm ngăn kia thành đã đọc", () => {
+  const d = withGuest();
+  d.say("ql-1", "t2", "Tin trong nhà", true);
+  d.say("kh-1", "t3", "Chị cần thêm mẫu");
+  d.say("ql-1", "t4", "Tin trong nhà nữa", true);
+  const view = demoView(initialDemo(), "sale"),
+    waits = (who = "sale-1") => {
+      const u = unreadBySide(d.room(), itemsOf(d.room(), who, view), who);
+      return [u.in.length, u.out.length, u.all.length];
+    };
+  assert.deepEqual(waits(), [2, 1, 3]);
+  // Rooms saved before the two sides have one mark for both.
+  assert.equal(d.room().seenOut, undefined);
+  d.do("sale-1", { op: "seen", room: "n1", message: "t4", side: "in" });
+  assert.deepEqual(waits(), [0, 1, 1]);
+  d.do("sale-1", { op: "seen", room: "n1", message: "t3", side: "out" });
+  assert.deepEqual(waits(), [0, 0, 0]);
+  d.say("kh-1", "t5", "Còn màu nào nữa em?");
+  assert.deepEqual(waits(), [0, 1, 1]);
+  const items = itemsOf(d.room(), "sale-1", view);
+  assert.ok(items.every((i) => onSide(i, "in") !== onSide(i, "out")));
+  // An outsider never counts as a reader of an internal message.
+  d.do("kh-1", { op: "seen", room: "n1", message: "t5" });
+  assert.ok(!seenBy(d.room(), items, "t4").some((m) => m.id === "kh-1"));
+});
+test("Mời đại lý vào thẳng công trình: chỉ đọc ngăn chung, không thấy mẫu và báo giá", () => {
+  const d = desk(seedRooms()),
+    project = initialDemo().projects[0].id,
+    ask = {
+      op: "invite",
+      room: project,
+      id: "moi-ct",
+      token,
+      until: later,
+      max: 2,
+    } as const,
+    say = (by: string, id: string, text: string, internal: boolean) =>
+      d.do(by, { op: "say", room: project, id, text, internal });
+  refuse(() => d.do("ql-1", ask), /Chỉ trưởng nhóm/);
+  refuse(() => d.do("dl-1", ask), /Chỉ trưởng nhóm/);
+  d.do("sale-1", ask);
+  say("sale-1", "c1", "Gửi đại lý trước khi mời", false);
+  d.s = askToJoin(d.s, token, "khach-tu", "Anh Tú", now);
+  d.do("sale-1", {
+    op: "answer",
+    room: project,
+    guest: "khach-tu",
+    accept: true,
+  });
+  say("sale-1", "c2", "Giá nhập trong nhà", true);
+  say("sale-1", "c3", "Mời anh xem giúp", false);
+  const seen = guestView(d.s, token, "khach-tu", now);
+  assert.equal(seen.status, "in");
+  if (seen.status !== "in") return;
+  assert.deepEqual(
+    seen.messages.map((m) => m.text),
+    ["Mời anh xem giúp"],
+  );
+  // Steps of the project are in another store and never reach this page.
+  assert.doesNotMatch(JSON.stringify(seen), /mẫu|báo giá|Giá nhập|trước khi/i);
+  refuse(() => say("khach-tu", "c4", "Thử gửi nội bộ", true), /nội bộ/);
+  const steps = initialDemo().events.filter((e) => e.project === project);
+  refuse(
+    () =>
+      d.do("khach-tu", {
+        op: "react",
+        room: project,
+        message: steps[0].id,
+        emoji: "👍",
+      }),
+    /Không tìm thấy/,
+  );
+  say("khach-tu", "c5", "Anh nhận được rồi", false);
+  const view = demoView(initialDemo(), "sale"),
+    items = itemsOf(
+      d.s.rooms.find((r) => r.id === project)!,
+      "sale-1",
+      view,
+    ),
+    got = items.find((i) => i.id === "c5");
+  assert.ok(got?.outside && !got.internal && got.who === "Anh Tú");
+  assert.equal(items.at(-1), got);
+  d.do("khach-tu", { op: "leave", room: project });
+  assert.equal(guestView(d.s, token, "khach-tu", now).status, "ask");
+  refuse(() => d.do("sale-2", { op: "leave", room: project }), /không ở trong/);
+  refuse(() => d.do("ql-1", { op: "leave", room: project }), /không đổi được/);
+});
+test("Số điện thoại để gọi: nhận cách ghi quen dùng, bỏ số sai", () => {
+  for (const s of ["0900 000 123", "+84 900 000 123", "0900.000.123"])
+    assert.equal(phoneOf(s), "0900000123");
+  for (const s of ["", "0900 00", "900000123", "tel:0900000123", "0900abc123"])
+    assert.equal(phoneOf(s), "");
+  assert.equal(dialUrl("0900000123"), "tel:0900000123");
+  assert.equal(zaloUrl("0900000123"), "https://zalo.me/0900000123");
 });

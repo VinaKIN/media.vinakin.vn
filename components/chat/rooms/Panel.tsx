@@ -10,6 +10,7 @@ import {
   IdCard,
   Link2,
   ListChecks,
+  Phone,
   Keyboard,
   Pin,
   Plus,
@@ -20,6 +21,7 @@ import {
   Trash2,
   UserRoundPlus,
   Users,
+  Video,
   X,
 } from "lucide-react";
 import { staff } from "../../../lib/group/chat-people";
@@ -149,6 +151,28 @@ function MemberRow({ c, m }: { c: Current; m: Member }) {
     row
   );
 }
+export function Waiting({ c }: { c: Current }) {
+  const { room } = c,
+    answer = (guest: string, accept: boolean) => () =>
+      c.run({ op: "answer", room: room.id, guest, accept });
+  return room.waiting.map((g) => (
+    <PersonRow
+      key={g.id}
+      name={g.name}
+      outside
+      info={"Xin vào lúc " + when(g.at)}
+    >
+      <span className="cr-acts">
+        <button type="button" className="cr-yes" onClick={answer(g.id, true)}>
+          Duyệt
+        </button>
+        <button type="button" onClick={answer(g.id, false)}>
+          Từ chối
+        </button>
+      </span>
+    </PersonRow>
+  ));
+}
 export function MembersCard() {
   const c = useCurrent();
   if (!c) return null;
@@ -161,42 +185,7 @@ export function MembersCard() {
           icon={<UserRoundPlus size={16} />}
           title={"Chờ bạn duyệt · " + room.waiting.length}
         >
-          {room.waiting.map((g) => (
-            <PersonRow
-              key={g.id}
-              name={g.name}
-              outside
-              info={"Xin vào lúc " + when(g.at)}
-            >
-              <span className="cr-acts">
-                <button
-                  className="cr-yes"
-                  onClick={() =>
-                    c.run({
-                      op: "answer",
-                      room: room.id,
-                      guest: g.id,
-                      accept: true,
-                    })
-                  }
-                >
-                  Duyệt
-                </button>
-                <button
-                  onClick={() =>
-                    c.run({
-                      op: "answer",
-                      room: room.id,
-                      guest: g.id,
-                      accept: false,
-                    })
-                  }
-                >
-                  Từ chối
-                </button>
-              </span>
-            </PersonRow>
-          ))}
+          <Waiting c={c} />
         </Card>
       )}
       <Card
@@ -214,34 +203,18 @@ export function MembersCard() {
           .map((m) => (
             <MemberRow key={m.id} c={c} m={m} />
           ))}
-        {room.kind === "group" && lead && !room.closed && (
+        {room.kind !== "direct" && lead && !room.closed && (
           <button
             className="cr-invite"
             onClick={() => c.show({ kind: "invite" })}
           >
             <QrCode size={16} />
-            Mời người ngoài bằng mã QR
+            {room.kind === "project"
+              ? "Mời đại lý bằng liên kết, mã QR"
+              : "Mời người ngoài bằng mã QR"}
             {room.invites.some((i) => usable(i, c.now)) && (
               <small>Đang có mã mở</small>
             )}
-          </button>
-        )}
-        {room.kind === "project" && !c.me.outside && (
-          <button
-            className="cr-invite"
-            onClick={() =>
-              c.show({
-                kind: "new",
-                name: (room.name + " · với khách").slice(0, 80),
-                link: { kind: "project", id: room.id },
-              })
-            }
-          >
-            <QrCode size={16} />
-            Tạo nhóm riêng với người ngoài
-            <small>
-              Phòng công trình có mẫu và báo giá nên không mời thẳng.
-            </small>
           </button>
         )}
       </Card>
@@ -514,7 +487,7 @@ export function QuickRow() {
           Thêm người
         </button>
       )}
-      {c.room.kind === "group" && c.lead && (
+      {c.room.kind !== "direct" && c.lead && (
         <button
           disabled={c.room.closed}
           onClick={() => c.show({ kind: "invite" })}
@@ -679,6 +652,49 @@ export function DueBar() {
         </button>
       </div>
     ));
+}
+
+// Someone scanned the code: the lead answers without looking for the place.
+export function WaitBar() {
+  const c = useCurrent()!,
+    n = c.room.waiting.length;
+  if (!n || !c.lead) return null;
+  return (
+    <div className="cr-pinned cr-due" role="status">
+      <UserRoundPlus size={14} />
+      <span>
+        <strong>{n > 1 ? n + " người" : c.room.waiting[0].name}</strong> xin vào
+        phòng
+      </span>
+      <button className="cr-link" onClick={() => c.show({ kind: "invite" })}>
+        Xem và duyệt
+      </button>
+    </div>
+  );
+}
+export function CallButtons() {
+  const c = useCurrent();
+  if (!c || c.me.outside) return null;
+  return (
+    <span className="cr-calls">
+      <button
+        className="vc-icon"
+        title="Gọi điện"
+        aria-label="Gọi điện"
+        onClick={() => c.show({ kind: "call", video: false })}
+      >
+        <Phone size={18} />
+      </button>
+      <button
+        className="vc-icon"
+        title="Gọi video qua Zalo"
+        aria-label="Gọi video qua Zalo"
+        onClick={() => c.show({ kind: "call", video: true })}
+      >
+        <Video size={19} />
+      </button>
+    </span>
+  );
 }
 
 // In the room head on a computer, in the information panel on a phone.

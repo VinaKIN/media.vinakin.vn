@@ -2,18 +2,21 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   AlarmClock,
   AtSign,
+  Camera,
   ChartNoAxesColumn,
   CirclePlus,
   ClipboardList,
   FileText,
   IdCard,
-  LockKeyhole,
   MessageSquareQuote,
+  Mic,
   Paperclip,
+  QrCode,
   Send,
   Smile,
-  Users,
   X,
+  Zap,
+  type LucideIcon,
 } from "lucide-react";
 import { allName, emojis, memberName } from "../../../lib/group/chat-rooms";
 import { textOf } from "../../../lib/group/chat-view";
@@ -21,12 +24,13 @@ import { fold } from "../../../lib/group/chat-work";
 import { can, mediaHead } from "../../../lib/group/model";
 import { Modal } from "../Agenda";
 import { useHub } from "../HubContext";
-import { ComposerTools, QuickCommands } from "../HubTools";
+import { QuickCommands } from "../HubTools";
+import { useBack } from "../useBack";
 import { usePhone } from "../usePhoneKeyboard";
 import { useCurrent } from "./context";
 import { saveDevice, useDevice } from "./store";
 
-// Rooms where this person switched the question off, until the page closes.
+// Rooms where this person already confirmed who reads the shared side.
 const agreed = new Set<string>();
 const typed = /(^|\s)@([\p{L}\p{N} ]{0,24})$/u;
 
@@ -35,7 +39,9 @@ export function Compose() {
     hub = useHub(),
     { room, me } = c,
     project = room.kind === "project",
-    slot = me.id + "." + room.id,
+    // Unsent text stays on the side it was written for.
+    slot =
+      me.id + "." + room.id + (c.split && c.side === "out" ? ".ngoai" : ""),
     staff = !me.outside,
     limit = project ? 1200 : 2000,
     phone = usePhone(),
@@ -44,9 +50,7 @@ export function Compose() {
     // Nothing typed since the room opened: show the unsent text kept earlier.
     [fresh, put] = useState<string>(),
     text = fresh ?? kept ?? "",
-    [inside, scope] = useState(staff),
     [asking, ask] = useState(false),
-    [again, stop] = useState(false),
     [attach, share] = useState(""),
     [tool, open] = useState<"mention" | "file" | "smile" | "quick" | null>(
       null,
@@ -54,10 +58,8 @@ export function Compose() {
     [more, setMore] = useState(false),
     [busy, hold] = useState(false);
   const shut = room.closed || (room.onlyLead && !c.helper);
-  // A quote of an internal message can only be sent to insiders.
-  const locked = !!c.reply?.internal,
-    internal = staff && (inside || locked || !c.outside.length),
-    outName = project ? "Cùng đại lý" : "Người ngoài";
+  const internal = c.side === "in";
+  useBack(more && phone, () => setMore(false));
   useEffect(() => {
     if (c.reply) input.current?.focus();
   }, [c.reply]);
@@ -97,11 +99,11 @@ export function Compose() {
       if (hub.run(text)) setText("");
       return;
     }
-    if (staff && !internal && !agreed.has(slot)) return ask(true);
+    if (c.split && !internal && (attach || !agreed.has(slot))) return ask(true);
     await deliver();
   }
   async function deliver() {
-    if (again) agreed.add(slot);
+    if (c.split && !internal) agreed.add(slot);
     ask(false);
     hold(true);
     const ok = await c.say(room.id, {
@@ -114,7 +116,6 @@ export function Compose() {
     if (!ok) return;
     setText("");
     c.respond(undefined);
-    if (!agreed.has(slot)) scope(staff);
     share("");
     open(null);
     setMore(false);
@@ -132,13 +133,90 @@ export function Compose() {
     open(tool === kind ? null : kind);
     if (kind === "mention" && tool !== kind) input.current?.focus();
   };
+  type Do = { icon: LucideIcon; name: string; run: () => void; on?: boolean };
+  const actions: Do[] = [
+    {
+      icon: AtSign,
+      name: "Nhắc tên",
+      run: pop("mention"),
+      on: tool === "mention",
+    },
+    { icon: Smile, name: "Biểu cảm", run: pop("smile"), on: tool === "smile" },
+    ...(project && can(c.v, "share")
+      ? [
+          {
+            icon: Paperclip,
+            name: "Tệp công trình",
+            run: pop("file"),
+            on: tool === "file",
+          },
+        ]
+      : []),
+    ...(hub
+      ? [
+          {
+            icon: Camera,
+            name: "Ảnh hiện trường",
+            run: () => hub.open("capture"),
+          },
+          { icon: Mic, name: "Ghi âm riêng", run: () => hub.open("voice") },
+        ]
+      : []),
+    ...(staff
+      ? [
+          {
+            icon: MessageSquareQuote,
+            name: "Mẫu câu",
+            run: pop("quick"),
+            on: tool === "quick",
+          },
+          // Records of the CRM never leave the company side.
+          ...(internal
+            ? [
+                {
+                  icon: IdCard,
+                  name: "Thẻ hồ sơ",
+                  run: () => c.show({ kind: "card" }),
+                },
+              ]
+            : []),
+          {
+            icon: ClipboardList,
+            name: "Giao việc",
+            run: () => (hub ? hub.task() : c.show({ kind: "todo" })),
+          },
+          {
+            icon: AlarmClock,
+            name: "Nhắc hẹn",
+            run: () => c.show({ kind: "remind" }),
+          },
+          {
+            icon: ChartNoAxesColumn,
+            name: "Bình chọn",
+            run: () => c.show({ kind: "poll" }),
+          },
+          ...(room.kind === "direct"
+            ? []
+            : [
+                {
+                  icon: QrCode,
+                  name: project ? "Mời đại lý" : "Mời người ngoài",
+                  run: () => c.show({ kind: "invite" }),
+                },
+              ]),
+        ]
+      : []),
+    ...(hub
+      ? [{ icon: Zap, name: "Lệnh nhanh", run: () => hub.open("record") }]
+      : []),
+  ];
   return (
     <form
       className={
         "vc-compose" +
         (more ? " vc-open" : "") +
-        (!staff || !c.outside.length ? " cr-plain" : "") +
-        (text.length > 14 || text.includes("\n") ? " vc-long" : "")
+        " cr-plain" +
+        (c.split && !internal ? " cr-to-out" : "")
       }
       onSubmit={post}
       onKeyDown={(e) => {
@@ -150,7 +228,7 @@ export function Compose() {
     >
       {asking && (
         <Modal
-          label={"Xác nhận gửi " + (project ? "cùng đại lý" : "ra ngoài")}
+          label={project ? "Gửi cho đại lý" : "Gửi cho người ngoài"}
           close={() => ask(false)}
         >
           <p>{c.outside.join(", ")} sẽ đọc được nội dung này.</p>
@@ -161,14 +239,9 @@ export function Compose() {
               {files.find((f) => f.id === attach)?.kind ?? "Đã khóa"}
             </p>
           )}
-          <label className="cr-check">
-            <input
-              type="checkbox"
-              checked={again}
-              onChange={(e) => stop(e.target.checked)}
-            />
-            Không hỏi lại trong phòng này đến khi đóng trang
-          </label>
+          <small>
+            Chỉ hỏi ở tin đầu tiên của phòng này, và mỗi khi có tệp đính kèm.
+          </small>
           <div className="cw-actions">
             <button type="button" onClick={() => ask(false)}>
               Xem lại
@@ -291,11 +364,12 @@ export function Compose() {
       <button
         type="button"
         className="vc-icon vc-more"
-        aria-label={more ? "Đóng công cụ" : "Mở công cụ: nhắc tên, tệp, ảnh"}
+        aria-label={more ? "Đóng chức năng" : "Mở chức năng"}
         aria-expanded={more}
         onClick={() => {
           setMore(!more);
           open(null);
+          input.current?.blur();
         }}
       >
         <CirclePlus size={24} />
@@ -308,12 +382,18 @@ export function Compose() {
         value={text}
         readOnly={busy}
         placeholder={
-          phone
-            ? "Nhắn tin"
-            : "Nhập tin nhắn tới " +
-              c.title +
-              (hub ? "…  @ nhắc tên  / lệnh nhanh" : "…  @ nhắc tên")
+          (c.split
+            ? internal
+              ? "Nhắn nội bộ"
+              : project
+                ? "Nhắn cho đại lý"
+                : "Nhắn cho người ngoài"
+            : phone
+              ? "Nhắn tin"
+              : "Nhập tin nhắn tới " + c.title) +
+          (phone ? "" : hub ? "…  @ nhắc tên  / lệnh nhanh" : "…  @ nhắc tên")
         }
+        onFocus={() => setMore(false)}
         onChange={(e) => {
           setText(e.target.value);
           open(null);
@@ -326,113 +406,24 @@ export function Compose() {
         }}
       />
       <div className="vc-tools">
-        <div className="vc-extra">
-          <button
-            className="vc-icon"
-            type="button"
-            title="Nhắc tên"
-            aria-label="Nhắc tên"
-            aria-expanded={tool === "mention"}
-            onClick={pop("mention")}
-          >
-            <AtSign size={17} />
-          </button>
-          {!hub && (
+        <div className="vc-extra" role="group" aria-label="Chức năng">
+          {actions.map(({ icon: Icon, name, run, on }) => (
             <button
-              className="vc-icon"
-              type="button"
-              title="Biểu cảm"
-              aria-label="Biểu cảm"
-              aria-expanded={tool === "smile"}
-              onClick={pop("smile")}
-            >
-              <Smile size={17} />
-            </button>
-          )}
-          {project && can(c.v, "share") && (
-            <button
+              key={name}
               type="button"
               className="vc-icon"
-              title="Chia sẻ tài sản"
-              aria-label="Chia sẻ tài sản"
-              aria-expanded={tool === "file"}
-              onClick={pop("file")}
-            >
-              <Paperclip size={17} />
-            </button>
-          )}
-          {hub && <ComposerTools insert={add} />}
-          {staff && (
-            <>
-              <button
-                type="button"
-                className="vc-icon"
-                title="Mẫu câu trả lời"
-                aria-label="Mẫu câu trả lời"
-                aria-expanded={tool === "quick"}
-                onClick={pop("quick")}
-              >
-                <MessageSquareQuote size={17} />
-              </button>
-              <button
-                type="button"
-                className="vc-icon"
-                title="Gửi thẻ khách, báo giá, đơn, hàng hóa"
-                aria-label="Gửi thẻ khách, báo giá, đơn, hàng hóa"
-                onClick={() => c.show({ kind: "card" })}
-              >
-                <IdCard size={17} />
-              </button>
-              <button
-                type="button"
-                className="vc-icon"
-                title="Tạo bình chọn"
-                aria-label="Tạo bình chọn"
-                onClick={() => c.show({ kind: "poll" })}
-              >
-                <ChartNoAxesColumn size={17} />
-              </button>
-              <button
-                type="button"
-                className="vc-icon"
-                title="Nhắc hẹn trong phòng"
-                aria-label="Nhắc hẹn trong phòng"
-                onClick={() => c.show({ kind: "remind" })}
-              >
-                <AlarmClock size={17} />
-              </button>
-              {!hub && (
-                <button
-                  type="button"
-                  className="vc-icon"
-                  title="Thêm việc cần làm"
-                  aria-label="Thêm việc cần làm"
-                  onClick={() => c.show({ kind: "todo" })}
-                >
-                  <ClipboardList size={17} />
-                </button>
-              )}
-            </>
-          )}
-        </div>
-        {staff && !!c.outside.length && (
-          <label className={"vc-scope" + (internal ? "" : " vc-shared")}>
-            {internal ? <LockKeyhole size={14} /> : <Users size={15} />}
-            <span aria-hidden>{internal ? "Nội bộ" : outName}</span>
-            <select
-              aria-label="Phạm vi tin nhắn"
-              disabled={locked}
-              value={internal ? "private" : "shared"}
-              onChange={(e) => {
-                scope(e.target.value === "private");
-                open(null);
+              title={name}
+              aria-expanded={on}
+              onClick={() => {
+                setMore(false);
+                run();
               }}
             >
-              <option value="private">Nội bộ</option>
-              <option value="shared">{outName}</option>
-            </select>
-          </label>
-        )}
+              <Icon size={18} aria-hidden />
+              <span>{name}</span>
+            </button>
+          ))}
+        </div>
         <button
           type="submit"
           disabled={!text.trim() || busy}

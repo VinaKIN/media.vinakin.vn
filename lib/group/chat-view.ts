@@ -8,9 +8,11 @@ import {
   memberOf,
   mentions,
   readable,
+  seenAt,
   type Message,
   type Room,
   type Rooms,
+  type Side,
 } from "./chat-rooms";
 import {
   eventLabel,
@@ -75,21 +77,21 @@ export function projectView(v: View, s: Rooms, me: string): View {
 }
 
 export function itemsOf(r: Room, me: string, v: View): Item[] {
-  if (r.kind !== "project")
-    return readable(r, me).map((m) => ({
-      id: m.id,
-      at: m.at,
-      by: m.by,
-      who: memberName(r, m.by),
-      mine: m.by === me,
-      outside: isOutside(r, m.by),
-      internal: m.internal,
-      text: m.recalled ? recalledText : m.text,
-      message: m,
-    }));
+  const own = (m: Message): Item => ({
+    id: m.id,
+    at: m.at,
+    by: m.by,
+    who: memberName(r, m.by),
+    mine: m.by === me,
+    outside: isOutside(r, m.by),
+    internal: m.internal,
+    text: m.recalled ? recalledText : m.text,
+    message: m,
+  });
+  if (r.kind !== "project") return readable(r, me).map(own);
   const p = v.projects.find((x) => x.id === r.id);
   if (!p) return [];
-  return timeline(v, p).events.map((e): Item => {
+  const events = timeline(v, p).events.map((e): Item => {
     const message = r.messages.find((m) => m.id === e.id),
       by = message?.by ?? meOf(e.position).id;
     return {
@@ -106,7 +108,21 @@ export function itemsOf(r: Room, me: string, v: View): Item[] {
       ...(e.action.op === "message" ? {} : { step: true as const }),
     };
   });
+  // Guests who came in by a code write here only, not in the project history.
+  const guests = readable(r, me)
+    .filter((m) => isGuest(m.by) && !events.some((e) => e.id === m.id))
+    .map(own);
+  // The project keeps its own order; guests are placed in between.
+  for (const g of guests)
+    events.splice(events.findLastIndex((e) => e.at <= g.at) + 1, 0, g);
+  return events;
 }
+// Not in the staff list: let in by a code.
+const isGuest = (who: string) => !person(who);
+
+// A step of the project belongs to both sides.
+export const onSide = (i: Item, side: Side) =>
+  !!i.step || i.internal === (side === "in");
 
 export const titleOf = (r: Room, me: string) =>
   r.kind === "direct"
@@ -116,18 +132,46 @@ export function unreadItems(list: Item[], seen?: string) {
   const at = seen ? list.findIndex((i) => i.id === seen) : -1;
   return list.slice(at + 1).filter((i) => !i.mine);
 }
+// Each side is read on its own; a step is read once either side shows it.
+export function unreadBySide(r: Room, list: Item[], me: string) {
+  const after = (side: Side) => {
+      const seen = seenAt(r, me, side);
+      return seen ? list.findIndex((i) => i.id === seen) : -1;
+    },
+    mark = { in: after("in"), out: after("out") },
+    fresh = list.filter(
+      (i, n) =>
+        !i.mine &&
+        n >
+          (i.step
+            ? Math.max(mark.in, mark.out)
+            : i.internal
+              ? mark.in
+              : mark.out),
+    );
+  return {
+    all: fresh,
+    in: fresh.filter((i) => !i.step && i.internal),
+    out: fresh.filter((i) => !i.step && !i.internal),
+  };
+}
 // Handles by role come from messages written before people had names.
 export const callsMe = (i: Item, me: string, role: Position) =>
   !i.message?.recalled &&
   (mentions(i.text, person(me)?.name ?? "") ||
     (meOf(role).id === me && i.text.includes(handles[role])));
 export const seenBy = (r: Room, list: Item[], id: string) => {
-  const at = list.findIndex((i) => i.id === id);
-  return r.members.filter(
-    (m) =>
-      m.id !== list[at]?.by &&
-      list.findIndex((i) => i.id === r.seen[m.id]) >= at,
-  );
+  const at = list.findIndex((i) => i.id === id),
+    item = list[at];
+  if (!item) return [];
+  return r.members.filter((m) => {
+    if (m.id === item.by || (m.outside && item.internal)) return false;
+    // An outsider has one side only; staff read each side apart.
+    const seen = item.step
+      ? [r.seen[m.id], seenAt(r, m.id, "out")]
+      : [seenAt(r, m.id, m.outside || item.internal ? "in" : "out")];
+    return seen.some((s) => list.findIndex((i) => i.id === s) >= at);
+  });
 };
 export function findIn(
   list: Item[],

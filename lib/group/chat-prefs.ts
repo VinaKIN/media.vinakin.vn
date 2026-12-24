@@ -51,12 +51,23 @@ const device = z.object({
   drafts: z.record(z.string(), z.string().max(2000)).catch({}),
   roomy: z.boolean().catch(false),
   panel: z.boolean().catch(true),
+  // Phone numbers typed on this device to call from Chat, by person.
+  phones: z.record(z.string(), z.string().max(20)).catch({}),
 });
 export type Device = z.infer<typeof device>;
 export function readDevice(raw: string | null | undefined): Device {
   try {
     return device.parse(JSON.parse(raw || "{}"));
   } catch {
-    return { drafts: {}, roomy: false, panel: true };
+    return { drafts: {}, roomy: false, panel: true, phones: {} };
   }
 }
+// A Vietnamese number as it is dialled, or "" when it is not one.
+export function phoneOf(typed: string) {
+  const n = typed.replace(/[\s.()-]/g, "").replace(/^(\+84|0084)/, "0");
+  return /^0\d{9,10}$/.test(n) ? n : "";
+}
+export const showPhone = (n: string) =>
+  n.replace(/^(\d{4})(\d{3})(\d+)$/, "$1 $2 $3");
+export const dialUrl = (n: string) => "tel:" + n;
+export const zaloUrl = (n: string) => "https://zalo.me/" + n;

@@ -135,7 +135,8 @@ export function Inbox({
           const id = e.room.id,
             last = e.items.at(-1),
             label = labels.find((l) => l.id === p.labels[id]),
-            draft = id !== chosen && drafts[d.me.id + "." + id];
+            slot = d.me.id + "." + id,
+            draft = id !== chosen && (drafts[slot] || drafts[slot + ".ngoai"]);
           return (
             <div className="cr-row" key={id}>
               <button

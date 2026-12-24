@@ -37,13 +37,11 @@ export type Popup =
   | "review"
   | "report"
   | "pins"
-  | "meeting"
   | "voice"
   | "capture"
   | "translate"
   | "record"
   | "actions"
-  | "call"
   | "ai";
 function watch(cb: () => void) {
   window.addEventListener("storage", cb);
@@ -60,7 +58,11 @@ function read(key: string) {
     return undefined;
   }
 }
-function useController(room: HubProps, show: (info: boolean) => void) {
+function useController(
+  room: HubProps,
+  show: (info: boolean) => void,
+  reach?: (id: string) => void,
+) {
   const { v, p, thread: t } = room;
   const key = keyFor(p, v.position);
   const raw = useSyncExternalStore(
@@ -99,6 +101,8 @@ function useController(room: HubProps, show: (info: boolean) => void) {
   function jump(e: GroupEvent) {
     open(null);
     show(false);
+    // The message may be on the side that is not on screen.
+    if (reach) return reach(e.id);
     requestAnimationFrame(() => {
       const node = document.getElementById("event-" + e.id);
       node?.scrollIntoView?.({ block: "center", behavior: "smooth" });
@@ -187,12 +191,14 @@ export function HubScope({
   room,
   children,
   show,
+  reach,
 }: {
   room: HubProps;
   children: ReactNode;
   show: (info: boolean) => void;
+  reach?: (id: string) => void;
 }) {
-  const hub = useController(room, show);
+  const hub = useController(room, show, reach);
   return (
     <Context.Provider value={hub}>
       <div className="ph-frame">

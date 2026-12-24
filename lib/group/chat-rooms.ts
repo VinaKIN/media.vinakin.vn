@@ -79,6 +79,9 @@ const room = z.strictObject({
   messages: z.array(message),
   reactions: z.record(id, z.record(id, z.string().max(8))),
   seen: z.record(id, id),
+  // Last message read on the side outsiders share. Missing in rooms saved
+  // before the two sides were read apart: `seen` counts for both then.
+  seenOut: z.record(id, id).optional(),
   pins: z.array(id).max(20),
   notes: z.array(note),
   decisions: z.array(note),
@@ -260,6 +263,11 @@ export function readable(r: Room, who: string): Message[] {
   if (m.after && last < 0) return [];
   return r.messages.slice(last + 1).filter((x) => !x.internal);
 }
+// The two sides of a room with outsiders: what stays in the company, and what
+// the dealer or guest reads too.
+export type Side = "in" | "out";
+export const seenAt = (r: Room, who: string, side: Side) =>
+  (side === "out" ? (r.seenOut ?? r.seen) : r.seen)[who];
 export const mentions = (text: string, name: string) =>
   text.includes("@" + name) || text.includes(allName);
 
@@ -317,7 +325,12 @@ export const roomCommand = z.discriminatedUnion("op", [
     option: id,
   }),
   z.strictObject({ op: z.literal("endPoll"), room: id, message: id }),
-  z.strictObject({ op: z.literal("seen"), room: id, message: id }),
+  z.strictObject({
+    op: z.literal("seen"),
+    room: id,
+    message: id,
+    side: z.enum(["in", "out"]).optional(),
+  }),
   z.strictObject({ op: z.literal("pin"), room: id, message: id }),
   z.strictObject({ op: z.literal("rename"), room: id, name: line(80) }),
   z.strictObject({
@@ -491,7 +504,11 @@ export function applyRoom(
     known = (m: string) => {
       const found = readable(r, me).find((x) => x.id === m);
       need(
-        found || (r.kind === "project" && !r.messages.some((x) => x.id === m)),
+        found ||
+          // Someone let in by a code only knows what they can read here.
+          (r.kind === "project" &&
+            !mine.name &&
+            !r.messages.some((x) => x.id === m)),
         "Không tìm thấy tin nhắn.",
       );
       need(!found?.recalled, "Tin đã thu hồi.");
@@ -558,7 +575,10 @@ export function applyRoom(
         need(said.text || said.card || said.poll, "Nhập nội dung tin nhắn.");
       }
       r.messages.push(said);
-      if (r.kind !== "project") r.seen[me] = said.id;
+      if (r.kind !== "project") {
+        if (!said.internal && r.seenOut) r.seenOut[me] = said.id;
+        else r.seen[me] = said.id;
+      }
       break;
     }
     case "edit":
@@ -617,7 +637,14 @@ export function applyRoom(
           readable(r, me).some((x) => x.id === c.message),
           "Không tìm thấy tin nhắn.",
         );
-      r.seen[me] = c.message;
+      if (c.side && insider) {
+        r.seenOut ??= { ...r.seen };
+        if (c.side === "out") r.seenOut[me] = c.message;
+        else r.seen[me] = c.message;
+      } else {
+        r.seen[me] = c.message;
+        if (r.seenOut) r.seenOut[me] = c.message;
+      }
       break;
     case "pin":
       inside();
@@ -677,6 +704,7 @@ export function applyRoom(
       }
       r.members = r.members.filter((m) => m !== who);
       delete r.seen[who.id];
+      delete r.seenOut?.[who.id];
       log((c.op === "block" ? "chặn " : "xóa ") + label);
       break;
     }
@@ -706,7 +734,7 @@ export function applyRoom(
       break;
     }
     case "leave":
-      group();
+      if (!mine.name) group();
       need(
         !lead || r.members.length === 1,
         "Chuyển trưởng nhóm cho người khác trước khi rời.",
@@ -734,7 +762,9 @@ export function applyRoom(
       }
       break;
     case "invite":
-      group();
+      // In a project room a guest only gets what is said on the shared side:
+      // samples, quotes and files are kept in another store, see guestView().
+      need(r.kind !== "direct", "Chat riêng không mời thêm người.");
       open();
       need(lead, "Chỉ trưởng nhóm được mời người ngoài.");
       need(c.until > now, "Hạn mời phải ở phía sau hiện tại.");

@@ -809,7 +809,9 @@
     align-items: flex-end;
     gap: 0 4px;
     margin: 0;
-    padding: 5px 6px max(5px, env(safe-area-inset-bottom));
+    /* Trang không phủ xuống dưới thanh điều hướng, nên không chừa thêm chỗ:
+       trình duyệt trong Zalo vẫn báo có khoảng đó và để lại một dải trống. */
+    padding: 5px 6px;
     border: 0;
     border-top: 1px solid var(--vc-line);
     border-radius: 0;

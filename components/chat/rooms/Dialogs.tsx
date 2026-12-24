@@ -2,19 +2,32 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   AlarmClock,
   Building2,
+  CalendarPlus,
   ClipboardList,
   Copy,
   Download,
   FileCheck2,
   Forward,
+  MessageCircle,
   Pencil,
+  Phone,
   Pin,
   Reply,
   Search,
+  Share2,
   Undo2,
+  Video,
 } from "lucide-react";
 import { people, staff, type Person } from "../../../lib/group/chat-people";
-import { flipIn, labels, quiet } from "../../../lib/group/chat-prefs";
+import {
+  dialUrl,
+  flipIn,
+  labels,
+  phoneOf,
+  quiet,
+  showPhone,
+  zaloUrl,
+} from "../../../lib/group/chat-prefs";
 import {
   cardKinds,
   emojis,
@@ -43,8 +56,9 @@ import {
   type Desk,
   type Dialog,
 } from "./context";
-import { PersonRow, useBook, when } from "./parts";
-import { newToken, uid } from "./store";
+import { Waiting } from "./Panel";
+import { PersonRow, sendOut, useBook, when } from "./parts";
+import { newToken, saveDevice, uid, useDevice } from "./store";
 
 type Of<K extends Dialog["kind"]> = Extract<Dialog, { kind: K }>;
 const today = () =>
@@ -316,9 +330,24 @@ function Code({ url, name }: { url: string; name: string }) {
         <rect width={size} height={size} fill="#fff" />
         <path d={path} fill="#000" />
       </svg>
-      <p>Mở Zalo hoặc camera, quét mã này để vào phòng chat.</p>
+      <p>Quét bằng Zalo hoặc camera để vào phòng chat.</p>
       <input readOnly aria-label="Liên kết mời" value={url} />
       <div className="cw-actions">
+        <button
+          type="button"
+          className="cr-main"
+          onClick={async () =>
+            tell(
+              await sendOut(
+                "Mời anh/chị vào phòng chat " + name + " của VinaKIN:",
+                url,
+              ),
+            )
+          }
+        >
+          <Share2 size={14} />
+          Gửi qua Zalo
+        </button>
         <button
           type="button"
           onClick={() =>
@@ -335,7 +364,7 @@ function Code({ url, name }: { url: string; name: string }) {
         </button>
         <button type="button" onClick={save}>
           <Download size={14} />
-          Tải ảnh mã QR
+          Lưu ảnh mã QR
         </button>
       </div>
       {copied && <small role="status">{copied}</small>}
@@ -344,9 +373,10 @@ function Code({ url, name }: { url: string; name: string }) {
 }
 function Invite({ c }: { c: Current }) {
   const open = c.room.invites.filter((i) => usable(i, c.now)).reverse(),
-    [life, live] = useState(""),
+    [life, live] = useState("168"),
     [date, on] = useState(""),
-    [max, cap] = useState(""),
+    [max, cap] = useState("5"),
+    project = c.room.kind === "project",
     [showing, look] = useState(open[0]?.id ?? "");
   const shown = open.find((i) => i.id === showing) ?? open[0],
     // The page made of files keeps rooms in this browser only.
@@ -372,8 +402,64 @@ function Invite({ c }: { c: Current }) {
     )
       look(id);
   }
+  if (!c.lead) {
+    const lead = c.room.members.find((m) => m.rank === "lead");
+    return (
+      <p className="vc-empty">
+        Chỉ trưởng nhóm mời và duyệt người vào phòng này. Bạn nhờ{" "}
+        {memberName(c.room, lead?.id ?? "")} gửi mã giúp.
+      </p>
+    );
+  }
+  const form = (
+    <form className="cw-form cr-make" onSubmit={make}>
+      <div className="cr-two">
+        <label>
+          Mã dùng được trong
+          <select required value={life} onChange={(e) => live(e.target.value)}>
+            {lives.map(([v, name]) => (
+              <option key={v} value={v}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Số người được vào
+          <input
+            type="number"
+            inputMode="numeric"
+            required
+            min={1}
+            max={200}
+            value={max}
+            onChange={(e) => cap(e.target.value)}
+          />
+        </label>
+      </div>
+      {life === "ngay" && (
+        <label>
+          Đến hết ngày
+          <input
+            type="date"
+            required
+            min={today()}
+            value={date}
+            onChange={(e) => on(e.target.value)}
+          />
+        </label>
+      )}
+      <Bottom d={c} ok="Tạo mã mời" />
+    </form>
+  );
   return (
     <>
+      {!!c.room.waiting.length && (
+        <div className="cr-waiting">
+          <strong>Chờ bạn duyệt</strong>
+          <Waiting c={c} />
+        </div>
+      )}
       {shown && (
         <>
           <Code
@@ -383,9 +469,9 @@ function Invite({ c }: { c: Current }) {
           />
           {local && (
             <p className="cr-warn">
-              Mã này chỉ dùng được trên chính máy bạn đang mở. Muốn khách quét
-              bằng điện thoại, mở Chat bằng địa chỉ Wi-Fi của bản dùng thử rồi
-              tạo mã.
+              Bản đang mở giữ dữ liệu trong trình duyệt này, nên mã chỉ dùng
+              được trên chính máy này. Máy khác quét được khi bạn mở Chat từ bản
+              dùng thử nội bộ.
             </p>
           )}
           {open.map((i) => (
@@ -408,54 +494,216 @@ function Invite({ c }: { c: Current }) {
           ))}
         </>
       )}
-      <form className="cw-form cr-make" onSubmit={make}>
-        <strong>{shown ? "Tạo thêm mã khác" : "Tạo mã mời"}</strong>
-        <div className="cr-two">
-          <label>
-            Mã dùng được trong
-            <select
-              required
-              value={life}
-              onChange={(e) => live(e.target.value)}
+      <p className="cr-hint">
+        Người mở mã ghi tên rồi chờ bạn duyệt. Họ chỉ đọc tin ở ngăn{" "}
+        {project ? "Đại lý" : "Người ngoài"}, tính từ lúc được duyệt
+        {project ? "; không thấy mẫu, báo giá và tệp" : ""}.
+      </p>
+      {shown ? (
+        <details className="cr-again">
+          <summary>Tạo mã khác</summary>
+          {form}
+        </details>
+      ) : (
+        form
+      )}
+    </>
+  );
+}
+
+const results = ["Đã nói chuyện", "Không nghe máy", "Hẹn gọi lại"];
+// The phone or Zalo makes the call; Chat only opens it and keeps the outcome.
+function Call({ c, video }: { c: Current; video: boolean }) {
+  const hub = useHub(),
+    { phones } = useDevice(),
+    [adding, add] = useState(""),
+    [typed, type] = useState(""),
+    [bad, wrong] = useState(false),
+    [called, after] = useState<{ id: string; how: string }>(),
+    // Asked once the phone or Zalo has opened, not in the middle of the tap.
+    call = (to: { id: string; how: string }) =>
+      setTimeout(() => after(to), 400),
+    [result, end] = useState(""),
+    [note, write] = useState(""),
+    list = c.room.members
+      .filter((m) => m.id !== c.me.id)
+      .sort((a, b) =>
+        c.split && c.side === "out"
+          ? Number(!!b.outside) - Number(!!a.outside)
+          : 0,
+      );
+  if (called) {
+    const name = memberName(c.room, called.id);
+    return (
+      <form
+        className="cw-form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (
+            !(await c.say(c.room.id, {
+              text:
+                called.how +
+                " cho " +
+                name +
+                ": " +
+                result +
+                (note.trim() ? ". " + note.trim() : ""),
+              internal: true,
+            }))
+          )
+            return;
+          if (c.split) c.turn("in");
+          c.show(
+            result === "Hẹn gọi lại"
+              ? { kind: "remind", text: "Gọi lại " + name }
+              : null,
+          );
+        }}
+      >
+        <p>
+          {called.how} cho <strong>{name}</strong>. Gọi xong, ghi lại kết quả.
+        </p>
+        <div className="cr-choice" role="group" aria-label="Kết quả cuộc gọi">
+          {results.map((r) => (
+            <button
+              key={r}
+              type="button"
+              aria-pressed={r === result}
+              onClick={() => end(r)}
             >
-              <option value="">Chọn thời hạn</option>
-              {lives.map(([v, name]) => (
-                <option key={v} value={v}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Số người được vào
-            <input
-              type="number"
-              required
-              min={1}
-              max={200}
-              value={max}
-              onChange={(e) => cap(e.target.value)}
-            />
-          </label>
+              {r}
+            </button>
+          ))}
         </div>
-        {life === "ngay" && (
-          <label>
-            Đến hết ngày
-            <input
-              type="date"
-              required
-              min={today()}
-              value={date}
-              onChange={(e) => on(e.target.value)}
-            />
-          </label>
-        )}
-        <small>
-          Người quét phải ghi tên và chờ bạn duyệt. Họ chỉ đọc tin gửi cho người
-          ngoài, tính từ lúc được duyệt.
-        </small>
-        <Bottom d={c} ok="Tạo mã QR" />
+        <label>
+          Nội dung trao đổi
+          <textarea
+            rows={2}
+            maxLength={500}
+            value={note}
+            onChange={(e) => write(e.target.value)}
+          />
+        </label>
+        <small>Kết quả ghi vào ngăn Nội bộ, người ngoài không đọc được.</small>
+        <Bottom d={c} ok="Ghi vào phòng" no={!result} />
       </form>
+    );
+  }
+  return (
+    <>
+      <p className="cr-hint">
+        {video
+          ? "Zalo mở đúng người bạn chọn, bạn bấm nút gọi video ở đó."
+          : "Gọi bằng số điện thoại của máy, hoặc mở Zalo của người đó."}
+      </p>
+      <div className="cr-callees">
+        {list.map((m) => {
+          const name = memberName(c.room, m.id),
+            n = phoneOf(phones[m.id] ?? "");
+          return (
+            <div key={m.id}>
+              <PersonRow
+                id={m.id}
+                name={name}
+                outside={m.outside}
+                info={n ? showPhone(n) : "Chưa có số trên máy này"}
+              >
+                {n && !video && (
+                  <a
+                    className="cr-dial"
+                    href={dialUrl(n)}
+                    aria-label={"Gọi " + name}
+                    onClick={() => call({ id: m.id, how: "Gọi điện" })}
+                  >
+                    <Phone size={17} />
+                    Gọi
+                  </a>
+                )}
+                {n && (
+                  <a
+                    className="cr-dial cr-zalo"
+                    href={zaloUrl(n)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={"Mở Zalo của " + name}
+                    onClick={() =>
+                      call({
+                        id: m.id,
+                        how: video ? "Gọi video Zalo" : "Gọi Zalo",
+                      })
+                    }
+                  >
+                    {video ? <Video size={17} /> : <MessageCircle size={17} />}
+                    Zalo
+                  </a>
+                )}
+                <button
+                  type="button"
+                  className="cr-link"
+                  aria-expanded={adding === m.id}
+                  onClick={() => {
+                    add(adding === m.id ? "" : m.id);
+                    type(n);
+                    wrong(false);
+                  }}
+                >
+                  {n ? "Sửa" : "Thêm số"}
+                </button>
+              </PersonRow>
+              {adding === m.id && (
+                <form
+                  className="cr-number"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const next = phoneOf(typed);
+                    if (typed.trim() && !next) return wrong(true);
+                    saveDevice((d) => {
+                      const all = { ...d.phones };
+                      if (next) all[m.id] = next;
+                      else delete all[m.id];
+                      return { ...d, phones: all };
+                    });
+                    add("");
+                  }}
+                >
+                  <input
+                    type="tel"
+                    autoFocus
+                    aria-label={"Số điện thoại của " + name}
+                    aria-invalid={bad}
+                    placeholder="Số điện thoại"
+                    maxLength={20}
+                    value={typed}
+                    onChange={(e) => {
+                      type(e.target.value);
+                      wrong(false);
+                    }}
+                  />
+                  <button className="vc-send">Lưu số</button>
+                  {bad && (
+                    <p role="alert">Số chưa đúng. Số Việt Nam có 10 chữ số.</p>
+                  )}
+                </form>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <small>Số bạn nhập chỉ lưu trên máy này, không gửi đi đâu.</small>
+      {hub && (
+        <div className="cw-actions">
+          <button
+            type="button"
+            onClick={() => {
+              c.show(null);
+              hub.task("Họp nhóm " + c.room.name, "meeting");
+            }}
+          >
+            <CalendarPlus size={15} />
+            Đặt lịch họp
+          </button>
+        </div>
+      )}
     </>
   );
 }
@@ -543,7 +791,6 @@ function PollForm({ c }: { c: Current }) {
   const [question, ask] = useState(""),
     [options, set] = useState(["", ""]),
     [many, multi] = useState(false),
-    [shared, share] = useState(false),
     filled = options.map((o) => o.trim()).filter(Boolean);
   return (
     <form
@@ -553,7 +800,7 @@ function PollForm({ c }: { c: Current }) {
         if (
           await c.say(c.room.id, {
             text: "",
-            internal: !shared,
+            internal: c.side === "in",
             poll: { question, many, options: filled },
           })
         )
@@ -600,15 +847,12 @@ function PollForm({ c }: { c: Current }) {
         />
         Mỗi người chọn được nhiều mục
       </label>
-      {!!c.outside.length && (
-        <label className="cr-check">
-          <input
-            type="checkbox"
-            checked={shared}
-            onChange={(e) => share(e.target.checked)}
-          />
-          Người ngoài cùng xem và chọn ({c.outside.join(", ")})
-        </label>
+      {c.split && (
+        <small>
+          {c.side === "in"
+            ? "Chỉ nhân viên thấy bình chọn này."
+            : c.outside.join(", ") + " cùng xem và chọn."}
+        </small>
       )}
       <Bottom
         d={c}
@@ -931,6 +1175,7 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
     m = i.message,
     [editing, edit] = useState(false),
     [text, write] = useState(i.text),
+    [said, tell] = useState(""),
     inside = !c.me.outside,
     pinned = c.room.pins.includes(i.id),
     read = seenBy(c.room, c.items, i.id),
@@ -970,6 +1215,7 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
         {emojis.map((e) => (
           <button
             key={e}
+            aria-label={"Thả " + e}
             aria-pressed={c.room.reactions[i.id]?.[c.me.id] === e}
             onClick={then(() =>
               c.run({ op: "react", room, message: i.id, emoji: e }),
@@ -979,52 +1225,49 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
           </button>
         ))}
       </div>
-      <div className="ph-menu">
+      <div className="cr-grid">
         <button onClick={then(() => c.respond(i))}>
           <Reply />
           Trả lời
         </button>
-        <button
-          onClick={then(() =>
-            navigator.clipboard
-              .writeText(textOf(i))
-              .catch(() => c.warn("Chưa chép được tin này.")),
-          )}
-        >
-          <Copy />
-          Chép chữ
-        </button>
-        {i.mine && m && !m.card && !m.poll && !m.from && (
-          <button onClick={() => edit(true)}>
-            <Pencil />
-            Sửa tin
+        {inside && !m?.card && !m?.poll && (
+          <button onClick={() => c.show({ kind: "forward", item: i })}>
+            <Forward />
+            Chuyển tiếp
           </button>
         )}
-        {i.mine && m && (
+        {/* What stays in the company is not handed to other apps. */}
+        {inside && !i.internal && (
           <button
-            onClick={() => {
-              if (window.confirm("Thu hồi tin này với mọi người?"))
-                then(() => c.run({ op: "recall", room, message: i.id }))();
+            onClick={async () => {
+              const told = await sendOut(textOf(i));
+              if (told) tell(told);
+              else c.show(null);
             }}
           >
-            <Undo2 />
-            Thu hồi
+            <Share2 />
+            Chia sẻ
           </button>
         )}
+        <button
+          onClick={() =>
+            navigator.clipboard
+              .writeText(textOf(i))
+              .then(() => c.show(null))
+              .catch(() => tell("Chưa chép được tin này."))
+          }
+        >
+          <Copy />
+          Chép
+        </button>
         {inside && (
           <>
             <button
               onClick={then(() => c.run({ op: "pin", room, message: i.id }))}
             >
               <Pin />
-              {pinned ? "Bỏ ghim" : "Ghim đầu phòng"}
+              {pinned ? "Bỏ ghim" : "Ghim"}
             </button>
-            {!m?.card && !m?.poll && (
-              <button onClick={() => c.show({ kind: "forward", item: i })}>
-                <Forward />
-                Chuyển tiếp
-              </button>
-            )}
             <button
               onClick={() =>
                 hub
@@ -1045,17 +1288,36 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
               }
             >
               <FileCheck2 />
-              Chốt quyết định
+              Chốt lại
             </button>
           </>
         )}
         {hub && i.event && (
           <button onClick={then(() => hub.act(i.event!))}>
             <Building2 />
-            Công cụ công trình
+            Công trình
+          </button>
+        )}
+        {i.mine && m && !m.card && !m.poll && !m.from && (
+          <button onClick={() => edit(true)}>
+            <Pencil />
+            Sửa
+          </button>
+        )}
+        {i.mine && m && (
+          <button
+            className="cr-red"
+            onClick={() => {
+              if (window.confirm("Thu hồi tin này với mọi người?"))
+                then(() => c.run({ op: "recall", room, message: i.id }))();
+            }}
+          >
+            <Undo2 />
+            Thu hồi
           </button>
         )}
       </div>
+      {said && <p role="status">{said}</p>}
       {!!faces.length && (
         <p>
           {faces
@@ -1219,7 +1481,8 @@ const titles: Record<Dialog["kind"], string> = {
   new: "Tạo nhóm",
   direct: "Nhắn riêng",
   add: "Thêm người vào nhóm",
-  invite: "Mời người ngoài",
+  invite: "Mời vào phòng",
+  call: "Gọi điện",
   search: "Tìm trong phòng",
   pins: "Tin đã ghim",
   keys: "Phím tắt",
@@ -1245,6 +1508,8 @@ export function RoomDialogs() {
         return <AddPeople c={c} />;
       case "invite":
         return <Invite c={c} />;
+      case "call":
+        return <Call c={c} video={it.video} />;
       case "search":
         return <Find c={c} />;
       case "pins":
@@ -1284,7 +1549,11 @@ export function RoomDialogs() {
         label={
           it.kind === "note" && it.list === "decisions"
             ? "Chốt quyết định"
-            : titles[it.kind]
+            : it.kind === "invite" && c.room.kind === "project"
+              ? "Mời đại lý"
+              : it.kind === "call" && it.video
+                ? "Gọi video qua Zalo"
+                : titles[it.kind]
         }
         close={() => c.show(null)}
       >

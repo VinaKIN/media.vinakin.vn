@@ -1,7 +1,12 @@
 import { createContext, useContext } from "react";
 import type { Person } from "../../../lib/group/chat-people";
 import type { Prefs } from "../../../lib/group/chat-prefs";
-import type { Room, RoomCommand, Rooms } from "../../../lib/group/chat-rooms";
+import type {
+  Room,
+  RoomCommand,
+  Rooms,
+  Side,
+} from "../../../lib/group/chat-rooms";
 import type { Item } from "../../../lib/group/chat-view";
 import type { View } from "../../../lib/group/model";
 
@@ -10,6 +15,7 @@ export type Dialog =
   | { kind: "direct" }
   | { kind: "add" }
   | { kind: "invite" }
+  | { kind: "call"; video: boolean }
   | { kind: "search" }
   | { kind: "pins" }
   | { kind: "keys" }
@@ -72,6 +78,15 @@ export type Current = Desk & {
   outside: string[];
   reply?: Item;
   respond: (i?: Item) => void;
+  // Which side is on screen; it alone decides who gets what is written.
+  side: Side;
+  turn: (s: Side) => void;
+  // Staff in a room with outsiders see two sides, everyone else sees one.
+  split: boolean;
+  // What the side on screen holds; `items` is the whole room.
+  shown: Item[];
+  // Messages waiting on each side.
+  waits: Record<Side, number>;
   jump: (id: string) => void;
   // What was unread when the room was opened.
   fresh: Item[];

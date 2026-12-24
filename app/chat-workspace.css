@@ -787,7 +787,7 @@
     align-items: center;
     justify-content: space-around;
     gap: 2px;
-    padding: 4px 3px max(4px, env(safe-area-inset-bottom));
+    padding: 4px 3px;
     background: var(--cw-panel);
     border: 0;
     border-top: 1px solid var(--cw-line);

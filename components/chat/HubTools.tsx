@@ -9,19 +9,11 @@ import {
   AlarmClock,
   ArrowUpRight,
   Bookmark,
-  CalendarPlus,
-  Camera,
-  ClipboardList,
   Download,
   Languages,
-  Mic,
-  Phone,
   Search,
-  Smile,
   Sparkles,
   Star,
-  Video,
-  X,
 } from "lucide-react";
 import { Modal } from "./Agenda";
 import { HubPanel, Report } from "./HubPanel";
@@ -77,13 +69,7 @@ export function RoomTools() {
   if (!h) return null;
   return (
     <div className="ph-tools">
-      {(
-        [
-          ["call", "Gọi thoại mô phỏng", Phone],
-          ["meeting", "Họp video mô phỏng", Video],
-          ["pins", "Tin đã lưu", Bookmark],
-        ] as const
-      ).map(([k, label, Icon]) => (
+      {([["pins", "Tin đã lưu", Bookmark]] as const).map(([k, label, Icon]) => (
         <button
           key={k}
           className="vc-icon"
@@ -133,83 +119,6 @@ export function QuickCommands({
       ))}
       {!list.length && <small>Lệnh chưa có. Gõ / để xem danh sách.</small>}
     </div>
-  );
-}
-export function ComposerTools({ insert }: { insert: (s: string) => void }) {
-  const h = useHub();
-  const [emoji, toggle] = useState(false);
-  if (!h) return null;
-  return (
-    <>
-      <button
-        className="vc-icon"
-        type="button"
-        title="Lệnh nhanh"
-        aria-label="Lệnh nhanh"
-        onClick={() => {
-          toggle(false);
-          h.open("record");
-        }}
-      >
-        <ClipboardList size={17} />
-      </button>
-      <button
-        type="button"
-        title="Ảnh hiện trường"
-        aria-label="Ảnh hiện trường"
-        className="vc-icon"
-        onClick={() => {
-          toggle(false);
-          h.open("capture");
-        }}
-      >
-        <Camera size={17} />
-      </button>
-      <button
-        type="button"
-        title="Ghi âm riêng"
-        aria-label="Ghi âm riêng"
-        className="vc-icon"
-        onClick={() => {
-          toggle(false);
-          h.open("voice");
-        }}
-      >
-        <Mic size={17} />
-      </button>
-      <button
-        type="button"
-        title="Biểu cảm"
-        aria-label="Biểu cảm"
-        className="vc-icon"
-        onClick={() => toggle(!emoji)}
-      >
-        <Smile size={17} />
-      </button>
-      {emoji && (
-        <div className="vc-pop ph-emoji">
-          {["👍", "❤️", "👏", "✅", "🙏", "😊"].map((k) => (
-            <button
-              type="button"
-              key={k}
-              onClick={() => {
-                insert(k);
-                toggle(false);
-              }}
-            >
-              {k}
-            </button>
-          ))}
-          <button
-            type="button"
-            aria-label="Đóng biểu cảm"
-            onClick={() => toggle(false)}
-          >
-            <X size={14} />
-          </button>
-        </div>
-      )}
-    </>
   );
 }
 function Stored({ h }: { h: Hub }) {
@@ -441,35 +350,6 @@ function MediaNote({ audio }: { audio: boolean }) {
     </div>
   );
 }
-function Call({ h }: { h: Hub }) {
-  const [running, begin] = useState(false);
-  const [seconds, tick] = useState(0);
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => tick((n) => n + 1), 1000);
-    return () => clearInterval(id);
-  }, [running]);
-  return (
-    <div className="cw-form">
-      <h3>
-        {h.p.name} · {seconds}s
-      </h3>
-      <small>
-        Phòng họp mô phỏng. Không kết nối người tham gia, camera hay micro.
-      </small>
-      <button className="cw-primary" onClick={() => begin(!running)}>
-        {running ? "Kết thúc mô phỏng" : "Bắt đầu mô phỏng"}
-      </button>
-      <button
-        className="cw-secondary"
-        onClick={() => h.task("Họp nhóm " + h.p.name, "meeting")}
-      >
-        <CalendarPlus size={15} />
-        Đặt lịch họp
-      </button>
-    </div>
-  );
-}
 const labels: Record<Popup, string> = {
   compare: "So sánh thiết kế",
   report: "Báo cáo công trình · Demo",
@@ -479,8 +359,6 @@ const labels: Record<Popup, string> = {
   record: "Lệnh nhanh",
   translate: "Bản dịch mẫu · Tiếng Anh",
   ai: "Phân tích tin nhắn",
-  call: "Gọi thoại · Demo",
-  meeting: "Họp video · Demo",
   voice: "Ghi âm riêng",
   capture: "Ảnh hiện trường",
 };
@@ -497,8 +375,6 @@ function HubDialogs({ h }: { h: Hub }) {
         <Comparison h={h} />
       ) : k === "pins" ? (
         <Stored h={h} />
-      ) : k === "meeting" || k === "call" ? (
-        <Call h={h} />
       ) : k === "capture" || k === "voice" ? (
         <MediaNote audio={k === "voice"} />
       ) : k === "record" ? (
