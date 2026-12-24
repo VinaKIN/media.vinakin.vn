@@ -25,3 +25,8 @@
 **/*.key
 **/*.pem
 **/.env*
+# Các tệp test đọc khi build
+!business.html
+!chat.html
+!docs/WEB_INTAKE_API.md
+!docs/samples/send.mjs
