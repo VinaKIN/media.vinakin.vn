@@ -37,6 +37,12 @@ export function stoppedSku(db: DB, lines: Line[] = []) {
   }
 }
 
+// Accounting has no role of its own here yet; the director stands in (Q62).
+export const accountant: Role = "director";
+export const waitingClaims = (r: Row) =>
+  (r.claims ?? []).filter((x) => x.state === "Chờ Kế toán");
+export const claimed = (r: Row) => sum(waitingClaims(r), (x) => x.amount);
+
 export function activeOrder(db: DB, quote: Row) {
   return list(db, "order").find(
     (o) =>

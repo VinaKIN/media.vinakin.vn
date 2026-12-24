@@ -36,6 +36,8 @@ import {
 import { RecordLink, RelatedActivities } from "./RecordLink";
 import { Credit } from "./SalesChecks";
 import {
+  accountant,
+  claimed,
   creditStatus,
   historicalOrder,
   stoppedSku,
@@ -78,7 +80,10 @@ function Detail({ row: r }: { row: Row }) {
   const deal = r.deal ? m.db[r.deal] : undefined;
   const advance = deal?.status === "Đang mở" && deal.step === 8;
   const transferred = historicalOrder(r, m.role);
-  const canCollect = active && debt(r) > 0;
+  // Accounting books receipts and settles what sellers report (Q62).
+  const books = m.role === accountant,
+    waiting = claimed(r),
+    canCollect = active && debt(r) > (books ? 0 : waiting);
   const stopped = !active && r.status !== "Đã hủy" && stoppedSku(m.db, r.lines);
   if (!transferred && p.op === "approveCredit")
     return (
@@ -94,6 +99,7 @@ function Detail({ row: r }: { row: Row }) {
     !transferred &&
     (p.op === "cancel" ||
       p.op === "void" ||
+      (books && p.op === "returnReceipt") ||
       p.op === "return" ||
       p.op === "reject")
   )
@@ -106,7 +112,9 @@ function Detail({ row: r }: { row: Row }) {
             ? "Hủy đơn"
             : p.op === "void"
               ? "Hủy khoản thu"
-              : "Trả lại"
+              : p.op === "returnReceipt"
+                ? "Trả lại khoản thu"
+                : "Trả lại"
         }
       />
     );
@@ -121,7 +129,9 @@ function Detail({ row: r }: { row: Row }) {
           action === "ship"
             ? "Phiếu giao hàng"
             : action === "receive"
-              ? "Ghi khoản thu"
+              ? books
+                ? "Ghi khoản thu"
+                : "Báo đã thu"
               : "Lập lịch thu"
         }
         save="Xác nhận"
@@ -134,6 +144,7 @@ function Detail({ row: r }: { row: Row }) {
               index: Number(read(f, "index")),
               qty: Number(read(f, "qty")),
               date: read(f, "date") || m.today,
+              reason: read(f, "proof"),
             })
           )
             m.set({ op: "" }, true);
@@ -165,6 +176,16 @@ function Detail({ row: r }: { row: Row }) {
               value={action === "receive" ? m.today : r.due}
               required
             />
+            {action === "receive" && !books && (
+              <>
+                <Field
+                  name="proof"
+                  label="Chứng từ (mã giao dịch, số phiếu thu)"
+                  required
+                />
+                <p>Công nợ chỉ giảm khi Kế toán xác nhận tiền đã vào.</p>
+              </>
+            )}
           </>
         )}
         <Field
@@ -305,6 +326,12 @@ function Detail({ row: r }: { row: Row }) {
               ["Hàng trả đã duyệt", cash(returned(r))],
               ["Đã thu, đã trừ hoàn tiền", cash(paid(r))],
               ["Còn phải thu", cash(debt(r))],
+              ...(waiting
+                ? ([["Chờ Kế toán xác nhận", cash(waiting)]] as [
+                    string,
+                    string,
+                  ][])
+                : []),
               ["Thu thừa", cash(overpaid(r))],
             ]}
           />
@@ -323,9 +350,44 @@ function Detail({ row: r }: { row: Row }) {
           {canCollect && (
             <div className="sx-line">
               {button("Lập lịch thu", "plan")}
-              {button("Ghi khoản thu", "receive")}
+              {button(books ? "Ghi khoản thu" : "Báo đã thu", "receive")}
             </div>
           )}
+          {r.claims?.map((s, i) =>
+            // A settled report already shows as a receipt below.
+            s.state === "Đã xác nhận" ? null : (
+              <div key={"c" + i} className="section-title">
+                <span>
+                  {vi(s.date)} · Báo thu {cash(s.amount)} · {s.proof} ·{" "}
+                  <b className={s.state === "Trả lại" ? "red" : "gold"}>
+                    {s.state}
+                  </b>
+                  {s.reason ? " · " + s.reason : ""}
+                </span>
+                {books && s.state === "Chờ Kế toán" && (
+                  <span className="sx-line">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        m.run({ id, action: "clearReceipt", index: i })
+                      }
+                    >
+                      Xác nhận tiền đã vào
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        m.set({ op: "returnReceipt", index: String(i) })
+                      }
+                    >
+                      Trả lại
+                    </button>
+                  </span>
+                )}
+              </div>
+            ),
+          )}
+          {books && !!waiting && <p>Giám đốc đang xác nhận thay Kế toán.</p>}
           {r.payments?.map((s, i) => (
             <div key={i} className="section-title">
               <span>

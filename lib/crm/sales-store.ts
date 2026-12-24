@@ -38,7 +38,9 @@ import { closingFor } from "./dealers";
 import { checkIntake } from "./web-view";
 import { reps } from "./presentation";
 import {
+  accountant,
   activeOrder,
+  claimed,
   creditReviewer,
   creditStatus,
   historicalOrder,
@@ -236,6 +238,8 @@ export type Action =
   | "dispatch"
   | "ship"
   | "receive"
+  | "clearReceipt"
+  | "returnReceipt"
   | "void"
   | "cancel"
   | "request"
@@ -990,6 +994,7 @@ export function execute(
         !r.lines?.some((l) => l.delivered),
       "Đơn đã giao, đã thu, đã ghi hoặc đã hủy.",
     );
+    ensure(!claimed(r), "Đơn có khoản thu đang chờ Kế toán.");
     r.status = "Đã hủy";
     r.reason = reason;
     if (
@@ -1023,15 +1028,42 @@ export function execute(
     r.schedule = [...(r.schedule ?? []), { date: c.date, amount: c.qty }];
   } else if (a === "receive") {
     must("order");
-    ensure(c.qty && c.qty > 0 && c.qty <= debt(r), "Số thu vượt số còn lại.");
+    // Accounting books money directly; anyone else only reports it (Q62).
+    const books = role === accountant;
+    ensure(
+      c.qty && c.qty > 0 && c.qty <= debt(r) - (books ? 0 : claimed(r)),
+      "Số thu vượt số còn lại, tính cả khoản đang chờ Kế toán.",
+    );
     ensure(
       !c.date || (c.date <= day && c.date >= r.date),
       "Ngày thu không hợp lệ.",
     );
-    r.payments = [
-      ...(r.payments ?? []),
-      { date: c.date || day, amount: c.qty },
-    ];
+    const date = c.date || day;
+    if (books) r.payments = [...(r.payments ?? []), { date, amount: c.qty }];
+    else {
+      ensure(reason, "Nhập chứng từ, ví dụ mã giao dịch hoặc số phiếu thu.");
+      r.claims = [
+        ...(r.claims ?? []),
+        { date, amount: c.qty, by: role, proof: reason, state: "Chờ Kế toán" },
+      ];
+    }
+  } else if (a === "clearReceipt" || a === "returnReceipt") {
+    must("order");
+    const claim = r.claims?.[c.index ?? -1];
+    ensure(role === accountant, "Cần Kế toán xác nhận khoản thu.");
+    ensure(claim?.state === "Chờ Kế toán", "Khoản thu đã được xử lý.");
+    if (a === "returnReceipt") {
+      requireReason();
+      claim.state = "Trả lại";
+      claim.reason = reason;
+    } else {
+      ensure(claim.amount <= debt(r), "Số thu vượt số còn lại.");
+      claim.state = "Đã xác nhận";
+      r.payments = [
+        ...(r.payments ?? []),
+        { date: claim.date, amount: claim.amount },
+      ];
+    }
   } else if (a === "void") {
     must("order");
     requireReason();

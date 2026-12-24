@@ -31,7 +31,10 @@ const receive: Command = {
   action: "receive",
   date: today,
   qty: 10_000_000,
+  reason: "CK-01",
 };
+// Q62: a reported receipt lowers debt only once accounting confirms it.
+const settle: Command = { id: order, action: "clearReceipt", index: 0 };
 function session() {
   let changes = empty();
   const run = (command: Command, role: Role = "sale") => {
@@ -78,12 +81,14 @@ test("02g Ghi thu sau bàn giao giảm nợ, giữ nguyên người và số đ�
   assert.throws(() => s.run(receive), /phạm vi/);
   s.run(assign, "manager");
   s.run(receive);
+  assert.equal(debt(s.read()[order]), debt(base[order]));
+  s.run(settle, "director");
   const row = s.read()[order];
   assert.equal(debt(row), debt(base[order]) - 10_000_000);
   assert.equal(row.rep, base[order].rep);
   assert.equal(row.recorded, base[order].recorded);
   assert.equal(sales(), before);
-  assert.equal(s.changes().log.at(-1)?.action, "receive");
+  assert.equal(s.changes().log.at(-1)?.action, "clearReceipt");
   assert.throws(() => s.run({ ...receive, qty: debt(row) + 1 }), /vượt/);
   assert.throws(() =>
     s.run({ id: order, action: "void", index: 0, reason: "Nhầm" }),

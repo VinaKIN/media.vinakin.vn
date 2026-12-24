@@ -252,8 +252,11 @@ test("T3, T4 and Q1: complete scenario from qualification to revenue recognition
     [stock().actual, stock().held, stock().available],
     [306, 136, 170],
   );
-  go("sale", { id: o, action: "receive", qty: 10 * M });
-  assert.throws(() => go("sale", { id: o, action: "receive", qty: 19 * M }));
+  // Q62: the seller reports the money, accounting confirms it.
+  const report = { id: o, action: "receive" as const, reason: "CK-01" };
+  go("sale", { ...report, qty: 10 * M });
+  go("director", { id: o, action: "clearReceipt", index: 0 });
+  assert.throws(() => go("sale", { ...report, qty: 19 * M }));
   const board = () => stats(list(read(), "order"), "2026-12", today, today);
   assert.deepEqual(
     [

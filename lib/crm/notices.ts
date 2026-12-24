@@ -5,6 +5,7 @@ import {
   docKinds,
   docLabels,
   isDoc,
+  claimTurn,
   myTurn,
   overdue,
   turnOf,
@@ -67,11 +68,17 @@ export function notices(
             ? "Ghi doanh số"
             : turnOf(r, role)
               ? "Đơn hàng"
-              : "Công nợ vượt mức · đơn") +
+              : claimTurn(r, role)
+                ? "Xác nhận thu tiền · đơn"
+                : "Công nợ vượt mức · đơn") +
         " " +
         r.id,
       r.name,
-      isDoc(r.kind) ? "" : String(r.approved?.length ?? 0),
+      isDoc(r.kind)
+        ? ""
+        : String(r.approved?.length ?? 0) +
+            // A later report on the same order is news again.
+            (claimTurn(r, role) ? "-" + r.claims!.length : ""),
     );
   for (const kind of docKinds)
     for (const r of list(db, kind)) {

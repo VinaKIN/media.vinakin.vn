@@ -132,6 +132,15 @@ const item = z.object({
 export type Item = z.infer<typeof item>;
 const tier = z.object({ manager: pct.nullable(), director: pct.nullable() });
 const actor = roles.exclude(["dealer"]);
+// Money a seller says has arrived. It counts only once accounting agrees (Q62).
+const claim = z.object({
+  date,
+  amount: money.positive(),
+  by: actor,
+  proof: text.min(1),
+  state: z.enum(["Chờ Kế toán", "Đã xác nhận", "Trả lại"]),
+  reason: text.optional(),
+});
 const moment = z.iso.datetime({ offset: true });
 const source = z.enum(sources);
 const rank = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
@@ -318,6 +327,7 @@ export const entity = z.strictObject({
   approval: z.array(actor).optional(),
   approved: z.array(actor).optional(),
   payments: z.array(receipt).optional(),
+  claims: z.array(claim).optional(),
   schedule: z.array(schedule).optional(),
   shipments: z
     .array(
