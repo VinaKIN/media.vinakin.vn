@@ -55,7 +55,7 @@ export function notices(
       title,
       info,
     });
-  for (const r of myTurn(db, role))
+  for (const r of myTurn(db, role, today))
     push(
       "Chờ tôi duyệt",
       r,
@@ -65,7 +65,9 @@ export function notices(
           ? "Báo giá"
           : turnOf(r, role) === "record"
             ? "Ghi doanh số"
-            : "Đơn hàng") +
+            : turnOf(r, role)
+              ? "Đơn hàng"
+              : "Công nợ vượt mức · đơn") +
         " " +
         r.id,
       r.name,

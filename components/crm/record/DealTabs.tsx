@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useSales } from "../useSales";
+import { RecordLink } from "../RecordLink";
 import { Dialog, Facts } from "../SalesUI";
 import { Listing } from "./Listing";
 import { activitiesOf } from "./RecordTabs";
@@ -94,6 +95,7 @@ export function DealFacts({ row: r }: { row: Row }) {
   return (
     <Facts
       items={[
+        ["Khách hàng", <RecordLink key="c" id={r.customer} />],
         ["Ngày dự kiến chốt", r.due ? vi(r.due) : "Chưa nhập"],
         [
           "Việc tiếp theo",

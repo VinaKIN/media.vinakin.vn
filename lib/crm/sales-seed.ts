@@ -509,7 +509,7 @@ export function seed(now: string): DB {
     const a = agenda[i],
       c = clients[a?.[3] ?? random(40)],
       done = i >= 40;
-    add({
+    const task = add({
       kind: "activity",
       id: idFor("HD-", i + 1),
       name:
@@ -537,6 +537,17 @@ export function seed(now: string): DB {
       status: done ? "Hoàn thành" : "Cần làm",
       result: done ? "Đã thống nhất bước tiếp theo" : undefined,
     });
+    // Preserve the random sequence, dates and statuses. Only link existing
+    // documents of this customer that existed by the date of the activity.
+    const related = (kind: "deal" | "order") =>
+      list(db, kind)
+        .filter((x) => x.customer === c.id && x.date <= task.date)
+        .sort((a, b) => b.date.localeCompare(a.date));
+    const order = related("order").find((o) => o.status !== "Nháp");
+    const deal = related("deal").find((x) => x.status === "Đang mở" || done);
+    if (order && (/giao|thu tiền|đối chiếu/i.test(task.name) || !deal))
+      task.order = order.id;
+    else if (deal) task.deal = deal.id;
   }
   // Opening balances include historical shipments. Current balances always come from the ledger.
   const opening = inventory(db);

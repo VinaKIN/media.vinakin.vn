@@ -5,6 +5,7 @@ import {
   type Item,
   type Role,
   lineSchema,
+  isOpenTask,
   list,
   rankScopes,
   warehouses,
@@ -570,6 +571,20 @@ export const datedGoal = (goals: number[], from: string, to: string) =>
     goals.map((goal, i) => ({ goal, key: monthKey(i) })),
     (x) => (x.key >= from.slice(0, 7) && x.key <= to.slice(0, 7) ? x.goal : 0),
   );
+export function needsActivity(db: DB, deal: Row, today: string) {
+  return (
+    deal.kind === "deal" &&
+    deal.status === "Đang mở" &&
+    !!deal.rep &&
+    !list(db, "activity").some(
+      (a) =>
+        a.customer === deal.customer &&
+        a.deal === deal.id &&
+        isOpenTask(a) &&
+        a.date >= today,
+    )
+  );
+}
 export function signals(
   db: DB,
   today: string,
@@ -593,6 +608,8 @@ export function signals(
     if (late) push(r, "Công nợ quá hạn", cash(late) + " cần thu", "Khẩn");
   }
   for (const r of list(db, "deal")) {
+    if (needsActivity(db, r, today))
+      push(r, "Chưa có việc sắp tới", "Đặt lịch chăm sóc tiếp theo");
     const n = days(r.entered ?? r.date, today),
       limit = db.settings.deadlines?.[(r.step ?? 1) - 1] ?? 0;
     if (r.status === "Đang mở" && n > limit)

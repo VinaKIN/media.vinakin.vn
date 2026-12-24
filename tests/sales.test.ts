@@ -355,6 +355,9 @@ test("T4 shortage requires an ETA and never reserves more than physical stock", 
   go("sale", { id, action: "save", data });
   assert.throws(() => go("sale", { id, action: "confirm" }), /Thiếu hàng/);
   go("sale", { id, action: "save", data: { ...data, eta: plus(today, 3) } });
+  // Q61, Q121: the order takes KH-101 over its limit, so a manager accepts it.
+  assert.throws(() => go("sale", { id, action: "confirm" }), /hạn mức/);
+  go("manager", { id, action: "approveCredit", reason: "Khách trả đúng hạn" });
   go("sale", { id, action: "confirm" });
   const s = inventory(read())("SP-04", warehouse);
   assert.equal(s.held, s.actual);

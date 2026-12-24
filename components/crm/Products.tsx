@@ -2,6 +2,7 @@ import { RecordDialog } from "./record/RecordDialog";
 import { CategoryDetail, PolicyDetail } from "./catalog/RuleDetail";
 import { useState } from "react";
 import { useGroup } from "./useGroup";
+import { StopCheck } from "./SalesChecks";
 import { useSales } from "./useSales";
 import {
   Field,
@@ -669,11 +670,19 @@ export function Toggle({ row }: { row: Row }) {
       title={row.active ? "Ngừng theo dõi" : "Mở lại"}
       save="Xác nhận"
       onSave={(f) => {
-        if (m.run({ id: row.id, action: "toggle", reason: read(f, "reason") }))
+        if (
+          m.run({
+            id: row.id,
+            action: "toggle",
+            reason: read(f, "reason"),
+            confirmStop: f.has("confirmStop"),
+          })
+        )
           m.close();
       }}
     >
       <p>{row.name} · Giữ lại toàn bộ giao dịch.</p>
+      <StopCheck row={row} />
       <Field name="reason" label="Lý do" required />
     </Dialog>
   );

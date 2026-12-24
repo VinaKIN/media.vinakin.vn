@@ -14,6 +14,7 @@ import { Orders } from "./Orders";
 import { SalesNotices, useSales } from "./useSales";
 import { Header, Reports, Advisor, ResetSales } from "./Reports";
 import { Dashboard } from "./workspace/Dashboard";
+import { SalesChooser } from "./SalesChooser";
 const subscribeHydration = () => () => {};
 export function SalesPage() {
   // Recreate form defaults once after SSR, when the saved browser state is available.
@@ -66,5 +67,10 @@ function Body() {
   if (m.slug === "crm-workspace") return <Dashboard />;
   if (m.slug === "crm-reports") return <Reports />;
   if (m.slug === "crm-ai-center") return <Advisor />;
-  return <ResetSales />;
+  return (
+    <>
+      <SalesChooser />
+      <ResetSales />
+    </>
+  );
 }

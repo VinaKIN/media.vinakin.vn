@@ -26,6 +26,7 @@ import { csv, vi } from "../../lib/crm/sales-calc";
 import { searchKey } from "../../lib/crm/customer-demo";
 import { titles } from "../../lib/group/model";
 import { DataTable } from "./DataTable";
+import { RecordLink } from "./RecordLink";
 import { SalesMetrics } from "./SalesMetrics";
 import { Mark } from "./Mark";
 import {
@@ -583,6 +584,7 @@ const eventNames: Record<string, string> = {
   handoff: "Bàn giao",
   mark: "Gắn thẻ / theo dõi",
   merge: "Gộp khách",
+  approveCredit: "Duyệt ngoại lệ công nợ",
   save: "Lưu hồ sơ",
   assign: "Phân công",
   submit: "Trình duyệt",
@@ -883,6 +885,10 @@ export function Grid({
             compact
             controls={{
               ids: slice.map((r) => r.id),
+              linkedCell: (i, j) =>
+                columns[j][0] === "Khách hàng" && m.db[slice[i].customer!] ? (
+                  <RecordLink id={slice[i].customer} />
+                ) : null,
               preview: card ? (i) => card(slice[i]) : undefined,
               selected,
               sorted: sort ? columns.indexOf(sort) : -1,

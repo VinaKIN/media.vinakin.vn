@@ -50,6 +50,9 @@ import {
 } from "../../lib/crm/sales-calc";
 import { type Row, warehouses, type Line } from "../../lib/crm/sales-model";
 import { latest } from "../../lib/crm/sales-store";
+import { activeOrder, stoppedSku } from "../../lib/crm/sales-links";
+import { RecordLink, RelatedActivities } from "./RecordLink";
+import { Exposure } from "./SalesChecks";
 export function DocumentForm({
   order = false,
   r,
@@ -99,17 +102,26 @@ export function DocumentForm({
     const lines = (source?.lines ?? []).map((l) => ({ ...l, delivered: 0 }));
     return added ? [...lines, blank(added)] : lines;
   });
-  const [sku, pick] = useState(
-    p.sku && m.db[p.sku]?.kind === "product" ? p.sku : "SP-01",
+  const products = m
+    .rows("product")
+    .filter(
+      (x) =>
+        x.active &&
+        tariff(x, m.today) &&
+        !x.parts?.some((part) => !m.db[part.sku]?.active),
+    )
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const [choice, pick] = useState(p.sku);
+  const sku = products.find((x) => x.id === choice)?.id ?? products[0]?.id;
+  const [discount, reduce] = useState(source?.discount ?? 0);
+  const [said, tell] = useState(
+    added ? "Đã thêm " + added.id + " vào báo giá." : "",
   );
-  const [discount, reduce] = useState(source?.discount ?? 0),
-    [said, tell] = useState(
-      added ? "Đã thêm " + added.id + " vào báo giá." : "",
-    );
   const selected = m.db[customer],
     kind = order ? "order" : "quote",
     id = r?.id ?? m.next(kind);
   const lines = q ? items : reprice(m.db, items, customer, m.today);
+  const stopped = stoppedSku(m.db, lines);
   const amount = totals(lines, discount);
   function edit(i: number, data: Partial<Line>) {
     update(lines.map((l, j) => (i === j ? { ...l, ...data } : l)));
@@ -165,7 +177,7 @@ export function DocumentForm({
           );
       }}
     >
-      <div className="sx-fields">
+      <div className="sx-fields" key={customer}>
         <label>
           Khách hàng *
           <select
@@ -247,21 +259,17 @@ export function DocumentForm({
             Hàng hóa
             <select
               aria-label="Mã hàng"
-              value={sku}
+              value={sku ?? ""}
               onChange={(e) => pick(e.target.value)}
             >
-              {m
-                .rows("product")
-                .filter((x) => x.active && tariff(x, m.today))
-                .sort((a, b) => a.id.localeCompare(b.id))
-                .map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.id} · {x.name} · {x.color}
-                  </option>
-                ))}
+              {products.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.id} · {x.name} · {x.color}
+                </option>
+              ))}
             </select>
           </label>
-          <button type="button" onClick={() => add(sku)}>
+          <button type="button" disabled={!sku} onClick={() => add(sku)}>
             Thêm dòng
           </button>
         </div>
@@ -282,6 +290,14 @@ export function DocumentForm({
       {said && (
         <p className="green" role="status">
           {said} Bấm Lưu nháp để giữ.
+        </p>
+      )}
+      {stopped && (
+        <p className="red" role="alert">
+          Mã {stopped} đã ngừng bán.{" "}
+          {q
+            ? "Cần lập phiên bản báo giá mới."
+            : "Hãy thay hoặc bỏ dòng hàng này trước khi lưu."}
         </p>
       )}
       {lines.map((l, i) => {
@@ -394,6 +410,7 @@ export function DocumentForm({
         </label>
         <Field name="note" label="Ghi chú" value={r?.note} />
       </div>
+      {selected && <Exposure customer={selected.id} amount={amount.amount} />}
       <Amounts lines={lines} discount={discount} />
     </Dialog>
   );
@@ -427,7 +444,7 @@ export function PrintBody({ r }: { r: Row }) {
         {r.id}
       </h3>
       <p>
-        {m.db[r.customer!]?.name} · {vi(r.date)}
+        <RecordLink id={r.customer} /> · {vi(r.date)}
         {r.until ? " · Hiệu lực đến " + vi(r.until) : ""}
       </p>
       {r.address && (
@@ -518,6 +535,10 @@ export function Quotes() {
     (x) => state(x) === s,
   ];
   const versions = rows.filter((x) => x.series === r?.series);
+  const deal = r?.deal ? m.db[r.deal] : undefined;
+  const linked = r && activeOrder(m.db, r);
+  const stopped = r && stoppedSku(m.db, r.lines);
+  const closed = !!r?.deal && deal?.status !== "Đang mở";
   const actions = r && (
     <>
       {["Nháp", "Trả lại"].includes(r.status) && (
@@ -528,20 +549,22 @@ export function Quotes() {
       <button type="button" onClick={() => m.set({ view: "new", copy: r.id })}>
         Nhân bản
       </button>
-      {["Đã gửi", "Đã duyệt", "Đồng ý", "Từ chối"].includes(r.status) && (
-        <button
-          type="button"
-          onClick={() => {
-            if (m.run({ action: "version", id: r.id }))
-              m.set({
-                view: r.series + "~" + (versions.length + 1),
-                edit: "1",
-              });
-          }}
-        >
-          Tạo phiên bản
-        </button>
-      )}
+      {!linked &&
+        !closed &&
+        ["Đã gửi", "Đã duyệt", "Đồng ý", "Từ chối"].includes(r.status) && (
+          <button
+            type="button"
+            onClick={() => {
+              if (m.run({ action: "version", id: r.id }))
+                m.set({
+                  view: r.series + "~" + (versions.length + 1),
+                  edit: "1",
+                });
+            }}
+          >
+            Tạo phiên bản
+          </button>
+        )}
       <button type="button" onClick={() => m.set({ op: "print" })}>
         In báo giá
       </button>
@@ -630,7 +653,7 @@ export function Quotes() {
                   Đánh dấu đã gửi · Không gửi ra ngoài
                 </button>
               )}
-              {state(r) === "Đã gửi" && (
+              {!closed && state(r) === "Đã gửi" && (
                 <div className="sx-line">
                   <button
                     type="button"
@@ -646,22 +669,49 @@ export function Quotes() {
                   </button>
                 </div>
               )}
-              {state(r) === "Đồng ý" && (
-                <a
-                  className="sx-link"
-                  href={m.href("crm-orders", { view: "new", from: r.id })}
-                >
-                  Tạo đơn hàng
-                </a>
+              {linked && (
+                <p>
+                  Đã có đơn <RecordLink id={linked.id} /> · Không thể tạo phiên
+                  bản mới.
+                </p>
               )}
+              {state(r) === "Đồng ý" &&
+                !closed &&
+                deal?.step === 7 &&
+                r.until! >= m.today && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      m.run(
+                        { id: deal.id, action: "move", step: 8 },
+                        "Đã chuyển cơ hội sang bước 8.",
+                      )
+                    }
+                  >
+                    Chuyển bước 8
+                  </button>
+                )}
+              {state(r) === "Đồng ý" &&
+                !linked &&
+                !closed &&
+                r.until! >= m.today &&
+                (stopped ? (
+                  <p className="red" role="alert">
+                    Mã {stopped} đã ngừng bán. Cần thay mã trên phiên bản báo
+                    giá mới trước khi lập đơn.
+                  </p>
+                ) : (
+                  <a
+                    className="sx-link"
+                    href={m.href("crm-orders", { view: "new", from: r.id })}
+                  >
+                    Tạo đơn hàng
+                  </a>
+                ))}
               {r.deal && (
-                <a
-                  className="sx-link"
-                  href={m.href("crm-deals", { view: r.deal })}
-                >
-                  Về cơ hội {r.deal}
-                </a>
+                <RecordLink id={r.deal} label={"Về cơ hội " + r.deal} />
               )}
+              <RelatedActivities row={r} />
               {r.reason && <p>{r.reason}</p>}
               <PrintBody r={r} />
             </QuoteOverview>

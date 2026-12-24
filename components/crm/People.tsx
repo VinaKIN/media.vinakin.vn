@@ -54,6 +54,8 @@ import {
   noteTab,
   recordCounts,
 } from "./record/RecordTabs";
+import { Handover } from "./SalesChecks";
+import { RecordLink } from "./RecordLink";
 import {
   buyers,
   industries,
@@ -76,6 +78,7 @@ import {
   pipeline,
   dealLane,
   resolveCustomer,
+  needsActivity,
 } from "../../lib/crm/sales-calc";
 import { figuresOf } from "../../lib/crm/customer-360";
 import { reps } from "../../lib/crm/presentation";
@@ -235,7 +238,8 @@ function PeopleForm({
                 group: get("group"),
                 source: get("source"),
                 address: get("address"),
-                credit: Number(get("credit")),
+                credit:
+                  get("credit") === "" ? undefined : Number(get("credit")),
                 days: Number(get("days")),
                 contact: get("contact"),
                 taxId: get("taxId"),
@@ -380,6 +384,7 @@ function PeopleForm({
         )}
         {kind === "customer" && (
           <>
+            {m.leader && r && <Handover row={r} />}
             <Field
               name="group"
               label="Nhóm khách"
@@ -900,6 +905,9 @@ function Profile({ r }: { r: Row }) {
           orders={orders}
           action={
             <>
+              {needsActivity(m.db, r, m.today) && (
+                <strong className="gold">Chưa có việc sắp tới</strong>
+              )}
               {!r.rep ? (
                 <button
                   type="button"
@@ -910,7 +918,7 @@ function Profile({ r }: { r: Row }) {
                   Nhận cơ hội
                 </button>
               ) : (
-                view("crm-quotes", "Lập báo giá")
+                nextStatus && view("crm-quotes", "Lập báo giá")
               )}
             </>
           }
@@ -920,7 +928,7 @@ function Profile({ r }: { r: Row }) {
           <Facts
             items={[
               ["Phụ trách", r.rep || "Chưa giao"],
-              ["Khách hàng", m.db[id]?.name],
+              ["Khách hàng", <RecordLink key="c" id={id} />],
               ["Tình trạng", r.status || (r.active ? "Theo dõi" : "Ngừng")],
               ["Ghi chú", r.note],
             ]}
@@ -969,6 +977,8 @@ function Profile({ r }: { r: Row }) {
                         ["Lý do hủy", r.reason],
                       ]
                     : []) as [string, React.ReactNode][]),
+                  ["Cơ hội", r.deal && <RecordLink id={r.deal} />],
+                  ["Đơn hàng", r.order && <RecordLink id={r.order} />],
                 ]}
               />
               {view("crm-activities", "Đặt lịch theo dõi", {
@@ -1137,7 +1147,15 @@ export function People() {
           related,
           ["Giá trị", total, (x) => cash(total(x))],
           ["Bước", (x) => steps[(x.step ?? 1) - 1]],
-          ["Trạng thái", (x) => x.status],
+          [
+            "Trạng thái",
+            (x) => x.status,
+            (x) =>
+              x.status +
+              (needsActivity(m.db, x, m.today)
+                ? " · Chưa có việc sắp tới"
+                : ""),
+          ],
           owner,
           ["Ngày hẹn", (x) => vi(x.next)],
         ]
@@ -1329,7 +1347,7 @@ export function People() {
           onSave={(f) => {
             if (
               m.run(
-                p.ids
+                (p.ids || "")
                   .split(",")
                   .map((id) => ({ id, action: "assign", rep: read(f, "rep") })),
               )
@@ -1337,6 +1355,15 @@ export function People() {
               m.close();
           }}
         >
+          {c &&
+            (p.ids || "")
+              .split(",")
+              .map(
+                (id) =>
+                  m.db[id]?.kind === "customer" && (
+                    <Handover key={id} row={m.db[id]} />
+                  ),
+              )}
           <Field
             label="Nhân viên phụ trách"
             name="rep"

@@ -31,6 +31,7 @@ export function DataTable({
     desc: boolean;
     open: (i: number) => void;
     preview?: (i: number) => ReactNode;
+    linkedCell?: (i: number, j: number) => ReactNode;
   };
 }) {
   const [search, filter] = useState("");
@@ -154,10 +155,10 @@ export function DataTable({
                     ) : isClient(data.headers[j]) ? (
                       <>
                         <Avatar name={v} />
-                        {v}
+                        {c.linkedCell?.(i, j) ?? v}
                       </>
                     ) : (
-                      v
+                      (c.linkedCell?.(i, j) ?? v)
                     )}
                   </td>
                 ))}

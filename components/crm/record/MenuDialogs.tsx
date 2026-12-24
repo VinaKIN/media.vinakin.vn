@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSales } from "../useSales";
 import { Dialog, Field, read } from "../SalesUI";
+import { Handover } from "../SalesChecks";
 import { reps } from "../../../lib/crm/presentation";
 import type { Row } from "../../../lib/crm/sales-model";
 import { ensure } from "../../../lib/crm/sales-calc";
@@ -9,16 +10,15 @@ import { searchKey } from "../../../lib/crm/customer-demo";
 
 export function Handoff({ row, close }: { row: Row; close: () => void }) {
   const m = useSales();
-  const choices = [
-    ...(row.kind === "customer" ? [["deals", "Cơ hội đang mở"]] : []),
-    ["activities", "Hoạt động chưa xong"],
-    ["quotes", "Báo giá nháp"],
-  ];
+  // A customer moves with all open work; only a single deal leaves a choice.
+  const whole = row.kind === "customer",
+    choices = whole
+      ? []
+      : [
+          ["activities", "Hoạt động chưa xong"],
+          ["quotes", "Báo giá nháp"],
+        ];
   const [include, pick] = useState<string[]>([]);
-  const contacts =
-    row.kind === "customer"
-      ? m.rows("contact").filter((c) => c.customer === row.id).length
-      : 0;
   return (
     <Dialog
       title={"Bàn giao " + row.id}
@@ -64,11 +64,14 @@ export function Handoff({ row, close }: { row: Row; close: () => void }) {
           {label} ({handoffTargets(m.db, row, [key]).length})
         </label>
       ))}
-      <p role="status">
-        Sẽ chuyển 1 hồ sơ chính, {contacts} liên hệ và{" "}
-        {handoffTargets(m.db, row, include).length} hồ sơ kèm theo. Đơn hàng giữ
-        nguyên người phụ trách.
-      </p>
+      {whole ? (
+        <Handover row={row} />
+      ) : (
+        <p role="status">
+          Sẽ chuyển 1 hồ sơ chính và {handoffTargets(m.db, row, include).length}{" "}
+          hồ sơ kèm theo. Đơn hàng giữ nguyên người phụ trách.
+        </p>
+      )}
     </Dialog>
   );
 }
@@ -92,8 +95,7 @@ const mergeFields: [keyof Row, string][] = [
   ["days", "Số ngày nợ"],
 ];
 const same = (a: Row, b: Row) =>
-  (!!a.phone &&
-    a.phone.replace(/\D/g, "") === b.phone?.replace(/\D/g, "")) ||
+  (!!a.phone && a.phone.replace(/\D/g, "") === b.phone?.replace(/\D/g, "")) ||
   (!!a.email && a.email.toLowerCase() === b.email?.toLowerCase()) ||
   searchKey(a.name) === searchKey(b.name);
 
@@ -159,9 +161,7 @@ export function Merge({ row, close }: { row: Row; close: () => void }) {
                       disabled={!!i && Reflect.get(other, key) === undefined}
                       onChange={() =>
                         take(
-                          i
-                            ? [...taken, key]
-                            : taken.filter((k) => k !== key),
+                          i ? [...taken, key] : taken.filter((k) => k !== key),
                         )
                       }
                     />{" "}
@@ -173,9 +173,9 @@ export function Merge({ row, close }: { row: Row; close: () => void }) {
           ))}
           <p className="gold" role="status">
             Giao dịch đọc chung sau khi gộp: {moved("order")} đơn,{" "}
-            {moved("quote")} báo giá, {moved("deal")} cơ hội, {moved("activity")}{" "}
-            hoạt động, {moved("contact")} liên hệ. Tổng tiền không đổi. Không tách
-            lại được sau khi gộp.
+            {moved("quote")} báo giá, {moved("deal")} cơ hội,{" "}
+            {moved("activity")} hoạt động, {moved("contact")} liên hệ. Tổng tiền
+            không đổi. Không tách lại được sau khi gộp.
           </p>
         </>
       )}

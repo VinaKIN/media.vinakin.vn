@@ -33,6 +33,13 @@ import {
   noteTab,
   recordCounts,
 } from "./record/RecordTabs";
+import { RecordLink, RelatedActivities } from "./RecordLink";
+import { Credit } from "./SalesChecks";
+import {
+  creditStatus,
+  historicalOrder,
+  stoppedSku,
+} from "../../lib/crm/sales-links";
 import {
   confirmed,
   quantity,
@@ -68,6 +75,15 @@ function Detail({ row: r }: { row: Row }) {
     section = p.section || "Chi tiết";
   const id = r.id,
     active = confirmed(r);
+  const deal = r.deal ? m.db[r.deal] : undefined;
+  const advance = deal?.status === "Đang mở" && deal.step === 8;
+  const transferred = historicalOrder(r, m.role);
+  const canCollect = active && debt(r) > 0;
+  const stopped = !active && r.status !== "Đã hủy" && stoppedSku(m.db, r.lines);
+  if (!transferred && p.op === "approveCredit")
+    return (
+      <Reason row={r} action="approveCredit" title="Duyệt ngoại lệ công nợ" />
+    );
   const run = (action: Action) => m.run({ id, action });
   const button = (name: string, op: string) => (
     <button type="button" onClick={() => m.set({ op })}>
@@ -75,10 +91,11 @@ function Detail({ row: r }: { row: Row }) {
     </button>
   );
   if (
-    p.op === "cancel" ||
-    p.op === "void" ||
-    p.op === "return" ||
-    p.op === "reject"
+    !transferred &&
+    (p.op === "cancel" ||
+      p.op === "void" ||
+      p.op === "return" ||
+      p.op === "reject")
   )
     return (
       <Reason
@@ -93,7 +110,10 @@ function Detail({ row: r }: { row: Row }) {
         }
       />
     );
-  if (p.op === "ship" || p.op === "receive" || p.op === "plan") {
+  if (
+    (!transferred && p.op === "ship") ||
+    (canCollect && (p.op === "receive" || p.op === "plan"))
+  ) {
     const action = p.op;
     return (
       <Dialog
@@ -173,12 +193,16 @@ function Detail({ row: r }: { row: Row }) {
             <button
               type="button"
               className="customer-button primary"
-              onClick={() => run("confirm")}
+              disabled={!!stopped || creditStatus(m.db, r, m.today).pending}
+              onClick={() =>
+                m.run({ id, action: "confirm", step: advance ? 9 : undefined })
+              }
             >
-              Xác nhận đơn
+              {advance ? "Chuyển bước 9 và xác nhận" : "Xác nhận đơn"}
             </button>
           )}
-          {!paid(r) &&
+          {!transferred &&
+            !paid(r) &&
             !r.recorded &&
             !r.lines?.some((l) => l.delivered) &&
             r.status !== "Đã hủy" &&
@@ -209,25 +233,23 @@ function Detail({ row: r }: { row: Row }) {
           "Sau bán": documentsOf(m.db, r.id).length,
         }}
       />
+      {stopped && (
+        <p className="red" role="alert">
+          Mã {stopped} đã ngừng bán. Không thể xác nhận đơn này.
+        </p>
+      )}
       {section === "Chi tiết" ? (
         <OrderOverview r={r}>
           <Approval r={r} />
-          {r.deal && (
-            <a className="sx-link" href={m.href("crm-deals", { view: r.deal })}>
-              Cơ hội {r.deal}
-            </a>
-          )}
-          {r.quote && (
-            <a
-              className="sx-link"
-              href={m.href("crm-quotes", { view: r.quote })}
-            >
-              Báo giá {r.quote}
-            </a>
-          )}
+          <Credit row={r} />
+          {r.deal && <RecordLink id={r.deal} label={"Cơ hội " + r.deal} />}
+          {r.quote && <RecordLink id={r.quote} label={"Báo giá " + r.quote} />}
           <PrintBody r={r} />
+          <RelatedActivities row={r} />
           <Facts
             items={[
+              ["Phụ trách khách", m.db[r.customer!]?.rep],
+              ["Người tính doanh số", active ? r.rep : "Chưa xác nhận"],
               ["Kho", r.warehouse],
               ["Hạn thu", vi(r.due)],
               ["Đã thu", cash(paid(r))],
@@ -260,12 +282,14 @@ function Detail({ row: r }: { row: Row }) {
               </span>
             </div>
           ))}
-          {r.status === "Đã xác nhận" && (
+          {!transferred && r.status === "Đã xác nhận" && (
             <button type="button" onClick={() => run("dispatch")}>
               Bắt đầu giao
             </button>
           )}
-          {r.status !== "Đã giao" && button("Lập phiếu giao", "ship")}
+          {!transferred &&
+            r.status !== "Đã giao" &&
+            button("Lập phiếu giao", "ship")}
           {deliveries(r).map((s, i) => (
             <p key={i}>
               <b>{s.code}</b> · {vi(s.date)} · {r.lines?.[s.index].sku} ·{" "}
@@ -290,7 +314,13 @@ function Detail({ row: r }: { row: Row }) {
               {s.date < m.today ? " · Quá hạn" : ""}
             </p>
           ))}
-          {debt(r) > 0 && (
+          {transferred && (
+            <p>
+              Doanh số vẫn tính cho {r.rep}. Bạn có thể theo dõi các khoản thu
+              của khách.
+            </p>
+          )}
+          {canCollect && (
             <div className="sx-line">
               {button("Lập lịch thu", "plan")}
               {button("Ghi khoản thu", "receive")}
@@ -331,6 +361,8 @@ function Detail({ row: r }: { row: Row }) {
               Ngày ghi {vi(r.recorded)} · Đã khóa dòng hàng, giá và người phụ
               trách. Doanh số sau hàng trả: {cash(saleValue(r))}.
             </p>
+          ) : transferred ? (
+            <p>Đơn thuộc lịch sử bàn giao.</p>
           ) : r.recognition !== "Đề nghị ghi" ? (
             <button type="button" onClick={() => run("request")}>
               Đề nghị ghi doanh số
@@ -437,7 +469,10 @@ export function Orders() {
         ) : (
           <AfterDetail row={r} />
         )
-      ) : p.view === "new" || (p.edit && r?.kind === "order") ? (
+      ) : p.view === "new" ||
+        (p.edit &&
+          r?.kind === "order" &&
+          ["Nháp", "Trả lại"].includes(r.status)) ? (
         <DocumentForm order r={r?.kind === "order" ? r : undefined} />
       ) : r?.kind === "order" ? (
         <Detail row={r} />

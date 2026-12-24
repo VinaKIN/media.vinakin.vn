@@ -12,6 +12,7 @@ import {
   sum,
 } from "./sales-calc";
 import { approvedReturns, invoiceable, leadStates } from "./sales-after";
+import { creditReviewer, creditStatus } from "./sales-links";
 import { parseCustomer } from "./customer-demo";
 import type { Action } from "./sales-store";
 
@@ -218,10 +219,19 @@ export function turnOf(r: Row, role: Role): "approve" | "record" | undefined {
     ? "record"
     : undefined;
 }
+// Orders waiting for this role to accept debt over the limit or overdue.
+export const creditTurn = (db: DB, r: Row, role: Role, today: string) =>
+  r.kind === "order" &&
+  ["Nháp", "Đã duyệt", "Chờ duyệt"].includes(r.status) &&
+  r.creator !== role &&
+  creditReviewer(r) === role &&
+  creditStatus(db, r, today).pending;
 // Everything waiting for this role; the bell and the workspace count the same.
-export const myTurn = (db: DB, role: Role) =>
+export const myTurn = (db: DB, role: Role, today?: string) =>
   (["quote", "order", ...docKinds] as Kind[]).flatMap((kind) =>
-    list(db, kind).filter((r) => turnOf(r, role)),
+    list(db, kind).filter(
+      (r) => turnOf(r, role) || (today && creditTurn(db, r, role, today)),
+    ),
   );
 // Who the document is waiting for, in words.
 export function waitingFor(r: Row) {

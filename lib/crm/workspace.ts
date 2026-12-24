@@ -66,7 +66,7 @@ export function figures(
   const tasks = list(db, "activity")
     .filter((a) => own(a) && isOpenTask(a) && a.date <= today)
     .sort((x, y) => x.date.localeCompare(y.date));
-  const approvals = myTurn(db, role).filter(own);
+  const approvals = myTurn(db, role, today).filter(own);
   const input: Board = {
     db,
     orders,
