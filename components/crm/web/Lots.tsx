@@ -147,7 +147,7 @@ function LotForm({ row }: { row?: Row }) {
       }}
     >
       {!row && (
-        <label>
+        <label className="sx-label">
           Từ yêu cầu mua đã duyệt
           <select
             value={need}

@@ -337,6 +337,24 @@ export async function webSuite(t: TestContext, { admin, runtime, intake }: WebEn
     await admin.query("update crm.members set enabled=true where actor=$1", [sale2.sub]);
   });
 
+  await t.test("Q70 hạn trả lời: chiều thứ Bảy và Chủ nhật dồn sang 08:30 thứ Hai", async () => {
+    const cases = [
+      ["Q70-1", "2026-12-26T09:00:00+07:00", "2026-12-26T09:30:00+07:00"],
+      ["Q70-2", "2026-12-26T11:50:00+07:00", "2026-12-28T08:20:00+07:00"],
+      ["Q70-3", "2026-12-26T14:00:00+07:00", "2026-12-28T08:30:00+07:00"],
+      ["Q70-4", "2026-12-27T10:00:00+07:00", "2026-12-28T08:30:00+07:00"],
+    ];
+    for (const [id, sent, due] of cases) {
+      const at = new Date(sent);
+      assert.equal((await post(event("lead.submitted", form(id), at), gertio, at)).status, 202);
+      const { respond_by } = await one(
+        "select respond_by from crm.web_leads where tenant=$1 and submission_id=$2",
+        [tenant, id],
+      );
+      assert.equal(new Date(respond_by).toISOString(), new Date(due).toISOString(), id);
+    }
+  });
+
   await t.test("P1 mỗi người chỉ thấy khách trong phạm vi của mình", async () => {
     const mine = await leads(sale),
       theirs = await leads(sale2);

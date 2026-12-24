@@ -106,14 +106,18 @@ function vinakin_crm_dossier_changed($dossier_code, $revision)
 
 add_action('vinakin_crm_dossier', function ($code, $revision, $event_id, $occurred_at, $attempt) {
     $data = apply_filters('vinakin_crm_dossier_data', null, $code);
-    if (!is_array($data)) {
+    if (!is_array($data) || !isset($data['revision'])) {
         vinakin_crm_failed($event_id, 'no_data');
         return;
     }
-    if ((int) $data['revision'] !== $revision) {
+    $found = (int) $data['revision'];
+    if ($found > $revision) {
         return; // Phiên bản mới hơn có sự kiện riêng.
     }
-    $result = vinakin_crm_post(vinakin_crm_body('dossier.upserted', $event_id, $occurred_at, $data));
+    // Cổng chưa lưu xong phiên bản này thì chờ lượt sau, không gửi dữ liệu cũ.
+    $result = $found < $revision
+        ? 'retry'
+        : vinakin_crm_post(vinakin_crm_body('dossier.upserted', $event_id, $occurred_at, $data));
     if ($result === 'retry' && $attempt < count(VINAKIN_CRM_RETRY_MINUTES)) {
         wp_schedule_single_event(
             time() + VINAKIN_CRM_RETRY_MINUTES[$attempt] * 60,
@@ -141,6 +145,9 @@ function vinakin_crm_send_personal($type, array $data)
 {
     $event_id = wp_generate_uuid4();
     $body = vinakin_crm_body($type, $event_id, gmdate('Y-m-d\TH:i:s\Z'), $data);
+    if ($body === false) {
+        return false;
+    }
     $key = vinakin_crm_queue_key();
     if ($key === null) {
         return vinakin_crm_post($body) === 'done';
@@ -157,10 +164,14 @@ function vinakin_crm_send_personal($type, array $data)
         '',
         false
     );
-    if ($stored) {
-        wp_schedule_single_event(time(), 'vinakin_crm_personal', [$event_id, 0]);
+    if (!$stored) {
+        return false;
     }
-    return $stored;
+    if (wp_schedule_single_event(time(), 'vinakin_crm_personal', [$event_id, 0]) === false) {
+        delete_option('vinakin_crm_q_' . $event_id);
+        return false;
+    }
+    return true;
 }
 
 add_action('vinakin_crm_personal', function ($event_id, $attempt) {

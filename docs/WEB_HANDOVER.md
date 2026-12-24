@@ -5,7 +5,7 @@ Hợp đồng đầy đủ: [WEB_INTAKE_API.md](WEB_INTAKE_API.md). **CRM đã c
 ## Mã mẫu
 
 - Node: [samples/send.mjs](samples/send.mjs). Đã kiểm với logic đầu nhận trong bộ test.
-- WordPress: [samples/vinakin-crm-bridge/](samples/vinakin-crm-bridge/vinakin-crm-bridge.php). **Chưa chạy thử**, chưa cài lên web nào, không sửa plugin đang chạy.
+- WordPress: [samples/vinakin-crm-bridge/](samples/vinakin-crm-bridge/vinakin-crm-bridge.php). Đã chạy bằng PHP 8.3 với WordPress giả lập, gửi vào mã đầu nhận trên máy. **Chưa chạy trên WordPress thật**, chưa cài lên web nào, không sửa plugin đang chạy. Thử trên bản staging trước.
 
 ## Quy tắc
 
@@ -18,7 +18,7 @@ Hợp đồng đầy đủ: [WEB_INTAKE_API.md](WEB_INTAKE_API.md). **CRM đã c
 * * * * * cd /duong-dan/wordpress && php wp-cron.php >/dev/null 2>&1
 ```
 
-- Hàng chờ hồ sơ chỉ lưu mã hồ sơ và phiên bản; dữ liệu đọc lại từ cổng lúc gửi.
+- Hàng chờ hồ sơ chỉ lưu mã hồ sơ và phiên bản; dữ liệu đọc lại từ cổng lúc gửi. Bộ lọc `vinakin_crm_dossier_data` phải trả cả `revision`, thiếu thì bị ghi lỗi `no_data`. Cổng chưa lưu xong phiên bản đó thì mẫu chờ lượt sau.
 - Gửi lại sau 1, 5, 30 phút, 2 giờ, 12 giờ, cùng `event_id`, timestamp và chữ ký mới.
 - Hàng chờ có dữ liệu liên hệ phải mã hóa và tự xóa sau tối đa 24 giờ. Hết lượt thì báo người phụ trách.
 - Tắt plugin mẫu thì hàng chờ này bị xóa ngay, vì lịch dọn cũng dừng. Chờ hàng chờ trống rồi mới tắt hoặc nâng cấp.

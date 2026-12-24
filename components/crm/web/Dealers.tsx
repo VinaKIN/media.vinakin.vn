@@ -1043,7 +1043,7 @@ function RequestDetail({ row: r }: { row: Row }) {
               ask(undefined);
           }}
         >
-          <label>
+          <label className="sx-label">
             Khách hàng
             <select value={chosen} onChange={(e) => choose(e.target.value)}>
               <option value="">Tạo khách mới</option>
