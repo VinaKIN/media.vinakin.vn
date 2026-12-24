@@ -5,7 +5,25 @@ import type { CardInfo } from "../../../lib/group/chat-cards";
 import { cardLabel, pieces } from "../../../lib/group/chat-view";
 import { customerKey } from "../../../lib/crm/customer-demo";
 import { salesKey, type DB } from "../../../lib/crm/sales-model";
-import { ExternalLink, LockKeyhole } from "lucide-react";
+import {
+  CircleCheck,
+  ExternalLink,
+  Hammer,
+  Handshake,
+  HeartHandshake,
+  Hourglass,
+  LockKeyhole,
+  Ruler,
+  Siren,
+  Truck,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  stickerOf,
+  stickers,
+  stickerText,
+  type StickerId,
+} from "../../../lib/group/chat-extra";
 import { useDesk } from "./context";
 
 const zone = "Asia/Ho_Chi_Minh";
@@ -57,6 +75,43 @@ export function Rich({ text, names }: { text: string; names: string[] }) {
     ) : (
       <span key={i}>{p.text}</span>
     ),
+  );
+}
+const marks: Record<StickerId, LucideIcon> = {
+  "da-nhan": CircleCheck,
+  "dong-y": Handshake,
+  "dang-do": Ruler,
+  "dang-lam": Hammer,
+  "da-giao": Truck,
+  "can-gap": Siren,
+  "cho-chut": Hourglass,
+  "cam-on": HeartHandshake,
+};
+export function Sticker({ text }: { text: string }) {
+  const s = stickerOf(text);
+  if (!s) return null;
+  const Icon = marks[s.id];
+  return (
+    <span className="cr-sticker" data-tone={s.tone}>
+      <Icon size={30} aria-hidden />
+      <strong>{s.label}</strong>
+    </span>
+  );
+}
+export function PickSticker({ pick }: { pick: (text: string) => void }) {
+  return (
+    <div className="cr-sticks" role="group" aria-label="Nhãn dán">
+      {stickers.map((s) => (
+        <button
+          type="button"
+          key={s.id}
+          aria-label={"Gửi nhãn dán " + s.label}
+          onClick={() => pick(stickerText(s.id))}
+        >
+          <Sticker text={stickerText(s.id)} />
+        </button>
+      ))}
+    </div>
   );
 }
 export function PersonRow({

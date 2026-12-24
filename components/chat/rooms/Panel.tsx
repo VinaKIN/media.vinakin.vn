@@ -10,6 +10,7 @@ import {
   IdCard,
   Link2,
   ListChecks,
+  Palette,
   Phone,
   Keyboard,
   Pin,
@@ -468,14 +469,14 @@ export function QuickRow() {
         aria-pressed={c.entry.quiet}
         onClick={() => c.show({ kind: "arrange", room: id })}
       >
-        <BellOff size={17} />
+        <BellOff size={17} data-tone="nhanh" />
         {c.entry.quiet ? "Đang tắt" : "Tắt tiếng"}
       </button>
       <button
         aria-pressed={pinned}
         onClick={() => c.savePrefs((p) => ({ ...p, pins: flipIn(p.pins, id) }))}
       >
-        <Pin size={17} />
+        <Pin size={17} data-tone="gui" />
         {pinned ? "Bỏ ghim" : "Ghim"}
       </button>
       {!c.me.outside && c.room.kind !== "direct" && (
@@ -483,7 +484,7 @@ export function QuickRow() {
           disabled={c.room.closed}
           onClick={() => c.show({ kind: "add" })}
         >
-          <UserRoundPlus size={17} />
+          <UserRoundPlus size={17} data-tone="nguoi" />
           Thêm người
         </button>
       )}
@@ -492,10 +493,14 @@ export function QuickRow() {
           disabled={c.room.closed}
           onClick={() => c.show({ kind: "invite" })}
         >
-          <QrCode size={17} />
+          <QrCode size={17} data-tone="nguoi" />
           Mã QR
         </button>
       )}
+      <button onClick={() => c.show({ kind: "look" })}>
+        <Palette size={17} data-tone="nhanh" />
+        Tùy chỉnh
+      </button>
     </div>
   );
 }

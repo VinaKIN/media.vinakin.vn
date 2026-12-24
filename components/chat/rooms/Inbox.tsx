@@ -16,6 +16,7 @@ import { hasOutside } from "../../../lib/group/chat-rooms";
 import { callsMe, textOf } from "../../../lib/group/chat-view";
 import { useDesk, type Entry } from "./context";
 import { useDevice } from "./store";
+import { Today } from "./Today";
 import { Avatar, brief } from "./parts";
 
 const kinds = [
@@ -131,6 +132,9 @@ export function Inbox({
         </div>
       </div>
       <div className="vc-scroll">
+        {!d.me.outside && !needle && !fresh && !sort && (
+          <Today review={review} />
+        )}
         {shown.map((e) => {
           const id = e.room.id,
             last = e.items.at(-1),

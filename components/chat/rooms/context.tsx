@@ -19,6 +19,7 @@ export type Dialog =
   | { kind: "search" }
   | { kind: "pins" }
   | { kind: "keys" }
+  | { kind: "look" }
   | { kind: "poll" }
   | { kind: "card" }
   | { kind: "todo"; text?: string }
@@ -39,6 +40,8 @@ export type Entry = {
 };
 // What a screen sends; the desk decides which store it belongs to.
 export type Draft = {
+  // Chosen by the sender when it has to be found again, to take it back.
+  id?: string;
   text: string;
   internal: boolean;
   reply?: string;

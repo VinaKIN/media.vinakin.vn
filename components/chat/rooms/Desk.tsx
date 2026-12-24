@@ -43,6 +43,7 @@ import {
 } from "../../../lib/group/model";
 import { HubScope } from "../HubContext";
 import { HubFrame, RoomInfo, RoomTools } from "../HubTools";
+import { usePhone } from "../usePhoneKeyboard";
 import { Workspace } from "../Workspace";
 import { Compose } from "./Compose";
 import {
@@ -55,6 +56,7 @@ import {
   type Draft,
   type Entry,
 } from "./context";
+import { useAlerts } from "./alerts";
 import { DeskDialogs, RoomDialogs } from "./Dialogs";
 import { Inbox } from "./Inbox";
 import { Log } from "./Log";
@@ -67,6 +69,7 @@ import {
   WaitBar,
 } from "./Panel";
 import { Avatar } from "./parts";
+import { Track } from "./Track";
 import {
   saveDevice,
   saveRooms,
@@ -100,7 +103,8 @@ export function Desk(props: DeskProps) {
   const { base, me, busy, send, pane, show } = props;
   const { state, error, warn, run } = useRooms(me.id),
     { prefs, save } = usePrefs(me.id),
-    now = useNow();
+    now = useNow(),
+    phone = usePhone();
   const [chosen, choose] = useState(props.selected),
     [page, turn] = useState<Section>(props.selected ? "messages" : "home"),
     [dialog, ask] = useState<Dialog | null>(null),
@@ -150,6 +154,13 @@ export function Desk(props: DeskProps) {
   }, [rooms, prefs, v, me.id, now]);
   const entry = entries.find((e) => e.room.id === chosen) ?? entries[0],
     alerts = entries.reduce((n, e) => n + (e.quiet ? 0 : e.unread), 0);
+  useAlerts(
+    entries,
+    props.device,
+    page === "messages" && !(phone && (pane === "list" || pane === "auto"))
+      ? entry?.room.id
+      : undefined,
+  );
   useEffect(() => {
     document.title = (alerts ? "(" + alerts + ") " : "") + "VINAKIN CHAT";
   }, [alerts]);
@@ -211,7 +222,7 @@ export function Desk(props: DeskProps) {
   ) {
     const p = v.projects.find((x) => x.id === project);
     if (!p || !rooms) return "Không tìm thấy phòng.";
-    const id = uid(),
+    const id = extra.id ?? uid(),
       command: Command = {
         op: "append",
         project,
@@ -258,7 +269,7 @@ export function Desk(props: DeskProps) {
       return run({
         op: "say",
         room,
-        id: uid(),
+        id: d.id ?? uid(),
         text: d.text,
         internal: d.internal,
         ...(d.reply ? { reply: d.reply } : {}),
@@ -659,6 +670,7 @@ function Conversation({
           </button>
         </div>
         <Sides />
+        <Track />
         <WaitBar />
         <PinBar />
         <DueBar />

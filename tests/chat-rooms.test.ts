@@ -450,12 +450,14 @@ test("Nhắc tên, tắt thông báo và thiết lập riêng", () => {
   assert.ok(quiet(p, "a", now) && quiet(p, "b", now));
   assert.ok(!quiet(p, "b", "2026-12-26T00:00:00.000Z") && !quiet(p, "c", now));
   assert.equal(readPrefs('{"pins":1}'), null);
-  assert.deepEqual(readDevice("{"), {
-    drafts: {},
-    roomy: false,
-    panel: true,
-    phones: {},
-  });
+  const plain = readDevice("{");
+  assert.deepEqual([plain.drafts, plain.phones, plain.pinned], [{}, {}, []]);
+  assert.ok(!plain.roomy && plain.panel && !plain.sound && !plain.buzz);
+  assert.equal(plain.size + plain.wall, "vuatron");
+  // One bad value does not take the rest of the settings with it.
+  const odd = readDevice('{"size":"to","wall":"am","hush":{"on":true}}');
+  assert.equal(odd.size + odd.wall, "vuaam");
+  assert.ok(!odd.hush.on);
   // Saved before phone numbers were kept.
   assert.deepEqual(
     readDevice('{"drafts":{},"roomy":true,"panel":false}').phones,

@@ -54,6 +54,7 @@ import {
 } from "./Agenda";
 import { RoomPages } from "./RoomPages";
 import { useDesk } from "./rooms/context";
+import { Look } from "./rooms/Look";
 import { when } from "./rooms/parts";
 import { findIn, textOf } from "../../lib/group/chat-view";
 
@@ -250,6 +251,9 @@ export function Workspace({
                     >
                       {roomy ? "Tắt" : "Bật"}
                     </button>
+                  </div>
+                  <div className="cw-item cr-look-item">
+                    <Look />
                   </div>
                   <div className="cw-item">
                     <Info size={19} />

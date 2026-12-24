@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ClipboardCheck,
@@ -15,12 +9,14 @@ import {
   Smile,
   ThumbsUp,
 } from "lucide-react";
+import { stickerOf } from "../../../lib/group/chat-extra";
 import { emojis, memberName, seenAt } from "../../../lib/group/chat-rooms";
 import { seenBy, textOf, type Item } from "../../../lib/group/chat-view";
 import { mediaHead, titles } from "../../../lib/group/model";
 import { usePhone } from "../usePhoneKeyboard";
 import { useCurrent, type Current } from "./context";
-import { Avatar, CardView, clock, day, Rich } from "./parts";
+import { Avatar, CardView, clock, day, Rich, Sticker } from "./parts";
+import { useTouch } from "./useTouch";
 
 const near = 5 * 60000;
 export function Log({ look }: { look: (last: string) => void }) {
@@ -29,6 +25,9 @@ export function Log({ look }: { look: (last: string) => void }) {
     list = useRef<HTMLDivElement>(null),
     [since, hold] = useState<string | null>(null),
     [low, sink] = useState(true),
+    // The newest message when the reader moved up, to count what came after.
+    [left, leave] = useState(""),
+    bottom = useRef(true),
     last = items.at(-1)?.id,
     seen = c.split ? seenAt(room, me.id, c.side) : room.seen[me.id];
   // Runs only while the log is really on screen, so a room behind another
@@ -36,7 +35,8 @@ export function Log({ look }: { look: (last: string) => void }) {
   const visible = useCallback(() => {
     if (!list.current?.clientHeight || document.hidden) return;
     hold((s) => s ?? seen ?? "");
-    if (last && last !== seen) look(last);
+    // Someone reading older messages has not seen the newest ones yet.
+    if (last && last !== seen && bottom.current) look(last);
   }, [last, seen, look]);
   const mine = items.at(-1)?.mine;
   useEffect(() => {
@@ -70,7 +70,10 @@ export function Log({ look }: { look: (last: string) => void }) {
       since === null || (since && at < 0)
         ? undefined
         : c.items.slice(at + 1).find((i) => !i.mine && items.includes(i))?.id,
-    own = items.findLast((i) => i.mine && !i.step);
+    own = items.findLast((i) => i.mine && !i.step),
+    from = left ? items.findIndex((i) => i.id === left) : -1,
+    news =
+      low || from < 0 ? 0 : items.slice(from + 1).filter((i) => !i.mine).length;
   return (
     <div className="cr-log">
       <div
@@ -81,7 +84,12 @@ export function Log({ look }: { look: (last: string) => void }) {
         tabIndex={0}
         onScroll={(e) => {
           const p = e.currentTarget;
-          sink(p.scrollHeight - p.scrollTop - p.clientHeight < 80);
+          const down = p.scrollHeight - p.scrollTop - p.clientHeight < 80;
+          if (down === bottom.current) return;
+          bottom.current = down;
+          sink(down);
+          leave(down ? "" : (last ?? ""));
+          if (down) visible();
         }}
       >
         {items.map((i, n) => {
@@ -131,7 +139,9 @@ export function Log({ look }: { look: (last: string) => void }) {
       {!low && (
         <button
           className="cr-down"
-          aria-label="Xuống tin mới nhất"
+          aria-label={
+            news ? news + " tin mới, xuống xem" : "Xuống tin mới nhất"
+          }
           title="Xuống tin mới nhất"
           onClick={() =>
             list.current?.scrollTo({
@@ -141,7 +151,7 @@ export function Log({ look }: { look: (last: string) => void }) {
           }
         >
           <ArrowDown size={17} />
-          {!!c.entry.unread && <b>{c.entry.unread}</b>}
+          {!!news && <b>{news} tin mới</b>}
         </button>
       )}
     </div>
@@ -186,7 +196,16 @@ function Bubble({ c, i, joined }: { c: Current; i: Item; joined: boolean }) {
     react = (emoji: (typeof emojis)[number]) => {
       open(false);
       c.run({ op: "react", room: c.room.id, message: i.id, emoji });
-    };
+    },
+    sticker = !m?.recalled && !m?.reply && !!stickerOf(i.text);
+  const { pull, touch } = useTouch(phone && !m?.recalled, i.mine, {
+    answer: () => c.respond(i),
+    // Tapping twice only ever likes; taking it back is one tap on the count.
+    like: () => {
+      if (c.room.reactions[i.id]?.[c.me.id] !== "👍") react("👍");
+    },
+    more: () => c.show({ kind: "message", item: i }),
+  });
   return (
     <div
       className={
@@ -203,14 +222,23 @@ function Bubble({ c, i, joined }: { c: Current; i: Item; joined: boolean }) {
             {" · " + clock(i.at)}
           </small>
         )}
-        <div className="cr-line">
+        <div
+          className="cr-line"
+          style={
+            pull
+              ? { transform: `translateX(${i.mine ? -pull : pull}px)` }
+              : undefined
+          }
+        >
+          {pull > 0 && <Pull by={pull} own={i.mine} />}
           <div
-            className={"vc-bubble" + (m?.recalled ? " cr-gone" : "")}
+            className={
+              "vc-bubble" +
+              (m?.recalled ? " cr-gone" : "") +
+              (sticker ? " cr-bare" : "")
+            }
             title={clock(i.at) + " " + day(i.at)}
-            onClick={(e: MouseEvent) => {
-              if (phone && !(e.target as Element).closest("a,button"))
-                c.show({ kind: "message", item: i });
-            }}
+            {...touch}
           >
             {m?.from && !m.recalled && (
               <span className="cr-from">Chuyển từ {m.from}</span>
@@ -232,6 +260,8 @@ function Bubble({ c, i, joined }: { c: Current; i: Item; joined: boolean }) {
               <Poll c={c} i={i} />
             ) : m?.recalled ? (
               i.text
+            ) : sticker ? (
+              <Sticker text={i.text} />
             ) : (
               <Rich text={i.text} names={names} />
             )}
@@ -318,6 +348,18 @@ function Bubble({ c, i, joined }: { c: Current; i: Item; joined: boolean }) {
         )}
       </div>
     </div>
+  );
+}
+// The arrow that comes out while a message is pulled aside.
+export function Pull({ by, own }: { by: number; own: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={"cr-pull" + (by >= 48 ? " on" : "")}
+      style={{ [own ? "right" : "left"]: -by, opacity: Math.min(1, by / 48) }}
+    >
+      <Reply size={16} />
+    </span>
   );
 }
 export function Poll({ c, i }: { c: Current; i: Item }) {

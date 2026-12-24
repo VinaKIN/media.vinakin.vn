@@ -71,7 +71,13 @@ export default function ChatApp({
         " pane-" +
         pane +
         (live || device.panel ? "" : " cr-nopanel") +
-        (!live && device.roomy ? " vc-roomy" : "")
+        (live
+          ? ""
+          : (device.roomy ? " vc-roomy" : "") +
+            " cr-size-" +
+            device.size +
+            " cr-wall-" +
+            device.wall)
       }
     >
       <LauncherMenu chat portable={portable} light={light} />

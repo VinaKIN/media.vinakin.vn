@@ -15,10 +15,12 @@ import {
   Pin,
   Reply,
   Send,
+  Sticker as StickerIcon,
   Users,
   X,
 } from "lucide-react";
 import { ThemeButton, useTheme } from "../../crm/Appearance";
+import { stickerOf } from "../../../lib/group/chat-extra";
 import { serveGuest, type GuestAnswer } from "../../../lib/group/chat-guest";
 import {
   emojis,
@@ -27,9 +29,11 @@ import {
   type GuestMessage,
   type GuestView,
 } from "../../../lib/group/chat-rooms";
-import { usePhoneKeyboard } from "../usePhoneKeyboard";
-import { Avatar, clock, day, Rich } from "./parts";
+import { usePhone, usePhoneKeyboard } from "../usePhoneKeyboard";
+import { Pull } from "./Log";
+import { Avatar, clock, day, PickSticker, Rich, Sticker } from "./parts";
 import { newToken, saveRooms } from "./store";
+import { useTouch } from "./useTouch";
 
 type Ask =
   | { op: "look" }
@@ -266,6 +270,7 @@ function Room({
     [chosen, choose] = useState(""),
     [editing, edit] = useState(""),
     [people, open] = useState(false),
+    [sticks, stick] = useState(false),
     [busy, hold] = useState(false),
     [low, sink] = useState(true);
   const last = view.messages.at(-1),
@@ -304,6 +309,13 @@ function Room({
     respond(undefined);
     edit("");
     input.current?.focus();
+  }
+  async function sendSticker(text: string) {
+    if (busy) return;
+    hold(true);
+    const ok = await act({ op: "say", id: newToken(), text, internal: false });
+    hold(false);
+    if (ok) stick(false);
   }
   return (
     <main className="vc-conversation">
@@ -447,6 +459,21 @@ function Room({
               </button>
             </div>
           )}
+          {sticks && (
+            <div className="vc-pop cr-stick-pop">
+              <PickSticker pick={(s) => void sendSticker(s)} />
+              <small>Chạm nhãn dán là gửi ngay.</small>
+            </div>
+          )}
+          <button
+            type="button"
+            className="vc-icon vc-more"
+            aria-label={sticks ? "Đóng nhãn dán" : "Mở nhãn dán"}
+            aria-expanded={sticks}
+            onClick={() => stick(!sticks)}
+          >
+            <StickerIcon size={22} />
+          </button>
           <textarea
             ref={input}
             aria-label="Tin nhắn"
@@ -500,6 +527,16 @@ function Bubble({
   answer: () => void;
   edit: () => void;
 }) {
+  const phone = usePhone(),
+    sticker = !m.recalled && !m.reply && !!stickerOf(m.text),
+    { pull, touch } = useTouch(phone && !m.recalled, m.mine, {
+      answer,
+      like: () => {
+        if (m.reacted !== "👍")
+          void act({ op: "react", message: m.id, emoji: "👍" });
+      },
+      more: toggle,
+    });
   return (
     <div className={"vc-msg" + (m.mine ? " vc-own" : "")}>
       {!m.mine && <Avatar label={m.who} />}
@@ -508,49 +545,66 @@ function Bubble({
           {m.mine ? "Bạn" : m.who} · {clock(m.at)}
         </small>
         <div
-          className={"vc-bubble" + (m.recalled ? " cr-gone" : "")}
-          onClick={(e) => {
-            if (!m.recalled && !(e.target as Element).closest("a,button"))
-              toggle();
-          }}
+          className="cr-line"
+          style={
+            pull
+              ? { transform: `translateX(${m.mine ? -pull : pull}px)` }
+              : undefined
+          }
         >
-          {m.reply && (
-            <span className="cr-quote">
-              <strong>{m.reply.who || "Trích dẫn"}</strong>
-              {m.reply.text}
-            </span>
-          )}
-          {m.recalled ? (
-            "Tin đã thu hồi"
-          ) : m.poll ? (
-            <span className="cr-poll">
-              <strong>{m.poll.question}</strong>
-              <small>
-                {m.poll.closed
-                  ? "Đã kết thúc"
-                  : m.poll.many
-                    ? "Chọn nhiều"
-                    : "Chọn một"}
-              </small>
-              {m.poll.options.map((o) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  disabled={m.poll!.closed}
-                  aria-pressed={o.mine}
-                  onClick={() =>
-                    void act({ op: "vote", message: m.id, option: o.id })
-                  }
-                >
-                  <span>{o.text}</span>
-                  <b>{o.votes}</b>
-                </button>
-              ))}
-            </span>
-          ) : (
-            <Rich text={m.text} names={names} />
-          )}
-          {m.edited && !m.recalled && <i className="cr-edited">Đã sửa</i>}
+          {pull > 0 && <Pull by={pull} own={m.mine} />}
+          <div
+            className={
+              "vc-bubble" +
+              (m.recalled ? " cr-gone" : "") +
+              (sticker ? " cr-bare" : "")
+            }
+            onClick={(e) => {
+              if (!m.recalled && !(e.target as Element).closest("a,button"))
+                toggle();
+            }}
+            {...touch}
+          >
+            {m.reply && (
+              <span className="cr-quote">
+                <strong>{m.reply.who || "Trích dẫn"}</strong>
+                {m.reply.text}
+              </span>
+            )}
+            {m.recalled ? (
+              "Tin đã thu hồi"
+            ) : m.poll ? (
+              <span className="cr-poll">
+                <strong>{m.poll.question}</strong>
+                <small>
+                  {m.poll.closed
+                    ? "Đã kết thúc"
+                    : m.poll.many
+                      ? "Chọn nhiều"
+                      : "Chọn một"}
+                </small>
+                {m.poll.options.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    disabled={m.poll!.closed}
+                    aria-pressed={o.mine}
+                    onClick={() =>
+                      void act({ op: "vote", message: m.id, option: o.id })
+                    }
+                  >
+                    <span>{o.text}</span>
+                    <b>{o.votes}</b>
+                  </button>
+                ))}
+              </span>
+            ) : sticker ? (
+              <Sticker text={m.text} />
+            ) : (
+              <Rich text={m.text} names={names} />
+            )}
+            {m.edited && !m.recalled && <i className="cr-edited">Đã sửa</i>}
+          </div>
         </div>
         {!m.recalled && (
           <button
@@ -581,7 +635,7 @@ function Bubble({
               <Reply size={13} />
               Trả lời
             </button>
-            {m.mine && !m.poll && (
+            {m.mine && !m.poll && !sticker && (
               <button type="button" onClick={edit}>
                 Sửa
               </button>

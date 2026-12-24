@@ -47,20 +47,70 @@ export const quiet = (p: Prefs, room: string, now: string) =>
 
 // Per device, never shared: unsent text and how the frame looks here.
 export const deviceKey = "vk.chat.device.v1";
+export const sizes = [
+  { id: "nho", name: "Nhỏ" },
+  { id: "vua", name: "Vừa" },
+  { id: "lon", name: "Lớn" },
+  { id: "rat-lon", name: "Rất lớn" },
+] as const;
+export const walls = [
+  { id: "tron", name: "Trơn" },
+  { id: "cham", name: "Chấm" },
+  { id: "o-cua", name: "Ô cửa" },
+  { id: "soc", name: "Sọc nhôm" },
+  { id: "am", name: "Nắng ấm" },
+] as const;
+// Buttons in one row of the function grid.
+export const row = 4;
 const device = z.object({
   drafts: z.record(z.string(), z.string().max(2000)).catch({}),
   roomy: z.boolean().catch(false),
   panel: z.boolean().catch(true),
   // Phone numbers typed on this device to call from Chat, by person.
   phones: z.record(z.string(), z.string().max(20)).catch({}),
+  // How often each button of the function grid was used, and the pinned ones.
+  used: z.record(z.string(), z.number().int().nonnegative()).catch({}),
+  pinned: z.array(z.string()).max(row).catch([]),
+  size: z.enum(sizes.map((s) => s.id)).catch("vua"),
+  wall: z.enum(walls.map((w) => w.id)).catch("tron"),
+  hints: z.boolean().catch(true),
+  // The list of today's work in the inbox is folded.
+  folded: z.boolean().catch(false),
+  sound: z.boolean().catch(false),
+  buzz: z.boolean().catch(false),
+  hush: z
+    .object({ on: z.boolean(), from: z.iso.time(), to: z.iso.time() })
+    .catch({ on: false, from: "21:00", to: "07:00" }),
 });
 export type Device = z.infer<typeof device>;
 export function readDevice(raw: string | null | undefined): Device {
   try {
     return device.parse(JSON.parse(raw || "{}"));
   } catch {
-    return { drafts: {}, roomy: false, panel: true, phones: {} };
+    return device.parse({});
   }
+}
+// Pinned buttons first, then the most used ones up to one row; the rest stays
+// where people learned to find it.
+export function arrange<T extends { id: string }>(
+  all: T[],
+  d: Pick<Device, "used" | "pinned">,
+) {
+  const pins = d.pinned.flatMap((id) => all.find((a) => a.id === id) ?? []),
+    often = all
+      .filter((a) => !pins.includes(a) && d.used[a.id])
+      .sort((a, b) => d.used[b.id] - d.used[a.id])
+      .slice(0, Math.max(0, row - pins.length)),
+    top = [...pins, ...often];
+  return [...top, ...all.filter((a) => !top.includes(a))];
+}
+// Quiet hours on the clock in Vietnam; they may run past midnight.
+export function hushed(h: Device["hush"], now: string) {
+  if (!h.on || h.from === h.to) return false;
+  const at = new Date(Date.parse(now) + 7 * 3600000)
+    .toISOString()
+    .slice(11, 16);
+  return h.from < h.to ? at >= h.from && at < h.to : at >= h.from || at < h.to;
 }
 // A Vietnamese number as it is dialled, or "" when it is not one.
 export function phoneOf(typed: string) {

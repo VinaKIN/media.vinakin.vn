@@ -35,6 +35,7 @@ import {
   memberOf,
   usable,
   type CardKind,
+  type Side,
 } from "../../../lib/group/chat-rooms";
 import {
   cardLabel,
@@ -43,8 +44,11 @@ import {
   seenBy,
   textOf,
   titleOf,
+  finds,
+  type Find as Kind,
   type Item,
 } from "../../../lib/group/chat-view";
+import { stickerOf } from "../../../lib/group/chat-extra";
 import { fold } from "../../../lib/group/chat-work";
 import { qr, qrPath } from "../../../lib/group/qr";
 import { Modal } from "../Agenda";
@@ -56,6 +60,7 @@ import {
   type Desk,
   type Dialog,
 } from "./context";
+import { Look } from "./Look";
 import { Waiting } from "./Panel";
 import { PersonRow, sendOut, useBook, when } from "./parts";
 import { newToken, saveDevice, uid, useDevice } from "./store";
@@ -712,11 +717,29 @@ function Find({ c }: { c: Current }) {
   const [text, write] = useState(""),
     [by, from] = useState(""),
     [start, since] = useState(""),
-    [end, until] = useState("");
-  const any = text || by || start || end,
+    [end, until] = useState(""),
+    [kind, only] = useState<Kind | "">(""),
+    [side, on] = useState<Side | "">("");
+  const any = text || by || start || end || kind || side,
     hits = any
-      ? findIn(c.items, { text, by, from: start, to: end }).reverse()
-      : [];
+      ? findIn(c.items, {
+          text,
+          by,
+          from: start,
+          to: end,
+          kind,
+          side,
+        }).reverse()
+      : [],
+    ago = (days: number) =>
+      new Date(Date.parse(today()) - days * 86400000)
+        .toISOString()
+        .slice(0, 10),
+    spans = [
+      ["Hôm nay", today()],
+      ["7 ngày qua", ago(6)],
+      ["30 ngày qua", ago(29)],
+    ] as const;
   return (
     <>
       <label className="vc-search">
@@ -729,6 +752,47 @@ function Find({ c }: { c: Current }) {
           onChange={(e) => write(e.target.value)}
         />
       </label>
+      <div className="cr-chips" role="group" aria-label="Lọc nhanh">
+        {c.split &&
+          (["in", "out"] as const).map((s) => (
+            <button
+              type="button"
+              key={s}
+              aria-pressed={side === s}
+              onClick={() => on(side === s ? "" : s)}
+            >
+              {s === "in" ? "Nội bộ" : "Ngăn người ngoài"}
+            </button>
+          ))}
+        {spans.map(([name, from]) => {
+          const set = start === from && end === today();
+          return (
+            <button
+              type="button"
+              key={name}
+              aria-pressed={set}
+              onClick={() => {
+                since(set ? "" : from);
+                until(set ? "" : today());
+              }}
+            >
+              {name}
+            </button>
+          );
+        })}
+        {finds
+          .filter((f) => f.id !== "step" || c.room.kind === "project")
+          .map((f) => (
+            <button
+              type="button"
+              key={f.id}
+              aria-pressed={kind === f.id}
+              onClick={() => only(kind === f.id ? "" : f.id)}
+            >
+              {f.name}
+            </button>
+          ))}
+      </div>
       <div className="cr-three cw-form">
         <label>
           Người gửi
@@ -758,6 +822,12 @@ function Find({ c }: { c: Current }) {
           />
         </label>
       </div>
+      {!!hits.length && (
+        <small role="status">
+          {hits.length} tin
+          {hits.length > 60 ? ", đang hiện 60 tin mới nhất" : ""}
+        </small>
+      )}
       <Hits c={c} list={hits.slice(0, 60)} />
       {any && !hits.length && <p className="vc-empty">Không có tin phù hợp.</p>}
     </>
@@ -1226,12 +1296,15 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
         ))}
       </div>
       <div className="cr-grid">
-        <button onClick={then(() => c.respond(i))}>
+        <button data-tone="gui" onClick={then(() => c.respond(i))}>
           <Reply />
           Trả lời
         </button>
         {inside && !m?.card && !m?.poll && (
-          <button onClick={() => c.show({ kind: "forward", item: i })}>
+          <button
+            data-tone="gui"
+            onClick={() => c.show({ kind: "forward", item: i })}
+          >
             <Forward />
             Chuyển tiếp
           </button>
@@ -1239,6 +1312,7 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
         {/* What stays in the company is not handed to other apps. */}
         {inside && !i.internal && (
           <button
+            data-tone="gui"
             onClick={async () => {
               const told = await sendOut(textOf(i));
               if (told) tell(told);
@@ -1250,6 +1324,7 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
           </button>
         )}
         <button
+          data-tone="nhanh"
           onClick={() =>
             navigator.clipboard
               .writeText(textOf(i))
@@ -1263,12 +1338,14 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
         {inside && (
           <>
             <button
+              data-tone="nhanh"
               onClick={then(() => c.run({ op: "pin", room, message: i.id }))}
             >
               <Pin />
               {pinned ? "Bỏ ghim" : "Ghim"}
             </button>
             <button
+              data-tone="viec"
               onClick={() =>
                 hub
                   ? then(() => hub.task(textOf(i)))()
@@ -1278,11 +1355,15 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
               <ClipboardList />
               Giao việc
             </button>
-            <button onClick={() => c.show({ kind: "remind", text: textOf(i) })}>
+            <button
+              data-tone="viec"
+              onClick={() => c.show({ kind: "remind", text: textOf(i) })}
+            >
               <AlarmClock />
               Nhắc hẹn
             </button>
             <button
+              data-tone="viec"
               onClick={() =>
                 c.show({ kind: "note", list: "decisions", text: textOf(i) })
               }
@@ -1293,20 +1374,20 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
           </>
         )}
         {hub && i.event && (
-          <button onClick={then(() => hub.act(i.event!))}>
+          <button data-tone="nguoi" onClick={then(() => hub.act(i.event!))}>
             <Building2 />
             Công trình
           </button>
         )}
-        {i.mine && m && !m.card && !m.poll && !m.from && (
-          <button onClick={() => edit(true)}>
+        {i.mine && m && !m.card && !m.poll && !m.from && !stickerOf(i.text) && (
+          <button data-tone="nhanh" onClick={() => edit(true)}>
             <Pencil />
             Sửa
           </button>
         )}
         {i.mine && m && (
           <button
-            className="cr-red"
+            data-tone="do"
             onClick={() => {
               if (window.confirm("Thu hồi tin này với mọi người?"))
                 then(() => c.run({ op: "recall", room, message: i.id }))();
@@ -1486,6 +1567,7 @@ const titles: Record<Dialog["kind"], string> = {
   search: "Tìm trong phòng",
   pins: "Tin đã ghim",
   keys: "Phím tắt",
+  look: "Tùy chỉnh Chat",
   poll: "Tạo bình chọn",
   card: "Gửi thẻ hồ sơ",
   todo: "Thêm việc cần làm",
@@ -1578,6 +1660,8 @@ export function DeskDialogs() {
       <Replies d={d} />
     ) : it.kind === "arrange" ? (
       <Arrange d={d} id={it.room} />
+    ) : it.kind === "look" ? (
+      <Look />
     ) : it.kind === "keys" ? (
       <dl className="cr-keys">
         {keys.map(([k, what]) => (

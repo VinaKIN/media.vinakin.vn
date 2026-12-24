@@ -12,12 +12,16 @@ import {
   Mic,
   Paperclip,
   QrCode,
+  Pin,
   Send,
-  Smile,
+  Sticker,
+  Undo2,
   X,
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import { stickerOf, suggest } from "../../../lib/group/chat-extra";
+import { arrange, flipIn, row } from "../../../lib/group/chat-prefs";
 import { allName, emojis, memberName } from "../../../lib/group/chat-rooms";
 import { textOf } from "../../../lib/group/chat-view";
 import { fold } from "../../../lib/group/chat-work";
@@ -28,10 +32,13 @@ import { QuickCommands } from "../HubTools";
 import { useBack } from "../useBack";
 import { usePhone } from "../usePhoneKeyboard";
 import { useCurrent } from "./context";
-import { saveDevice, useDevice } from "./store";
+import { PickSticker } from "./parts";
+import { saveDevice, uid, useDevice } from "./store";
 
 // Rooms where this person already confirmed who reads the shared side.
 const agreed = new Set<string>();
+// How long a message can be taken back with one tap.
+const backFor = 6000;
 const typed = /(^|\s)@([\p{L}\p{N} ]{0,24})$/u;
 
 export function Compose() {
@@ -46,11 +53,18 @@ export function Compose() {
     limit = project ? 1200 : 2000,
     phone = usePhone(),
     input = useRef<HTMLTextAreaElement>(null),
-    kept = useDevice().drafts[slot],
+    device = useDevice(),
+    kept = device.drafts[slot],
     // Nothing typed since the room opened: show the unsent text kept earlier.
     [fresh, put] = useState<string>(),
     text = fresh ?? kept ?? "",
-    [asking, ask] = useState(false),
+    // What waits for a yes before it goes to people outside.
+    [asking, ask] = useState(""),
+    [sent, keep] = useState<{ id: string; text: string } | null>(null),
+    [passed, pass] = useState(""),
+    [pinning, pinUp] = useState(false),
+    // Fixed while the grid is open, so no button moves under the finger.
+    [order, sort] = useState<string[]>([]),
     [attach, share] = useState(""),
     [tool, open] = useState<"mention" | "file" | "smile" | "quick" | null>(
       null,
@@ -63,6 +77,11 @@ export function Compose() {
   useEffect(() => {
     if (c.reply) input.current?.focus();
   }, [c.reply]);
+  useEffect(() => {
+    if (!sent) return;
+    const timer = setTimeout(() => keep(null), backFor);
+    return () => clearTimeout(timer);
+  }, [sent]);
   function setText(next: string) {
     put(next);
     saveDevice((d) => {
@@ -99,27 +118,53 @@ export function Compose() {
       if (hub.run(text)) setText("");
       return;
     }
-    if (c.split && !internal && (attach || !agreed.has(slot))) return ask(true);
-    await deliver();
+    await offer(text.trim());
   }
-  async function deliver() {
+  async function offer(what: string) {
+    if (
+      c.split &&
+      !internal &&
+      ((attach && !stickerOf(what)) || !agreed.has(slot))
+    )
+      return ask(what);
+    await deliver(what);
+  }
+  async function deliver(what: string) {
+    // A sticker goes alone: the unsent text, quote and file stay as they are.
+    const alone = !!stickerOf(what) && what !== text.trim(),
+      id = uid();
     if (c.split && !internal) agreed.add(slot);
-    ask(false);
+    ask("");
     hold(true);
     const ok = await c.say(room.id, {
-      text: text.trim(),
+      id,
+      text: what,
       internal,
-      ...(c.reply ? { reply: c.reply.id } : {}),
-      ...(attach ? { asset: attach } : {}),
+      ...(c.reply && !alone ? { reply: c.reply.id } : {}),
+      ...(attach && !alone ? { asset: attach } : {}),
     });
     hold(false);
     if (!ok) return;
+    keep({ id, text: what });
+    open(null);
+    setMore(false);
+    if (alone) return;
     setText("");
     c.respond(undefined);
     share("");
-    open(null);
-    setMore(false);
     input.current?.focus();
+  }
+  function takeBack() {
+    if (!sent) return;
+    if (
+      c.run({ op: "recall", room: room.id, message: sent.id }) &&
+      !text.trim() &&
+      !stickerOf(sent.text)
+    ) {
+      setText(sent.text);
+      input.current?.focus();
+    }
+    keep(null);
   }
   if (shut)
     return (
@@ -133,18 +178,37 @@ export function Compose() {
     open(tool === kind ? null : kind);
     if (kind === "mention" && tool !== kind) input.current?.focus();
   };
-  type Do = { icon: LucideIcon; name: string; run: () => void; on?: boolean };
+  type Do = {
+    id: string;
+    // Blue sends, green is work, orange is about people, violet is quick help.
+    tone: "gui" | "viec" | "nguoi" | "nhanh";
+    icon: LucideIcon;
+    name: string;
+    run: () => void;
+    on?: boolean;
+  };
   const actions: Do[] = [
     {
+      id: "nhac-ten",
+      tone: "nguoi",
       icon: AtSign,
       name: "Nhắc tên",
       run: pop("mention"),
       on: tool === "mention",
     },
-    { icon: Smile, name: "Biểu cảm", run: pop("smile"), on: tool === "smile" },
+    {
+      id: "nhan-dan",
+      tone: "nhanh",
+      icon: Sticker,
+      name: "Nhãn dán",
+      run: pop("smile"),
+      on: tool === "smile",
+    },
     ...(project && can(c.v, "share")
       ? [
           {
+            id: "tep",
+            tone: "gui" as const,
             icon: Paperclip,
             name: "Tệp công trình",
             run: pop("file"),
@@ -155,16 +219,26 @@ export function Compose() {
     ...(hub
       ? [
           {
+            id: "anh",
+            tone: "gui" as const,
             icon: Camera,
             name: "Ảnh hiện trường",
             run: () => hub.open("capture"),
           },
-          { icon: Mic, name: "Ghi âm riêng", run: () => hub.open("voice") },
+          {
+            id: "ghi-am",
+            tone: "gui" as const,
+            icon: Mic,
+            name: "Ghi âm riêng",
+            run: () => hub.open("voice"),
+          },
         ]
       : []),
     ...(staff
       ? [
           {
+            id: "mau-cau",
+            tone: "nhanh" as const,
             icon: MessageSquareQuote,
             name: "Mẫu câu",
             run: pop("quick"),
@@ -174,6 +248,8 @@ export function Compose() {
           ...(internal
             ? [
                 {
+                  id: "the",
+                  tone: "gui" as const,
                   icon: IdCard,
                   name: "Thẻ hồ sơ",
                   run: () => c.show({ kind: "card" }),
@@ -181,16 +257,22 @@ export function Compose() {
               ]
             : []),
           {
+            id: "giao-viec",
+            tone: "viec" as const,
             icon: ClipboardList,
             name: "Giao việc",
             run: () => (hub ? hub.task() : c.show({ kind: "todo" })),
           },
           {
+            id: "nhac-hen",
+            tone: "viec" as const,
             icon: AlarmClock,
             name: "Nhắc hẹn",
             run: () => c.show({ kind: "remind" }),
           },
           {
+            id: "binh-chon",
+            tone: "viec" as const,
             icon: ChartNoAxesColumn,
             name: "Bình chọn",
             run: () => c.show({ kind: "poll" }),
@@ -199,6 +281,8 @@ export function Compose() {
             ? []
             : [
                 {
+                  id: "moi",
+                  tone: "nguoi" as const,
                   icon: QrCode,
                   name: project ? "Mời đại lý" : "Mời người ngoài",
                   run: () => c.show({ kind: "invite" }),
@@ -207,9 +291,41 @@ export function Compose() {
         ]
       : []),
     ...(hub
-      ? [{ icon: Zap, name: "Lệnh nhanh", run: () => hub.open("record") }]
+      ? [
+          {
+            id: "lenh",
+            tone: "nhanh" as const,
+            icon: Zap,
+            name: "Lệnh nhanh",
+            run: () => hub.open("record"),
+          },
+        ]
       : []),
   ];
+  const now = () => arrange(actions, device).map((a) => a.id),
+    // On a computer the strip only follows the pins.
+    grid = phone
+      ? [...actions].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+      : arrange(actions, { used: {}, pinned: device.pinned }),
+    full = (id: string) =>
+      device.pinned.length >= row && !device.pinned.includes(id),
+    pin = (id: string) =>
+      !full(id) &&
+      saveDevice((d) => ({ ...d, pinned: flipIn(d.pinned, id).slice(0, row) }));
+  const last = c.shown.findLast((i) => !i.step),
+    hints =
+      staff &&
+      device.hints &&
+      last &&
+      !last.mine &&
+      last.id !== passed &&
+      !last.message?.recalled &&
+      !text &&
+      !attach &&
+      !more &&
+      !tool
+        ? suggest(textOf(last), c.side)
+        : [];
   return (
     <form
       className={
@@ -229,11 +345,11 @@ export function Compose() {
       {asking && (
         <Modal
           label={project ? "Gửi cho đại lý" : "Gửi cho người ngoài"}
-          close={() => ask(false)}
+          close={() => ask("")}
         >
           <p>{c.outside.join(", ")} sẽ đọc được nội dung này.</p>
-          <p className="cw-preview">{text.trim()}</p>
-          {attach && (
+          <p className="cw-preview">{asking}</p>
+          {attach && !stickerOf(asking) && (
             <p>
               Tệp đính kèm ·{" "}
               {files.find((f) => f.id === attach)?.kind ?? "Đã khóa"}
@@ -243,21 +359,57 @@ export function Compose() {
             Chỉ hỏi ở tin đầu tiên của phòng này, và mỗi khi có tệp đính kèm.
           </small>
           <div className="cw-actions">
-            <button type="button" onClick={() => ask(false)}>
+            <button type="button" onClick={() => ask("")}>
               Xem lại
             </button>
             <button
               type="button"
               className="vc-send"
-              onClick={deliver}
+              onClick={() => deliver(asking)}
               disabled={
-                busy || (!!attach && !files.some((f) => f.id === attach))
+                busy ||
+                (!!attach &&
+                  !stickerOf(asking) &&
+                  !files.some((f) => f.id === attach))
               }
             >
               Gửi
             </button>
           </div>
         </Modal>
+      )}
+      {sent && (
+        <div className="cr-undo" role="status">
+          <span>Đã gửi</span>
+          <button type="button" className="cr-link" onClick={takeBack}>
+            <Undo2 size={15} />
+            Hoàn tác
+          </button>
+        </div>
+      )}
+      {!sent && !!hints.length && (
+        <div className="cr-hints" role="group" aria-label="Gợi ý trả lời">
+          {hints.map((h) => (
+            <button
+              type="button"
+              key={h}
+              onClick={() => {
+                setText(h);
+                input.current?.focus();
+              }}
+            >
+              {h}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="cr-hints-no"
+            aria-label="Ẩn gợi ý này"
+            onClick={() => pass(last!.id)}
+          >
+            <X size={15} />
+          </button>
+        </div>
       )}
       {hub && <QuickCommands text={text} change={setText} />}
       {c.reply && (
@@ -275,7 +427,7 @@ export function Compose() {
         </div>
       )}
       {(!!named.length || (tool && tool !== "mention")) && (
-        <div className={"vc-pop" + (tool === "smile" ? " ph-emoji" : "")}>
+        <div className={"vc-pop" + (tool === "smile" ? " cr-stick-pop" : "")}>
           {tool === "file" ? (
             files.map((f) => (
               <button
@@ -292,18 +444,27 @@ export function Compose() {
               </button>
             ))
           ) : tool === "smile" ? (
-            emojis.map((k) => (
-              <button
-                type="button"
-                key={k}
-                onClick={() => {
-                  add(k);
-                  open(null);
-                }}
-              >
-                {k}
-              </button>
-            ))
+            <>
+              <PickSticker pick={(s) => !busy && void offer(s)} />
+              <div className="cr-faces">
+                {emojis.map((k) => (
+                  <button
+                    type="button"
+                    key={k}
+                    onClick={() => {
+                      add(k);
+                      open(null);
+                    }}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+              <small>
+                Chạm nhãn dán là gửi ngay. Nhãn dán chỉ là tin nhắn, không đổi
+                trạng thái đơn.
+              </small>
+            </>
           ) : tool === "quick" ? (
             <>
               {c.prefs.replies.map((r) => (
@@ -367,6 +528,8 @@ export function Compose() {
         aria-label={more ? "Đóng chức năng" : "Mở chức năng"}
         aria-expanded={more}
         onClick={() => {
+          if (!more) sort(now());
+          pinUp(false);
           setMore(!more);
           open(null);
           input.current?.blur();
@@ -407,22 +570,60 @@ export function Compose() {
       />
       <div className="vc-tools">
         <div className="vc-extra" role="group" aria-label="Chức năng">
-          {actions.map(({ icon: Icon, name, run, on }) => (
-            <button
-              key={name}
-              type="button"
-              className="vc-icon"
-              title={name}
-              aria-expanded={on}
-              onClick={() => {
-                setMore(false);
-                run();
-              }}
-            >
-              <Icon size={18} aria-hidden />
-              <span>{name}</span>
-            </button>
-          ))}
+          {phone && (
+            <div className="cr-grid-head">
+              <small>
+                {pinning
+                  ? "Chạm để ghim, tối đa " + row + " nút"
+                  : "Nút hay dùng tự lên đầu"}
+              </small>
+              <button
+                type="button"
+                className="cr-link"
+                aria-pressed={pinning}
+                onClick={() => {
+                  if (pinning) sort(now());
+                  pinUp(!pinning);
+                }}
+              >
+                <Pin size={14} />
+                {pinning ? "Xong" : "Ghim nút"}
+              </button>
+            </div>
+          )}
+          {grid.map(({ id, tone, icon: Icon, name, run, on }) => {
+            const pinned = device.pinned.includes(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                className="vc-icon"
+                data-tone={tone}
+                title={phone ? name : name + " (bấm chuột phải để ghim)"}
+                aria-expanded={on}
+                aria-pressed={pinning ? pinned : undefined}
+                disabled={pinning && full(id)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  if (phone) pinUp(true);
+                  pin(id);
+                }}
+                onClick={() => {
+                  if (pinning) return pin(id);
+                  saveDevice((d) => ({
+                    ...d,
+                    used: { ...d.used, [id]: (d.used[id] ?? 0) + 1 },
+                  }));
+                  setMore(false);
+                  run();
+                }}
+              >
+                <Icon size={18} aria-hidden />
+                <span>{name}</span>
+                {pinned && <Pin className="cr-pinmark" size={12} aria-hidden />}
+              </button>
+            );
+          })}
         </div>
         <button
           type="submit"

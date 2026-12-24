@@ -1,4 +1,5 @@
 import { meOf, person } from "./chat-people";
+import { stickerOf } from "./chat-extra";
 import { fold, handles } from "./chat-work";
 import {
   allName,
@@ -173,9 +174,42 @@ export const seenBy = (r: Room, list: Item[], id: string) => {
     return seen.some((s) => list.findIndex((i) => i.id === s) >= at);
   });
 };
+// Kinds a search can be narrowed to.
+export const finds = [
+  { id: "file", name: "Tệp" },
+  { id: "link", name: "Liên kết" },
+  { id: "poll", name: "Bình chọn" },
+  { id: "card", name: "Thẻ hồ sơ" },
+  { id: "sticker", name: "Nhãn dán" },
+  { id: "step", name: "Bước công trình" },
+] as const;
+export type Find = (typeof finds)[number]["id"];
+const isKind = (i: Item, kind: Find) => {
+  switch (kind) {
+    case "file":
+      return i.event?.action.op === "message" && !!i.event.action.asset;
+    case "link":
+      return !!textOf(i).match(linkPattern);
+    case "poll":
+      return !!i.message?.poll;
+    case "card":
+      return !!i.message?.card;
+    case "sticker":
+      return !!stickerOf(i.text);
+    case "step":
+      return !!i.step;
+  }
+};
 export function findIn(
   list: Item[],
-  f: { text?: string; by?: string; from?: string; to?: string },
+  f: {
+    text?: string;
+    by?: string;
+    from?: string;
+    to?: string;
+    kind?: Find | "";
+    side?: Side | "";
+  },
 ) {
   const words = fold(f.text ?? "")
     .split(/\s+/)
@@ -189,6 +223,8 @@ export function findIn(
       !i.message?.recalled &&
       words.every((w) => text.includes(w)) &&
       (!f.by || i.by === f.by) &&
+      (!f.kind || isKind(i, f.kind)) &&
+      (!f.side || (!i.step && onSide(i, f.side))) &&
       (!f.from || day >= f.from) &&
       (!f.to || day <= f.to)
     );
