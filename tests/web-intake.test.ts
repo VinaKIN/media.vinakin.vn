@@ -26,6 +26,7 @@ import { samples, sampleEvent } from "../lib/crm/simulate";
 import { leadReport } from "../lib/crm/lead-report";
 import { webBoard } from "../lib/crm/web-board";
 import { notices } from "../lib/crm/notices";
+import { nextSteps } from "../lib/crm/after-view";
 import { hasConsent, stages } from "../lib/web/rules";
 import type { Source } from "../lib/web/contract";
 
@@ -466,6 +467,11 @@ test("erasing a person clears every trace but keeps the papers", () => {
   s.go("manager", { id, action: "erase", reason: "Khách yêu cầu" });
   assert.equal(s.read()[id].erase!.due, "2027-01-17");
   assert.ok(dueErase(s.read(), today).some((r) => r.id === id));
+  // Same rule as migration 012: no new customer from someone asking to leave.
+  assert.ok(
+    !nextSteps(s.read()[id], "manager").some((x) => x.action === "convert"),
+  );
+  assert.throws(() => s.go("manager", { id, action: "convert" }), /chờ xóa/);
   s.go("manager", { id, action: "forget" });
   const text = JSON.stringify([
     s.read()[id],

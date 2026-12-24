@@ -80,7 +80,7 @@ export function nextSteps(r: Row, role: Role): Step[] {
   };
   if (r.kind === "lead") {
     if (!r.active) return result;
-    add(!["Đã chuyển", "Không phù hợp"].includes(s) && !!r.rep, {
+    add(!["Đã chuyển", "Không phù hợp"].includes(s) && !!r.rep && !r.erase, {
       action: "convert",
       label: "Chuyển thành khách",
       primary: true,

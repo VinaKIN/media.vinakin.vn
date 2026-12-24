@@ -566,6 +566,7 @@ export function after(x: AfterContext) {
       r.status !== "Đã chuyển" && r.status !== "Không phù hợp",
       "Tiềm năng này không chuyển đổi được.",
     );
+    ensure(!r.erase, "Khách đang chờ xóa dữ liệu, không chuyển đổi được.");
     ensure(r.rep, "Phân công người phụ trách trước.");
     let client: Row;
     const chosen = data.customer ?? r.customer;
