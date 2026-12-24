@@ -78,10 +78,34 @@ async function setup({ admin, runtime, intake }: WebEnv) {
         m,
       ),
     ).catch(failure);
-  const answer = async (user: Member, input: string | object) => {
-    const r = await api(user, input);
-    return [r.status, (await r.json().catch(() => null))?.error ?? null];
-  };
+  const told = async (r: Response) => [r.status, (await r.json().catch(() => null))?.error ?? null];
+  const answer = async (user: Member, input: string | object) => told(await api(user, input));
+  /** Giữ giao dịch đầu mở cho tới khi việc thứ hai bị chặn hoặc đã xong, rồi mới cho đi tiếp. Cần PostgreSQL thật. */
+  async function overlap(first: [Member, object], second: [Member, object]) {
+    let ready = () => {},
+      go = () => {};
+    const started = new Promise<void>((r) => (ready = r)),
+      gate = new Promise<void>((r) => (go = r));
+    const a = as(first[0], async (c, m) => {
+      try {
+        return await webApi(new Request("http://localhost/api/web", { method: "POST", body: JSON.stringify(first[1]) }), c, m);
+      } finally {
+        ready();
+        await gate;
+      }
+    }).catch(failure);
+    await started;
+    let over = false;
+    const b = api(...second).finally(() => (over = true));
+    for (let i = 0; i < 200 && !over; i++) {
+      const { n } = await one("select count(*)::int n from pg_stat_activity where datname=current_database() and wait_event_type='Lock'");
+      if (n) break;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    const waited = !over;
+    go();
+    return { waited, answers: [await told(await a), await told(await b)] };
+  }
   const person = async (user: Member, kind: string, id: string) =>
     personView.parse(await (await api(user, `view=person&kind=${kind}&id=${id}`)).json());
   const find = async (user: Member, text: string) =>
@@ -162,6 +186,7 @@ async function setup({ admin, runtime, intake }: WebEnv) {
     commit,
     api,
     answer,
+    overlap,
     person,
     find,
     due,
@@ -582,6 +607,100 @@ export async function privacySuite(t: TestContext, env: WebEnv) {
       assert.deepEqual(await answer(sale, c), [409, "conflict"], c.op);
   });
 
+  const ask = async (user: User, kind: string, id: string) => {
+    const r = await api(user, { op: "privacy.request", kind, id, reason: "Khách yêu cầu" });
+    return r.status === 200 ? ((await r.json()) as { id: string }).id : r.status;
+  };
+  const approve = (user: User, id: string) =>
+    answer(user, { op: "privacy.decide", id, version: 1, approve: true, checked: true });
+
+  await t.test("đang chờ xóa thì không chuyển phiếu thành khách mới, không gắn vào khách đã xóa", async () => {
+    await grant(manager, "web.request:approve", "web.dealer:read", "customer:create");
+    for (const id of ["CHO-1", "GAN-1"]) await lead(id);
+    const first = await leadId("CHO-1"),
+      asked = await ask(sale, "lead", first);
+    assert.deepEqual(await answer(sale, { op: "lead.convert", id: first, version: 1, create: true }), [409, "erasing"]);
+    // Bỏ qua API thì cơ sở dữ liệu vẫn chặn.
+    const become = "update crm.web_leads set status='converted',customer=$2,deal=$2,version=version+1 where id=$1";
+    const other = (await one("select customer from crm.web_leads where tenant=$1 and submission_id='CU-1'", [tenant])).customer;
+    await assert.rejects(as(sale, (c) => c.query(become, [first, other])), { code: "40001", message: "erasing" });
+    assert.deepEqual(await approve(manager, String(asked)), [200, null]);
+    assert.deepEqual(await leftovers("CHO-1 Giả Định", "cho-1@"), []);
+
+    // Khách đã ẩn danh không nhận thêm phiếu, đại lý hay cơ hội có tên người.
+    const gone = (await one("select customer from crm.web_leads where tenant=$1 and submission_id='CU-2'", [tenant])).customer;
+    const second = await leadId("GAN-1");
+    assert.deepEqual(await answer(sale, { op: "lead.convert", id: second, version: 1, customer: gone }), [409, "erased"]);
+    await assert.rejects(as(sale, (c) => c.query(become, [second, gone])), { code: "40001", message: "erased" });
+    await assert.rejects(as(manager, (c) => c.query("insert into crm.dealers(tenant,customer) values($1,$2)", [tenant, gone])), {
+      code: "40001",
+      message: "erased",
+    });
+
+    // Phiếu của đại lý: yêu cầu mở tài khoản và phiếu gốc là cùng một người.
+    for (const id of ["DLY-1", "DLY-2", "DLY-3"]) await lead(id, { form: "footer", party: "dealer" });
+    const request = async (code: string) =>
+      (await one("select id from crm.dealer_requests where tenant=$1 and request_id=$2", [tenant, code])).id as string;
+    const accept = (id: string, more: object = { assignee: sale.sub }) =>
+      answer(manager, { op: "request.accept", id, version: 1, ...more });
+    const dealerForm = await request("DLY-1");
+    const waiting = await ask(sale, "lead", await leadId("DLY-1"));
+    assert.deepEqual(await accept(dealerForm), [409, "erasing"]);
+    const open = "update crm.dealer_requests set status='accepted',dealer=(select id from crm.dealers limit 1),version=version+1 where id=$1";
+    await assert.rejects(as(manager, (c) => c.query(open, [dealerForm])), { code: "40001", message: "erasing" });
+    assert.deepEqual(await accept(await request("DLY-2"), { customer: gone }), [409, "erased"]);
+    assert.deepEqual(await approve(manager, String(waiting)), [200, null]);
+    assert.deepEqual(await leftovers("DLY-1 Giả Định", "dly-1@"), []);
+    // Đã thành khách hàng thì yêu cầu xóa phải đi theo khách, không chỉ xóa phiếu.
+    assert.deepEqual(await accept(await request("DLY-3")), [200, null]);
+    const third = await leadId("DLY-3");
+    assert.deepEqual(await answer(sale, { op: "privacy.request", kind: "lead", id: third, reason: "x" }), [409, "converted"]);
+    await assert.rejects(as(sale, (c) => c.query("select crm.privacy_request('lead',$1,'x')", [third])), { code: "40001" });
+    const { customer } = await person(sale, "lead", third);
+    assert.deepEqual(await approve(manager, String(await ask(sale, "customer", customer!))), [200, null]);
+    assert.deepEqual(await leftovers("DLY-3 Giả Định", "dly-3@"), []);
+  });
+
+  await t.test("nhiều người thao tác cùng lúc trên một người: không sót dữ liệu, không ghi trùng", async () => {
+    const rounds = Array.from({ length: 8 }, (_, i) => i);
+    for (const i of rounds) await lead("DUA-" + i);
+    // Sale chuyển phiếu thành khách đúng lúc có yêu cầu xóa phiếu đó: chỉ một bên được.
+    for (const i of rounds) {
+      const id = await leadId("DUA-" + i);
+      const [made, asked] = await Promise.all([
+        api(sale, { op: "lead.convert", id, version: 1, create: true }),
+        ask(sale, "lead", id),
+      ]);
+      assert.deepEqual([made.status, typeof asked].sort(), made.status === 200 ? [200, "number"] : [409, "string"], "DUA-" + i);
+      if (typeof asked === "string") assert.deepEqual(await approve(manager, asked), [200, null]);
+      else {
+        // Phiếu khác gắn vào khách đúng lúc khách đó được duyệt xóa.
+        const { customer } = (await made.json()) as { customer: string };
+        const wait = String(await ask(sale, "customer", customer));
+        await lead("KEM-" + i);
+        const extra = await leadId("KEM-" + i);
+        const [link, done] = await Promise.all([
+          answer(sale, { op: "lead.convert", id: extra, version: 1, customer }),
+          approve(manager, wait),
+        ]);
+        assert.deepEqual(done, [200, null]);
+        if (link[0] === 200) assert.deepEqual(await leftovers(`KEM-${i} Giả Định`, `kem-${i}@`), []);
+        else assert.deepEqual(link, [409, "erased"]);
+      }
+      assert.deepEqual(await leftovers(`DUA-${i} Giả Định`, `dua-${i}@`), []);
+    }
+    // Hai người cùng duyệt một danh sách đến hạn: một người được, sổ chỉ ghi một lần.
+    for (const id of ["HAI-1", "HAI-2"]) {
+      await lead(id);
+      await age(id, "13 months");
+    }
+    const items = (await due()).rows.map((r) => ({ kind: r.kind, id: r.subject }));
+    assert.equal(items.length, 2);
+    const both = await Promise.all([director, director].map((u) => api(u, { op: "privacy.expire", items })));
+    assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
+    for (const { id } of items) assert.equal(await count("erasures", `subject='${id}'`), 1);
+  });
+
   await t.test("nội dung của sự kiện lỗi cũng theo hạn lưu giữ", async () => {
     await admin.query("alter table crm.web_leads add constraint test_fail check(submission_id<>'LOI-1') not valid");
     await lead("LOI-1");
@@ -638,5 +757,108 @@ export async function privacySuite(t: TestContext, env: WebEnv) {
         true,
         table,
       );
+  });
+}
+
+/** Hai việc chồng lên nhau trên cùng một người, thử cả hai thứ tự. Chỉ chạy với nhiều kết nối thật. */
+export async function overlapSuite(t: TestContext, env: WebEnv) {
+  const { tenant, g, admin, director, manager, sale, one, count, grant, api, overlap, due, lead, leadId, age, leftovers } =
+    await setup(env);
+  await admin.query("insert into crm.web_channels values($1,'gertio',true)", [tenant]);
+  await admin.query("insert into crm.web_routes values($1,'Đà Nẵng',$2,$3)", [tenant, sale.sub, g]);
+  const both = ["web.privacy:read", "web.privacy:update", "web.lead:read", "web.lead:update"];
+  const records = ["customer:read", "customer:create", "customer:update", "deal:read", "deal:create"];
+  await grant(sale, ...both, ...records);
+  await grant(manager, ...both, ...records, "web.privacy:approve", "web.request:read", "web.request:approve", "web.dealer:read");
+  await grant(director, ...both, ...records, "web.privacy:approve", "web.request:read");
+
+  let n = 0;
+  const form = async (more: object = {}) => {
+    const code = "CH-" + ++n;
+    await lead(code, more);
+    return { code, id: await leadId(code) };
+  };
+  const convert = (id: string, customer?: string) => ({ op: "lead.convert", id, version: 1, ...(customer ? { customer } : { create: true }) });
+  const ask = (kind: string, id: string) => ({ op: "privacy.request", kind, id, reason: "Khách yêu cầu" });
+  const made = async (user: typeof sale, input: object) => {
+    const r = await api(user, input);
+    assert.equal(r.status, 200);
+    return (await r.json()) as { id: string; customer: string };
+  };
+  const waiting = async () => {
+    const { customer } = await made(sale, convert((await form()).id));
+    const { id } = await made(sale, ask("customer", customer));
+    return { customer, yes: { op: "privacy.decide", id, version: 1, approve: true, checked: true } };
+  };
+  const clean = async (code: string) =>
+    assert.deepEqual(await leftovers(code + " Giả Định", code.toLowerCase() + "@"), [], code);
+
+  await t.test("chuyển phiếu thành khách và yêu cầu xóa phiếu: chỉ việc đến trước được", async () => {
+    const a = await form(),
+      b = await form();
+    assert.deepEqual(await overlap([sale, convert(a.id)], [sale, ask("lead", a.id)]), {
+      waited: true,
+      answers: [[200, null], [409, "converted"]],
+    });
+    assert.equal(await count("erasures", `subject='${a.id}'`), 0);
+    assert.deepEqual(await overlap([sale, ask("lead", b.id)], [sale, convert(b.id)]), {
+      waited: true,
+      answers: [[200, null], [409, "erasing"]],
+    });
+    assert.equal(await count("customer_profiles", `name like 'Người ${b.code} %'`), 0);
+  });
+
+  await t.test("mở đại lý và yêu cầu xóa phiếu gốc: chỉ việc đến trước được", async () => {
+    const accept = async (code: string) => ({
+      op: "request.accept",
+      id: (await one("select id from crm.dealer_requests where tenant=$1 and request_id=$2", [tenant, code])).id,
+      version: 1,
+      assignee: sale.sub,
+    });
+    const a = await form({ form: "footer", party: "dealer" }),
+      b = await form({ form: "footer", party: "dealer" });
+    assert.deepEqual((await overlap([manager, await accept(a.code)], [sale, ask("lead", a.id)])).answers, [[200, null], [409, "converted"]]);
+    assert.equal(await count("erasures", `subject='${a.id}'`), 0);
+    const late = await overlap([sale, ask("lead", b.id)], [manager, await accept(b.code)]);
+    assert.deepEqual(late.answers, [[200, null], [409, "erasing"]]);
+    assert.equal(await count("customer_profiles", `name like 'Người ${b.code} %'`), 0);
+  });
+
+  await t.test("xóa khách và gắn phiếu khác vào khách đó: không phiếu nào sót", async () => {
+    const x = await waiting(),
+      a = await form();
+    assert.deepEqual(await overlap([manager, x.yes], [sale, convert(a.id, x.customer)]), {
+      waited: true,
+      answers: [[200, null], [409, "erased"]],
+    });
+    assert.equal(await count("web_leads", `id='${a.id}' and status='new' and customer is null`), 1);
+    const y = await waiting(),
+      b = await form();
+    assert.deepEqual(await overlap([sale, convert(b.id, y.customer)], [manager, y.yes]), {
+      waited: true,
+      answers: [[200, null], [200, null]],
+    });
+    await clean(b.code);
+  });
+
+  await t.test("sửa thông tin và xóa khách: bản sửa không sống sót sau khi xóa", async () => {
+    const fix = (id: string) => ({ op: "privacy.correct", kind: "customer", id, version: 1, name: "Tên Sửa Muộn", phone: "", email: "", province: "" });
+    const x = await waiting(),
+      y = await waiting();
+    assert.deepEqual((await overlap([sale, fix(x.customer)], [manager, x.yes])).answers, [[200, null], [200, null]]);
+    assert.deepEqual((await overlap([manager, y.yes], [sale, fix(y.customer)])).answers, [[200, null], [409, "conflict"]]);
+    assert.deepEqual(await leftovers("Tên Sửa Muộn"), []);
+  });
+
+  await t.test("hai người cùng duyệt mục đến hạn, hoặc Sale vừa chuyển phiếu đó thành khách", async () => {
+    const a = await form(),
+      b = await form();
+    for (const { code } of [a, b]) await age(code, "13 months");
+    assert.equal((await due()).total, 2);
+    const expire = ({ id }: { id: string }) => ({ op: "privacy.expire", items: [{ kind: "lead", id }] });
+    assert.deepEqual(await overlap([director, expire(a)], [manager, expire(a)]), { waited: true, answers: [[200, null], [409, null]] });
+    assert.equal(await count("erasures", `subject='${a.id}'`), 1);
+    assert.deepEqual(await overlap([sale, convert(b.id)], [director, expire(b)]), { waited: true, answers: [[200, null], [409, null]] });
+    assert.equal(await count("web_leads", `id='${b.id}' and erased_at is null and status='converted'`), 1);
   });
 }

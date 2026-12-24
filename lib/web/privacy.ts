@@ -36,9 +36,9 @@ const formSql = `select id,source,form,received_at,name,phone_raw,email,province
 export async function readPerson(db: Db, t: string, kind: Kind, id: string): Promise<Answer> {
   const main = {
     lead: `select id,version,name,null contact_name,phone_raw,email,province,submission_id code,'web:'||source origin,null note,null sale_email,
-      erased_at,customer,status<>'converted' own from crm.web_leads where tenant=$1 and id=$2`,
+      erased_at,crm.person_customer('lead',id) customer,status<>'converted' and crm.person_customer('lead',id) is null own from crm.web_leads where tenant=$1 and id=$2`,
     request: `select q.id,q.version,q.company name,q.contact contact_name,q.phone_raw,q.email,q.province,q.request_id code,'web:'||q.source origin,q.note,q.sale_email,
-      q.erased_at,d.customer,q.status<>'accepted' own from crm.dealer_requests q left join crm.dealers d on d.tenant=q.tenant and d.id=q.dealer where q.tenant=$1 and q.id=$2`,
+      q.erased_at,crm.person_customer('request',q.id) customer,q.status<>'accepted' and crm.person_customer('request',q.id) is null own from crm.dealer_requests q where q.tenant=$1 and q.id=$2`,
     customer: `select id,version,name,null contact_name,phone_raw,email,province,legacy_code code,origin,null note,null sale_email,
       erased_at,null::uuid customer,true own from crm.customer_profiles where tenant=$1 and id=$2`,
   }[kind];

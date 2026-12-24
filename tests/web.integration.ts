@@ -10,7 +10,7 @@ import { sign } from "../lib/web/signature";
 import { postgresStore } from "../lib/web/store";
 import { asOperator, type OperatorConfig } from "../lib/web/operator";
 import { previewImport } from "../lib/web/importer";
-import { customerFile, customerLines, importSuite, privacySuite } from "./fixtures/privacy-suite";
+import { customerFile, customerLines, importSuite, overlapSuite, privacySuite } from "./fixtures/privacy-suite";
 import { webSuite } from "./fixtures/web-suite";
 
 function loopback(name: string) {
@@ -84,6 +84,7 @@ test("đợt 2 với PostgreSQL và Redis thật", async (t) => {
   await t.test("khách web, hồ sơ, đại lý", (s) => webSuite(s, env));
   await t.test("nhập khách", (s) => importSuite(s, env));
   await t.test("dữ liệu cá nhân", (s) => privacySuite(s, env));
+  await t.test("hai việc chồng lên nhau trên cùng một người", (s) => overlapSuite(s, env));
 
   await t.test("lệnh trên máy chủ: phiên thật, đúng vai trò cơ sở dữ liệu", async () => {
     const [org, sub, sid, thumb] = [uuid(), uuid(), uuid(), uuid() + uuid()];
