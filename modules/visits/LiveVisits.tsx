@@ -222,9 +222,13 @@ export function LiveVisits() {
         <Board
           key={snapshot.scope}
           {...snapshot}
+          defaultPage={snapshot.actor.leader ? "track" : "today"}
+          refresh={() => sync()}
           CapturePanel={CapturePanel}
           send={send}
-          reveal={(route, key, reason) => api<Capture>("visit.open", snapshot.scope, { route, key, reason })}
+          reveal={(route, key, reason, positionOnly) =>
+            api<Capture>("visit.open", snapshot.scope, { route, key, reason, positionOnly })
+          }
         />
       )}
     </div>

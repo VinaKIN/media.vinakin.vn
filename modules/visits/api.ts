@@ -20,6 +20,7 @@ export type Snapshot = {
   days: number;
   config: Config;
   routes: Trip[];
+  staff: { id: string; name: string }[];
   links: Link[];
   clients: Customer[];
   validUntil: string;

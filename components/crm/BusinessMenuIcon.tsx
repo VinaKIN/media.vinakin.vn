@@ -8,6 +8,7 @@ import {
   FileText,
   ShoppingCart,
   CalendarCheck,
+  Route,
   Package,
   Folders,
   Tags,
@@ -30,6 +31,7 @@ const glyphs: Record<string, typeof Contact> = {
   "file-text": FileText,
   "shopping-cart": ShoppingCart,
   "calendar-check": CalendarCheck,
+  route: Route,
   package: Package,
   folders: Folders,
   tags: Tags,
@@ -99,12 +101,12 @@ export function MenuLink({
       onMouseEnter={(e) => delete e.currentTarget.dataset.dismissed}
     >
       <BusinessMenuIcon
-        name={active ? item.activeIcon : item.icon}
+        name={active || item.activeIcon === "route" ? item.activeIcon : item.icon}
         active={active}
         mode={item.iconMode}
       />
       {!collapsed && item.label}
-      {n && <small>{n}</small>}
+      {n && item.activeIcon !== "route" && <small>{n}</small>}
       {collapsed && <span role="tooltip">{item.tooltip}</span>}
     </a>
   );

@@ -3,6 +3,7 @@ import {
   CalendarDays,
   Route,
   MapPinned,
+  LocateFixed,
   Clock3,
   Wallet,
   ClipboardCheck,
@@ -19,8 +20,10 @@ import { flags, state, issues, elapsed, totalCost, hasOpen, type Trip } from "./
 import { dateText, timeText, percent, entries, measure, money, type Row } from "./logic/summary";
 import { VisitDialog, EventLine, type Target } from "./VisitDialog";
 import type { BoardProps } from "./types";
+import { Tracking } from "./Tracking";
 const tabs = [
   ["today", "Tuyến hôm nay", Route],
+  ["track", "Theo dõi tuyến", LocateFixed],
   ["week", "Kế hoạch tuần", CalendarDays],
   ["map", "Bản đồ tuyến", MapPinned],
   ["history", "Lịch sử ghé thăm", Clock3],
@@ -417,19 +420,21 @@ export function Board(p: BoardProps) {
   const byOwner = [...new Set(p.routes.map((r) => r.owner))];
   return (
     <div className="vt vt-stack">
-      <section className="vt-head panel vt-row">
-        <div>
-          <small>KINH DOANH / HOẠT ĐỘNG</small>
-          <h2>Đi tuyến &amp; Công tác</h2>
-          <span>
-            {dateText(p.today)} ·{" "}
-            {p.demo ? "Mô phỏng GPS và ảnh · Không dùng cảm biến" : "Chỉ ghi vị trí khi đến và khi rời điểm"}
-          </span>
-        </div>
-        <button className="vt-main" onClick={() => open({ mode: "plan" })}>
-          <Plus size={18} /> Lập tuyến
-        </button>
-      </section>
+      {page !== "track" && (
+        <section className="vt-head panel vt-row">
+          <div>
+            <small>KINH DOANH / ĐI TUYẾN</small>
+            <h2>Đi tuyến &amp; Công tác</h2>
+            <span>
+              {dateText(p.today)} ·{" "}
+              {p.demo ? "Mô phỏng GPS và ảnh · Không dùng cảm biến" : "Chỉ ghi vị trí khi đến và khi rời điểm"}
+            </span>
+          </div>
+          <button className="vt-main" onClick={() => open({ mode: "plan" })}>
+            <Plus size={18} /> Lập tuyến
+          </button>
+        </section>
+      )}
       <nav aria-label="Đi tuyến" className="vt-tabs">
         {tabs
           .filter(([k]) => k !== "manage" || me.leader)
@@ -448,153 +453,168 @@ export function Board(p: BoardProps) {
             </button>
           ))}
       </nav>
-      <div className="vt-actions">
-        {me.leader && (
-          <select
-            aria-label="Nhân viên"
-            value={owner}
-            onChange={(e) => {
-              setOwner(e.target.value);
-              select("");
-            }}
-          >
-            <option value="">Tất cả nhân viên</option>
-            {byOwner.map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        )}
-        {page !== "today" && (
-          <select
-            aria-label="Tuần"
-            value={week}
-            onChange={(e) => {
-              setWeek(e.target.value);
-              select("");
-            }}
-          >
-            <option value="">Tất cả tuần</option>
-            {[...new Set(p.routes.map((x) => x.week))]
-              .sort()
-              .reverse()
-              .map((x) => (
-                <option key={x} value={x}>
-                  Tuần {dateText(x)}
-                </option>
-              ))}
-          </select>
-        )}
-        <select
-          aria-label="Khu vực"
-          value={city}
-          onChange={(e) => {
-            setCity(e.target.value);
-            select("");
+      {page === "track" ? (
+        <Tracking
+          p={p}
+          open={open}
+          go={(id) => {
+            setCity("");
+            setOwner("");
+            setWeek("");
+            navigate("week", id);
           }}
-        >
-          <option value="">Tất cả khu vực</option>
-          {zones.map((x) => (
-            <option key={x}>{x}</option>
-          ))}
-        </select>
-        {picked && <button onClick={() => navigate(page)}>{picked.title} ×</button>}
-      </div>
-      <div className="vt-counts">
-        {counts.map(([k, n, v, Icon]) => (
-          <button
-            key={k}
-            className="panel"
-            aria-pressed={filter === v}
-            onClick={() => {
-              if (!["today", "history", "map"].includes(page)) navigate("history", selected);
-              choose(filter === v ? "" : v);
-            }}
-          >
-            <span>
-              <Icon size={16} />
-              {k}
-            </span>
-            <b>{n}</b>
-          </button>
-        ))}
-      </div>
-      {msg && (
-        <div role="status" className="vt-note">
-          {msg}
-        </div>
-      )}
-      {page === "week" && current.map(routeCard)}
-      {page === "manage" && (
+        />
+      ) : (
         <>
-          <div className="vt-box vt-stack">
-            <h3>Đối chiếu tuyến</h3>
-            <small>
-              Phạm vi {p.config.radius ?? "chưa đặt"} m · Sai số GPS {p.config.accuracy ?? "chưa đặt"} m · Tối
-              thiểu {p.config.minimum ?? "chưa đặt"} phút {p.demo ? "· Thông số mẫu" : ""}
-            </small>
-          </div>
-          {current
-            .filter(
-              (r) =>
-                r.status === "Chờ duyệt" ||
-                r.stops.some((x) => (issues(x).length && !x.review) || x.events.length === 1),
-            )
-            .map(routeCard)}
-          {!rows.some(
-            ({ r, s }) => r.status === "Chờ duyệt" || (issues(s).length && !s.review) || s.events.length === 1,
-          ) && <p>Không có tuyến chờ duyệt hoặc cần kiểm tra.</p>}
-        </>
-      )}
-      {page === "cost" &&
-        current.map((r) => (
-          <section key={r.id} className="vt-box vt-stack">
-            <div className="vt-row">
-              <h3>{r.title}</h3>
-              <b>{money(totalCost(r))}</b>
-            </div>
-            {r.costs.map((c) => (
-              <div key={c.id} className="vt-row">
-                <span>
-                  {c.category} · {money(c.amount)}
-                  <small>{c.note}</small>
-                </span>
-                {c.receipt ? (
-                  <button onClick={() => open({ mode: "proof", r, proof: c })}>Chứng từ</button>
-                ) : (
-                  <small>Thiếu chứng từ</small>
-                )}
-              </div>
-            ))}
-            {own(r) && r.status === "Đã duyệt" && (
-              <button onClick={() => open({ mode: "expense", r })}>Thêm chi phí</button>
+          <div className="vt-actions">
+            {me.leader && (
+              <select
+                aria-label="Nhân viên"
+                value={owner}
+                onChange={(e) => {
+                  setOwner(e.target.value);
+                  select("");
+                }}
+              >
+                <option value="">Tất cả nhân viên</option>
+                {byOwner.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
             )}
-            <small>
-              {r.status === "Đã kết thúc"
-                ? "Đã chốt báo cáo tuyến · Chờ đối chiếu riêng"
-                : "Chi phí dự kiến quyết toán khi kết thúc tuyến"}
-            </small>
-          </section>
-        ))}
-      {page === "map" && <MapView rows={visible} open={({ r }) => navigate("week", r.id)} />}
-      {page === "report" && <Reports p={p} rows={rows} routes={current} />}
-      {(["today", "history", "map"].includes(page) || (page === "week" && picked)) && (
-        <div className="vt-cards">{visible.map(card)}</div>
-      )}
-      {(!current.length || (!visible.length && ["today", "history", "map"].includes(page))) && (
-        <section className="vt-box vt-stack">
-          <h3>Chưa có điểm phù hợp</h3>
-          <span>Chọn tuần khác, bỏ lọc hoặc lập kế hoạch mới.</span>
-          <button
-            onClick={() => {
-              setCity("");
-              setOwner("");
-              setWeek("");
-              navigate("week");
-            }}
-          >
-            Tất cả kế hoạch
-          </button>
-        </section>
+            {page !== "today" && (
+              <select
+                aria-label="Tuần"
+                value={week}
+                onChange={(e) => {
+                  setWeek(e.target.value);
+                  select("");
+                }}
+              >
+                <option value="">Tất cả tuần</option>
+                {[...new Set(p.routes.map((x) => x.week))]
+                  .sort()
+                  .reverse()
+                  .map((x) => (
+                    <option key={x} value={x}>
+                      Tuần {dateText(x)}
+                    </option>
+                  ))}
+              </select>
+            )}
+            <select
+              aria-label="Khu vực"
+              value={city}
+              onChange={(e) => {
+                setCity(e.target.value);
+                select("");
+              }}
+            >
+              <option value="">Tất cả khu vực</option>
+              {zones.map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+            {picked && <button onClick={() => navigate(page)}>{picked.title} ×</button>}
+          </div>
+          <div className="vt-counts">
+            {counts.map(([k, n, v, Icon]) => (
+              <button
+                key={k}
+                className="panel"
+                aria-pressed={filter === v}
+                onClick={() => {
+                  if (!["today", "history", "map"].includes(page)) navigate("history", selected);
+                  choose(filter === v ? "" : v);
+                }}
+              >
+                <span>
+                  <Icon size={16} />
+                  {k}
+                </span>
+                <b>{n}</b>
+              </button>
+            ))}
+          </div>
+          {msg && (
+            <div role="status" className="vt-note">
+              {msg}
+            </div>
+          )}
+          {page === "week" && current.map(routeCard)}
+          {page === "manage" && (
+            <>
+              <div className="vt-box vt-stack">
+                <h3>Đối chiếu tuyến</h3>
+                <small>
+                  Phạm vi {p.config.radius ?? "chưa đặt"} m · Sai số GPS {p.config.accuracy ?? "chưa đặt"} m · Tối
+                  thiểu {p.config.minimum ?? "chưa đặt"} phút {p.demo ? "· Thông số mẫu" : ""}
+                </small>
+              </div>
+              {current
+                .filter(
+                  (r) =>
+                    r.status === "Chờ duyệt" ||
+                    r.stops.some((x) => (issues(x).length && !x.review) || x.events.length === 1),
+                )
+                .map(routeCard)}
+              {!rows.some(
+                ({ r, s }) => r.status === "Chờ duyệt" || (issues(s).length && !s.review) || s.events.length === 1,
+              ) && <p>Không có tuyến chờ duyệt hoặc cần kiểm tra.</p>}
+            </>
+          )}
+          {page === "cost" &&
+            current.map((r) => (
+              <section key={r.id} className="vt-box vt-stack">
+                <div className="vt-row">
+                  <h3>{r.title}</h3>
+                  <b>{money(totalCost(r))}</b>
+                </div>
+                {r.costs.map((c) => (
+                  <div key={c.id} className="vt-row">
+                    <span>
+                      {c.category} · {money(c.amount)}
+                      <small>{c.note}</small>
+                    </span>
+                    {c.receipt ? (
+                      <button onClick={() => open({ mode: "proof", r, proof: c })}>Chứng từ</button>
+                    ) : (
+                      <small>Thiếu chứng từ</small>
+                    )}
+                  </div>
+                ))}
+                {own(r) && r.status === "Đã duyệt" && (
+                  <button onClick={() => open({ mode: "expense", r })}>Thêm chi phí</button>
+                )}
+                <small>
+                  {r.status === "Đã kết thúc"
+                    ? "Đã chốt báo cáo tuyến · Chờ đối chiếu riêng"
+                    : "Chi phí dự kiến quyết toán khi kết thúc tuyến"}
+                </small>
+              </section>
+            ))}
+          {page === "map" && <MapView rows={visible} open={({ r }) => navigate("week", r.id)} />}
+          {page === "report" && <Reports p={p} rows={rows} routes={current} />}
+          {(["today", "history", "map"].includes(page) || (page === "week" && picked)) && (
+            <div className="vt-cards">{visible.map(card)}</div>
+          )}
+          {(!current.length || (!visible.length && ["today", "history", "map"].includes(page))) && (
+            <section className="vt-box vt-stack">
+              <h3>Chưa có điểm phù hợp</h3>
+              <span>Chọn tuần khác, bỏ lọc hoặc lập kế hoạch mới.</span>
+              <button
+                onClick={() => {
+                  setCity("");
+                  setOwner("");
+                  setWeek("");
+                  navigate("week");
+                }}
+              >
+                Tất cả kế hoạch
+              </button>
+            </section>
+          )}
+        </>
       )}
       {target && <VisitDialog p={p} t={target} close={() => show(undefined)} saved={saved} />}
     </div>

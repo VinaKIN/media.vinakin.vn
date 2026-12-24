@@ -16,6 +16,7 @@ import {
   type Evidence,
 } from "../modules/visits/logic/routes";
 import { entries, measure } from "../modules/visits/logic/summary";
+import { members, searchTeam, project } from "../modules/visits/logic/tracking";
 import { settings, vault } from "../modules/visits/server/vault";
 import { handleWork } from "../modules/visits/server/work";
 
@@ -51,6 +52,37 @@ function act(r: Trip | undefined, op: Op, actor: Actor = owner, evidence: Eviden
 const draft = act(undefined, plan),
   pending = act(draft, { action: "submit" }),
   approved = act(pending, approve, leader);
+test("Theo dõi theo ngày và khu vực, đếm riêng điểm đã đến và lượt hợp lệ", () => {
+  const team = [
+    { id: "A", name: "Đức Huy" },
+    { id: "B", name: "Minh Khang" },
+  ];
+  const clients = [{ id: "C", city: "Huế", owner: "A", name: "Cửa hàng" }];
+  const active = act(approved, enter);
+  const review = act(active, { ...leave, offline: true });
+  const done = act(active, leave);
+  const roster = (r: Trip, d = day, area = "") => members([draft, pending, r], team, clients, d, area, true);
+  const lead = roster(active)[0];
+  assert.deepEqual([lead.rows.length, lead.arrived, lead.done, lead.status], [1, 1, 0, "active"]);
+  assert.equal(roster(review)[0].status, "review");
+  assert.equal(roster(review)[0].done, 0);
+  assert.equal(roster(done)[0].status, "visited");
+  assert.equal(roster(done)[0].done, 1);
+  assert.equal(roster(done, "2026-12-25")[0].arrived, 0);
+  assert.equal(roster(done, day, "Huế").length, 1);
+  assert.equal(roster(done, day, "Hà Nội").length, 0);
+  assert.equal(searchTeam(roster(done), "duc huy")[0].id, "A");
+  assert.equal(searchTeam(roster(done), "nv0002")[0].id, "B");
+});
+test("Mốc GPS đã mở được vẽ đúng hướng và không chia cho 0 khi trùng vị trí", () => {
+  assert.deepEqual(project([]), []);
+  const [a, b] = project([position, { ...position, lat: 11, lng: 107 }]);
+  assert.ok(b.x > a.x && b.y < a.y);
+  assert.deepEqual(project([position, position]), [
+    { x: 450, y: 255 },
+    { x: 450, y: 255 },
+  ]);
+});
 test("Ngày giờ Việt Nam, tuần và khoảng cách", () => {
   assert.equal(dayOf("2026-12-20T17:00:00Z"), "2026-12-21");
   assert.equal(monday(day), "2026-12-21");

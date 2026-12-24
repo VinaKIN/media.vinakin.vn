@@ -80,14 +80,15 @@ export const menu = [
   {
     order: 70,
     slug: "crm-activities",
+    // Keep the registry key for older clients. The navigation uses the route glyph in both states.
     icon: "calendar-check",
-    activeIcon: "calendar-check",
-    label: "Hoạt động",
-    description: "Ghi nhật ký chăm sóc khách hàng.",
+    activeIcon: "route",
+    label: "Đi tuyến",
+    description: "Lập tuyến, theo dõi nhân viên, xem ảnh ghé thăm và quản lý lịch chăm sóc khách hàng.",
     route: "/crm/activities",
     permissions: ["read"],
     badge: null,
-    tooltip: "Hoạt động",
+    tooltip: "Đi tuyến",
     iconMode: "lucide",
   },
   {

@@ -170,7 +170,9 @@ export default function Catalog({
                   item={item}
                   collapsed={mini && !mobile}
                   path={path}
-                  href={href(item.slug)}
+                  href={item.slug === "crm-activities" && !live
+                    ? href(item.slug) + (role === "sale" ? "?tour=all" : "?tour=all&vt=track")
+                    : href(item.slug)}
                 />
               </Fragment>
             ))}
@@ -461,7 +463,8 @@ function target(slug: string, context: ModuleSlug, portable: boolean) {
     "report-ecommerce": "all?tag=report-ecommerce",
     "activity-task": "activities?view=new&type=Nhiệm vụ",
     "activity-call": "activities?view=new&type=Cuộc gọi",
-    "activity-route": "activities?tour=all",
+    "crm-activities": "activities?tour=all",
+    "activity-route": "activities?tour=all&vt=track",
     "activity-meeting": "activities?view=new&type=Lịch hẹn",
     "product-discount-accumulated":
       "products?tab=Chiết khấu %26 điểm&section=CKTL",

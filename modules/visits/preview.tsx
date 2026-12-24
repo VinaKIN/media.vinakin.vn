@@ -30,6 +30,7 @@ const data = z.strictObject({
   reads: z.array(z.strictObject({ by: z.string(), key: z.string(), at: z.string() })),
 });
 const sampleId = (i: number) => "00000000-0000-4000-8000-" + String(i).padStart(12, "0");
+const previewStaff = [...reps, "QLKD", "Giám đốc"];
 const sampleNow = (today: string) =>
   today + "T" + new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Ho_Chi_Minh", hour12: false }) + "+07:00";
 function subscribe(fn: () => void) {
@@ -58,40 +59,94 @@ function usePreview() {
     .rows("customer")
     .filter((c) => c.active && !c.mergedInto)
     .map((x) => ({ id: x.id, name: x.name, owner: x.rep, city: x.city || "" }));
-  const all = [reps[0], "QLKD", "Giám đốc"];
+  const all = [reps[0], "QLKD", "Giám đốc", ...reps.slice(1)];
   const seeds = all.flatMap((owner, i): Trip[] => {
-    const points = clients.filter((x) => x.owner === reps[i]).slice(0, 3);
+    const points = clients
+      .filter((x) => x.owner === (i < 3 ? reps[i] : owner))
+      .slice(i === 3 || i === 4 ? 3 : 0, i === 3 || i === 4 ? 6 : 3);
     if (!points.length) return [];
-    return [
-      {
-        id: sampleId(i + 1),
-        title: ["Thăm đại lý", "Đối chiếu trưng bày", "Khảo sát điểm bán"][i],
-        owner,
-        creator: owner,
-        week: monday(m.today),
-        version: 1,
-        status: "Đã duyệt",
-        summary: "",
-        costs: [],
-        history: [
-          { actor: owner === "QLKD" ? "Giám đốc" : "QLKD", action: "decide", at: m.now, reason: "Tuyến mẫu" },
-        ],
-        stops: points.map((x, j) => ({
-          id: sampleId(i * 10 + j + 10),
-          customer: x.id,
-          day: m.today,
-          time: ["09:00", "11:30", "15:00"][j],
-          site: x.name,
-          links: [],
-          events: [],
-          extra: false,
-        })),
-      },
-    ];
+    let route: Trip = {
+      id: sampleId(i + 1),
+      title: [
+        "Thăm đại lý",
+        "Đối chiếu trưng bày",
+        "Khảo sát điểm bán",
+        "Chăm sóc đại lý",
+        "Kiểm tra điểm bán",
+        "Tư vấn sản phẩm",
+      ][i],
+      owner,
+      creator: owner,
+      week: monday(m.today),
+      version: 1,
+      status: "Đã duyệt",
+      summary: "",
+      costs: [],
+      history: [
+        { actor: owner === "QLKD" ? "Giám đốc" : "QLKD", action: "decide", at: m.now, reason: "Tuyến mẫu" },
+      ],
+      stops: points.map((x, j) => ({
+        id: sampleId(i * 10 + j + 10),
+        customer: x.id,
+        day: m.today,
+        time: ["09:00", "11:30", "15:00"][j],
+        site: x.name,
+        links: [],
+        events: [],
+        extra: false,
+      })),
+    };
+    if (i === 3 || i === 4) {
+      const log = (kind: "in" | "out", j: number, time: string) => {
+        const deviceAt = m.today + "T" + time + ":00+07:00";
+        const event = {
+          stop: route.stops[j].id,
+          deviceAt,
+          photo: "sample",
+          position: sample,
+          reason: "",
+          offline: false,
+        };
+        route = transition(
+          route,
+          {
+            route: route.id,
+            key: sampleId(1000 + i * 10 + j * 2 + (kind === "out" ? 1 : 0)),
+            version: route.version,
+            op:
+              kind === "in"
+                ? { action: kind, ...event }
+                : {
+                    action: kind,
+                    ...event,
+                    report: {
+                      person: "",
+                      needs: "",
+                      feedback: "",
+                      stock: "",
+                      brand: "",
+                      result: "Đã kiểm tra trưng bày và ghi nhận nhu cầu.",
+                    },
+                  },
+          },
+          { id: owner, leader: false },
+          deviceAt,
+          false,
+          { config, ref: sample },
+        );
+      };
+      log("in", 0, "09:02");
+      log("out", 0, "09:28");
+      if (i === 3 && points.length > 1) log("in", 1, "11:31");
+    }
+    return [route];
   });
   function parse() {
     try {
-      return data.parse(raw === null ? { routes: seeds, reads: [], seen: [] } : JSON.parse(raw));
+      const stored = data.parse(raw === null ? { routes: seeds, reads: [], seen: [] } : JSON.parse(raw));
+      if (m.leader)
+        for (const seed of seeds) if (!stored.routes.some((r) => r.id === seed.id)) stored.routes.push(seed);
+      return stored;
     } catch {
       return null;
     }
@@ -285,6 +340,14 @@ export function VisitPreview() {
       today={m.today}
       routes={visible}
       actor={actor}
+      staff={(actor.leader ? previewStaff : [actor.id]).map((id) => ({ id, name: id }))}
+      tracking={{ day: p.tday, person: previewStaff[Number(p.tperson) - 1], section: p.tsection, area: p.tarea }}
+      onTrack={(next) =>
+        m.set(next.tperson ? { ...next, tperson: String(previewStaff.indexOf(next.tperson) + 1) } : next, true)
+      }
+      refresh={async () => {
+        window.dispatchEvent(new Event(notice));
+      }}
       clients={clients}
       links={links}
       send={send}
@@ -322,7 +385,7 @@ export function VisitArea({ children }: { children: ReactNode }) {
     return (
       <>
         <VisitEntry back />
-        <VisitPreview key={m.role} />
+        <VisitPreview key={m.role + (p.vt === "track" ? "/track" : "")} />
       </>
     );
   return (
@@ -350,8 +413,13 @@ export function VisitEntry({ back = false }: { back?: boolean }) {
     <div className="vt vt-actions">
       <a className="vt-jump" href={m.href("crm-activities", back ? {} : { tour: "all" })}>
         <Route size={18} />
-        {back ? "Về Hoạt động" : "Đi tuyến & Công tác"}
+        {back ? "Lịch hẹn, cuộc gọi và nhiệm vụ" : "Đi tuyến & Công tác"}
       </a>
+      {!back && (
+        <a className="vt-jump" href={m.href("crm-activities", { tour: "all", vt: "track" })}>
+          <MapPin size={18} /> Theo dõi tuyến
+        </a>
+      )}
     </div>
   );
 }

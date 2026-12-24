@@ -17,7 +17,12 @@ import {
 import { endpoints, type Snapshot } from "../api";
 import { settings, vault, cleanPhoto, capture, type Policy } from "./vault";
 
-const open = z.strictObject({ route: z.uuid(), key: z.uuid(), reason: z.string().trim().min(1).max(160) });
+const open = z.strictObject({
+  route: z.uuid(),
+  key: z.uuid(),
+  reason: z.string().trim().min(1).max(160),
+  positionOnly: z.boolean().optional(),
+});
 const response = (data: unknown, status = 200) =>
   Response.json(data, {
     status,
@@ -85,8 +90,15 @@ export async function work(req: Request, db: PoolClient, m: Membership, policy: 
       )
     ).rows;
     const links = (await db.query(relations, [t])).rows;
+    const staff = (
+      await db.query(
+        "select actor as id,coalesce(label,'Sale '||left(actor::text,8)) as name from crm.web_holders() where actor=$1 or $2::boolean order by name,actor",
+        [a, actor.leader],
+      )
+    ).rows;
     return response({
       actor,
+      staff,
       scope,
       routes,
       clients,
@@ -120,9 +132,12 @@ export async function work(req: Request, db: PoolClient, m: Membership, policy: 
   if (name === "visit.open") {
     const parsed = open.safeParse(input);
     if (!parsed.success) return bad();
-    const { route, key, reason } = parsed.data;
+    const { route, key, reason, positionOnly } = parsed.data;
     if (!(await one("select crm.has_op('visit_evidence','read') ok", [])).ok) return deny();
-    return response(await evidence(route, key, reason));
+    const file = await evidence(route, key, positionOnly ? "GPS · " + reason : reason);
+    return response(
+      positionOnly ? { position: file.position, deviceAt: file.deviceAt, offline: file.offline } : file,
+    );
   }
   const parsed = command.safeParse(input);
   if (!parsed.success) return bad();

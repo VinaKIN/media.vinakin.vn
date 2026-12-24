@@ -7,6 +7,7 @@ import "./light.css";
 import "./phone.css";
 import "./relations.css";
 import "./visits.css";
+import "./tracking.css";
 export const metadata = {
   title: "VinaKIN · CRM Kinh doanh",
   icons: { icon: "/assets/logo/vinakin-logo.svg" },

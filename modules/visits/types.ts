@@ -7,11 +7,15 @@ export type BoardProps = {
   today: string;
   config: Config;
   routes: Trip[];
+  staff?: { id: string; name: string }[];
+  tracking?: { day?: string; person?: string; section?: string; area?: string };
+  onTrack?: (params: Record<string, string>) => void;
+  refresh?: () => Promise<void>;
   clients: Customer[];
   links: Link[];
   CapturePanel: React.ComponentType<CaptureProps>;
   send: (command: Command) => Promise<Trip>;
-  reveal: (route: string, key: string, reason: string) => Promise<Capture>;
+  reveal: (route: string, key: string, reason: string, positionOnly?: boolean) => Promise<Capture>;
   create?: (kind: Link["kind"] | "again", s: Stop) => string | undefined;
   clientHref?: (id: string) => string;
   demo?: boolean;

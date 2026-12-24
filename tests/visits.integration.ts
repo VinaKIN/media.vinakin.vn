@@ -113,6 +113,16 @@ test("Đi tuyến · PostgreSQL thật, giao dịch và phạm vi nhóm", async 
   assert.equal((await run(sale, 0, { ...plan, title: "Khác" }, route, first)).status, 409);
   for (const outsider of [stranger, sale2]) assert.equal((await view(outsider)).routes.length, 0);
   assert.equal((await view(manager)).routes.length, 1);
+  assert.deepEqual(
+    (await view(manager)).staff.map((x) => x.id),
+    [sale.sub],
+  );
+  assert.deepEqual(
+    (await view(sale)).staff.map((x) => x.id),
+    [sale.sub],
+  );
+  assert.equal((await view(stranger)).staff.length, 0);
+  assert.equal((await view(director)).staff.length, 2);
   await success(run(sale, 1, plan));
   await success(run(sale, 2, { action: "submit" }));
   const approve: Op = { action: "decide", accept: true, reason: "" };
@@ -153,6 +163,16 @@ test("Đi tuyến · PostgreSQL thật, giao dịch và phạm vi nhóm", async 
   assert.equal((await open(manager)).status, 403);
   await grant(manager, "visit_evidence:read");
   assert.deepEqual((await (await open(manager)).json()).position, position);
+  const location = await (
+    await post(
+      manager,
+      "visit.open",
+      { route: active, key: event.id, reason: "Xem tuyến", positionOnly: true },
+      uuid(),
+    )
+  ).json();
+  assert.deepEqual(location.position, position);
+  assert.ok(!Object.hasOwn(location, "photo"));
   await grant(sale2, "visit_evidence:read");
   await assert.rejects(open(sale2), /quyền/);
   const report = { person: "", stock: "", needs: "", brand: "", feedback: "", result: "Đã gặp" };
@@ -173,7 +193,7 @@ test("Đi tuyến · PostgreSQL thật, giao dịch và phạm vi nhóm", async 
   const next = active === route ? second : route;
   const repeat = await success(run(sale, next === route ? 4 : 3, enter, next));
   assert.equal(repeat.stops[0].events[0].distance, 0);
-  assert.equal((await one("select count(*)::int n from work.evidence_reads where tenant=$1", [tenant])).n, 2);
+  assert.equal((await one("select count(*)::int n from work.evidence_reads where tenant=$1", [tenant])).n, 3);
   await admin.query("update work_private.evidence set expires=now() where tenant=$1", [tenant]);
   await assert.rejects(open(manager), /quyền/);
   await admin.query("select work_private.purge_expired()");

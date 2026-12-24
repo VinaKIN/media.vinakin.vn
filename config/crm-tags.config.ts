@@ -115,10 +115,10 @@ const extra = [
   {
     slug: "activity-route",
     kind: "subfeature",
-    label: "Đi tuyến",
+    label: "Theo dõi tuyến",
     modules: ["crm-activities"],
     permissions: ["read"],
-    description: "Ghi điểm ghé thăm với GPS và ảnh khi được phép.",
+    description: "Xem lộ trình, mốc đến và rời điểm, ảnh theo từng nhân viên.",
   },
   {
     slug: "product-discount-accumulated",
@@ -217,7 +217,7 @@ export const tags = [
     screenRef: null,
     parentModule:
       t.kind === "module" || related.length !== 1 ? null : related[0].slug,
-    iconKey: related[0].icon,
+    iconKey: t.slug === "crm-activities" || t.slug === "activity-route" ? related[0].activeIcon : related[0].icon,
     badgeFormat: "[CRM][" + t.label + "]",
     routes: related.map(
       (x) => x.route + (t.kind === "module" ? "" : "?tag=" + t.slug),
