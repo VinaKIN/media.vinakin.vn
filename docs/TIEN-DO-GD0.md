@@ -1,5 +1,20 @@
 # Tiến độ giai đoạn 0
 
+## Mười bước bấm thử
+
+Dùng `npm run trial`, mở hai trình duyệt: một bên chọn vai trò QLKD, một bên Giám đốc.
+
+1. QLKD mở **Đơn hàng**, chọn ĐH-1209, bấm **Xác nhận đơn**. Màn hình báo còn thiếu người nhận, địa chỉ, hạn thu và kho.
+2. Bấm **Sửa**, điền đủ bốn mục, lưu, rồi **Xác nhận đơn**.
+3. Mở tab **Giao hàng**. Chưa có nút lập phiếu giao. Bấm **Đề nghị xuất kho**.
+4. Giám đốc mở cùng đơn, tab **Giao hàng**, bấm **Duyệt xuất kho**.
+5. Bên QLKD tự hiện **Lập phiếu giao**. Giao 1 trên 2.
+6. Mở tab **Doanh số**: chưa đề nghị ghi được vì chưa giao đủ.
+7. Giao nốt 1, quay lại **Doanh số**, bấm **Đề nghị ghi doanh số**. QLKD không tự duyệt được.
+8. Giám đốc bấm **Duyệt ghi doanh số**. Nút biến mất, đơn có ngày ghi.
+9. QLKD mở **Thu & hoàn tiền**, bấm **Báo đã thu**. Số còn phải thu chưa đổi.
+10. Giám đốc bấm **Xác nhận tiền đã vào**: số còn phải thu giảm đúng một lần. Báo thêm một khoản rồi bấm **Trả lại**: số không đổi, có hiện lý do.
+
 ## Hồ sơ liên kết và sinh đơn từ cơ hội
 
 Trong CRM Kinh doanh, sáu màn hình dùng chung liên kết hồ sơ, tìm kiếm và bộ lọc theo phân khúc, hãng, chứng từ và cảnh báo. Có thể tạo khách ngay khi thêm cơ hội. Mở cơ hội có hàng hóa, chọn **Sinh đơn hàng**, kiểm tra số lượng và VAT rồi lưu nháp. Chọn **Xem tại Đơn hàng** để mở đơn được đánh dấu hoặc **Ở lại Cơ hội** để xem các chứng từ liên kết.
@@ -28,7 +43,7 @@ Nhánh `feature/gd0-dung-thu`, tách từ `xem-thu/2026-12-23` (e0c0cb3). Cập 
 | Q121 test T4 có bước duyệt                                           | Xong               | `tests/sales.test.ts`                                                                                                                 |
 | 0.3 Bản dùng thử chung                                               | Xong               | `tests/trial-sync.test.ts`, `tests/trial-policy.test.ts`; bấm thử ở 1280 và 390 px                                                    |
 | 0.5 Hướng dẫn mở qua Tunnel                                          | Xong phần viết     | `docs/HUONG-DAN-TUNNEL.md`; phần Cloudflare chưa ai thử trên tài khoản thật                                                           |
-| Dời thư mục theo Q120                                                | Chưa               | Chờ hết việc trên `crm-web-dealer` và `crm-phone`                                                                                     |
+| Dời thư mục theo Q120                                                | Chưa               | Chờ xong phần Thiết lập, nhập liệu và phần Chat đang làm                                                           |
 
 ## Chat nhóm và mã QR
 
