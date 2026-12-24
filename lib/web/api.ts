@@ -236,6 +236,9 @@ const readable = async (db: Db, tenant: string, id: string, resource: string) =>
       resource,
     ])
   ).rowCount;
+/** Vì sao không được gắn thêm gì vào người này: đã xóa, hoặc đang chờ duyệt xóa. DB kiểm tra lại lần nữa bằng trigger. */
+const held = async (db: Db, kind: "lead" | "request" | "customer", id: string) =>
+  (await db.query<{ state: "erased" | "erasing" | null }>("select crm.person_hold($1,$2) state", [kind, id])).rows[0].state;
 const createRight = async (db: Db, ...resources: string[]) =>
   (
     await db.query("select bool_and(crm.has_op(r,'create') and crm.has_op(r,'read')) ok from unnest($1::text[]) r", [
@@ -306,6 +309,8 @@ async function leadCommand(db: Db, m: Membership, c: Extract<WebCommand, { op: `
   if (!(await createRight(db, "customer", "deal"))) return problem("denied", 403);
   let customer = c.customer ?? null;
   if (customer && !(await readable(db, t, customer, "customer"))) return problem("not_found", 404);
+  const stop = (await held(db, "lead", c.id)) ?? (customer && (await held(db, "customer", customer)));
+  if (stop) return problem(stop, 409);
   if (!customer && !c.create) {
     const matches = await db.query("select * from crm.web_matches('lead',$1)", [c.id]);
     if (matches.rowCount) return problem("matches", 409, { matches: matches.rows });
@@ -345,8 +350,12 @@ async function requestCommand(
     return done.rowCount ? json({ ok: true }) : problem("conflict", 409);
   }
   let customer = c.customer;
+  const waiting = await held(db, "request", c.id);
+  if (waiting) return problem(waiting, 409);
   if (customer) {
     if (!(await readable(db, t, customer, "customer"))) return problem("not_found", 404);
+    const gone = await held(db, "customer", customer);
+    if (gone) return problem(gone, 409);
   } else {
     const holder = (await staff(db)).find((s) => s.actor === c.assignee);
     if (!holder) return problem("unassigned", 409);

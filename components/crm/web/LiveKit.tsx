@@ -51,6 +51,8 @@ const replies: Record<string, string> = {
   denied: "Bạn không có quyền làm việc này.",
   asked: "Người này đã có yêu cầu xóa đang chờ duyệt.",
   converted: "Phiếu này đã thành khách hàng. Mở hồ sơ khách để làm tiếp.",
+  erasing: "Người này đang chờ duyệt xóa dữ liệu. Chờ kết quả duyệt rồi làm tiếp.",
+  erased: "Dữ liệu của khách này đã được xóa. Chọn khách khác hoặc tạo khách mới.",
   documents: "Xác nhận đã xem đơn hàng và công nợ của khách trước khi xóa.",
   phone: "Phiếu từ web cần có số điện thoại.",
   invalid_command: "Thông tin chưa đúng định dạng. Kiểm tra lại điện thoại, email.",

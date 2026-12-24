@@ -1,6 +1,6 @@
 # Đầu nhận dữ liệu web · POST /api/intake/web
 
-**Trạng thái: đã có mã, mặc định tắt.** Route, migration 010, 011 và kho PostgreSQL đã viết. Chưa có máy chủ, khóa hay kênh nào được mở, nên chưa web nào gọi được.
+**Trạng thái: đã có mã, mặc định tắt.** Route, migration 010 đến 012 và kho PostgreSQL đã viết. Chưa có máy chủ, khóa hay kênh nào được mở, nên chưa web nào gọi được.
 
 Máy chủ web gọi máy chủ CRM. Trình duyệt không gọi trực tiếp: không bật CORS, yêu cầu mang header `Origin` bị từ chối.
 
@@ -137,3 +137,4 @@ Sale chỉ dùng được read và update của lead, dossier, dealer, privacy, 
 
 - `GET ?view=` me, leads, lead, dossiers, dossier, requests, request, dealers, channels, events, person, erasures, due. Danh sách nhận `limit` (1–100, mặc định 25) và `before` để sang trang.
 - `POST` một lệnh `op`: lead.status, lead.assign, lead.convert, lead.consent, request.accept, request.reject, dossier.link, dossier.stage, dossier.deal, event.retry, privacy.find, privacy.correct, privacy.consent, privacy.request, privacy.decide, privacy.expire. Lệnh sửa gửi kèm `version`; bản cũ bị trả 409.
+- lead.convert và request.accept trả 409 `erasing` khi người đó đang chờ duyệt xóa, 409 `erased` khi gắn vào khách đã xóa. privacy.request trả 409 `converted` khi phiếu đã thành khách hàng: gửi yêu cầu cho khách đó.

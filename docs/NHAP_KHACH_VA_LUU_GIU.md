@@ -1,6 +1,6 @@
 # Nhập khách hiện có, lưu giữ và xóa dữ liệu
 
-**Trạng thái: đã có mã, mặc định tắt.** Chưa nhập khách thật nào. Đã chạy trên PostgreSQL trong tiến trình (PGlite) với 3.183 khách giả định; chưa chạy trên PostgreSQL thật.
+**Trạng thái: đã có mã, mặc định tắt.** Chưa nhập khách thật nào. Đã chạy trên PostgreSQL 17.8 thật với 3.183 khách giả định (24/12/2026); chưa chạy với file khách thật.
 
 ## Chuẩn bị file
 
@@ -52,6 +52,7 @@ Tải CSV từ Drive (`ma_ho_so,phien_ban,trang_thai,gia_tri,thoi_diem`), rồi 
 
 - Đến hạn thì vào danh sách chờ, không tự xóa. Khách hàng không bao giờ vào danh sách này.
 - Khách yêu cầu: Sale ghi, Quản lý hoặc Giám đốc có `web.privacy` approve duyệt.
+- Trong lúc chờ duyệt xóa, phiếu đó không chuyển thành khách hàng được. Phiếu đã thành khách hàng thì gửi yêu cầu xóa cho khách đó. Khách đã xóa không nhận thêm phiếu hay đại lý.
 - CRM chưa nối đơn hàng và công nợ của phần mềm kế toán với hồ sơ khách. Người duyệt phải tự kiểm tra và tích xác nhận, thiếu xác nhận thì máy chủ từ chối.
 - Xóa là thay tên, điện thoại, email, lời nhắn bằng "Đã ẩn danh". Giữ mã khách cũ, tỉnh, đơn, cơ hội, tổng số, lịch sử đồng ý. Không khôi phục được.
 - Web gửi lại cùng mã phiếu, hoặc nhập lại file cũ, không đưa dữ liệu đã xóa trở lại.
