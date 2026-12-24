@@ -61,6 +61,7 @@ const chat = standalone("scripts/chat.tsx", "VINAKIN CHAT", [
   "app/chat.css",
   "app/chat-workspace.css",
   "app/chat-hub.css",
+  "app/chat-rooms.css",
 ]);
 if (original !== updated) writeFileSync("index.html", updated);
 writeFileSync("business.html", html);

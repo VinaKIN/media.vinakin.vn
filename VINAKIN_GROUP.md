@@ -8,6 +8,25 @@ Dùng nút mặt trời hoặc mặt trăng trên thanh trên cùng. Khi mở c�
 
 Khi mở trực tiếp các tệp HTML, trình duyệt có thể lưu tùy chọn riêng cho từng tệp. Để trình diễn đồng bộ, nên mở ba ứng dụng từ cùng máy chủ qua nút chín ô.
 
+## VINAKIN CHAT · Nhóm và người ngoài
+
+Chỉ có ở bản mô phỏng và bản dùng thử. Chế độ xác thực giữ hộp thư cũ, chưa có nhóm.
+
+- Chọn mình là ai ở góc phải trên. Nhân viên tạo được nhóm và chat riêng; đại lý thì không.
+- Người tạo là trưởng nhóm. Trưởng nhóm và phó nhóm thêm người, tạo mã QR, duyệt, xóa, chặn. Phòng công trình do Sale phụ trách làm trưởng nhóm.
+- **Mã QR**: chọn hạn và số người được vào. Người ngoài quét bằng Zalo hoặc camera, điền tên, chờ duyệt, rồi chỉ vào đúng phòng đó. Họ không thấy tin Nội bộ và tin gửi trước lúc được duyệt.
+- Mời người ngoài từ phòng công trình sẽ tạo một nhóm riêng gắn với công trình, để hồ sơ và lịch sử duyệt không lộ ra.
+- Thẻ khách, báo giá, đơn, hàng hóa chỉ gửi ở phạm vi Nội bộ. Người không có quyền xem hồ sơ thì thấy "Bạn không có quyền xem hồ sơ này".
+- Trên điện thoại, nút Quay lại đóng lớp đang mở trước, về danh sách, rồi mới rời Chat.
+- Quy tắc và quyền nằm ở `lib/group/chat-rooms.ts` (`applyRoom`). Màn hình, trang người ngoài và máy chủ thử cùng gọi hàm này. Nhóm lưu ở `vk.chat.rooms.v1`, tùy chọn từng người ở `vk.chat.prefs.v1.<người>`, nháp ở `vk.chat.device.v1`.
+
+### Khi chạy `npm run trial`
+
+- Mỗi máy của nhân viên nhập mã một lần. Mã nằm ở `.trial/ma-nhan-vien.txt` trên máy chủ thử, không vào kho mã. Đổi nội dung tệp rồi chạy lại thì mọi máy phải nhập mã mới.
+- Người chưa nhập mã chỉ mở được `/crm/moi`. Trang này lấy tin qua `/__sync/guest`, máy chủ chỉ trả một phòng, không trả dữ liệu chung.
+- Phải tạo mã QR khi đang mở Chat bằng địa chỉ Wi-Fi. Người ngoài mạng Wi-Fi chưa vào được cho tới khi có tên miền và máy chủ.
+- Chưa có: Zalo OA, thông báo đẩy, gọi thật, gửi tệp thật, đăng nhập từng người.
+
 ## VINAKIN CHAT 2.4 · Thông tin hội thoại
 
 Mở [Villa Hồ Tây](chat.html?view=00000000-0000-4000-9000-000000000001&panel=details) trong bản ngoại tuyến. Với Next.js, dùng `/crm/chat?view=00000000-0000-4000-9000-000000000001&panel=details`. Từ Trang chủ cũng có thể chọn Tin nhắn, mở phòng và bấm biểu tượng thông tin. Trên màn hình rộng, kéo mép trái hoặc dùng phím mũi tên trên đường phân cách để điều chỉnh chiều rộng.
@@ -23,7 +42,7 @@ Mở [Villa Hồ Tây](chat.html?view=00000000-0000-4000-9000-000000000001&panel
 
 ### Thao tác trong hội thoại
 
-- Chọn dấu ba chấm cạnh tin để trả lời, ghim, thích, lọc tin đã lưu, tạo việc, nhắc lại, chuyển bản trích dẫn nội bộ hoặc ghi nhận quyết định. Tin trích dẫn nội bộ luôn giữ phạm vi nội bộ. Nhắc lại mở biểu mẫu công việc để chọn hạn. Dịch mẫu chỉ có cho một số câu có sẵn.
+- Chọn dấu ba chấm cạnh tin (điện thoại: chạm vào tin) để thả cảm xúc, trả lời, sửa, thu hồi, ghim, chuyển tiếp, giao việc, nhắc hẹn hoặc chốt quyết định. Trả lời một tin nội bộ luôn giữ phạm vi nội bộ.
 - Gõ `/` trong ô soạn để xem 10 lệnh. Thử `/tomtat`, `/ruiro`, `/viec Đối chiếu màu khung`, `/duyet`, `/lich`, `/hop`, `/banve`, `/baogia`, `/congno`, `/baocao`.
 - Cuộc gọi là mô phỏng. Ghi âm yêu cầu trình duyệt cho phép micro và dừng sau tối đa một phút. Ảnh và âm thanh chỉ xem thử tại máy. Không gửi nội dung đa phương tiện ra ngoài. Trình duyệt có thể chặn quyền thiết bị hoặc lưu trữ khi mở tệp trực tiếp.
 - Sổ tay `vk.chat.hub.v1.<mã phòng>.<vai trò>` lưu dấu trang, ghim, biểu cảm, yêu cầu và ghi chú riêng trên trình duyệt demo. Không dùng cho dữ liệu thật. Các thao tác mới không mở quyền API cho người chưa xác thực.

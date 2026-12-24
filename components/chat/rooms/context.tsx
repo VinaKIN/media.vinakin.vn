@@ -1,0 +1,80 @@
+import { createContext, useContext } from "react";
+import type { Person } from "../../../lib/group/chat-people";
+import type { Prefs } from "../../../lib/group/chat-prefs";
+import type { Room, RoomCommand, Rooms } from "../../../lib/group/chat-rooms";
+import type { Item } from "../../../lib/group/chat-view";
+import type { View } from "../../../lib/group/model";
+
+export type Dialog =
+  | { kind: "new"; link?: Room["link"]; name?: string }
+  | { kind: "direct" }
+  | { kind: "add" }
+  | { kind: "invite" }
+  | { kind: "search" }
+  | { kind: "pins" }
+  | { kind: "keys" }
+  | { kind: "poll" }
+  | { kind: "card" }
+  | { kind: "todo"; text?: string }
+  | { kind: "remind"; text?: string }
+  | { kind: "note"; list: "notes" | "decisions"; text?: string }
+  | { kind: "replies" }
+  | { kind: "digest"; items: Item[] }
+  | { kind: "message"; item: Item }
+  | { kind: "forward"; item: Item }
+  | { kind: "arrange"; room: string };
+export type Entry = {
+  room: Room;
+  items: Item[];
+  title: string;
+  unread: number;
+  calls: number;
+  quiet: boolean;
+};
+// What a screen sends; the desk decides which store it belongs to.
+export type Draft = {
+  text: string;
+  internal: boolean;
+  reply?: string;
+  asset?: string;
+  card?: Extract<RoomCommand, { op: "say" }>["card"];
+  poll?: Extract<RoomCommand, { op: "say" }>["poll"];
+};
+export type Desk = {
+  v: View;
+  me: Person;
+  state: Rooms;
+  now: string;
+  portable: boolean;
+  entries: Entry[];
+  prefs: Prefs;
+  savePrefs: (change: (now: Prefs) => Prefs) => boolean;
+  run: (c: RoomCommand) => boolean;
+  error: string;
+  warn: (text: string) => void;
+  open: (room: string, message?: string) => void;
+  direct: (person: string) => void;
+  dialog: Dialog | null;
+  show: (d: Dialog | null) => void;
+  say: (room: string, d: Draft) => Promise<boolean>;
+  forward: (item: Item, from: string, to: string[]) => Promise<string>;
+};
+export const DeskContext = createContext<Desk | null>(null);
+export const useDesk = () => useContext(DeskContext);
+
+export type Current = Desk & {
+  entry: Entry;
+  room: Room;
+  items: Item[];
+  title: string;
+  lead: boolean;
+  helper: boolean;
+  outside: string[];
+  reply?: Item;
+  respond: (i?: Item) => void;
+  jump: (id: string) => void;
+  // What was unread when the room was opened.
+  fresh: Item[];
+};
+export const CurrentContext = createContext<Current | null>(null);
+export const useCurrent = () => useContext(CurrentContext);

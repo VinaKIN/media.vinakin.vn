@@ -139,7 +139,7 @@ export function useGroup(live: boolean, portal: boolean, sessionKey = roleKey) {
       setError("Trình duyệt đang chặn lưu dữ liệu.");
     }
   }
-  async function send(input: Command) {
+  async function send(input: Command, uid?: string) {
     if (!current || busy) return false;
     setNotice("");
     const c = command.safeParse(input);
@@ -177,7 +177,9 @@ export function useGroup(live: boolean, portal: boolean, sessionKey = roleKey) {
       } else if (local && localStorage.getItem(demoKey) === raw) {
         localStorage.setItem(
           demoKey,
-          JSON.stringify(applyDemo(local, role, c.data, crypto.randomUUID())),
+          JSON.stringify(
+            applyDemo(local, role, c.data, uid ?? crypto.randomUUID()),
+          ),
         );
         window.dispatchEvent(new Event("vk-group"));
       } else throw Error("stale");

@@ -8,6 +8,17 @@ import {
 } from "node:http";
 import { join } from "node:path";
 import { type Feedback } from "./feedback";
+import {
+  answerGuest,
+  cookieOf,
+  gatePage,
+  guestCookie,
+  guestId,
+  Limit,
+  newGuest,
+  staffCookie,
+  type StaffGate,
+} from "./guest";
 import { maxBytes, type TrialStore } from "./store";
 
 const client = readFileSync(join(__dirname, "client.js"), "utf8");
@@ -20,12 +31,12 @@ function reply(res: ServerResponse, status: number, body: unknown) {
   });
   res.end(JSON.stringify(body));
 }
-async function readBody(req: IncomingMessage) {
+async function readBody(req: IncomingMessage, max = maxBytes) {
   const parts: Buffer[] = [];
   let size = 0;
   for await (const part of req) {
     size += (part as Buffer).length;
-    if (size > maxBytes) return undefined;
+    if (size > max) return undefined;
     parts.push(part as Buffer);
   }
   try {
@@ -40,8 +51,15 @@ async function readBody(req: IncomingMessage) {
 export function trialServer(
   store: TrialStore,
   app: URL,
-  { site, feedback }: { site?: URL; feedback?: Feedback } = {},
+  {
+    site,
+    feedback,
+    gate,
+  }: { site?: URL; feedback?: Feedback; gate?: StaffGate } = {},
 ) {
+  const looks = new Limit(300),
+    joins = new Limit(5),
+    acts = new Limit(60);
   return createServer(async (req, res) => {
     const host = `${req.socket.localAddress?.replace(/^::ffff:/, "")}:${req.socket.localPort}`,
       outside = !!site && req.headers.host === site.host,
@@ -55,6 +73,75 @@ export function trialServer(
         error: "Chưa bật đăng nhập Cloudflare Access cho địa chỉ này.",
       });
     const url = new URL(req.url ?? "/", origin);
+    const from = req.socket.remoteAddress ?? "",
+      written =
+        req.method === "POST" &&
+        req.headers.origin === origin &&
+        req.headers["content-type"] === "application/json";
+    // The page behind the QR. It gets one room, never the shared copy.
+    if (url.pathname === "/__sync/guest" && req.method === "POST") {
+      if (!written) return reply(res, 403, {});
+      if (looks.over(from)) return reply(res, 429, {});
+      looks.add(from);
+      const known = cookieOf(req.headers.cookie, guestCookie),
+        secret = known && /^[\w-]{32}$/.test(known) ? known : newGuest(),
+        body = (await readBody(req, 20_000)) as { op?: unknown } | undefined,
+        limit =
+          body?.op === "join" ? joins : body?.op === "do" ? acts : undefined,
+        who = body?.op === "join" ? from : guestId(secret);
+      if (limit?.over(who))
+        return reply(res, 429, { error: "Bạn gửi hơi nhanh. Chờ một phút." });
+      limit?.add(who);
+      try {
+        const done = answerGuest(store, body, secret);
+        if (!done) return reply(res, 400, {});
+        // Only someone who asks to come in gets a cookie.
+        if (done.op === "join" && secret !== known)
+          res.setHeader(
+            "set-cookie",
+            `${guestCookie}=${secret}; Path=/__sync/guest; Max-Age=2592000; HttpOnly; SameSite=Lax${outside ? "; Secure" : ""}`,
+          );
+        return reply(res, 200, done.answer);
+      } catch {
+        return reply(res, 500, {});
+      }
+    }
+    const guestPage = url.pathname === "/crm/moi";
+    // Behind the tunnel, Access already asked who this is.
+    const visitor = !!gate && !outside && !gate.has(req.headers.cookie);
+    if (visitor) {
+      if (url.pathname === "/__sync/staff" && req.method === "POST") {
+        if (!written) return reply(res, 403, {});
+        const body = (await readBody(req, 1000)) as
+            { code?: unknown } | null | undefined,
+          status = gate.enter(body?.code, from);
+        if (status === 200)
+          res.setHeader(
+            "set-cookie",
+            `${staffCookie}=${gate.pass}; Path=/; Max-Age=15552000; HttpOnly; SameSite=Lax`,
+          );
+        return reply(res, status, {});
+      }
+      const open =
+        (req.method === "GET" || req.method === "HEAD") &&
+        // Exactly what was checked is what gets forwarded.
+        req.url === url.pathname + url.search &&
+        !/[%\\]|\/\//.test(url.pathname) &&
+        (guestPage || /^\/(_next\/static|assets|fonts)\//.test(url.pathname));
+      if (!open) {
+        if (
+          req.method !== "GET" ||
+          url.pathname.startsWith("/__sync/") ||
+          !req.headers.accept?.includes("text/html")
+        )
+          return reply(res, 401, {});
+        res.writeHead(401, {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+        });
+        return res.end(gatePage);
+      }
+    }
     if (url.pathname === "/__sync/state" && req.method === "GET")
       return reply(
         res,
@@ -101,10 +188,13 @@ export function trialServer(
     }
     if (url.pathname.startsWith("/__sync/")) return reply(res, 404, {});
 
-    const headers: IncomingHttpHeaders = {
-      ...req.headers,
-      "accept-encoding": "identity",
-    };
+    const headers: IncomingHttpHeaders = visitor
+      ? {
+          host: req.headers.host,
+          accept: req.headers.accept,
+          "accept-encoding": "identity",
+        }
+      : { ...req.headers, "accept-encoding": "identity" };
     delete headers["x-verified-client-cert-sha256"];
     const up = request(
       {
@@ -129,7 +219,8 @@ export function trialServer(
         from.on("end", () => {
           const html = Buffer.concat(parts)
             .toString("utf8")
-            .replace(/<head[^>]*>/, (head) => head + tag);
+            // A guest page must not load the script that carries all data.
+            .replace(/<head[^>]*>/, (head) => (guestPage ? head : head + tag));
           delete out["content-length"];
           delete out["transfer-encoding"];
           delete out.etag;

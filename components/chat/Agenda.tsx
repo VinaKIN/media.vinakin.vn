@@ -5,19 +5,18 @@ import {
   useSyncExternalStore,
   type ReactNode,
   createContext,
-  useContext,
 } from "react";
 import {
   CalendarDays,
   Check,
   Circle,
-  ClipboardPlus,
   Plus,
   X,
   ChevronRight,
   Video,
 } from "lucide-react";
 import { positions, titles, type View } from "../../lib/group/model";
+import { useBack } from "./useBack";
 import {
   workKey,
   seedAgenda,
@@ -46,11 +45,12 @@ export function Modal({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  useBack(true, close);
   useEffect(() => {
     const el = ref.current;
     el?.showModal();
     el?.querySelector<HTMLElement>(
-      'input[type="search"],textarea:not([readonly])',
+      '[data-first],input[type="search"],textarea:not([readonly])',
     )?.focus();
     return () => {
       el?.close();
@@ -149,26 +149,6 @@ export type Editor = {
 export const NewFromMessage = createContext<((value: Editor) => void) | null>(
   null,
 );
-export function MessageTask({
-  project,
-  text,
-}: {
-  project: string;
-  text: string;
-}) {
-  const open = useContext(NewFromMessage);
-  return open ? (
-    <button
-      type="button"
-      className="cw-from"
-      title="Tạo việc từ tin nhắn"
-      aria-label="Tạo việc từ tin nhắn"
-      onClick={() => open({ project, text: text.slice(0, 180), kind: "task" })}
-    >
-      <ClipboardPlus size={15} />
-    </button>
-  ) : null;
-}
 export type AgendaProps = {
   v: View;
   items: Work[];

@@ -1,0 +1,888 @@
+/* Nhóm, thành viên, tin nhắn và trang người ngoài. Dùng biến màu của chat.css. */
+@media (min-width: 1206px) {
+  .vc-app .ph-frame .vc-body:not([style]) {
+    grid-template-columns: clamp(250px, 19vw, 300px) minmax(0, 1fr) 320px;
+  }
+  .cr-nopanel.pane-auto .ph-frame .vc-body,
+  .vc-app.pane-room .ph-frame .vc-body,
+  .vc-app.pane-list .ph-frame .vc-body {
+    grid-template-columns: clamp(250px, 19vw, 300px) minmax(0, 1fr);
+  }
+  .cr-nopanel.pane-auto .vc-details {
+    display: none;
+  }
+}
+
+/* Hộp thư */
+.cr-find {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.cr-find .vc-search {
+  flex: 1;
+  min-width: 0;
+  margin: 0 4px 0 0;
+}
+.vc-inbox-head .vc-tabs {
+  margin-top: 8px;
+  align-items: center;
+}
+.vc-inbox-head .vc-tabs button {
+  flex: none;
+  padding: 4px 10px;
+}
+.vc-tabs select {
+  max-width: 128px;
+  margin-left: auto;
+  padding: 4px 2px;
+  border-radius: 8px;
+  color: var(--vc-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.vc-tabs select.on {
+  color: var(--vc-accent);
+  background: var(--vc-selected);
+}
+.cr-row {
+  position: relative;
+}
+.cr-row .cr-more {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 28px;
+  height: 24px;
+  opacity: 0;
+  color: var(--vc-ink);
+  background: var(--vc-surface);
+  box-shadow: 0 0 0 1px var(--vc-line);
+}
+.cr-row:hover .cr-more,
+.cr-more:focus-visible {
+  opacity: 1;
+}
+.vc-thread-text .cr-new,
+.vc-thread-text .cr-new ~ * {
+  font-weight: 700;
+}
+.vc-thread-text strong {
+  font-weight: 600;
+}
+.vc-thread-text > span > :is(strong, small) {
+  flex: 1;
+  min-width: 0;
+}
+.cr-marks {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--vc-muted);
+  font-style: normal;
+}
+.cr-marks b {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #c62648;
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+.cr-marks .cr-dim {
+  background: #6d7f9c;
+}
+.cr-call {
+  color: #d3263f;
+}
+.vc-dark .cr-call {
+  color: #ff9aa8;
+}
+.vc-thread-text .cr-tags {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.vc-app .cr-out {
+  display: inline-flex;
+  flex: none;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #ffedd1;
+  color: #854207;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 17px;
+}
+.vc-dark .cr-out {
+  background: #f8ae4a30;
+  color: #ffd294;
+}
+
+/* Đầu phòng và các dải thông báo */
+.cr-head {
+  display: flex;
+  margin-left: auto;
+}
+.vc-room-head .cr-head + .ph-tools {
+  margin-left: 0;
+}
+.vc-room-head .cr-head + .vc-info {
+  margin-left: 0;
+}
+.vc-app .cr-banner,
+.cr-pinned {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--vc-line);
+  background: var(--vc-surface);
+  font-size: 13px;
+}
+.vc-app .cr-banner {
+  background: #fff4e0;
+  color: #7a3d06;
+}
+.vc-dark .cr-banner {
+  background: #4a3414;
+  color: #ffdcab;
+}
+.cr-pinned > svg {
+  color: var(--vc-accent);
+}
+.cr-pinned > :is(button, span):not(.cr-link) {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vc-app .cr-due {
+  background: var(--vc-selected);
+}
+.vc-app .cr-link {
+  flex: none;
+  justify-content: flex-start;
+  color: var(--cw-blue);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Tin nhắn */
+.cr-log {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.vc-log .cr-next {
+  margin-top: -5px;
+}
+.vc-log .cr-next > .vc-avatar {
+  visibility: hidden;
+}
+.vc-msg > div {
+  display: grid;
+  justify-items: start;
+}
+.vc-own > div {
+  justify-items: end;
+}
+.cr-line {
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+}
+.vc-bubble :is(a) {
+  color: inherit;
+  text-decoration: underline;
+}
+.vc-msg:not(.vc-own) .vc-bubble a {
+  color: var(--vc-blue);
+}
+.cr-inside .vc-bubble {
+  border-style: dashed;
+}
+.vc-app .cr-gone {
+  background: transparent;
+  color: var(--vc-muted);
+  font-style: italic;
+}
+.cr-from,
+.cr-edited {
+  display: block;
+  opacity: 0.85;
+  font-size: 12px;
+  font-style: normal;
+}
+.vc-app .vc-bubble .cr-quote {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin-bottom: 5px;
+  padding: 4px 8px;
+  overflow: hidden;
+  border-left: 3px solid currentColor;
+  border-radius: 5px;
+  background: #7d95b826;
+  font-size: 13px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cr-quote strong {
+  display: block;
+}
+.vc-bubble .cr-pin {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  color: var(--vc-accent);
+}
+.cr-do {
+  position: absolute;
+  top: -12px;
+  left: calc(100% + 6px);
+  z-index: 2;
+  display: flex;
+  border: 1px solid var(--vc-line);
+  border-radius: 9px;
+  background: var(--vc-surface);
+  opacity: 0;
+  pointer-events: none;
+}
+.vc-own .cr-do {
+  right: calc(100% + 6px);
+  left: auto;
+}
+.vc-msg:hover .cr-do,
+.cr-do:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+.cr-do > button {
+  width: 28px;
+  height: 26px;
+  border-radius: 8px;
+}
+.cr-do > button:hover,
+.cr-faces button:hover {
+  background: var(--vk-hover);
+}
+.cr-faces {
+  display: flex;
+}
+.cr-do .cr-faces {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 3px;
+  padding: 3px;
+  border: 1px solid var(--vc-line);
+  border-radius: 18px;
+  background: var(--vc-surface);
+  box-shadow: 0 8px 18px #07182b26;
+}
+.vc-own .cr-do .cr-faces {
+  right: 0;
+  left: auto;
+}
+.cr-faces button {
+  width: 32px;
+  height: 30px;
+  border-radius: 15px;
+  font-size: 17px;
+}
+.cr-wide {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.cr-faces button[aria-pressed="true"],
+.cr-reacts button[aria-pressed="true"] {
+  background: var(--vc-selected);
+  box-shadow: inset 0 0 0 1px var(--vc-accent);
+}
+.cr-reacts {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+.cr-reacts button {
+  padding: 0 7px;
+  border: 1px solid var(--vc-line);
+  border-radius: 11px;
+  background: var(--vc-surface);
+  font-size: 12px;
+  line-height: 20px;
+}
+.vc-app .cr-read {
+  display: block;
+  margin: 0 2px 6px;
+  text-align: right;
+}
+.cr-fresh span {
+  color: #c42a47;
+  font-weight: 700;
+}
+.vc-dark .cr-fresh span {
+  color: #ffa9b6;
+}
+.vc-date.cr-fresh:before,
+.vc-date.cr-fresh:after {
+  background: currentColor;
+  opacity: 0.35;
+}
+.vc-app .cr-down {
+  position: absolute;
+  right: 18px;
+  bottom: 12px;
+  z-index: 2;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 9px;
+  border: 1px solid var(--vc-line);
+  border-radius: 18px;
+  background: var(--vc-surface);
+  box-shadow: 0 6px 16px #07182b26;
+  color: var(--vc-accent);
+}
+
+/* Thẻ hồ sơ và bình chọn trong tin */
+.cr-card,
+.cr-poll {
+  display: grid;
+  gap: 3px;
+  min-width: min(250px, 60vw);
+  white-space: normal;
+}
+.vc-own :is(.cr-card, .cr-poll) small,
+.vc-own .cr-card button,
+.vc-own .cr-poll .cr-link {
+  color: inherit;
+}
+.cr-card-do {
+  display: flex;
+  gap: 14px;
+  margin-top: 4px;
+  font-weight: 600;
+}
+.cr-card-do a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cr-shut {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vc-app .cr-poll > button:not(.cr-link) {
+  justify-content: space-between;
+  padding: 6px 10px;
+  border: 1px solid #7d95b880;
+  border-radius: 8px;
+  background: linear-gradient(#7d95b84d, #7d95b84d) no-repeat 0 0 / 0 100%;
+  text-align: left;
+}
+.vc-app .cr-poll > button[aria-pressed="true"] {
+  border-color: currentColor;
+  font-weight: 700;
+}
+
+/* Ô nhập */
+.vc-app .cr-shut-note {
+  flex: none;
+  padding: 14px;
+  border-top: 1px solid var(--vc-line);
+  background: var(--vc-surface);
+  color: var(--vc-muted);
+  text-align: center;
+}
+.vc-compose .ph-quote {
+  margin: 4px 0;
+  padding: 6px 10px;
+}
+.vc-compose .ph-quote > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Cột thông tin */
+.cr-quick {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.cr-quick button {
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 84px;
+  padding: 8px 0;
+  border-radius: 9px;
+  color: var(--cw-text);
+  font-size: 12px;
+}
+.cr-quick button:hover:not(:disabled) {
+  background: var(--vk-hover);
+}
+.cr-quick button[aria-pressed="true"] {
+  color: var(--vc-accent);
+}
+.cr-box h3 button {
+  margin-left: auto;
+  padding: 3px;
+  border-radius: 7px;
+  color: var(--cw-blue);
+}
+.cr-person {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 0;
+  text-align: left;
+}
+.cr-person .vc-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+.cr-person > span:not(.vc-avatar, .cr-acts) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cr-person strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.vc-app .cr-person small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  margin: 0;
+  font-weight: 400;
+}
+.cr-member summary:hover {
+  border-radius: 8px;
+  background: var(--vk-hover);
+}
+.vc-app .ph-card .cr-member + .cr-member {
+  border: 0;
+}
+.cr-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0;
+}
+.cr-person .cr-acts {
+  flex: none;
+}
+.vc-app :is(.cr-acts button, .cr-inline button) {
+  flex: none;
+  padding: 5px 9px;
+  border: 1px solid var(--cw-line);
+  border-radius: 7px;
+  color: var(--cw-blue);
+  font-size: 12px;
+  font-weight: 600;
+}
+.vc-app .cr-acts .cr-yes {
+  border-color: transparent;
+  background: var(--vc-accent);
+  color: var(--vc-cta-text);
+}
+.vc-app .cr-invite {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  width: 100%;
+  margin-top: 8px;
+  padding: 9px 10px;
+  border: 1px dashed var(--vc-border);
+  border-radius: 9px;
+  color: var(--cw-blue);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.cr-invite small {
+  flex: 1 0 100%;
+}
+.vc-app .cr-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 0;
+  font-size: 13px;
+  text-align: left;
+}
+.cr-item > span,
+.cr-item > button:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+  justify-content: flex-start;
+}
+.vc-app .cr-item small {
+  display: block;
+}
+.cr-item + .cr-item {
+  border-top: 1px solid var(--cw-line);
+}
+.cr-item input[type="checkbox"],
+.cr-check input,
+.cr-people input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--vk-primary);
+}
+.cr-done {
+  color: var(--cw-text);
+  text-decoration: line-through;
+}
+.cr-inline {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.vc-app :is(.cr-inline input, .cr-code input) {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--vc-border);
+  border-radius: 8px;
+  background: var(--cw-subtle);
+  font-size: 13px;
+}
+.vc-app .cr-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Hộp thoại */
+.vc-app .cw-modal .cw-form > label > :is(input, select, textarea),
+.vc-app .cw-modal :is(.cr-two, .cr-three) :is(input, select) {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--vc-border);
+  border-radius: 9px;
+  background: var(--cw-subtle);
+  font-weight: 400;
+}
+.vc-app .cw-modal .cw-form > .vc-search {
+  display: flex;
+}
+.vc-app .cw-modal .cw-form > .vc-search > input {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.vc-app .cw-modal .cw-form > .cr-check > input {
+  width: 16px;
+  padding: 0;
+}
+.cr-people {
+  max-height: 44dvh;
+  overflow: auto;
+}
+.cr-people fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cr-people legend {
+  padding: 8px 0 2px;
+  color: var(--cw-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.vc-app .cr-people :is(label, button) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cr-people :is(label, button):hover {
+  background: var(--vk-hover);
+}
+.vc-app .cr-people .cr-no {
+  opacity: 0.55;
+  cursor: default;
+}
+.cw-modal .vc-search {
+  margin: 0;
+}
+.cw-modal .cw-tabs + .vc-search,
+.cw-modal .vc-search + .cw-form {
+  margin-top: 10px;
+}
+.cr-two,
+.cr-three {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.cr-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.vc-app .cr-bottom {
+  justify-content: flex-end;
+  margin: 0;
+}
+.vc-app .cr-bottom .vc-send {
+  margin: 0;
+  border: 0;
+  background: var(--vc-accent);
+  color: var(--vc-cta-text);
+}
+.vc-app.vc-day .cr-bottom .vc-send {
+  background: var(--vk-cta-fill);
+}
+.cr-code {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.cr-code > svg {
+  width: min(250px, 70vw);
+  height: auto;
+  border-radius: 10px;
+}
+.cr-code input {
+  width: 100%;
+}
+.cr-code .cw-actions {
+  margin: 0;
+}
+.vc-app .cr-warn {
+  margin: 12px 0;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #fff4e0;
+  color: #7a3d06;
+  font-size: 13px;
+}
+.cr-make {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--cw-line);
+}
+.cr-make:first-child {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cr-arrange h3 {
+  margin: 16px 0 6px;
+}
+.cr-arrange .cw-tabs {
+  margin: 0 0 6px;
+}
+.cr-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.vc-app .cr-labels button {
+  padding: 5px 10px;
+  border: 1px solid var(--cw-line);
+  border-radius: 14px;
+  font-size: 13px;
+}
+.vc-app .cr-labels button[aria-pressed="true"] {
+  border-color: var(--vc-accent);
+  background: var(--vc-selected);
+}
+.cr-labels i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.cr-digest section {
+  margin: 12px 0;
+}
+.cr-keys {
+  margin: 0;
+}
+.cr-keys div {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  padding: 6px 0;
+}
+.cr-keys dd {
+  margin: 0;
+}
+
+@media (max-width: 1205px) {
+  .vc-app .ph-frame .vc-body,
+  .vc-app .ph-frame .vc-body:not([style]) {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+  .vc-app.cr-nopanel.pane-details .vc-details {
+    display: flex;
+  }
+  .ph-frame .vc-body:not([style]) .vc-details.ph-panel {
+    width: min(320px, 90%);
+  }
+}
+@container (max-width: 520px) {
+  .vc-app .vc-room-head .cr-head .vc-icon:nth-child(1) {
+    display: none;
+  }
+}
+@media screen and (max-width: 760px) {
+  .vc-app .ph-frame .vc-body,
+  .vc-app .ph-frame .vc-body:not([style]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vc-app .ph-frame .vc-body .vc-details.ph-panel {
+    width: 100%;
+  }
+  .vc-room-head .cr-head {
+    display: none;
+  }
+  .ph-phone-tools {
+    display: flex;
+    justify-content: center;
+  }
+  .ph-phone-tools .cr-head {
+    margin: 0;
+  }
+  /* Đã có nút Thêm người ngay bên dưới. */
+  .ph-phone-tools .cr-head [aria-label="Thêm người"] {
+    display: none;
+  }
+  .cr-row .cr-more {
+    top: 50%;
+    right: 0;
+    opacity: 1;
+    background: none;
+    box-shadow: none;
+    transform: translateY(-50%);
+    color: var(--vc-muted);
+  }
+  .vc-app .cr-row .vc-thread {
+    padding-right: 38px;
+  }
+  .vc-tabs select {
+    max-width: 150px;
+  }
+  /* Trên điện thoại chạm vào tin để mở các thao tác. */
+  .cr-do {
+    display: none;
+  }
+  .vc-app :is(.cr-reacts button, .cr-quote, .cr-link, .cr-item input) {
+    min-width: 0;
+    min-height: 26px !important;
+  }
+  .vc-app .vc-compose.cr-plain textarea {
+    padding-left: 14px;
+  }
+  .cr-two,
+  .cr-three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cr-people {
+    max-height: 50dvh;
+  }
+  .vc-app .cr-banner {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+}
+
+/* Trang người ngoài mở từ mã QR */
+.cr-guest .vc-conversation {
+  display: flex;
+  flex: 1;
+  width: min(100%, 820px);
+  margin: 0 auto;
+}
+.vc-app .cr-sheet {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  width: min(420px, calc(100% - 28px));
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--vc-line);
+  border-radius: 16px;
+  background: var(--vc-surface);
+  text-align: center;
+}
+.vc-dark .cr-sheet {
+  background: var(--cw-panel);
+}
+.cr-sheet h2 {
+  font-size: 20px;
+}
+.cr-sheet .cw-form {
+  width: 100%;
+  text-align: left;
+}
+.vc-app .cr-sheet input {
+  padding: 10px 12px;
+  border: 1px solid var(--vc-border);
+  border-radius: 9px;
+  background: var(--cw-subtle);
+  font-size: 16px;
+  font-weight: 400;
+}
+.vc-app .cr-sheet .vc-send {
+  min-height: 44px;
+  margin: 0;
+}
+.vc-app .cr-names {
+  flex: none;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--vc-line);
+  background: var(--vc-surface);
+  font-size: 13px;
+}
+.cr-act {
+  opacity: 0;
+}
+.vc-msg:hover .cr-act,
+.cr-act:focus-visible {
+  opacity: 1;
+}
+@media screen and (max-width: 760px) {
+  .vc-app.cr-guest .vc-room-head .cr-head {
+    display: flex;
+  }
+  .vc-app.cr-guest .cr-act {
+    display: none;
+  }
+  .vc-app .cr-acts button {
+    min-height: 36px !important;
+  }
+}

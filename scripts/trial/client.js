@@ -7,7 +7,9 @@
     put = own.setItem,
     drop = own.removeItem,
     shared =
-      /^vk\.(crm\.(demo\.(sales|customers)|filters|layout)\.v1|group\.demo\.v1|chat\.(agenda\.v1|hub\.v1\..+))$/,
+      /^vk\.(crm\.(demo\.(sales|customers)|filters|layout)\.v1|group\.demo\.v1|chat\.(agenda\.v1|rooms\.v1|hub\.v1\..+|prefs\.v1\..+))$/,
+    // Messages come and go all the time: no notice for them.
+    silent = /^vk\.chat\.(rooms|prefs)\./,
     joinedKey = "vk.trial.joined",
     rev = start.rev,
     down = false,
@@ -83,7 +85,7 @@
     Object.keys(values).forEach(function (key) {
       if (get.call(localStorage, key) === values[key]) return;
       local(key, values[key]);
-      changed++;
+      if (!silent.test(key)) changed++;
       dispatchEvent(new StorageEvent("storage", { key: key }));
     });
     return changed;
@@ -111,7 +113,10 @@
       var now = {};
       now[key] = JSON.parse(r.responseText).value;
       apply(now);
-      say("Máy khác vừa sửa trước. Đã tải bản mới nhất, bạn làm lại giúp nhé.");
+      if (!silent.test(key))
+        say(
+          "Máy khác vừa sửa trước. Đã tải bản mới nhất, bạn làm lại giúp nhé.",
+        );
     } else say("Máy tính không nhận thay đổi này. Dữ liệu cũ vẫn giữ.");
     throw Error("refused");
   }

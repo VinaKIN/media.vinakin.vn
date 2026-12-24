@@ -1,0 +1,613 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { ArrowLeft, Info, MessageCircle, ShieldAlert } from "lucide-react";
+import type { Person } from "../../../lib/group/chat-people";
+import { quiet, type Device } from "../../../lib/group/chat-prefs";
+import {
+  applyRoom,
+  memberOf,
+  roomCommand,
+  type Rooms,
+} from "../../../lib/group/chat-rooms";
+import {
+  callsMe,
+  cardLabel,
+  itemsOf,
+  outsiders,
+  projectView,
+  textOf,
+  titleOf,
+  unreadItems,
+  type Item,
+} from "../../../lib/group/chat-view";
+import { pending, type Section } from "../../../lib/group/chat-work";
+import {
+  check,
+  timeline,
+  type Command,
+  type View,
+} from "../../../lib/group/model";
+import { HubScope } from "../HubContext";
+import { HubFrame, RoomInfo, RoomTools } from "../HubTools";
+import { Workspace } from "../Workspace";
+import { Compose } from "./Compose";
+import {
+  CurrentContext,
+  DeskContext,
+  type Current,
+  type Desk as DeskValue,
+  type Dialog,
+  type Draft,
+  type Entry,
+} from "./context";
+import { DeskDialogs, RoomDialogs } from "./Dialogs";
+import { Inbox } from "./Inbox";
+import { Log } from "./Log";
+import { DueBar, GroupPanel, PinBar, RoomButtons } from "./Panel";
+import { Avatar } from "./parts";
+import {
+  saveDevice,
+  saveRooms,
+  uid,
+  useNow,
+  usePrefs,
+  useRooms,
+} from "./store";
+
+type Pane = "auto" | "list" | "room" | "details";
+export type DeskProps = {
+  base: View;
+  me: Person;
+  busy: boolean;
+  send: (c: Command, uid?: string) => Promise<boolean>;
+  portable: boolean;
+  selected?: string;
+  device: Device;
+  pane: Pane;
+  show: (p: Pane) => void;
+  searching: boolean;
+  setSearch: (on: boolean) => void;
+  light: boolean;
+  toggleTheme: () => void;
+};
+const wide = () => window.matchMedia("(min-width: 1206px)").matches;
+const small = () => window.matchMedia("(max-width: 760px)").matches;
+
+// The trial chat: people, groups and projects of one person.
+export function Desk(props: DeskProps) {
+  const { base, me, busy, send, pane, show } = props;
+  const { state, error, warn, run } = useRooms(me.id),
+    { prefs, save } = usePrefs(me.id),
+    now = useNow();
+  const [chosen, choose] = useState(props.selected),
+    [page, turn] = useState<Section>(props.selected ? "messages" : "home"),
+    [dialog, ask] = useState<Dialog | null>(null),
+    [target, aim] = useState("");
+  // Projects registered after the groups were first saved get a room on the fly.
+  const rooms = useMemo<Rooms | null>(
+    () => state && complete(state, base),
+    [state, base],
+  );
+  const v = useMemo(
+    () => (rooms ? projectView(base, rooms, me.id) : base),
+    [base, rooms, me.id],
+  );
+  const entries = useMemo<Entry[]>(() => {
+    if (!rooms || !prefs) return [];
+    return rooms.rooms
+      .filter((r) => memberOf(r, me.id))
+      .map((room) => {
+        const items = itemsOf(room, me.id, v),
+          fresh = unreadItems(items, room.seen[me.id]);
+        return {
+          room,
+          items,
+          title: titleOf(room, me.id),
+          unread: Math.max(
+            fresh.length,
+            prefs.unread.includes(room.id) ? 1 : 0,
+          ),
+          calls: fresh.filter((i) => callsMe(i, me.id, v.position)).length,
+          quiet: quiet(prefs, room.id, now),
+        };
+      })
+      .filter(
+        (e) =>
+          e.room.kind !== "project" ||
+          v.projects.some((p) => p.id === e.room.id),
+      )
+      .sort(
+        (a, b) =>
+          Number(prefs.pins.includes(b.room.id)) -
+            Number(prefs.pins.includes(a.room.id)) ||
+          (b.items.at(-1)?.at ?? b.room.at).localeCompare(
+            a.items.at(-1)?.at ?? a.room.at,
+          ),
+      );
+  }, [rooms, prefs, v, me.id, now]);
+  const entry = entries.find((e) => e.room.id === chosen) ?? entries[0],
+    alerts = entries.reduce((n, e) => n + (e.quiet ? 0 : e.unread), 0);
+  useEffect(() => {
+    document.title = (alerts ? "(" + alerts + ") " : "") + "VINAKIN CHAT";
+  }, [alerts]);
+
+  const reveal = useCallback(
+    (info: boolean) => {
+      if (!wide()) return show(info ? "details" : "room");
+      if (info) saveDevice((d) => ({ ...d, panel: true }));
+      show("auto");
+    },
+    [show],
+  );
+  const open = useCallback(
+    (room: string, message = "") => {
+      choose(room);
+      aim(message);
+      turn("messages");
+      ask(null);
+      props.setSearch(false);
+      show(small() ? "room" : "auto");
+      if (prefs?.unread.includes(room))
+        save((p) => ({ ...p, unread: p.unread.filter((x) => x !== room) }));
+    },
+    // The setters of the parent never change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [prefs, save, show],
+  );
+  useEffect(() => {
+    if (!target) return;
+    const timer = requestAnimationFrame(() => {
+      flash(target);
+      aim("");
+    });
+    return () => cancelAnimationFrame(timer);
+  }, [target, entry]);
+
+  // Project messages live in the project's own history, so the CRM keeps
+  // seeing them; who wrote them is added to the group record.
+  async function toProject(
+    project: string,
+    text: string,
+    internal: boolean,
+    extra: Partial<Draft> & { from?: string },
+  ) {
+    const p = v.projects.find((x) => x.id === project);
+    if (!p || !rooms) return "Không tìm thấy phòng.";
+    const id = uid(),
+      command: Command = {
+        op: "append",
+        project,
+        revision: timeline(v, p).revision,
+        action: {
+          op: "message",
+          text,
+          internal,
+          ...(extra.asset ? { asset: extra.asset } : {}),
+        },
+      },
+      note = roomCommand.safeParse(
+        extra.from
+          ? { op: "forward", room: project, id, text, from: extra.from }
+          : {
+              op: "say",
+              room: project,
+              id,
+              text: extra.card || extra.poll ? "" : text,
+              internal,
+              ...(extra.reply ? { reply: extra.reply } : {}),
+              ...(extra.card ? { card: extra.card } : {}),
+              ...(extra.poll ? { poll: extra.poll } : {}),
+            },
+      ),
+      refused = check(v, command);
+    if (refused) return refused;
+    if (!note.success) return "Kiểm tra lại nội dung vừa nhập.";
+    const sign = (s: Rooms) =>
+      applyRoom(complete(s, base), me.id, note.data, new Date().toISOString());
+    try {
+      // Tried first without saving: both stores accept it, or neither does.
+      sign(rooms);
+    } catch (e) {
+      return e instanceof Error ? e.message : "Chưa gửi được.";
+    }
+    if (!(await send(command, id)))
+      return "Chưa gửi được. Tin vẫn còn trong ô nhập, bạn thử lại.";
+    return saveRooms(sign);
+  }
+  async function say(room: string, d: Draft) {
+    if (busy) return false;
+    if (rooms?.rooms.find((r) => r.id === room)?.kind !== "project")
+      return run({
+        op: "say",
+        room,
+        id: uid(),
+        text: d.text,
+        internal: d.internal,
+        ...(d.reply ? { reply: d.reply } : {}),
+        ...(d.card ? { card: d.card } : {}),
+        ...(d.poll ? { poll: d.poll } : {}),
+      });
+    const quoted = entries
+      .find((e) => e.room.id === room)
+      ?.items.find((i) => i.id === d.reply);
+    const problem =
+      quoted?.internal && !d.internal
+        ? "Tin nội bộ không được trích ra cho người ngoài."
+        : await toProject(
+            room,
+            d.card
+              ? "Thẻ " + cardLabel(d.card.kind) + " · " + d.card.id
+              : d.poll
+                ? "Bình chọn: " + d.poll.question
+                : d.text,
+            d.internal,
+            d,
+          );
+    warn(problem);
+    return !problem;
+  }
+  async function forward(item: Item, from: string, to: string[]) {
+    for (const id of to) {
+      const target = entries.find((e) => e.room.id === id),
+        text = item.text || textOf(item);
+      if (!target) return "Không tìm thấy phòng.";
+      const problem =
+        target.room.kind === "project"
+          ? await toProject(id, text.slice(0, 1200), true, { from })
+          : saveRooms((s) =>
+              applyRoom(
+                s,
+                me.id,
+                { op: "forward", room: id, id: uid(), text, from },
+                new Date().toISOString(),
+              ),
+            );
+      if (problem) return target.title + ": " + problem;
+    }
+    return "";
+  }
+  const direct = (who: string) => {
+    const old = entries.find(
+      (e) => e.room.kind === "direct" && memberOf(e.room, who),
+    );
+    if (old) return open(old.room.id);
+    const id = uid();
+    if (run({ op: "direct", id, with: who })) open(id);
+  };
+  // Projects without a saved room are written on their first change.
+  const act: DeskValue["run"] = (c) => {
+    if (!("room" in c) || state?.rooms.some((r) => r.id === c.room))
+      return run(c);
+    const problem = saveRooms((s) =>
+      applyRoom(complete(s, base), me.id, c, new Date().toISOString()),
+    );
+    warn(problem);
+    return !problem;
+  };
+
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
+      const key = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && key === "g" && !me.outside)
+        ask({ kind: "new" });
+      else if (
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        key === "f" &&
+        page === "messages"
+      )
+        ask({ kind: "search" });
+      else if (
+        e.altKey &&
+        (key === "arrowup" || key === "arrowdown") &&
+        page === "messages" &&
+        entry
+      ) {
+        const to =
+          entries[entries.indexOf(entry) + (key === "arrowup" ? -1 : 1)];
+        if (to) open(to.room.id);
+      } else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, [entries, entry, me.outside, open, page]);
+
+  if (!rooms || !prefs)
+    return (
+      <p className="vc-empty" role="alert">
+        Không đọc được dữ liệu nhóm. Đã khóa ghi để bảo vệ dữ liệu.
+      </p>
+    );
+  const desk: DeskValue = {
+    v,
+    me,
+    state: rooms,
+    now,
+    portable: props.portable,
+    entries,
+    prefs,
+    savePrefs: save,
+    run: act,
+    error,
+    warn,
+    open,
+    direct,
+    dialog,
+    show: ask,
+    say,
+    forward,
+  };
+  const project =
+    entry?.room.kind === "project"
+      ? v.projects.find((p) => p.id === entry.room.id)
+      : undefined;
+  const thread = project && timeline(v, project);
+  const body = entry && (
+    <Conversation
+      key={entry.room.id}
+      desk={desk}
+      entry={entry}
+      back={() => show("list")}
+      jump={(id) => {
+        if (small()) show("room");
+        flash(id);
+      }}
+      toggle={() => {
+        if (!wide()) return show(pane === "details" ? "room" : "details");
+        const shown =
+          pane === "details" || (pane === "auto" && props.device.panel);
+        saveDevice((d) => ({ ...d, panel: !shown }));
+        show("auto");
+      }}
+      hide={() => {
+        if (wide()) saveDevice((d) => ({ ...d, panel: false }));
+        show(wide() ? "auto" : "room");
+      }}
+    />
+  );
+  const inbox = (
+    <HubFrame>
+      <Inbox
+        chosen={entry?.room.id}
+        review={(e) => {
+          const p = v.projects.find((x) => x.id === e.room.id);
+          return !!p && v.now < p.until && pending(v, timeline(v, p));
+        }}
+      />
+      {body ?? (
+        <div className="vc-empty">
+          <MessageCircle />
+          Chưa có cuộc trò chuyện nào.
+        </div>
+      )}
+    </HubFrame>
+  );
+  return (
+    <DeskContext.Provider value={desk}>
+      <Workspace
+        v={v}
+        page={page}
+        setPage={(next) => {
+          turn(next);
+          // The room behind another page must not hold a Back step.
+          if (next !== "messages") show("auto");
+        }}
+        light={props.light}
+        toggleTheme={props.toggleTheme}
+        roomy={props.device.roomy}
+        setRoomy={(roomy) => saveDevice((d) => ({ ...d, roomy }))}
+        searching={props.searching}
+        setSearch={props.setSearch}
+        openRoom={(id, details) => {
+          open(id);
+          if (details) reveal(true);
+        }}
+      >
+        {project && thread ? (
+          <HubScope
+            key={project.id}
+            room={{
+              v,
+              p: project,
+              thread,
+              busy,
+              submit: (action) =>
+                action.op === "message"
+                  ? say(project.id, {
+                      text: action.text,
+                      internal: action.internal,
+                      ...(action.asset ? { asset: action.asset } : {}),
+                    })
+                  : send({
+                      op: "append",
+                      project: project.id,
+                      revision: thread.revision,
+                      action,
+                    }),
+            }}
+            show={reveal}
+          >
+            {inbox}
+          </HubScope>
+        ) : (
+          <div className="ph-frame">{inbox}</div>
+        )}
+      </Workspace>
+      <DeskDialogs />
+      {error && !dialog && (
+        <div className="cw-toast" role="alert">
+          {error}
+          <button onClick={() => warn("")}>Đóng</button>
+        </div>
+      )}
+    </DeskContext.Provider>
+  );
+}
+// Rooms for projects that have none yet, led by the sale in charge.
+function complete(s: Rooms, v: View): Rooms {
+  const missing = v.projects.filter((p) => !s.rooms.some((r) => r.id === p.id));
+  if (!missing.length) return s;
+  return {
+    rooms: [
+      ...s.rooms,
+      ...missing.map((p): Rooms["rooms"][number] => ({
+        id: p.id,
+        kind: "project",
+        name: p.name.slice(0, 80),
+        at: p.at,
+        members: [
+          { id: "sale-1", rank: "lead" },
+          { id: "gd", rank: "member" },
+          { id: "ql-1", rank: "member" },
+          { id: "dl-1", rank: "member", outside: true },
+        ],
+        waiting: [],
+        blocked: [],
+        invites: [],
+        messages: [],
+        reactions: {},
+        seen: {},
+        pins: [],
+        notes: [],
+        decisions: [],
+        todos: [],
+        reminders: [],
+        onlyLead: false,
+        closed: false,
+        log: [],
+      })),
+    ],
+  };
+}
+function flash(id: string) {
+  const node = document.getElementById("event-" + id);
+  node?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+  node?.animate?.(
+    [{ backgroundColor: "#f4bc5366" }, { backgroundColor: "transparent" }],
+    { duration: 2000 },
+  );
+}
+
+function Conversation({
+  desk,
+  entry,
+  back,
+  jump,
+  toggle,
+  hide,
+}: {
+  desk: DeskValue;
+  entry: Entry;
+  back: () => void;
+  jump: (id: string) => void;
+  toggle: () => void;
+  hide: () => void;
+}) {
+  const { room, items, title } = entry,
+    mine = memberOf(room, desk.me.id)!,
+    [reply, respond] = useState<Item>(),
+    // Kept from when the room was opened, for the summary.
+    [fresh] = useState(() => unreadItems(items, room.seen[desk.me.id])),
+    outside = outsiders(room).filter((n) => n !== desk.me.name);
+  const c: Current = {
+    ...desk,
+    entry,
+    room,
+    items,
+    title,
+    lead: mine.rank === "lead",
+    helper: mine.rank !== "member",
+    outside: desk.me.outside ? [] : outside,
+    // A quote of a message that was taken back meanwhile is dropped.
+    reply:
+      reply && items.find((i) => i.id === reply.id && !i.message?.recalled),
+    respond,
+    fresh,
+    jump,
+  };
+  const { me } = desk,
+    look = useCallback(
+      (last: string) => {
+        // Marking as read must never show an error over the conversation.
+        saveRooms((s) =>
+          s.rooms.some((r) => r.id === room.id)
+            ? applyRoom(
+                s,
+                me.id,
+                { op: "seen", room: room.id, message: last },
+                new Date().toISOString(),
+              )
+            : s,
+        );
+      },
+      [me.id, room.id],
+    );
+  const staff = room.members.length - outsiders(room).length;
+  const wrap = (children: ReactNode) => (
+    <CurrentContext.Provider value={c}>{children}</CurrentContext.Provider>
+  );
+  return wrap(
+    <>
+      <div className="vc-conversation">
+        <div className="vc-room-head">
+          <button
+            className="vc-icon vc-back"
+            aria-label="Về hộp thư"
+            onClick={back}
+          >
+            <ArrowLeft size={20} />
+          </button>
+          <Avatar label={title} />
+          <div>
+            <h2>{title}</h2>
+            <small>
+              {room.kind === "direct"
+                ? "Chat riêng"
+                : staff +
+                  " nhân viên" +
+                  (outsiders(room).length
+                    ? " · " + outsiders(room).length + " người ngoài"
+                    : "")}
+              {room.link &&
+                room.link.kind !== "project" &&
+                " · " + cardLabel(room.link.kind) + " " + room.link.id}
+            </small>
+          </div>
+          <RoomButtons />
+          <RoomTools />
+          <button
+            className="vc-icon vc-info"
+            aria-label="Thông tin hội thoại"
+            aria-controls="vc-details"
+            title="Thông tin hội thoại"
+            onClick={toggle}
+          >
+            <Info size={19} />
+          </button>
+        </div>
+        {!!c.outside.length && room.kind === "group" && (
+          <p className="cr-banner">
+            <ShieldAlert size={14} />
+            Phòng có người ngoài: {c.outside.join(", ")}. Kiểm tra phạm vi trước
+            khi gửi.
+          </p>
+        )}
+        <PinBar />
+        <DueBar />
+        <Log look={look} />
+        <Compose />
+      </div>
+      <RoomInfo close={hide}>
+        <GroupPanel close={hide} />
+      </RoomInfo>
+      <RoomDialogs />
+    </>,
+  );
+}

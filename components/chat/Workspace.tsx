@@ -53,6 +53,9 @@ import {
   type AgendaProps,
 } from "./Agenda";
 import { RoomPages } from "./RoomPages";
+import { useDesk } from "./rooms/context";
+import { when } from "./rooms/parts";
+import { findIn, textOf } from "../../lib/group/chat-view";
 
 const menu: Record<Section, [string, LucideIcon]> = {
   home: ["Trang chủ", House],
@@ -74,7 +77,10 @@ const menu: Record<Section, [string, LucideIcon]> = {
 const dest = (page: Section): Jump => ({ page, label: menu[page][0] });
 type Props = {
   v: View;
-  selected?: string;
+  page: Section;
+  setPage: (page: Section) => void;
+  roomy: boolean;
+  setRoomy: (on: boolean) => void;
   openRoom: (id: string, details: boolean) => void;
   children: ReactNode;
   searching: boolean;
@@ -85,19 +91,20 @@ type Props = {
 export function Workspace({
   v,
   children,
-  selected,
+  page,
+  setPage,
+  roomy,
+  setRoomy,
   openRoom,
   searching,
   setSearch,
   light,
   toggleTheme,
 }: Props) {
-  const [page, setPage] = useState<Section>(selected ? "messages" : "home");
   const [term, setTerm] = useState("");
   const [more, expand] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [questions, ask] = useState<string[]>([]);
-  const [dense, compact] = useState(false);
   const [notice, notify] = useState("");
   const { items, error, save, clear } = useAgenda(v);
   const before = editor?.previous;
@@ -114,10 +121,12 @@ export function Workspace({
         i.author === before.author &&
         i.kind === before.kind,
     );
+  const entries = useDesk()?.entries;
   const sections = visibleSections(v);
   const rooms = roomsFor(v);
   const available = rooms.filter((r) => r.review).length;
   const jumps: Partial<Record<Section, number>> = {
+    messages: entries?.reduce((n, e) => n + (e.quiet ? 0 : e.unread), 0),
     reviews: available,
     tasks: items.filter((w) => late(v, w) && w.kind === "task").length,
   };
@@ -160,7 +169,7 @@ export function Workspace({
     }
   }, [notice]);
   return (
-    <div className={"cw-shell" + (dense ? " cw-dense" : "")}>
+    <div className="cw-shell">
       <div role="navigation" aria-label="Ứng dụng Chat" className="cw-rail">
         {sections.slice(0, 7).map((k) => {
           const [label, Icon] = menu[k];
@@ -173,7 +182,7 @@ export function Workspace({
             >
               <Icon size={20} />
               <span>{label}</span>
-              {!!jumps[k] && <b>{jumps[k]}</b>}
+              {!!jumps[k] && <b>{jumps[k]! > 99 ? "99+" : jumps[k]}</b>}
             </button>
           );
         })}
@@ -228,17 +237,18 @@ export function Workspace({
                   </div>
                   <div className="cw-item">
                     <div className="cw-desc">
-                      <strong>Danh sách gọn</strong>
+                      <strong>Khoảng cách thoáng</strong>
                       <small>
-                        Điều chỉnh mật độ hiển thị trong phiên Chat.
+                        Giãn dòng hộp thư và tin nhắn trên máy tính. Nhớ cho
+                        thiết bị này.
                       </small>
                     </div>
                     <button
                       className="cw-secondary"
-                      aria-pressed={dense}
-                      onClick={() => compact(!dense)}
+                      aria-pressed={roomy}
+                      onClick={() => setRoomy(!roomy)}
                     >
-                      {dense ? "Tắt" : "Bật"}
+                      {roomy ? "Tắt" : "Bật"}
                     </button>
                   </div>
                   <div className="cw-item">
@@ -443,7 +453,8 @@ function Assistant({
   request: (s: string) => void;
   reset: () => void;
 }) {
-  const rooms = roomsFor(v),
+  const name = useDesk()?.me.name;
+  const rooms = roomsFor(v, name),
     waiting = rooms.filter((r) => r.review),
     open = items.filter((w) => !w.done),
     overdue = open.filter((w) => late(v, w));
@@ -606,7 +617,7 @@ function Assistant({
           </div>
         ) : (
           questions.map((q, i) => {
-            const a = answer(v, items, q);
+            const a = answer(v, items, q, name);
             return (
               <div key={i} className="cw-exchange">
                 <div className="vc-own">
@@ -676,7 +687,8 @@ function SearchDialog({
   close,
 }: AgendaProps & { close: () => void }) {
   const [q, set] = useState("");
-  const term = fold(q);
+  const term = fold(q),
+    desk = useDesk();
   const hits: { name: string; detail: string; click: () => void }[] = [];
   for (const k of visibleSections(v))
     if (fold(menu[k][0]).includes(term))
@@ -693,6 +705,25 @@ function SearchDialog({
       detail: hit ? eventLabel(hit.action) : p.brand + " · " + t.label,
       click: () => go(jumpRoom(p)),
     });
+  }
+  for (const e of desk?.entries ?? []) {
+    if (e.room.kind !== "project" && fold(e.title).includes(term))
+      hits.push({
+        name: e.title,
+        detail:
+          e.room.kind === "direct"
+            ? "Chat riêng"
+            : "Nhóm · " + e.room.members.length + " thành viên",
+        click: () => desk!.open(e.room.id),
+      });
+    if (term)
+      for (const i of findIn(e.items, { text: q }).slice(-8).reverse())
+        if (!i.step)
+          hits.push({
+            name: textOf(i),
+            detail: e.title + " · " + i.who + " · " + when(i.at),
+            click: () => desk!.open(e.room.id, i.id),
+          });
   }
   for (const w of items)
     if (fold(w.text).includes(term))

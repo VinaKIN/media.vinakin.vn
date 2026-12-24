@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdirSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { Feedback } from "./feedback";
+import { StaffGate } from "./guest";
 import { applyPolicy } from "./policy";
 import { trialServer } from "./server";
 import { setAside, TrialStore } from "./store";
@@ -53,12 +54,16 @@ console.log(
     kept: "Ngưỡng duyệt: giữ số đang dùng trong bản thử.",
   }[applyPolicy(store, join(root, ".trial/chinh-sach.json"))],
 );
+const code = join(root, ".trial/ma-nhan-vien.txt"),
+  gate = site ? undefined : StaffGate.open(code);
+if (gate) console.log("Mã vào bản thử cho nhân viên nằm trong tệp: " + code);
 const app = spawn(process.execPath, [join(built, "server.js")], {
   env: { ...process.env, PORT: String(inner), HOSTNAME: "127.0.0.1" },
   stdio: "inherit",
 });
 const server = trialServer(store, new URL("http://127.0.0.1:" + inner), {
   site,
+  gate,
   feedback: new Feedback(join(root, ".trial/gop-y.txt")),
 });
 server.listen(port, host, () =>

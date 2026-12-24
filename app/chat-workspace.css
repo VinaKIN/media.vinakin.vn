@@ -23,7 +23,7 @@
 }
 .vc-app .cw-search {
   width: min(37%, 490px);
-  height: 36px;
+  height: 32px;
   justify-content: flex-start;
   gap: 9px;
   border: 1px solid var(--cw-line);
@@ -47,7 +47,7 @@
 }
 .cw-shell {
   display: grid;
-  grid-template-columns: 86px minmax(0, 1fr);
+  grid-template-columns: 56px minmax(0, 1fr);
   flex: 1;
   min-height: 0;
   position: relative;
@@ -65,14 +65,14 @@
   scrollbar-width: none;
   display: flex;
   flex-direction: column;
-  padding: 14px 7px;
-  gap: 6px;
+  padding: 8px 6px;
+  gap: 4px;
   background: var(--cw-glass);
   border-right: 1px solid var(--cw-line);
 }
 .cw-rail button {
   width: 100%;
-  min-height: 58px;
+  min-height: 42px;
   flex-direction: column;
   position: relative;
   gap: 5px;
@@ -89,8 +89,8 @@
 }
 .cw-rail b {
   position: absolute;
-  top: 4px;
-  right: 10px;
+  top: 2px;
+  right: 2px;
   font-size: 11px;
   color: #fff;
   background: #c62648;
@@ -666,10 +666,28 @@
   background: var(--vk-hover);
   border-radius: 5px;
 }
-.cw-dense .cw-entry,
-.cw-dense .cw-item,
-.cw-dense .vc-thread {
-  padding-block: 7px;
+/* Máy tính: cột ứng dụng chỉ còn biểu tượng, tên hiện khi rê chuột. */
+@media (min-width: 761px) {
+  .cw-rail button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .vc-roomy .vc-thread {
+    padding-block: 14px;
+  }
+  .vc-roomy .vc-msg {
+    margin-block: 14px;
+  }
+  .vc-roomy .vc-bubble {
+    padding: 10px 14px;
+    line-height: 1.55;
+  }
+  .vc-roomy :is(.cw-item, .cw-entry) {
+    padding-block: 16px;
+  }
 }
 @media (max-width: 1205px) {
   .cw-existing .vc-body {
@@ -1012,12 +1030,12 @@
   background: linear-gradient(135deg, #1a66c8, #2474d6);
 }
 .vc-app.vc-day .cw-search,
-.vc-day .vc-compose {
+.vc-day .vc-compose textarea {
   border-color: var(--vk-field);
 }
-.vc-day .vc-compose:focus-within {
+.vc-day .vc-compose textarea:focus {
   border-color: #1c6fd6;
-  box-shadow: 0 0 0 3px #1c6fd63d;
+  box-shadow: 0 0 0 2px #1c6fd63d;
 }
 .vc-app.vc-day .vc-send,
 .vc-day .cw-shell button.cw-primary {

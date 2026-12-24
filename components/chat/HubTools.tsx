@@ -13,24 +13,19 @@ import {
   Camera,
   ClipboardList,
   Download,
-  Ellipsis,
-  FileCheck2,
-  Forward,
   Languages,
   Mic,
   Phone,
-  Pin,
-  Reply,
   Search,
   Smile,
   Sparkles,
   Star,
-  ThumbsUp,
   Video,
   X,
 } from "lucide-react";
 import { Modal } from "./Agenda";
 import { HubPanel, Report } from "./HubPanel";
+import { RoomButtons } from "./rooms/Panel";
 import { Comparison, Review } from "./HubDesign";
 import { type Hub, type Popup, useHub } from "./HubContext";
 import {
@@ -62,7 +57,20 @@ export function RoomInfo({
   close: () => void;
 }) {
   const h = useHub();
-  return h ? <HubPanel h={h} close={close} tools={<RoomTools />} /> : children;
+  return h ? (
+    <HubPanel
+      h={h}
+      close={close}
+      tools={
+        <>
+          <RoomButtons />
+          <RoomTools />
+        </>
+      }
+    />
+  ) : (
+    children
+  );
 }
 export function RoomTools() {
   const h = useHub();
@@ -71,10 +79,9 @@ export function RoomTools() {
     <div className="ph-tools">
       {(
         [
-          ["search", "Tìm trong phòng", Search],
           ["call", "Gọi thoại mô phỏng", Phone],
           ["meeting", "Họp video mô phỏng", Video],
-          ["pins", "Tin đã lưu", Pin],
+          ["pins", "Tin đã lưu", Bookmark],
         ] as const
       ).map(([k, label, Icon]) => (
         <button
@@ -96,25 +103,6 @@ export function RoomTools() {
         <Sparkles size={18} />
       </button>
     </div>
-  );
-}
-export function MessageTools({ event: e }: { event: GroupEvent }) {
-  const h = useHub();
-  if (!h) return null;
-  return (
-    <>
-      <button
-        className="cw-from"
-        title="Thao tác tin nhắn"
-        aria-label="Thao tác tin nhắn"
-        onClick={() => h.act(e)}
-      >
-        <Ellipsis size={17} />
-      </button>
-      {h.book.likes.includes(e.id) && <ThumbsUp size={12} />}
-      {h.book.pins.includes(e.id) && <Pin size={12} />}
-      {h.book.stars.includes(e.id) && <Star size={12} />}
-    </>
   );
 }
 export function QuickCommands({
@@ -224,32 +212,28 @@ export function ComposerTools({ insert }: { insert: (s: string) => void }) {
     </>
   );
 }
-function Stored({ h, search }: { h: Hub; search: boolean }) {
+function Stored({ h }: { h: Hub }) {
   const [q, set] = useState("");
-  const [flag, select] = useState<Flag>("pins");
+  const [flag, select] = useState<Flag>("stars");
   const list = h.thread.events.filter(
     (e) =>
-      (search || h.book[flag].includes(e.id)) &&
+      h.book[flag].includes(e.id) &&
       fold(messageExcerpt(e) + " " + eventLabel(e.action)).includes(fold(q)),
   );
   return (
     <>
-      {!search && (
-        <div className="cw-tabs">
-          {(
-            [
-              ["pins", "Đã ghim"],
-              ["stars", "Yêu thích"],
-              ["records", "Hồ sơ"],
-              ["likes", "Đã thích"],
-            ] as const
-          ).map(([k, label]) => (
-            <button key={k} aria-pressed={k === flag} onClick={() => select(k)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="cw-tabs">
+        {(
+          [
+            ["stars", "Yêu thích"],
+            ["records", "Hồ sơ"],
+          ] as const
+        ).map(([k, label]) => (
+          <button key={k} aria-pressed={k === flag} onClick={() => select(k)}>
+            {label}
+          </button>
+        ))}
+      </div>
       <label className="vc-search">
         <Search size={16} />
         <input
@@ -278,8 +262,6 @@ function Stored({ h, search }: { h: Hub; search: boolean }) {
 function Actions({ h, e }: { h: Hub; e: GroupEvent }) {
   const text = eventLabel(e.action);
   const buttons = [
-    ["likes", "Thích", ThumbsUp],
-    ["pins", "Ghim", Pin],
     ["stars", "Yêu thích", Star],
     ["records", "Lưu hồ sơ", Bookmark],
   ] as const;
@@ -287,20 +269,6 @@ function Actions({ h, e }: { h: Hub; e: GroupEvent }) {
     <>
       <p className="cw-preview">{messageExcerpt(e)}</p>
       <div className="ph-menu">
-        <button
-          onClick={() => {
-            h.respond(e);
-            h.open(null);
-            requestAnimationFrame(() =>
-              document
-                .querySelector<HTMLTextAreaElement>(".vc-compose textarea")
-                ?.focus(),
-            );
-          }}
-        >
-          <Reply />
-          Trả lời
-        </button>
         {buttons.map(([flag, label, Icon]) => (
           <button
             key={flag}
@@ -311,38 +279,20 @@ function Actions({ h, e }: { h: Hub; e: GroupEvent }) {
             {h.book[flag].includes(e.id) ? "Bỏ " + label.toLowerCase() : label}
           </button>
         ))}
-        <button onClick={() => h.task(text)}>
-          <ClipboardList />
-          Tạo việc
-        </button>
         <button onClick={() => h.task("Nhắc lại · " + text)}>
           <AlarmClock />
           Nhắc lại
         </button>
-        {h.internal && (
-          <button onClick={() => h.open("forward")}>
-            <Forward />
-            Chuyển nội bộ
-          </button>
-        )}
         <button onClick={() => h.open("ai")}>
           <Sparkles />
           Hỏi AI
         </button>
-        {h.internal && (
-          <button onClick={() => h.open("decision")}>
-            <FileCheck2 />
-            Ghi quyết định
-          </button>
-        )}
         <button onClick={() => h.open("translate")}>
           <Languages />
           Dịch mẫu
         </button>
       </div>
-      <small>
-        Ghim, thích và đánh dấu chỉ lưu cho vai trò này trên trình duyệt.
-      </small>
+      <small>Đánh dấu chỉ lưu cho vai trò này trên trình duyệt.</small>
     </>
   );
 }
@@ -361,14 +311,7 @@ const glossary = new Map([
   ],
 ]);
 function Discuss({ h, e }: { h: Hub; e: GroupEvent }) {
-  const [target, set] = useState("");
-  const [note, write] = useState("");
-  const [err, error] = useState("");
   const text = eventLabel(e.action);
-  const forward = h.popup === "forward";
-  const destination = h.v.projects.find(
-    (p) => p.id === target && p.id !== h.p.id,
-  );
   const suggested = /so sánh/i.test(text)
     ? "So sánh hai phương án khung và xác nhận ánh sáng với khách hàng."
     : /duyệt/i.test(text)
@@ -382,7 +325,7 @@ function Discuss({ h, e }: { h: Hub; e: GroupEvent }) {
           {glossary.get(text) ??
             "Chưa có bản dịch cho tin này. Demo chỉ hỗ trợ các câu mẫu có sẵn."}
         </p>
-      ) : h.popup === "ai" ? (
+      ) : (
         <>
           <p>Gợi ý mô phỏng · {suggested}</p>
           <div className="cw-actions">
@@ -390,76 +333,6 @@ function Discuss({ h, e }: { h: Hub; e: GroupEvent }) {
             <button onClick={() => h.go("Trợ lý AI")}>Phân tích phòng</button>
           </div>
         </>
-      ) : (
-        h.internal && (
-          <form
-            className="cw-form"
-            onSubmit={async (ev) => {
-              ev.preventDefault();
-              const ok = forward
-                ? destination &&
-                  (await h.forward?.(
-                    destination.id,
-                    "[Chuyển nội bộ từ " + h.p.name + "] " + messageExcerpt(e),
-                  ))
-                : note.trim() &&
-                  (await h.submit({
-                    op: "message",
-                    internal: true,
-                    text:
-                      "[Quyết định nội bộ] " +
-                      note.trim() +
-                      " · Nguồn " +
-                      messageExcerpt(e),
-                  }));
-              if (ok) h.open(null);
-              else error("Chưa lưu được. Vui lòng kiểm tra lại phòng.");
-            }}
-          >
-            {forward ? (
-              <label>
-                Phòng nhận bản trích dẫn
-                <select
-                  required
-                  value={target}
-                  onChange={(ev) => set(ev.target.value)}
-                >
-                  <option value="">Chọn phòng</option>
-                  {h.v.projects
-                    .filter((p) => p.id !== h.p.id)
-                    .map((p) => (
-                      <option value={p.id} key={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-            ) : (
-              <label>
-                Ghi nhận trong lịch sử nội bộ
-                <textarea
-                  rows={3}
-                  required
-                  maxLength={320}
-                  value={note}
-                  onChange={(ev) => write(ev.target.value)}
-                />
-              </label>
-            )}
-            <small>
-              {forward
-                ? "Chỉ chuyển phần chữ hiện ở trên cho nhóm nội bộ. Không gửi tệp."
-                : "Ghi chú không thay thế bước phê duyệt chính thức."}
-            </small>
-            {err && <p role="alert">{err}</p>}
-            <button
-              className="cw-primary"
-              disabled={h.busy || (forward ? !destination : !note.trim())}
-            >
-              {forward ? "Xác nhận chuyển" : "Ghi nhận"}
-            </button>
-          </form>
-        )
       )}
     </>
   );
@@ -602,12 +475,9 @@ const labels: Record<Popup, string> = {
   report: "Báo cáo công trình · Demo",
   review: "Kiểm tra trước khi duyệt",
   pins: "Tin đã lưu",
-  search: "Tìm trong phòng",
   actions: "Thao tác tin nhắn",
   record: "Lệnh nhanh",
   translate: "Bản dịch mẫu · Tiếng Anh",
-  decision: "Ghi quyết định",
-  forward: "Chuyển nội bộ",
   ai: "Phân tích tin nhắn",
   call: "Gọi thoại · Demo",
   meeting: "Họp video · Demo",
@@ -625,8 +495,8 @@ function HubDialogs({ h }: { h: Hub }) {
         <Report h={h} />
       ) : k === "compare" ? (
         <Comparison h={h} />
-      ) : k === "search" || k === "pins" ? (
-        <Stored h={h} search={k === "search"} />
+      ) : k === "pins" ? (
+        <Stored h={h} />
       ) : k === "meeting" || k === "call" ? (
         <Call h={h} />
       ) : k === "capture" || k === "voice" ? (

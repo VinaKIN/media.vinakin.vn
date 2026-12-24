@@ -55,7 +55,7 @@ export function linkTo(r: Row): [ModuleSlug, Record<string, string>] {
 const join = (...parts: (string | undefined | false)[]) =>
   parts.filter(Boolean).join(" · ");
 
-function describe(db: DB, r: Row, today: string) {
+export function describe(db: DB, r: Row, today: string) {
   const customer = r.customer ? db[r.customer]?.name : undefined;
   if (isDoc(r.kind))
     return join(

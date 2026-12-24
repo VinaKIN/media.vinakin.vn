@@ -56,6 +56,13 @@ import {
 } from "../../lib/group/model";
 import { Concepts, Design } from "./HubDesign";
 import { type Hub } from "./HubContext";
+import {
+  BoardCard,
+  LogCard,
+  MediaCard,
+  MembersCard,
+  QuickRow,
+} from "./rooms/Panel";
 
 const icons: Record<Tab, LucideIcon> = {
   "Tổng quan": ChartNoAxesCombined,
@@ -560,7 +567,7 @@ function Members({ h }: { h: Hub }) {
     <div className="ph-card">
       <h3>
         <Users size={16} />
-        Đã tham gia · {active.length}
+        Vai trò đã tham gia · {active.length}
       </h3>
       {active.map((r) => (
         <details key={r}>
@@ -713,10 +720,11 @@ export function HubPanel({
   close: () => void;
   tools: ReactNode;
 }) {
-  const Page = pages[h.tab],
+  const extra = h.tab,
+    Page = pages[h.tab],
     review = checks(h.v, h.p, h.thread).allowed;
   const adjust = (width: number) =>
-    h.resize(Math.max(350, Math.min(525, Math.round(width))));
+    h.resize(Math.max(290, Math.min(525, Math.round(width))));
   return (
     <section
       className="vc-details ph-panel"
@@ -729,7 +737,7 @@ export function HubPanel({
         role="separator"
         aria-label="Độ rộng thông tin"
         aria-orientation="vertical"
-        aria-valuemin={350}
+        aria-valuemin={290}
         aria-valuemax={525}
         aria-valuenow={h.width}
         onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
@@ -787,6 +795,17 @@ export function HubPanel({
             Tạo việc
           </button>
         </div>
+        {extra === "Thành viên" ? (
+          <MembersCard />
+        ) : extra === "Công việc" ? (
+          <BoardCard />
+        ) : extra === "Tài liệu" ? (
+          <MediaCard />
+        ) : extra === "Lịch sử" ? (
+          <LogCard />
+        ) : (
+          extra === "Tổng quan" && <QuickRow />
+        )}
         <Page h={h} />
       </div>
       {review && (

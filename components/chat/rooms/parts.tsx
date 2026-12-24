@@ -1,0 +1,193 @@
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { person } from "../../../lib/group/chat-people";
+import type { Card } from "../../../lib/group/chat-rooms";
+import type { CardInfo } from "../../../lib/group/chat-cards";
+import { cardLabel, pieces } from "../../../lib/group/chat-view";
+import { customerKey } from "../../../lib/crm/customer-demo";
+import { salesKey, type DB } from "../../../lib/crm/sales-model";
+import { ExternalLink, LockKeyhole } from "lucide-react";
+import { useDesk } from "./context";
+
+const zone = "Asia/Ho_Chi_Minh";
+const dayFormat = new Intl.DateTimeFormat("vi-VN", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: zone,
+});
+const timeFormat = new Intl.DateTimeFormat("vi-VN", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: zone,
+});
+export const clock = (iso: string) => timeFormat.format(new Date(iso));
+export const day = (iso: string) => dayFormat.format(new Date(iso));
+export const when = (iso: string) => clock(iso) + " " + day(iso);
+// The hour today, the date on other days.
+export const brief = (iso: string, now: string) =>
+  day(iso) === day(now) ? clock(iso) : day(iso).slice(0, 5);
+
+const initials = (value: string) => {
+  const words = value
+    .replace(/^(Anh|Chị|Đại lý) /, "")
+    .trim()
+    .split(/\s+/);
+  return (
+    words.length > 1 ? words[0][0] + words.at(-1)![0] : words[0][0]
+  ).toUpperCase();
+};
+export function Avatar({ label, title }: { label: string; title?: string }) {
+  const tone = Array.from(label).reduce((n, ch) => n + ch.charCodeAt(0), 0) % 5;
+  return (
+    <span aria-hidden title={title} className={"vc-avatar tone-" + tone}>
+      {initials(label)}
+    </span>
+  );
+}
+export function Rich({ text, names }: { text: string; names: string[] }) {
+  return pieces(text, names).map((p, i) =>
+    p.kind === "bold" ? (
+      <strong key={i}>{p.text}</strong>
+    ) : p.kind === "name" ? (
+      <b key={i}>{p.text}</b>
+    ) : p.kind === "link" ? (
+      <a key={i} href={p.text} target="_blank" rel="noopener noreferrer">
+        {p.text}
+      </a>
+    ) : (
+      <span key={i}>{p.text}</span>
+    ),
+  );
+}
+export function PersonRow({
+  id,
+  name,
+  me,
+  info,
+  outside,
+  children,
+}: {
+  id?: string;
+  name: string;
+  me?: boolean;
+  info?: string;
+  outside?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="cr-person">
+      <Avatar label={name} />
+      <span>
+        <strong>
+          {name}
+          {me && " (Bạn)"}
+        </strong>
+        <small>
+          {outside && <em className="cr-out">Người ngoài</em>}
+          {info ?? (id && person(id)?.team)}
+        </small>
+      </span>
+      {children}
+    </div>
+  );
+}
+
+type Cards = typeof import("../../../lib/group/chat-cards");
+let loading: Promise<Cards> | undefined;
+// The CRM sample book is fetched the first time a card is needed.
+export function useBook() {
+  const [cards, set] = useState<Cards>();
+  const [stamp, touch] = useState(0);
+  useEffect(() => {
+    let on = true;
+    loading ??= import("../../../lib/group/chat-cards");
+    void loading.then((m) => on && set(m));
+    const update = (e: Event) => {
+      const key = (e as StorageEvent).key;
+      if (!key || key === salesKey || key === customerKey) touch((n) => n + 1);
+    };
+    window.addEventListener("storage", update);
+    return () => {
+      on = false;
+      window.removeEventListener("storage", update);
+    };
+  }, []);
+  return useMemo(() => {
+    void stamp;
+    if (!cards) return undefined;
+    let db: DB = {};
+    try {
+      db = cards.openBook((k) => localStorage.getItem(k));
+    } catch {}
+    return { cards, db };
+  }, [cards, stamp]);
+}
+export const crmHref = (portable: boolean, page: string, query: string) =>
+  (portable ? "business.html#" + page : "/crm/" + page.slice(4)) + "?" + query;
+
+export function CardView({ card }: { card: Card }) {
+  const desk = useDesk(),
+    book = useBook();
+  if (!desk) return null;
+  const c: CardInfo | undefined =
+      book && book.cards.cardInfo(book.db, desk.me.id, card),
+    linked = desk.state.rooms.find(
+      (r) => r.link?.kind === card.kind && r.link.id === card.id,
+    );
+  return (
+    <span className="cr-card">
+      <small>Thẻ {cardLabel(card.kind)}</small>
+      {!c ? (
+        <span>Đang mở…</span>
+      ) : c.state !== "ok" ? (
+        <span className="cr-shut">
+          <LockKeyhole size={14} />
+          {c.state === "hidden"
+            ? "Bạn không có quyền xem hồ sơ này."
+            : "Hồ sơ không còn trong dữ liệu."}
+        </span>
+      ) : (
+        <>
+          <strong>{c.name}</strong>
+          <span>
+            {card.id} · {c.info}
+          </span>
+          <span className="cr-card-do">
+            <a
+              href={crmHref(desk.portable, c.page, c.query)}
+              target="_blank"
+              rel="noopener"
+            >
+              <ExternalLink size={13} />
+              {c.approve ? "Mở để duyệt" : "Mở hồ sơ"}
+            </a>
+            {(card.kind === "customer" || card.kind === "order") &&
+              (linked ? (
+                desk.entries.some((e) => e.room.id === linked.id) && (
+                  <button type="button" onClick={() => desk.open(linked.id)}>
+                    Mở phòng
+                  </button>
+                )
+              ) : (
+                <button
+                  type="button"
+                  onClick={() =>
+                    desk.show({
+                      kind: "new",
+                      name: c.name.slice(0, 80),
+                      link: {
+                        kind: card.kind as "customer" | "order",
+                        id: card.id,
+                      },
+                    })
+                  }
+                >
+                  Tạo phòng
+                </button>
+              ))}
+          </span>
+        </>
+      )}
+    </span>
+  );
+}

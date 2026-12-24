@@ -20,6 +20,14 @@ Nhánh `feature/gd0-dung-thu`, tách từ `xem-thu/2026-12-23` (e0c0cb3). Cập 
 | 0.5 Hướng dẫn mở qua Tunnel                                          | Xong phần viết     | `docs/HUONG-DAN-TUNNEL.md`; phần Cloudflare chưa ai thử trên tài khoản thật                                                           |
 | Dời thư mục theo Q120                                                | Chưa               | Chờ hết việc trên `crm-web-dealer` và `crm-phone`                                                                                     |
 
+## Chat nhóm và mã QR
+
+Làm trên `feature/chat-nhom`, đã gộp vào `feature/gd0-dung-thu` ngày 24/12/2026, cùng `main` tới 846f74b và bản sửa ô chọn trên điện thoại (21ffcc1). Khung ba cột gọn, tạo nhóm, 50 tính năng, trang người ngoài, nút Quay lại trên Android.
+
+- Test: `tests/chat-rooms.test.ts`, `tests/trial-guest.test.ts`, `tests/back-steps.test.ts`. Toàn bộ 362/362 trên bản gộp, chatbot 38/38; lint, typecheck, build đạt. Bấm thử bằng Edge ở 1600, 1280, 1100, 390, 360 px, gồm hai trình duyệt riêng cho nhân viên và người ngoài.
+- Chưa kiểm: quét bằng Zalo trên điện thoại thật; nút Quay lại trên máy Android thật.
+- Chờ đưa vào `QUYET-DINH.md`: trưởng nhóm tự duyệt người ngoài; người ngoài vào phòng chat trên web, không qua Zalo OA (chủ dự án chọn ngày 24/12/2026).
+
 ## Ngưỡng duyệt
 
 Mã nguồn và trang công khai chỉ có số mẫu. Bản dùng thử đọc số của công ty từ `.trial/chinh-sach.json`, tệp này không vào kho mã. Đã đổi trong bản thử thì giữ số đang dùng. Mẫu tệp (số ví dụ):

@@ -7,7 +7,6 @@ import {
 } from "react";
 import {
   can,
-  eventLabel,
   type Action,
   type GroupEvent,
   type View,
@@ -32,13 +31,11 @@ export type HubProps = {
   thread: Thread;
   submit: (a: Action) => Promise<boolean>;
   busy: boolean;
-  forward?: (target: string, text: string) => Promise<boolean>;
 };
 export type Popup =
   | "compare"
   | "review"
   | "report"
-  | "search"
   | "pins"
   | "meeting"
   | "voice"
@@ -46,10 +43,8 @@ export type Popup =
   | "translate"
   | "record"
   | "actions"
-  | "forward"
   | "call"
-  | "ai"
-  | "decision";
+  | "ai";
 function watch(cb: () => void) {
   window.addEventListener("storage", cb);
   window.addEventListener("vk-hub", cb);
@@ -79,9 +74,8 @@ function useController(room: HubProps, show: (info: boolean) => void) {
   const [tab, select] = useState<Tab>("Tổng quan");
   const [popup, open] = useState<Popup | null>(null);
   const [message, focus] = useState<GroupEvent>();
-  const [reply, respond] = useState<GroupEvent>();
   const [version, chooseVersion] = useState(t.file?.id);
-  const [width, resize] = useState(392);
+  const [width, resize] = useState(320);
   const edit = useContext(NewFromMessage);
   const schedule = useAgenda(v);
   const work = schedule.items.filter((w) => w.project === p.id);
@@ -160,8 +154,6 @@ function useController(room: HubProps, show: (info: boolean) => void) {
     focus(e);
     open("actions");
   };
-  const locked = reply?.action.op === "message" && reply.action.internal;
-  const quote = reply ? eventLabel(reply.action).slice(0, 125) : "";
   return {
     ...room,
     book,
@@ -175,10 +167,6 @@ function useController(room: HubProps, show: (info: boolean) => void) {
     jump,
     task,
     run,
-    reply,
-    respond,
-    locked,
-    quote,
     version,
     chooseVersion,
     width,

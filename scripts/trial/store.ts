@@ -10,6 +10,8 @@ import { customerKey, decodeDirectory } from "../../lib/crm/customer-demo";
 import { layoutKey } from "../../lib/crm/layout";
 import { loadChanges } from "../../lib/crm/sales-store";
 import { salesKey } from "../../lib/crm/sales-model";
+import { readPrefs } from "../../lib/group/chat-prefs";
+import { readRooms, roomsKey } from "../../lib/group/chat-rooms";
 
 // Starts again from the sample records. The old file is kept under a new name.
 export function setAside(file: string, now = new Date()) {
@@ -38,7 +40,9 @@ const known: Record<string, (raw: string) => boolean> = {
   "vk.crm.filters.v1": json,
   "vk.group.demo.v1": json,
   "vk.chat.agenda.v1": json,
+  [roomsKey]: (raw) => !!readRooms(raw),
 };
+const prefs = /^vk\.chat\.prefs\.v1\.[\w-]{1,64}$/;
 const hub = /^vk\.chat\.hub\.v1\.[\w.:-]{1,120}$/;
 export const maxBytes = 4_000_000;
 const maxKeys = 200;
@@ -91,10 +95,15 @@ export class TrialStore {
       ? known[key]
       : hub.test(key)
         ? json
-        : undefined;
+        : prefs.test(key)
+          ? (raw: string) => !!readPrefs(raw)
+          : undefined;
     return (
       !!check && (value === null || (typeof value === "string" && check(value)))
     );
+  }
+  value(key: string) {
+    return this.values.get(key)?.value ?? null;
   }
   since(rev: number) {
     const values: Values = {};

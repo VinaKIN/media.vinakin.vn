@@ -12,12 +12,7 @@ import {
   LockKeyhole,
   SquareCheckBig,
 } from "lucide-react";
-import {
-  eventLabel,
-  mediaHead,
-  positions,
-  titles,
-} from "../../lib/group/model";
+import { eventLabel, mediaHead, titles } from "../../lib/group/model";
 import {
   dateLabel,
   fold,
@@ -30,6 +25,9 @@ import {
   roomSummary,
   type Section,
 } from "../../lib/group/chat-work";
+import { people } from "../../lib/group/chat-people";
+import { useDesk } from "./rooms/context";
+import { PersonRow } from "./rooms/parts";
 import type { AgendaProps } from "./Agenda";
 const guides = [
   [
@@ -46,7 +44,7 @@ const guides = [
   ],
   [
     "Giao việc từ tin nhắn",
-    "Bấm biểu tượng tạo việc cạnh người gửi. Kiểm tra người phụ trách và thời hạn trước khi lưu. Việc trong bản demo chỉ có trên trình duyệt này.",
+    "Bấm dấu ba chấm trên tin nhắn, chọn Giao việc. Kiểm tra người phụ trách và thời hạn trước khi lưu. Việc trong bản demo chỉ có trên trình duyệt này.",
   ],
 ];
 export function RoomPages({
@@ -62,7 +60,8 @@ export function RoomPages({
     page === "reviews" && initialQuery ? initialQuery : "Tất cả",
   );
   const needle = fold(query);
-  const rooms = roomsFor(v);
+  const desk = useDesk();
+  const rooms = roomsFor(v, desk?.me.name);
   const matched = matchingRooms(v, query);
   const searchBox = (
     <label className="vc-search">
@@ -158,32 +157,41 @@ export function RoomPages({
     return (
       <>
         {searchBox}
-        {positions
-          .filter((r) => fold(titles[r] + handles[r]).includes(needle))
-          .map((r) => (
-            <details key={r} className="cw-card">
-              <summary>
-                {titles[r]} · {handles[r]}
-              </summary>
-              <p>Chọn phòng để trao đổi với nhóm đã có vai trò này tham gia.</p>
-              {rooms
-                .filter(
-                  (x) =>
-                    x.t.events.some((e) => e.position === r) ||
-                    r === v.position,
-                )
-                .map(({ p }) => (
-                  <button
+        {[...new Set(people.map((p) => p.team))].map((team) => {
+          const list = people.filter(
+            (p) =>
+              p.team === team && fold(p.name + " " + team).includes(needle),
+          );
+          return (
+            !!list.length && (
+              <section key={team} className="cw-card">
+                <h3>{team}</h3>
+                {list.map((p) => (
+                  <PersonRow
                     key={p.id}
-                    className="cw-entry"
-                    onClick={() => go(jumpRoom(p))}
+                    name={p.name}
+                    me={p.id === desk?.me.id}
+                    outside={p.outside}
+                    info={p.role ? titles[p.role] : p.team}
                   >
-                    {p.name}
-                    <ChevronRight size={16} />
-                  </button>
+                    {desk &&
+                      !desk.me.outside &&
+                      !p.outside &&
+                      p.id !== desk.me.id && (
+                        <button
+                          className="cw-secondary"
+                          onClick={() => desk.direct(p.id)}
+                        >
+                          Nhắn riêng
+                        </button>
+                      )}
+                  </PersonRow>
                 ))}
-            </details>
-          ))}
+              </section>
+            )
+          );
+        })}
+        <p className="cw-hint">Tên người và đại lý là tên minh họa.</p>
       </>
     );
   if (page === "inbox") {
@@ -197,7 +205,8 @@ export function RoomPages({
               ? a.op !== "message"
               : a.op === "message" &&
                 (filter === "Nhắc tôi"
-                  ? a.text.includes(handles[v.position])
+                  ? a.text.includes(handles[v.position]) ||
+                    (!!desk && a.text.includes("@" + desk.me.name))
                   : true))) &&
           fold(eventLabel(a)).includes(needle)
         );

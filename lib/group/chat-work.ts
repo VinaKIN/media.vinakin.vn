@@ -137,7 +137,10 @@ export function pending(v: View, t: ReturnType<typeof timeline>) {
       (t.phase === 3 && v.position === "director"))
   );
 }
-export const roomsFor = (v: View) =>
+// Called by role in old messages, by name since people have one.
+const calls = (v: View, text: string, name?: string) =>
+  text.includes(handles[v.position]) || (!!name && text.includes("@" + name));
+export const roomsFor = (v: View, name?: string) =>
   v.projects.map((p) => {
     const t = timeline(v, p);
     return {
@@ -145,9 +148,7 @@ export const roomsFor = (v: View) =>
       t,
       review: v.now < p.until && pending(v, t),
       mention: t.events.some(
-        (e) =>
-          e.action.op === "message" &&
-          e.action.text.includes(handles[v.position]),
+        (e) => e.action.op === "message" && calls(v, e.action.text, name),
       ),
     };
   });
@@ -231,9 +232,14 @@ export const jumpRoom = (p: Project, details = false): Jump => ({
   project: p.id,
   details,
 });
-export function answer(v: View, all: Work[], input: string): Answer {
+export function answer(
+  v: View,
+  all: Work[],
+  input: string,
+  name?: string,
+): Answer {
   const q = fold(input),
-    available = roomsFor(v);
+    available = roomsFor(v, name);
   const matches = available.filter((r) =>
     [r.p.name, r.p.brand, r.p.address].some((s) => q.includes(fold(s))),
   );
@@ -310,9 +316,7 @@ export function answer(v: View, all: Work[], input: string): Answer {
         "Có " + list.length + " phòng nhắc " + handles[v.position] + ".",
         ...list.map((r) => {
           const mentions = r.t.events.filter(
-            (e) =>
-              e.action.op === "message" &&
-              e.action.text.includes(handles[v.position]),
+            (e) => e.action.op === "message" && calls(v, e.action.text, name),
           );
           return (
             r.p.name +

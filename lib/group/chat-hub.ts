@@ -1,3 +1,4 @@
+import { meOf } from "./chat-people";
 import { z } from "zod";
 import {
   can,
@@ -241,10 +242,10 @@ export const decisions = [
 ] as const;
 export type Decision = (typeof decisions)[number];
 export const demoNames: Record<Position, string> = {
-  director: "Giám đốc VinaKIN",
-  manager: "Trần Minh Đức",
-  sale: "Nguyễn Văn Hùng",
-  dealer: "Đại lý Winboss",
+  director: meOf("director").name,
+  manager: meOf("manager").name,
+  sale: meOf("sale").name,
+  dealer: meOf("dealer").name,
 };
 export function versionRows(t: Thread) {
   const other = t.sample?.finish === "Graphite" ? "Champagne" : "Graphite";

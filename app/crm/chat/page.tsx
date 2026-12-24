@@ -2,6 +2,7 @@ import ChatApp from "../../../components/chat/ChatApp";
 import "../../chat.css";
 import "../../chat-workspace.css";
 import "../../chat-hub.css";
+import "../../chat-rooms.css";
 
 export const metadata = { title: "VINAKIN CHAT" };
 

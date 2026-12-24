@@ -176,6 +176,7 @@
     flex: 1 0 100%;
     flex-wrap: wrap;
     gap: 8px;
+    align-items: flex-start;
   }
   /* Nút gom đã ghi phạm vi và ngày, không lặp lại bên trong. */
   .sx-fold > b,
@@ -258,5 +259,18 @@
     font-size: 14px;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* Ô chọn trong menu Cột và Thẻ: cả dòng bấm được, cao 40px. */
+  .shell .sx-pop label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+  }
+  .shell .sx-pop input:is([type="checkbox"], [type="radio"]) {
+    flex: none;
+    width: 20px;
+    height: 20px;
   }
 }

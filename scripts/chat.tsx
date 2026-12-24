@@ -1,15 +1,20 @@
 import { createRoot } from "react-dom/client";
 import ChatApp from "../components/chat/ChatApp";
+import { Guest } from "../components/chat/rooms/Guest";
 
 const node = document.getElementById("root");
 if (!node) throw Error("Missing chat root");
-const selected = new URLSearchParams(location.search).get("view") ?? undefined;
+const query = new URLSearchParams(location.search);
+const selected = query.get("view") ?? undefined,
+  invite = query.get("ma");
 createRoot(node).render(
-  <ChatApp
-    portable
-    selected={selected}
-    showDetails={
-      new URLSearchParams(location.search).get("panel") === "details"
-    }
-  />,
+  invite !== null ? (
+    <Guest token={invite} portable />
+  ) : (
+    <ChatApp
+      portable
+      selected={selected}
+      showDetails={query.get("panel") === "details"}
+    />
+  ),
 );
