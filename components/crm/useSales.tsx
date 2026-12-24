@@ -38,6 +38,14 @@ import {
 import { inventory, localDay } from "../../lib/crm/sales-calc";
 import type { ModuleSlug } from "../../config/business-menu.config";
 import type { PageSlug } from "../../config/group.config";
+import {
+  crmRelationsIndex,
+  findCode,
+  kindFor,
+  matchesTags,
+  splitTags,
+} from "../../lib/crm/relations";
+import { related, type Conversion } from "../../lib/crm/relations-model";
 const today = localDay(demoNow);
 function subscribe(f: () => void) {
   const events = [
@@ -66,6 +74,9 @@ type Props = {
   children: ReactNode;
 };
 const Context = createContext<ReturnType<typeof useModel> | null>(null);
+export function useOptionalSales() {
+  return useContext(Context);
+}
 export function useSales() {
   const value = useContext(Context);
   if (!value) throw Error("Ngoài CRM Kinh doanh");
@@ -89,8 +100,11 @@ function useModel({ role, slug, portable, initial }: Props) {
     () => new URLSearchParams(initial).toString(),
   );
   const params: Query = Object.fromEntries(new URLSearchParams(query));
+  const [localSearch, searchLocally] = useState("");
+  if (kindFor(slug) && localSearch) params.q = localSearch;
   const [notice, say] = useState(""),
     [error, warn] = useState("");
+  const [quickWrites, markQuickWrite] = useState(0);
   const { base, delta, db, stock, way, valid, all, ledger } = useMemo(() => {
     const directory =
         customers === undefined ? undefined : decodeDirectory(customers),
@@ -111,6 +125,24 @@ function useModel({ role, slug, portable, initial }: Props) {
       ledger: bookOf(all),
     };
   }, [raw, customers, role, original]);
+  const relations = useMemo(() => crmRelationsIndex(db, today), [db]);
+  const activeTags = splitTags(params.rel);
+  const highlight = params.highlight
+    ? findCode(db, params.highlight)
+    : undefined;
+  function rows(k: Kind) {
+    const items = list(db, k);
+    if (kindFor(slug) !== k || params.view) return items;
+    const filtered = activeTags.length
+      ? items.filter((r) =>
+          matchesTags(relations.get(r.id)?.tags ?? [], activeTags),
+        )
+      : items;
+    // The orders list is newest first and reverses this array.
+    if (k === "order" && highlight?.kind === k && filtered.includes(highlight))
+      return [...filtered.filter((r) => r !== highlight), highlight];
+    return filtered;
+  }
   function href(id: PageSlug, values: Query = {}) {
     const search = new URLSearchParams(
       Object.entries(values).filter(([, v]) => v),
@@ -121,7 +153,12 @@ function useModel({ role, slug, portable, initial }: Props) {
     );
   }
   function set(values: Query, replace = false, reset = false) {
-    const url = href(slug, { ...(reset ? {} : params), ...values });
+    const nextParams = { ...(reset ? {} : params), ...values };
+    // Text can include names, emails and phone numbers. Only filter codes travel.
+    if (kindFor(slug) && (reset || Object.hasOwn(values, "q")))
+      searchLocally(values.q ?? "");
+    if (kindFor(slug)) delete nextParams.q;
+    const url = href(slug, nextParams);
     if (replace) history.replaceState(history.state, "", url);
     else history.pushState(history.state, "", url);
     warn("");
@@ -184,7 +221,11 @@ function useModel({ role, slug, portable, initial }: Props) {
       warn(e instanceof Error ? e.message : "Không thể khôi phục");
     }
   }
-  function addCustomers(entries: CustomerInput[], extra: Partial<Row> = {}) {
+  function addCustomers(
+    entries: CustomerInput[],
+    extra: Partial<Row> = {},
+    quickSegment?: string,
+  ) {
     try {
       const dir = decodeDirectory(customers ?? null);
       if (!dir || !valid || customers === undefined || !delta)
@@ -206,6 +247,7 @@ function useModel({ role, slug, portable, initial }: Props) {
           {
             id: item.code,
             action: "save",
+            quickSegment,
             data: { kind: "customer", ...extra },
           },
           demoNow,
@@ -221,15 +263,51 @@ function useModel({ role, slug, portable, initial }: Props) {
         }
         throw err;
       }
+      if (quickSegment) markQuickWrite((n) => n + 1);
       window.dispatchEvent(new Event("vk-customers"));
       say("Đã thêm " + entries.length + " khách hàng.");
       warn("");
-      return true;
+      return next.rows[0].code;
     } catch {
       warn(
         "Chưa lưu được. Kiểm tra dữ liệu, dung lượng hoặc tải lại nếu có thay đổi ở thẻ khác.",
       );
       return false;
+    }
+  }
+  async function convert(id: string, conversion: Conversion) {
+    const commit = () => {
+      if (!valid || !delta || get(customerKey) !== customers)
+        throw Error("Dữ liệu khách vừa thay đổi. Hãy mở lại.");
+      const current = get(salesKey);
+      if (current !== raw)
+        throw Error("Dữ liệu vừa thay đổi. Hãy mở lại cơ hội để kiểm tra đơn.");
+      const next = execute(
+        base,
+        delta,
+        role,
+        { id, action: "fromDeal", conversion },
+        demoNow,
+      );
+      const order = Object.values(next.rows).find(
+        (o) => related(o).conversionKey === conversion.key,
+      );
+      if (!order) throw Error("Không tìm thấy đơn vừa tạo.");
+      writeChanges(localStorage, raw, next);
+      window.dispatchEvent(new Event("vk-sales"));
+      warn("");
+      return order.id;
+    };
+    try {
+      return navigator.locks
+        ? await navigator.locks.request(salesKey, commit)
+        : commit();
+    } catch (e) {
+      warn(
+        e instanceof Error && e.name !== "ZodError"
+          ? e.message
+          : "Kiểm tra số lượng, VAT và thông tin giao nhận.",
+      );
     }
   }
   function historyFor(id: string) {
@@ -279,10 +357,15 @@ function useModel({ role, slug, portable, initial }: Props) {
     reset,
     historyFor,
     addCustomers,
-    rows: (k: Kind) => list(db, k),
+    rows,
+    relations,
+    activeTags,
+    highlight,
+    convert,
     next: (k: Kind) => nextCode(all, k),
     leader: role === "director" || role === "manager",
-    revision: delta?.revision ?? -1,
+    // The nested quick-create belongs to this form. Other tabs still invalidate it.
+    revision: delta ? delta.revision - quickWrites : -1,
     invalid: !valid,
     linked: (r: Row) =>
       Object.values(db).some(
@@ -292,6 +375,16 @@ function useModel({ role, slug, portable, initial }: Props) {
   };
 }
 export type SalesScope = Omit<Props, "children">;
+export function ListBehind({ children }: { children: ReactNode }) {
+  const m = useSales();
+  return (
+    <Context.Provider
+      value={{ ...m, params: { ...m.params, view: "", op: "", edit: "" } }}
+    >
+      {children}
+    </Context.Provider>
+  );
+}
 export function SalesProvider(props: Props) {
   return (
     <Context.Provider value={useModel(props)}>

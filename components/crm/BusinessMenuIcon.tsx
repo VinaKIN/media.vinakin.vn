@@ -61,6 +61,9 @@ export function BusinessMenuIcon({
     </svg>
   );
 }
+import { useOptionalSales } from "./useSales";
+import { kindFor } from "../../lib/crm/relations";
+import { list } from "../../lib/crm/sales-model";
 export function MenuLink({
   item,
   path,
@@ -78,7 +81,12 @@ export function MenuLink({
   collapsed: boolean;
 }) {
   const active = activeRoute(path, item.route);
-  const n = badge(item.badge);
+  const m = useOptionalSales(),
+    kind = kindFor("crm-" + item.route.split("/").at(-1));
+  const n =
+    m && kind && !collapsed
+      ? String(list(m.db, kind).length)
+      : badge(item.badge);
   return (
     <a
       href={href ?? item.route}

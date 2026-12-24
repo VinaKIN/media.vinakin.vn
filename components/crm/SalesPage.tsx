@@ -11,7 +11,8 @@ import { dealerTab } from "../../lib/crm/dealers";
 import { siteTab } from "../../lib/crm/web-view";
 import { Quotes } from "./Quotes";
 import { Orders } from "./Orders";
-import { SalesNotices, useSales } from "./useSales";
+import { SalesNotices, useSales, ListBehind } from "./useSales";
+import { NewDeal } from "./relations/NewDeal";
 import { Header, Reports, Advisor, ResetSales } from "./Reports";
 import { Dashboard } from "./workspace/Dashboard";
 import { SalesChooser } from "./SalesChooser";
@@ -34,6 +35,19 @@ export function SalesPage() {
 function Body() {
   const m = useSales();
   if (m.slug === "crm-orders") return <Orders />;
+  if (
+    m.slug === "crm-deals" &&
+    m.params.view === "new" &&
+    m.params.tab !== siteTab
+  )
+    return (
+      <>
+        <ListBehind>
+          <People />
+        </ListBehind>
+        <NewDeal />
+      </>
+    );
   if (m.slug === "crm-quotes") return <Quotes />;
   if (
     m.slug === "crm-customers" &&

@@ -20,6 +20,8 @@ import { cash, resolveCustomer, total, vi } from "../../../lib/crm/sales-calc";
 import { QuickDialog, quickLabels, type QuickKind } from "./QuickActions";
 import { Handoff, Merge } from "./MenuDialogs";
 import { useRecordPin } from "../workspace/usePins";
+import { ContextRail, SourceBar } from "../relations/RelationUI";
+import { ConvertButton } from "../relations/ConvertOrder";
 
 const colors = ["Đỏ", "Vàng", "Xanh lá", "Xanh dương"];
 const quickKinds = ["customer", "contact", "deal", "order", "lead"];
@@ -211,6 +213,17 @@ export function RecordDialog({
   );
   const full = !!m.params.full,
     KindIcon = kindIcons[row.kind];
+  const split = row.kind === "deal" || row.kind === "order";
+  const actions = (
+    <>
+      {row.kind === "deal" &&
+        row.rep &&
+        ["Đang mở", "Thắng"].includes(row.status) && (
+          <ConvertButton row={row} />
+        )}
+      {bar}
+    </>
+  );
   const client = m.db[resolveCustomer(m.db, row.customer ?? "")];
   const value = row.lines?.length || row.amount ? total(row) : undefined;
   const clientLink = client && client.id !== row.id && (
@@ -252,11 +265,11 @@ export function RecordDialog({
         bar={
           full ? (
             <>
-              {bar}
+              {actions}
               {moreMenu}
             </>
           ) : (
-            bar
+            actions
           )
         }
         tools={
@@ -309,7 +322,18 @@ export function RecordDialog({
             </a>
           </p>
         )}
-        {children}
+        <SourceBar row={row} />
+        {split ? (
+          <div className="rel-split">
+            <div className="rel-content">{children}</div>
+            <ContextRail row={row} />
+          </div>
+        ) : (
+          <>
+            {children}
+            <ContextRail row={row} />
+          </>
+        )}
       </Dialog>
       {quick && (
         <QuickDialog row={row} kind={quick} close={() => act(undefined)} />

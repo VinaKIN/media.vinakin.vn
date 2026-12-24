@@ -4,7 +4,6 @@ import {
   type Row,
   type DB,
   type Role,
-  changes,
   empty,
   entity,
   idFor,
@@ -53,6 +52,22 @@ import {
   stoppedSku,
 } from "./sales-links";
 import type { Directory } from "./customer-demo";
+import {
+  relationalChanges as changes,
+  relationalEntity,
+  type RelatedRow,
+  type Conversion,
+  readConversion,
+  auditView,
+  isDirect,
+  related,
+  lockedSku,
+  prepareLines,
+  brandsOf,
+  quickSource,
+  segments,
+  priceGroup,
+} from "./relations-model";
 export function loadChanges(raw: string | null | undefined) {
   if (raw === null) return empty();
   try {
@@ -228,6 +243,7 @@ export function nextCode(db: DB, kind: Row["kind"]) {
   return idFor(prefix, n, kind === "product" ? 2 : 3);
 }
 export type Action =
+  | "fromDeal"
   | "save"
   | "toggle"
   | "submit"
@@ -281,6 +297,8 @@ export type Action =
   | "extend"
   | "settle";
 export type Command = {
+  conversion?: Conversion;
+  quickSegment?: string;
   action: Action;
   id: string;
   data?: Partial<Row>;
@@ -428,21 +446,73 @@ export function execute(
     revision: delta.revision + 1,
   };
   const erased: string[] = [];
-  function put(row: Row) {
-    const old = db[row.id],
-      value = entity.parse(row);
+  function audit(id: string, action: string, old: Row | undefined, value: Row) {
     output.log.push({
+      id,
+      action,
       at: now,
       role,
-      action: a,
-      id: value.id,
-      reason: reason || data.note || "",
-      before: JSON.stringify(old ?? null),
-      after: JSON.stringify(value),
+      reason: "",
+      before: auditView(old),
+      after: auditView(value),
     });
+  }
+  function put(row: RelatedRow) {
+    const old = db[row.id],
+      value = relationalEntity.parse(row);
+    if (
+      a === "fromDeal" ||
+      c.quickSegment ||
+      value.source_deal_id ||
+      value.previousDeal ||
+      (value.kind === "deal" && a === "confirm")
+    ) {
+      audit(
+        value.id,
+        a === "fromDeal" && value.kind === "order"
+          ? "ORDER_CONVERTED_FROM_DEAL"
+          : c.quickSegment
+            ? "CUSTOMER_QUICK_CREATED"
+            : a,
+        old,
+        value,
+      );
+    } else
+      output.log.push({
+        at: now,
+        role,
+        action: a,
+        id: value.id,
+        reason: reason || data.note || "",
+        before: JSON.stringify(old ?? null),
+        after: JSON.stringify(value),
+      });
+    if (value.kind === "deal" && old && old.step !== value.step)
+      audit(value.id, "DEAL_STAGE_SYNCED", old, value);
+    if (
+      a === "fromDeal" ||
+      c.quickSegment ||
+      (["customer", "deal", "order", "quote", "contact", "activity"].includes(
+        value.kind,
+      ) &&
+        (old?.status !== value.status ||
+          old?.customer !== value.customer ||
+          old?.deal !== value.deal ||
+          old?.group !== value.group ||
+          old?.source !== value.source ||
+          old?.order !== value.order ||
+          old?.quote !== value.quote ||
+          old?.recognition !== value.recognition ||
+          old?.contact !== value.contact ||
+          JSON.stringify(old?.tags) !== JSON.stringify(value.tags) ||
+          JSON.stringify(old?.lines?.map((l) => l.sku)) !==
+            JSON.stringify(value.lines?.map((l) => l.sku))))
+    ) {
+      audit(value.id, "TAG_LINK_UPDATED", old, value);
+    }
     db[row.id] = output.rows[row.id] = value;
   }
-  const r: Row = before
+  const r: RelatedRow = before
     ? structuredClone(before)
     : {
         kind,
@@ -484,6 +554,7 @@ export function execute(
     r.rep = rep;
   };
   const availableLines = () => {
+    ensure(!lockedSku(db, r.lines), "MEDIA_LOCK_OLD · Hàng hóa bị khóa.");
     const stopped = stoppedSku(db, r.lines);
     ensure(
       !stopped,
@@ -500,6 +571,118 @@ export function execute(
       ensure(!existing, "Báo giá đã có đơn " + existing?.id + ".");
     }
     ensure(own(before.deal, "deal").status === "Đang mở", "Cơ hội đã đóng.");
+  }
+  if (a === "fromDeal") {
+    must("deal");
+    const form = readConversion(c.conversion),
+      client = own(r.customer, "customer");
+    ensure(stockRooms.includes(form.warehouse), "Chọn kho giao hàng hợp lệ.");
+    const existing = list(db, "order").find(
+      (o) => related(o).conversionKey === form.key,
+    );
+    if (existing) {
+      ensure(
+        visible(existing, role, db) &&
+          (existing.deal === r.id || related(existing).previousDeal === r.id),
+        "Mã yêu cầu đã được sử dụng.",
+      );
+      return delta;
+    }
+    ensure(
+      client.active && !client.mergedInto && r.active && r.rep,
+      "Kiểm tra khách hàng và người phụ trách.",
+    );
+    ensure(
+      leader || (client.rep === reps[0] && r.rep === reps[0]),
+      "Ngoài phạm vi phụ trách.",
+    );
+    const won = r.status === "Thắng";
+    ensure(won || r.status === "Đang mở", "Cơ hội đã đóng.");
+    const prior = list(db, "order").find(
+      (o) => o.deal === r.id && o.status !== "Đã hủy",
+    );
+    ensure(
+      !(prior || won) || form.additional,
+      "Cơ hội đã có đơn. Cần chọn Tạo đơn bổ sung.",
+    );
+    ensure(
+      !form.additional || !!prior || won,
+      "Không có đơn gốc còn hiệu lực.",
+    );
+    const q = form.quote ? own(form.quote, "quote") : undefined;
+    ensure(!(q && won), "Không sử dụng lại báo giá của cơ hội đã thắng.");
+    const { lines, discount, bound } = prepareLines(db, r, day, q, form.lines);
+    const deal: RelatedRow = won
+      ? {
+          id: nextCode(db, "deal"),
+          kind: "deal",
+          name: r.name + " · Bổ sung",
+          customer: client.id,
+          rep: client.rep,
+          status: "Đang mở",
+          active: true,
+          step: 1,
+          date: day,
+          entered: day,
+          previousDeal: r.id,
+          creator: role,
+          lines,
+          amount: totals(lines, discount).amount,
+        }
+      : r;
+    if (won) put(deal);
+    const id = nextCode(db, "order");
+    const order: RelatedRow = {
+      kind: "order",
+      id,
+      name: client.name,
+      rep: client.rep,
+      customer: client.id,
+      active: true,
+      date: day,
+      status: "Nháp",
+      recognition: "Chưa đề nghị",
+      creator: role,
+      deal: deal.id,
+      source_deal_id: deal.id,
+      previousDeal: won ? r.id : undefined,
+      supplementary: form.additional,
+      conversionKey: form.key,
+      brandSnapshot: brandsOf(db, lines),
+      quote: bound ? q?.id : undefined,
+      referenceQuote: bound ? undefined : q?.id,
+      lines,
+      discount,
+      warehouse: form.warehouse,
+      receiver: form.receiver,
+      address: form.address,
+      due: form.due,
+      eta: form.eta,
+      note: form.note,
+      payments: [],
+    };
+    put(order);
+    audit(deal.id, "ORDER_CONVERTED_FROM_DEAL", undefined, order);
+    if (won) audit(r.id, "TAG_LINK_UPDATED", undefined, deal);
+    let next = output;
+    if (form.intent !== "draft" && !bound)
+      next = execute(base, next, role, { id, action: "submit" }, now);
+    if (form.advance) {
+      ensure(
+        deal.step === 6 || deal.step === 8,
+        "Chỉ chuyển sang Chốt sale từ bước 6 hoặc Đơn đặt hàng từ bước 8.",
+      );
+      next = execute(
+        base,
+        next,
+        role,
+        { id: deal.id, action: "move", step: deal.step + 1 },
+        now,
+      );
+    }
+    if (form.intent === "confirm")
+      next = execute(base, next, role, { id, action: "confirm" }, now);
+    return next;
   }
   if (a === "mark") {
     r.tags = data.tags ?? r.tags;
@@ -566,6 +749,35 @@ export function execute(
     for (const key of keys[kind].split(" "))
       if (Object.hasOwn(data, key))
         Object.assign(r, { [key]: Reflect.get(data, key) });
+    if (c.quickSegment) {
+      ensure(
+        kind === "customer" &&
+          r.source === quickSource &&
+          !delta.rows[c.id] &&
+          segments.some((s) => s === c.quickSegment) &&
+          r.group === priceGroup(c.quickSegment),
+        "Kiểm tra phân khúc khách hàng.",
+      );
+      r.segment = c.quickSegment;
+    } else if (kind === "customer" && before && r.group !== before.group)
+      delete r.segment;
+    if (kind === "order" && before && related(before).source_deal_id) {
+      ensure(
+        before.customer === r.customer && before.quote === r.quote,
+        "Không thể đổi hồ sơ nguồn.",
+      );
+      r.approval = undefined;
+      r.approved = undefined;
+      r.sender = undefined;
+      r.limits = undefined;
+    }
+    if (kind === "deal" && before && before.customer !== r.customer) {
+      ensure(
+        !list(db, "order").some((o) => o.deal === r.id) &&
+          !list(db, "quote").some((q) => q.deal === r.id),
+        "Cơ hội đã gắn chứng từ. Không thể đổi khách hàng.",
+      );
+    }
     if (kind === "config") {
       const t = r.limits!;
       ensure(
@@ -735,7 +947,7 @@ export function execute(
         "Tồn khả dụng không đủ.",
       );
     }
-    if (kind === "order" && !r.quote)
+    if (kind === "order" && !r.quote && !isDirect(r))
       ensure(
         list(db, "order").some(
           (o) => o.customer === r.customer && confirmed(o),
@@ -750,7 +962,14 @@ export function execute(
         );
     if (kind === "order" && r.quote) {
       const q = own(r.quote, "quote");
-      if (q.deal)
+      if (q.deal && before?.deal !== q.deal)
+        ensure(
+          !list(db, "order").some(
+            (o) => o.deal === q.deal && o.status !== "Đã hủy",
+          ),
+          "Cơ hội đã có đơn. Mở cơ hội và chọn Tạo đơn bổ sung.",
+        );
+      if (q.deal && !related(r).supplementary)
         ensure(own(q.deal, "deal").status === "Đang mở", "Cơ hội đã đóng.");
       ensure(
         q.status === "Đồng ý" &&
@@ -796,6 +1015,7 @@ export function execute(
         r.lines = reprice(db, r.lines, r.customer!, day);
       }
       availableLines();
+      if (r.source_deal_id) r.brandSnapshot = brandsOf(db, r.lines);
       ensure(total(r) > 0, "Giá trị phải lớn hơn 0.");
     }
   } else if (a === "toggle") {
@@ -837,6 +1057,7 @@ export function execute(
   } else if (a === "submit") {
     must("quote", "order");
     ensure(r.status === "Nháp" && !r.quote, "Chỉ trình bản nháp.");
+    if (isDirect(r)) availableLines();
     ensure(!r.until || r.until >= day, "Hết hiệu lực.");
     r.limits = db.settings.limits!;
     r.approval = approvals(totals(r.lines!, r.discount).rate, r.limits);
@@ -945,6 +1166,14 @@ export function execute(
   } else if (a === "confirm") {
     must("order");
     availableLines();
+    if (isDirect(r))
+      ensure(
+        r.status === "Đã duyệt" &&
+          r.sender &&
+          r.approval &&
+          r.approved?.length === r.approval.length,
+        "Đơn trực tiếp cần trình và hoàn tất duyệt riêng.",
+      );
     ensure(
       r.status === "Đã duyệt" ||
         (r.status === "Nháp" &&
@@ -986,6 +1215,28 @@ export function execute(
     );
     if (r.deal) {
       const d = own(r.deal, "deal");
+      ensure(
+        own(r.customer, "customer").active && d.customer === r.customer,
+        "Kiểm tra khách hàng nguồn.",
+      );
+      if (isDirect(r))
+        ensure(d.feedback?.trim(), "Cần ghi phản hồi của khách trên cơ hội.");
+      // Both drafts predate closing. The first confirmation is the only win.
+      if (
+        d.status === "Thắng" &&
+        d.step === 10 &&
+        list(db, "order").some(
+          (other) =>
+            other.id !== r.id &&
+            other.deal === d.id &&
+            other.customer === r.customer &&
+            confirmed(other) &&
+            (r.supplementary || related(other).supplementary),
+        )
+      ) {
+        put(r);
+        return output;
+      }
       if (
         c.step === 9 &&
         d.step === 8 &&
@@ -1026,7 +1277,7 @@ export function execute(
       r.deal &&
       confirmed(before!) &&
       !list(db, "order").some(
-        (o) => o.id !== r.id && o.deal === r.deal && o.status !== "Đã hủy",
+        (o) => o.id !== r.id && o.deal === r.deal && confirmed(o),
       )
     ) {
       const d = own(r.deal, "deal");

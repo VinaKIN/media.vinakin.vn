@@ -1,5 +1,6 @@
 // The conditions of the sales steps and the quick figures of each salesperson.
 import { list, type DB, type Row } from "./sales-model";
+import { isDirect } from "./relations-model";
 import {
   datedGoal,
   goalsFor,
@@ -18,6 +19,14 @@ export function missingToMove(
   current: (q: Row) => boolean,
 ): string[] {
   const quotes = list(db, "quote").filter((q) => q.deal === r.id && current(q)),
+    approvedOrder = list(db, "order").some(
+      (o) =>
+        o.deal === r.id &&
+        o.customer === r.customer &&
+        isDirect(o) &&
+        o.status === "Đã duyệt" &&
+        !!o.sender,
+    ),
     lines = r.lines ?? [];
   const need: [unknown, string][] = (
     [
@@ -39,9 +48,19 @@ export function missingToMove(
           "ngày dự kiến có hàng vì đang thiếu tồn",
         ],
       ],
-      [[quotes.some((q) => q.sent), "báo giá đã gửi"]],
-      [[r.feedback, "phản hồi của khách"]],
-      [[quotes.some((q) => q.status === "Đồng ý"), "báo giá khách đồng ý"]],
+      [
+        [
+          approvedOrder || quotes.some((q) => q.sent),
+          "báo giá đã gửi hoặc đơn đã duyệt",
+        ],
+      ],
+      [[r.feedback?.trim(), "phản hồi của khách"]],
+      [
+        [
+          approvedOrder || quotes.some((q) => q.status === "Đồng ý"),
+          "báo giá khách đồng ý hoặc đơn đã duyệt",
+        ],
+      ],
       [],
     ] as [unknown, string][][]
   )[(r.step ?? 1) - 1];

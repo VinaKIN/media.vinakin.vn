@@ -4,6 +4,8 @@ import type { DemoTable, TableRow } from "../../lib/crm/presentation";
 import { searchKey } from "../../lib/crm/customer-demo";
 import { statusTone } from "../../lib/crm/tone";
 import { Avatar } from "./Mark";
+import { RowTags } from "./relations/RelationUI";
+import { useOptionalSales } from "./useSales";
 
 const isClient = (header: string) => header.startsWith("Khách hàng");
 
@@ -34,6 +36,7 @@ export function DataTable({
     linkedCell?: (i: number, j: number) => ReactNode;
   };
 }) {
+  const model = useOptionalSales();
   const [search, filter] = useState("");
   const [selected, select] = useState<TableRow>();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -109,7 +112,11 @@ export function DataTable({
           </thead>
           <tbody>
             {data.rows.map((r, i) => (
-              <tr key={c.ids[i]} onClick={() => c.open(i)}>
+              <tr
+                key={c.ids[i]}
+                data-rel-focus={model?.highlight?.id === c.ids[i] || undefined}
+                onClick={() => c.open(i)}
+              >
                 {r.cells.map((v, j) => (
                   <td
                     key={j}
@@ -143,6 +150,7 @@ export function DataTable({
                           {isClient(data.headers[j]) && <Avatar name={v} />}
                           {v}
                         </button>
+                        <RowTags id={c.ids[i]} />
                       </>
                     ) : /^(Đỏ|Vàng|Xanh lá|Xanh dương)(, |$)/.test(v) ? (
                       v.split(", ").map((tag) => (

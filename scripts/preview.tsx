@@ -46,7 +46,7 @@ function standalone(entry: string, title: string, styles: string[]) {
     .replace('@import "../assets/crm/navigation.css";', "")
     .replaceAll('url("/', 'url("')
     .replaceAll("\r\n", "\n");
-  return `<!doctype html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="stylesheet" href="assets/crm/navigation.css"><style>${css}</style></head><body><div id="root"></div><script>${js.replace(/<\/script/gi, "<\\/script")}</script></body></html>\n`;
+  return `<!doctype html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="icon" type="image/svg+xml" href="assets/logo/vinakin-logo.svg"><link rel="stylesheet" href="assets/crm/navigation.css"><style>${css}</style></head><body><div id="root"></div><script>${js.replace(/<\/script/gi, "<\\/script")}</script></body></html>\n`;
 }
 const html = standalone("scripts/portable.tsx", "VinaKIN · CRM Kinh doanh", [
   "app/style.css",
@@ -56,6 +56,7 @@ const html = standalone("scripts/portable.tsx", "VinaKIN · CRM Kinh doanh", [
   "app/quick-bar.css",
   "app/light.css",
   "app/phone.css",
+  "app/relations.css",
 ]);
 const chat = standalone("scripts/chat.tsx", "VINAKIN CHAT", [
   "app/chat.css",

@@ -12,6 +12,7 @@ import { docLabels, docTabs, isDoc, leadTab, turnOf } from "./after-view";
 import type { ModuleSlug } from "../../config/business-menu.config";
 import { siteTab } from "./web-view";
 import { lotTab } from "./lots";
+import { crmRelationsIndex, alias } from "./relations";
 
 // Every function here reads a database that is already limited to the current
 // role by scope(), so nothing can surface a record the lists would hide.
@@ -98,10 +99,11 @@ function score(
   words: string[],
   phrase: string,
   digits: string,
+  labels: string[],
 ) {
   const id = searchKey(r.id),
     name = searchKey(r.name);
-  if (id === phrase) return 0;
+  if (id === phrase || (alias(phrase) && alias(id) === alias(phrase))) return 0;
   if (digits) {
     const numbers = [r.phone, r.taxId, r.zalo].map(
       (x) => x?.replace(/\D/g, "") ?? "",
@@ -121,6 +123,7 @@ function score(
       buyer,
       r.org,
       r.invoiceNo,
+      ...labels,
       // Documents are often looked for by their order or delivery.
       isDoc(r.kind) && r.order,
       isDoc(r.kind) && r.shipment,
@@ -144,12 +147,20 @@ export function findAll(db: DB, query: string, today: string, limit = 4) {
     ? query.replace(/\D/g, "").replace(/^84(?=\d{9}$)/, "0")
     : "";
   if (!phrase) return [];
+  const relations = crmRelationsIndex(db, today);
   return groups.flatMap((group) => {
     const found = (group.kinds ?? [group.kind])
       .flatMap((kind) => list(db, kind))
       .map((r) => ({
         r,
-        rank: score(db, r, words, phrase, digits.length > 2 ? digits : ""),
+        rank: score(
+          db,
+          r,
+          words,
+          phrase,
+          digits.length > 2 ? digits : "",
+          relations.get(r.id)?.tags.map((t) => t.label) ?? [],
+        ),
       }))
       .filter((x): x is { r: Row; rank: number } => x.rank !== undefined)
       .sort(

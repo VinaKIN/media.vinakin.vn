@@ -1,5 +1,15 @@
 # Tiến độ giai đoạn 0
 
+## Hồ sơ liên kết và sinh đơn từ cơ hội
+
+Trong CRM Kinh doanh, sáu màn hình dùng chung liên kết hồ sơ, tìm kiếm và bộ lọc theo phân khúc, hãng, chứng từ và cảnh báo. Có thể tạo khách ngay khi thêm cơ hội. Mở cơ hội có hàng hóa, chọn **Sinh đơn hàng**, kiểm tra số lượng và VAT rồi lưu nháp. Chọn **Xem tại Đơn hàng** để mở đơn được đánh dấu hoặc **Ở lại Cơ hội** để xem các chứng từ liên kết.
+
+Đơn trực tiếp phải trình duyệt theo ngưỡng đang cấu hình. Nếu thay số lượng hoặc VAT của báo giá đã đồng ý, đơn giữ mã tham khảo và được duyệt riêng. Quy trình vẫn có mười bước, cần phản hồi khách và bước 9 trước khi xác nhận. Nháp chưa giữ hàng hay ghi công nợ. Đơn bổ sung sau khi Thắng tạo cơ hội tiếp nối và giữ nguyên hồ sơ gốc.
+
+Phạm vi là bản xem thử trên trình duyệt với dữ liệu mẫu. Liên kết chia sẻ mang mã bộ lọc, dữ liệu nhập thêm nằm trong trình duyệt đã tạo. Kiểm thử nghiệp vụ ở `tests/relations.test.ts`.
+
+## Các mốc trước
+
 Nhánh `feature/gd0-dung-thu`, tách từ `xem-thu/2026-12-23` (e0c0cb3). Cập nhật 24/12/2026.
 
 | Mốc                                                                  | Tình trạng         | Bằng chứng                                                                                                                            |

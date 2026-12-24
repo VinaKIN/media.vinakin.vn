@@ -36,7 +36,7 @@ export function useMissing(r: Row) {
   if (r.step === 8)
     return m.rows("order").some((o) => o.deal === r.id && o.status !== "Đã hủy")
       ? ""
-      : "đơn hàng từ báo giá";
+      : "đơn hàng liên kết";
   if (r.step === 9) return "xác nhận đơn để ghi thắng";
   return missingToMove(m.db, r, (q) => latest(m.db, q)).join(", ");
 }
@@ -166,13 +166,27 @@ export function DealGoods({ row: r }: { row: Row }) {
 
 export function DealPapers({ row: r }: { row: Row }) {
   const m = useSales();
+  const orders = m.relations.get(r.id)?.linked_order_ids ?? [];
+  const buying = m.params.part === "Mua hàng";
   const papers = [
-    ...m.rows("quote").filter((x) => x.deal === r.id),
-    ...m.rows("order").filter((x) => x.deal === r.id),
+    ...(buying ? [] : m.rows("quote").filter((x) => x.deal === r.id)),
+    ...orders.map((id) => m.db[id]),
   ].sort((a, b) => b.date.localeCompare(a.date));
   return (
     <>
-      {r.rep && (
+      <div className="rel-chips">
+        {["Bán hàng", "Mua hàng"].map((tab) => (
+          <button
+            type="button"
+            key={tab}
+            aria-pressed={buying === (tab === "Mua hàng")}
+            onClick={() => m.set({ part: tab })}
+          >
+            {tab} · {orders.length} đơn
+          </button>
+        ))}
+      </div>
+      {r.rep && r.status === "Đang mở" && !buying && (
         <a
           className="sx-link"
           href={m.href("crm-quotes", { view: "new", from: r.id })}

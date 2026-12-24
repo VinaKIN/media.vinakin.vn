@@ -10,6 +10,8 @@ import { GroupWorkspace } from "./GroupWorkspace";
 import { SalesMetrics } from "./SalesMetrics";
 import { SalesProvider, type SalesScope } from "./useSales";
 import { QuickBar } from "./QuickBar";
+import { Trail } from "./relations/RelationUI";
+import { kindFor } from "../../lib/crm/relations";
 import { SalesPage } from "./SalesPage";
 import { positions, titles } from "../../lib/group/model";
 import { setDemoRole, useDemoRole } from "./useGroup";
@@ -27,6 +29,7 @@ import {
   Layers,
   LayoutGrid,
   Menu,
+  MessagesSquare,
   MousePointerClick,
   PanelLeft,
   Presentation,
@@ -120,11 +123,12 @@ export default function Catalog({
     document.addEventListener("keydown", keyboard);
     return () => document.removeEventListener("keydown", keyboard);
   }, [presenting, slide]);
-  return (
+  const shell = (
     <div
       className={[
         "shell",
         light ? "light" : "executive",
+        sales && kindFor(active) ? "rel-shell" : "",
         mini ? "mini" : "",
         mobile ? "expanded" : "",
         presenting ? "presenting" : "",
@@ -199,7 +203,7 @@ export default function Catalog({
           Đóng menu
         </button>
       </aside>
-      <Stage key={active + role} sales={sales}>
+      <main>
         <header className="bar">
           <button
             className="drawer-open"
@@ -209,7 +213,11 @@ export default function Catalog({
           >
             <Menu size={19} />
           </button>
-          <h1>{current.label}</h1>
+          {sales && kindFor(active) ? (
+            <Trail label={current.label} />
+          ) : (
+            <h1>{current.label}</h1>
+          )}
           <div className="toolbar">
             <LauncherButton />
             {presenting ? (
@@ -254,6 +262,16 @@ export default function Catalog({
                     <Presentation size={17} />
                     <span>Trình bày</span>
                   </button>
+                )}
+                {sales && kindFor(active) && (
+                  <a
+                    className="round rel-chat"
+                    aria-label="Mở nhanh VINAKIN CHAT"
+                    title="VINAKIN CHAT"
+                    href={portable ? "chat.html" : "/crm/chat"}
+                  >
+                    <MessagesSquare size={17} />
+                  </a>
                 )}
                 <ThemeButton
                   className="round theme"
@@ -370,8 +388,13 @@ export default function Catalog({
             </span>
           </footer>
         </div>
-      </Stage>
+      </main>
     </div>
+  );
+  return (
+    <Stage key={active + role} sales={sales}>
+      {shell}
+    </Stage>
   );
 }
 // The top bar and the page body read the same sales data, so one provider
@@ -383,10 +406,10 @@ function Stage({
   sales?: SalesScope;
   children: ReactNode;
 }) {
-  return (
-    <main>
-      {sales ? <SalesProvider {...sales}>{children}</SalesProvider> : children}
-    </main>
+  return sales ? (
+    <SalesProvider {...sales}>{children}</SalesProvider>
+  ) : (
+    children
   );
 }
 const tagGroups = [

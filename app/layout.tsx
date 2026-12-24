@@ -5,7 +5,11 @@ import "./workspace.css";
 import "./quick-bar.css";
 import "./light.css";
 import "./phone.css";
-export const metadata = { title: "VinaKIN · CRM Kinh doanh" };
+import "./relations.css";
+export const metadata = {
+  title: "VinaKIN · CRM Kinh doanh",
+  icons: { icon: "/assets/logo/vinakin-logo.svg" },
+};
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi">

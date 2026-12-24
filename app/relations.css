@@ -1,0 +1,617 @@
+/* CRM Kinh doanh · cùng màu và kích cỡ với bộ điều khiển đang dùng. */
+@media (min-width: 1120px) {
+  .shell.rel-shell:not(.mini) {
+    --nav: 240px;
+  }
+  .rel-shell .bar {
+    height: 56px;
+  }
+}
+.rel-shell {
+  font-variant-numeric: tabular-nums;
+}
+.rel-shell .bar {
+  gap: 10px;
+}
+.rel-trail,
+.rel-picks,
+.rel-chips,
+.rel-row-tags,
+.rel-label,
+.rel-rail h3,
+.rel-trigger,
+.rel-amount,
+.rel-choice,
+.rel-toast,
+.rel-picks > span,
+.rel-toast a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rel-trail {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  flex: 0 1 auto;
+  color: var(--muted);
+  max-width: 42%;
+}
+.rel-shell .bar:has(.qb) .rel-trail h1 {
+  flex-shrink: 1;
+  max-width: none;
+}
+.rel-shell .bar:has(.qb) .toolbar {
+  flex: 1 1 600px;
+}
+.rel-shell .rel-trail a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 1;
+}
+.rel-shell .rel-chat {
+  color: var(--soft);
+  text-decoration: none;
+}
+.rel-shell .bar .qb-search {
+  min-width: 36px;
+}
+@media (max-width: 1390px) {
+  .rel-shell .bar .qb-search kbd {
+    display: none;
+  }
+  .rel-shell .bar:has(.qb) .play span {
+    display: none;
+  }
+}
+@media (max-width: 1119px) {
+  .rel-shell .bar:has(.qb) .toolbar {
+    flex: 1;
+  }
+  .rel-shell .bar .rel-trail {
+    max-width: 32%;
+  }
+}
+@media (max-width: 600px) {
+  .rel-shell .bar .rel-trail {
+    max-width: 29%;
+  }
+  .rel-shell .bar:has(.qb) {
+    gap: 4px;
+  }
+  .rel-shell .bar .rel-chat {
+    display: none;
+  }
+}
+.rel-trail a,
+.rel-chips a,
+.rel-focus,
+.rel-toast a {
+  color: var(--aqua);
+  text-decoration: none;
+}
+.rel-trail a:first-child {
+  color: var(--soft);
+}
+.rel-trail h1 {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg);
+}
+.rel-trail b,
+.rel-amount strong {
+  color: var(--gold);
+}
+.rel-trail a:hover,
+.rel-chips > a:not(.rel-tag):hover,
+.rel-focus:hover,
+.rel-toast a:hover {
+  text-decoration: underline;
+}
+.rel-shell .rel-ribbon {
+  padding: 11px 14px;
+  display: grid;
+  gap: 10px;
+}
+.rel-picks,
+.rel-chips,
+.rel-row-tags,
+.rel-amount,
+.rel-choice,
+.rel-toast,
+.rel-label {
+  flex-wrap: wrap;
+}
+.rel-picks > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+  margin-right: 4px;
+}
+.rel-picks > span svg,
+.rel-rail h3 svg {
+  color: var(--gold);
+}
+.rel-picks select,
+.rel-shell .rel-field select,
+.rel-lookup input,
+.rel-lines input,
+.rel-deal-fields input:not([type="checkbox"]),
+.rel-goods select,
+.rel-editor select {
+  min-width: 0;
+  max-width: 100%;
+  height: 37px;
+  padding: 0 10px;
+  color: var(--fg);
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+}
+.rel-picks select {
+  max-width: 200px;
+  text-overflow: ellipsis;
+}
+.rel-picks select option,
+.rel-editor option,
+.rel-field option {
+  color: var(--fg);
+  background: var(--ink);
+}
+.rel-picks > small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.rel-chips,
+.rel-focus {
+  font-size: 13px;
+}
+.rel-shell .rel-tag,
+.rel-shell .sx .rel-tag,
+.rel-rail small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  min-width: 0;
+  max-width: 100%;
+  width: fit-content;
+  min-height: 26px;
+  height: auto;
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 7px;
+  color: var(--soft);
+  background: var(--wash);
+  white-space: normal;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.rel-shell .rel-tag:is([data-group="brand"], [data-group="lineage"]),
+.rel-shell .sx .rel-tag:is([data-group="brand"], [data-group="lineage"]) {
+  color: var(--aqua);
+}
+.rel-shell .rel-tag:is([data-group="segment"], [data-severity="warning"]),
+.rel-shell .sx .rel-tag:is([data-group="segment"], [data-severity="warning"]) {
+  color: var(--gold);
+}
+.rel-shell .rel-tag[data-severity="critical"] {
+  color: var(--red);
+}
+.rel-shell :is(a, button).rel-tag:hover {
+  border-color: currentColor;
+  background: var(--hover);
+}
+.rel-shell .rel-row-tags {
+  gap: 4px;
+  margin-top: 4px;
+  max-width: 225px;
+}
+.rel-shell .sx .rel-row-tags a.rel-tag {
+  font-size: 11px;
+  min-height: 21px;
+  padding: 2px 6px;
+}
+.rel-shell .rel-clear {
+  border: none;
+  padding: 6px;
+  background: none;
+  color: var(--aqua);
+  cursor: pointer;
+}
+.rel-shell tr[data-rel-focus="true"] > td {
+  background: color-mix(in srgb, var(--gold) 13%, var(--ink)) !important;
+}
+.rel-shell tr[data-rel-focus="true"] > td:first-child {
+  box-shadow: inset 3px 0 var(--gold);
+}
+.rel-shell dialog.side:has(.rel-split) {
+  width: min(1110px, 96vw);
+}
+.rel-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 28%);
+  gap: 18px;
+  min-width: 0;
+}
+.rel-content,
+.rel-rail,
+.rel-client,
+.rel-selected,
+.rel-deal-fields,
+.rel-field,
+.rel-lines,
+.rel-goods,
+.rel-warning,
+.rel-actions {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 12px;
+}
+.rel-content {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rel-rail {
+  font-size: 13px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rel-rail > section,
+.rel-lines > section,
+.rel-selected,
+.rel-amount,
+.rel-steps,
+.rel-warning,
+.rel-choice label {
+  padding: 14px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+}
+.rel-rail h3 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--fg);
+}
+.rel-rail details + details {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 6px;
+}
+.rel-rail summary,
+.rel-deal-fields summary {
+  cursor: pointer;
+  color: var(--soft);
+  padding-block: 5px;
+}
+.rel-rail .rel-chips {
+  gap: 5px;
+}
+.rel-rail p {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.rel-editor {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.84fr) minmax(0, 1.3fr);
+  gap: 24px;
+}
+.rel-client {
+  padding-right: 18px;
+  border-right: 1px solid var(--line);
+}
+.rel-label,
+.rel-amount {
+  justify-content: space-between;
+}
+.rel-editor label,
+.rel-field,
+.rel-lines label {
+  font-size: 13px;
+  color: var(--soft);
+  font-weight: 500;
+}
+.rel-label button {
+  color: var(--aqua);
+}
+.rel-lookup,
+.rel-trigger {
+  position: relative;
+}
+.rel-lookup > svg {
+  position: absolute;
+  left: 12px;
+  top: 11px;
+  color: var(--muted);
+}
+.rel-shell .rel-lookup input {
+  width: 100%;
+  padding-left: 36px;
+}
+.rel-lookup [role="listbox"],
+.rel-actions {
+  position: absolute;
+  z-index: 12;
+  inset: calc(100% + 6px) 0 auto 0;
+  display: grid;
+  gap: 3px;
+  padding: 6px;
+  background: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  max-height: min(275px, 42dvh);
+  overflow: auto;
+}
+.rel-lookup [role="listbox"] button {
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: left;
+  height: auto;
+  border: 0;
+  min-height: 36px;
+}
+.rel-lookup [role="option"][aria-selected="true"],
+.rel-choice label:has(input:checked),
+.rel-shell .rel-chips button[aria-pressed="true"] {
+  background: var(--hover);
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.rel-lookup [role="option"]:last-child {
+  position: sticky;
+  bottom: 0;
+  background: var(--ink);
+  color: var(--aqua);
+  border-top: 1px solid var(--line);
+}
+.rel-selected {
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.rel-selected svg {
+  color: var(--gold);
+}
+.rel-selected span,
+.rel-client small,
+.rel-amount span,
+.rel-lines small {
+  color: var(--soft);
+  font-size: 13px;
+}
+.rel-deal-fields > label,
+.rel-lines label,
+.rel-field {
+  display: grid;
+  gap: 6px;
+}
+.rel-goods {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.rel-goods select {
+  flex: 1;
+  max-width: 100%;
+}
+.rel-goods input[type="number"] {
+  max-width: 100px;
+}
+.rel-trigger {
+  gap: 3px;
+}
+.rel-actions {
+  top: auto;
+  bottom: calc(100% + 6px);
+  min-width: 200px;
+}
+.sx-record .rel-actions {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+.rel-toast {
+  justify-content: center;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--green);
+  background: var(--ink);
+  box-shadow: var(--shadow);
+  color: var(--green);
+  position: absolute;
+  inset: auto 15px 74px 15px;
+  z-index: 20;
+  gap: 16px;
+}
+.sx-record .rel-toast {
+  position: fixed;
+  bottom: 16px;
+}
+.rel-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  gap: 12px;
+  list-style: none;
+}
+.rel-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.rel-steps span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+.rel-steps [aria-current="step"] {
+  color: var(--gold);
+}
+.rel-steps [aria-current="step"] span {
+  color: #12243b;
+  background: var(--gold);
+}
+.rel-steps [data-done="true"] {
+  color: var(--green);
+}
+.rel-warning {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.rel-lines > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 110px minmax(100px, auto);
+  gap: 12px;
+  align-items: center;
+}
+.rel-lines small,
+.rel-amount b,
+.rel-amount strong {
+  display: block;
+  margin-top: 5px;
+}
+.rel-lines input {
+  width: 100%;
+}
+.rel-amount b {
+  color: var(--fg);
+  font-size: 15px;
+}
+.rel-amount strong {
+  font-size: 20px;
+}
+.rel-choice label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.rel-choice label:has(input:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+@media (max-width: 1200px) {
+  .rel-trail > a:first-child,
+  .rel-trail > a:first-child + svg {
+    display: none;
+  }
+  .rel-picks > small {
+    margin-left: 0;
+  }
+}
+@media (max-width: 980px) {
+  .rel-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rel-rail {
+    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  }
+  .rel-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rel-client {
+    padding: 0 0 14px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .rel-trail a,
+  .rel-trail svg,
+  .rel-trail b {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .rel-shell dialog.side:has(.rel-split) {
+    width: 100vw;
+  }
+  .rel-shell .rel-ribbon {
+    padding: 10px;
+  }
+  .rel-picks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .rel-picks select {
+    height: 40px;
+    width: 100%;
+    max-width: none;
+  }
+  .rel-picks > small {
+    grid-column: 1/-1;
+  }
+  .rel-steps {
+    padding: 9px;
+    gap: 3px;
+  }
+  .rel-steps li {
+    flex-direction: column;
+    text-align: center;
+    font-size: 11px;
+  }
+  .rel-lines > section {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rel-lines > section > div,
+  .rel-lines > section > strong {
+    grid-column: 1/-1;
+  }
+  .rel-goods .sx-line {
+    flex-wrap: wrap;
+  }
+  .rel-goods select {
+    flex-basis: 100%;
+  }
+  .rel-shell .rel-tag,
+  .rel-shell .sx a.rel-tag,
+  .rel-shell .sx .rel-row-tags a.rel-tag,
+  .rel-shell .rel-clear {
+    min-height: 40px;
+  }
+  .rel-shell .rel-row-tags {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .rel-toast {
+    bottom: 140px;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .rel-shell .sx-actions:has(.rel-trigger) {
+    overflow: visible;
+  }
+  .rel-shell .sx-actions .rel-actions {
+    right: 0;
+    left: auto;
+  }
+  .rel-shell .rel-trigger button {
+    min-height: 40px;
+  }
+}
+@media print {
+  .rel-rail,
+  .rel-trigger,
+  .rel-toast,
+  .rel-source,
+  .rel-ribbon {
+    display: none !important;
+  }
+  .rel-split,
+  .rel-content {
+    display: block !important;
+  }
+}

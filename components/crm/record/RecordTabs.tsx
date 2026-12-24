@@ -43,6 +43,7 @@ export const recordCounts = (m: ReturnType<typeof useSales>, row: Row) => ({
   [noteTab]: notesOf(m, row).length,
 });
 
+import { OrderLinks } from "../relations/RelationUI";
 export function Activities({ row }: { row: Row }) {
   const m = useSales(),
     list = activitiesOf(m, row),
@@ -51,6 +52,7 @@ export function Activities({ row }: { row: Row }) {
     [quick, act] = useState<QuickKind>();
   return (
     <>
+      {row.kind === "deal" && <OrderLinks row={row} />}
       {deal && (
         <div className="sx-line">
           {quickLabels
