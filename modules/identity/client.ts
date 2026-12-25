@@ -39,5 +39,8 @@ export async function leave() {
     openPage("/dang-nhap");
   }
 }
+// Ô ngày giờ của trình duyệt theo giờ Việt Nam, bất kể máy đặt múi giờ nào.
+export const toInput = (iso: string | null) => (iso ? new Date(Date.parse(iso) + 7 * 3600000).toISOString().slice(0, 16) : "");
+export const fromInput = (value: string) => (value ? new Date(value + ":00+07:00").toISOString() : null);
 export const moment = (iso: string) =>
   new Date(iso).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });

@@ -11,7 +11,7 @@ import * as route from "../app/api/auth/[action]/route";
 import { failure, records } from "../lib/crm/records";
 import { guarded } from "../lib/crm/guard";
 import { hash } from "../lib/crm/security";
-import { deviceLabel, embedded, home, returnPath } from "../modules/identity/logic";
+import { deviceLabel, dueNote, embedded, home, returnPath } from "../modules/identity/logic";
 import { authHandler, checkLogin, type Deps } from "../modules/identity/server/auth";
 import { settings } from "../modules/identity/server/config";
 import { authorizeUrl, type Provider } from "../modules/identity/server/google";
@@ -386,9 +386,7 @@ test("Quản trị tạo người, khóa người; dữ liệu sai bị từ ch�
   assert.deepEqual(await code(await phone.post("people", { op: "team", name: "X" })), [403, "FORBIDDEN"]);
   const read = (token: string) =>
     webTransaction(s.db.runtime, token, (c, m) => records(new Request(origin + "/api/records"), c, m)).then((r) => r.status, (e) => failure(e).status);
-  // Vào được nhưng chưa có quyền nào được duyệt; được cấp quyền thì đọc được.
-  assert.equal(await read(phone.token()), 403);
-  await s.db.admin.query("insert into crm.grants(tenant,actor,position,resource,op,reviewed) select tenant,actor,'sale','customer','read',true from sys.people where email='sale@example.test'");
+  // Quyền đi theo vai trò (bảng quyền ở migration 016), không cần cấp tay.
   assert.equal(await read(phone.token()), 200);
   assert.equal(await read(b.token()), 403, "Quản trị không vào API nghiệp vụ");
 
@@ -399,6 +397,62 @@ test("Quản trị tạo người, khóa người; dữ liệu sai bị từ ch�
   assert.deepEqual(await code(out), [401, "NO_SESSION"]);
   // Cookie được giữ: một thẻ khác có thể vừa nhận mã phiên mới.
   assert.equal(phone.jar.size, 1);
+});
+
+test("Việc chờ duyệt qua API: Quản trị đề nghị, Giám đốc nhập mã rồi xác nhận; ủy quyền và ngày lễ", async (t) => {
+  const s = await site(t);
+  const { b } = await s.enter("g-admin", "admin@example.test");
+  b.jar.set("__Host-vk-session", await s.kit.confirm(b.token()));
+  const add = async (name: string, roles: unknown) =>
+    (await b.post("people", { op: "save", id: null, version: null, name, email: name + "@example.test", kind: "staff", showroom: "", leaves: null, roles })).json();
+  assert.deepEqual(await add("gd", [{ role: "director", team: null }]), { ok: true, result: "ok" });
+  assert.deepEqual(await add("kt", [{ role: "accountant", team: null }]), { ok: true, result: "PENDING" });
+  const mine = await (await b.send("/api/auth/approvals")).json();
+  assert.deepEqual([mine.role, mine.inbox.length, mine.sent[0].status, mine.sent[0].role], ["admin", 0, "open", "director"]);
+
+  const gd = (await s.enter("g-gd", "gd@example.test")).b;
+  const work = async (x = gd) => (await x.send("/api/auth/approvals")).json();
+  const { inbox } = await work();
+  assert.deepEqual([inbox[0].kind, inbox[0].body.mail, inbox[0].body.roles, inbox[0].body.before], ["people", "kt@example.test", [{ role: "accountant", team: null }], null]);
+  assert.deepEqual((await (await gd.send("/api/auth/me")).json()).waiting, [{ role: "director", n: 1 }]);
+  const yes = { op: "decide", id: inbox[0].id, step: 1, accept: true, reason: "" };
+  assert.deepEqual(await code(await gd.post("approvals", yes)), [401, "REAUTH_REQUIRED"]);
+  assert.deepEqual(await code(await b.post("approvals", yes)), [403, "FORBIDDEN"]);
+  assert.deepEqual(await code(await gd.post("approvals", yes, { "x-vk-csrf": "sai" })), [403, "STALE_PAGE"]);
+  for (const bad of [{ ...yes, step: 0 }, { ...yes, tenant: s.tenant }, { ...yes, op: "duyet" }, {}])
+    assert.deepEqual(await code(await gd.post("approvals", bad)), [400, "INVALID"]);
+  gd.jar.set("__Host-vk-session", await s.kit.confirm(gd.token()));
+  assert.deepEqual(await code(await gd.post("approvals", { ...yes, accept: false })), [400, "REASON"]);
+  assert.deepEqual(await (await gd.post("approvals", yes)).json(), { ok: true, result: "approved" });
+  assert.deepEqual(await code(await gd.post("approvals", yes)), [409, "CONFLICT"]);
+
+  const kt = (await s.enter("g-kt", "kt@example.test")).b;
+  const read = await webTransaction(s.db.runtime, kt.token(), (c, m) => records(new Request(origin + "/api/records"), c, m));
+  assert.equal(read.status, 200, "Kế toán vào được API nghiệp vụ");
+  const { choices } = await work(gd);
+  assert.deepEqual(choices.map((x: { name: string }) => x.name), ["kt"]);
+  const give = { op: "delegate", to: choices[0].id, kinds: ["quote"], starts: new Date(Date.now() - 60000).toISOString(), ends: new Date(Date.now() + 3600000).toISOString(), reason: "Đi công tác" };
+  assert.equal((await gd.post("approvals", give)).status, 200);
+  const [got] = (await work(kt)).delegations;
+  assert.deepEqual([got.mine, got.person, got.kinds], [false, "gd", ["quote"]]);
+  assert.deepEqual(await code(await kt.post("approvals", { op: "stop", id: got.id })), [404, "NOT_FOUND"]);
+  assert.equal((await gd.post("approvals", { op: "stop", id: got.id })).status, 200);
+
+  const day = new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10);
+  assert.equal((await b.post("people", { op: "holiday", day, off: true })).status, 200);
+  assert.deepEqual((await (await b.send("/api/auth/people")).json()).holidays, [day]);
+  assert.deepEqual(await code(await gd.post("people", { op: "holiday", day, off: false })), [403, "FORBIDDEN"]);
+  assert.ok(!s.log.some((x) => x.includes("@")));
+});
+
+test("lời nhắc hạn: sắp hết trong 4 giờ, quá hạn, và việc của Giám đốc thì đứng yên", () => {
+  const now = "2027-03-02T02:00:00.000Z";
+  const item = (hours: number, role: "manager" | "director", mode: "own" | "escalated" = "own") => dueNote({ due: new Date(Date.parse(now) + hours * 3600000).toISOString(), role, mode }, now);
+  assert.match(item(5, "manager"), /^Hạn /);
+  assert.match(item(4, "manager"), /^Sắp hết hạn: 13:00/);
+  assert.equal(item(-1, "manager").includes("đứng yên"), false);
+  assert.match(item(-1, "director"), /Quá hạn từ .*đứng yên/);
+  assert.match(item(-1, "manager", "escalated"), /^Quá hạn từ/);
 });
 
 test("đăng xuất; nhật ký máy chủ không có email, mã phiên, mã Google", async (t) => {

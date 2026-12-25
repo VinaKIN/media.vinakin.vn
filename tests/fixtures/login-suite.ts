@@ -67,7 +67,7 @@ export function loginKit({ admin, runtime, login }: LoginEnv) {
     ]);
   const state = (token: string, id: string, version: number, status: string, why = "Kiểm thử") =>
     value(token, "select sys.person_state($1,$2,$3,$4)", [id, version, status, why]);
-  return { one, as, alive, signIn, value, confirm, people, save, state, run };
+  return { one, as, bind, alive, signIn, value, confirm, people, save, state, run };
 }
 
 export async function loginSuite(t: TestContext, env: LoginEnv) {
@@ -116,7 +116,8 @@ export async function loginSuite(t: TestContext, env: LoginEnv) {
       [],
       {},
       [{ role: "dealer" }],
-      [{ role: "warehouse" }],
+      [{ role: "marketing" }],
+      [{ role: "warehouse", team }],
       [{ role: "sale" }],
       [{ role: "director", team }],
       [{ role: "sale", team: uuid() }],
@@ -240,7 +241,10 @@ export async function loginSuite(t: TestContext, env: LoginEnv) {
     assert.ok((await events()).every((e) => e.event !== "person_email"));
     p = (await k.people(boss)).find((x) => x.id === p.id)!;
     assert.equal(await k.save(boss, { ...edit, version: p.version, email: mail("sale.moi") }), "ok");
-    assert.deepEqual((await events())[1], { event: "person_email", outcome: "linked" });
+    assert.deepEqual((await events())[1], { event: "person_email", outcome: "unlinked" });
+    // Tài khoản Google đi theo email: đổi email thì phải đăng nhập lại bằng email mới.
+    assert.equal(await k.signIn("g-sale", mail("sale")), undefined);
+    assert.ok(await k.signIn("g-sale", mail("sale.moi")));
     p = (await k.people(boss)).find((x) => x.id === p.id)!;
     assert.equal(await k.value(boss, "select sys.person_reset($1,$2,'google','Đổi tài khoản')", [p.id, p.version]), "ok");
     p = (await k.people(boss)).find((x) => x.id === p.id)!;
@@ -250,7 +254,7 @@ export async function loginSuite(t: TestContext, env: LoginEnv) {
   });
 
   await t.test("nghỉ hẳn: email cấp cho người mới không mở được hồ sơ cũ", async () => {
-    assert.equal(await k.save(boss, { email: mail("cap.lai"), roles: [{ role: "director" }] }), "ok");
+    assert.equal(await k.save(boss, { email: mail("cap.lai"), roles: [{ role: "warehouse" }] }), "ok");
     assert.ok(await k.signIn("g-cu", mail("cap.lai")));
     const old = (await k.people(boss)).find((x) => x.email === mail("cap.lai"))!;
     assert.equal(await k.state(boss, old.id, old.version, "left"), "ok");

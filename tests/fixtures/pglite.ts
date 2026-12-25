@@ -44,15 +44,5 @@ export async function localDatabase(t: TestContext) {
         }
       },
     }) as unknown as Pool;
-  const admin = {
-    async query(sql: string, values?: unknown[]) {
-      const c = await connect("postgres");
-      try {
-        return await c.query(sql, values);
-      } finally {
-        c.release();
-      }
-    },
-  };
-  return { admin, runtime: pool("crm_runtime"), intake: pool("crm_intake"), login: pool("crm_login") };
+  return { admin: pool("postgres"), runtime: pool("crm_runtime"), intake: pool("crm_intake"), login: pool("crm_login") };
 }

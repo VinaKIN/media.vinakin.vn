@@ -1,7 +1,8 @@
 // Phiên web: cookie giữ mã ngẫu nhiên, cơ sở dữ liệu chỉ giữ bản băm.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
-import { roles, type Membership } from "../../../lib/crm/security";
+import type { Membership } from "../../../lib/crm/security";
+import { positions } from "../types";
 
 export const cookieNames = { session: "__Host-vk-session", login: "__Host-vk-login" } as const;
 export const digest = (value: string) => createHash("sha256").update(value).digest();
@@ -49,10 +50,11 @@ export async function bound<T>(pool: Pool, token: string, work: (db: PoolClient)
     c.off("error", ignore);
   }
 }
-// Cùng điều kiện với transaction() của phiên thiết bị: vai trò nghiệp vụ, không có Quản trị.
+// Chỉ vai trò nghiệp vụ, không có Quản trị và Đại lý. Kế toán và Kho được làm gì do quyền ở cơ sở dữ liệu quyết.
+const business: readonly string[] = positions.filter((x) => x !== "admin");
 export const webTransaction = <T>(pool: Pool, token: string, work: (db: PoolClient, m: Membership) => Promise<T>) =>
   bound(pool, token, async (c) => {
     const m = await c.query<Membership>("select * from crm.identity()");
-    if (!m.rowCount || !roles.includes(m.rows[0].position) || m.rows[0].position === "dealer") throw Error("Denied");
+    if (!m.rowCount || !business.includes(m.rows[0].position)) throw Error("Denied");
     return work(c, m.rows[0]);
   });

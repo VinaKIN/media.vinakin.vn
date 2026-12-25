@@ -5,7 +5,7 @@ import { Pool, type PoolClient } from "pg";
 import { z } from "zod";
 import { hash, recover, totp } from "../../../lib/crm/security";
 import { deviceLabel, returnPath } from "../logic";
-import { device, me, peopleCommand, person, positions, team, type Me } from "../types";
+import { device, me, peopleCommand, person, positions, team, waiting, work, workCommand, type Me } from "../types";
 import { readBody } from "./body";
 import { settings, webLogin, type Settings } from "./config";
 import { authorizeUrl, exchange, google, ProviderDown, type Provider } from "./google";
@@ -35,6 +35,7 @@ const status: Record<string, number> = {
   SELF: 403,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  NO_NEXT: 409,
   EMAIL_TAKEN: 409,
   NAME_TAKEN: 409,
   RATE_LIMITED: 429,
@@ -54,6 +55,8 @@ export async function readMe(db: PoolClient): Promise<Me & { actor: string }> {
   const { rows } = await db.query("select * from authn.me()");
   return me.extend({ actor: z.uuid() }).parse(rows[0]);
 }
+// Số việc chờ ở từng vai trò của người này, để nút đổi vai trò hiện được (Q133).
+export const readWaiting = async (db: PoolClient) => waiting.parse((await db.query("select role,n from sys.waiting()")).rows);
 const text = async (req: Request) => (await readBody(req, 20000))?.toString("utf8") ?? "";
 
 async function start(req: Request, d: Deps, s: Settings) {
@@ -118,6 +121,7 @@ const inputs = {
   "factor-on": code,
   confirm: code,
   people: peopleCommand,
+  approvals: workCommand,
 };
 type Action = keyof typeof inputs;
 type Command = { [A in Action]: { action: A; data: z.infer<(typeof inputs)[A]> } }[Action];
@@ -136,12 +140,26 @@ async function view(db: PoolClient, action: string) {
   if (action === "me") {
     const { rows } = await db.query("select * from authn.sessions()");
     const mine = me.parse(await readMe(db));
-    return reply({ me: mine, devices: z.array(device).parse(rows) });
+    return reply({ me: mine, devices: z.array(device).parse(rows), waiting: await readWaiting(db) });
+  }
+  if (action === "approvals") {
+    const rows = async (sql: string) => (await db.query(sql)).rows;
+    return reply(
+      work.parse({
+        role: (await readMe(db)).role,
+        now: (await rows("select clock_timestamp() now"))[0].now,
+        inbox: await rows("select * from sys.inbox()"),
+        sent: await rows("select * from sys.sent()"),
+        delegations: await rows("select * from sys.delegations_list()"),
+        choices: await rows("select * from sys.delegate_choices()"),
+      }),
+    );
   }
   if ((await readMe(db)).role !== "admin") return refuse("FORBIDDEN");
   return reply({
     people: z.array(person).parse((await db.query("select * from sys.people_list()")).rows),
     teams: z.array(team).parse((await db.query("select * from sys.teams_list()")).rows),
+    holidays: z.array(z.string()).parse((await db.query("select day from sys.holidays_list()")).rows.map((x) => x.day)),
   });
 }
 
@@ -190,10 +208,24 @@ async function confirm(db: PoolClient, s: Settings, given: string) {
   const token = await renew(db, null, true);
   return token ? reply({ ok: true, csrf: csrf(token) }, 200, [keep(token)]) : refuse("NO_SESSION");
 }
+// PENDING, open, approved, rejected cũng là xong việc: trình duyệt cần biết để báo đúng.
+const settled = ["ok", "PENDING", "open", "approved", "rejected"];
+const answer = (r: string) => (settled.includes(r) ? reply({ ok: true, result: r }) : refuse(r));
+async function approvals(db: PoolClient, c: z.infer<typeof workCommand>) {
+  const { rows } =
+    c.op === "decide"
+      ? await db.query("select sys.settle($1,$2,$3,$4) r", [c.id, c.step, c.accept, c.reason])
+      : c.op === "delegate"
+        ? await db.query("select sys.delegate_add($1,$2,$3,$4,$5) r", [c.to, c.kinds, c.starts, c.ends, c.reason])
+        : await db.query(c.op === "stop" ? "select sys.delegate_stop($1) r" : "select sys.withdraw($1) r", [c.id]);
+  return answer(rows[0].r);
+}
 async function people(db: PoolClient, c: z.infer<typeof peopleCommand>) {
   const { rows } =
     c.op === "team"
       ? await db.query("select sys.team_add($1) r", [c.name])
+      : c.op === "holiday"
+        ? await db.query("select sys.holiday_set($1,$2) r", [c.day, c.off])
       : c.op === "save"
         ? await db.query("select sys.person_save($1,$2,$3,$4,$5,$6,$7,$8) r", [
             c.id,
@@ -208,7 +240,7 @@ async function people(db: PoolClient, c: z.infer<typeof peopleCommand>) {
         : c.op === "state"
           ? await db.query("select sys.person_state($1,$2,$3,$4) r", [c.id, c.version, c.status, c.reason])
           : await db.query("select sys.person_reset($1,$2,$3,$4) r", [c.id, c.version, c.what, c.reason]);
-  return rows[0].r === "ok" ? reply({ ok: true }) : refuse(rows[0].r);
+  return answer(rows[0].r);
 }
 
 async function write(db: PoolClient, s: Settings, c: Command) {
@@ -224,10 +256,10 @@ async function write(db: PoolClient, s: Settings, c: Command) {
   if (c.action === "factor") return beginFactor(db, s);
   if (c.action === "confirm") return confirm(db, s, c.data.code);
   if (c.action === "factor-on") return finishFactor(db, s, c.data.code);
-  return people(db, c.data);
+  return c.action === "approvals" ? approvals(db, c.data) : people(db, c.data);
 }
 
-const reads = ["me", "people"];
+const reads = ["me", "people", "approvals"];
 export function authHandler(d: Deps) {
   return async function handle(req: Request) {
     if (!webLogin()) return new Response(null, { status: 404, headers: base });

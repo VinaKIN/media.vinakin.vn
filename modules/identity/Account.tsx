@@ -3,11 +3,11 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { qrPath } from "../../lib/group/qr";
 import { auth, is, leave, message, moment, openPage } from "./client";
 import { home } from "./logic";
-import { positionNames, type Device, type Me } from "./types";
+import { positionNames, type Device, type Me, type Waiting } from "./types";
 
 type Setup = { secret: string; uri: string };
 export function Account() {
-  const [data, setData] = useState<{ me: Me; devices: Device[] }>();
+  const [data, setData] = useState<{ me: Me; devices: Device[]; waiting: Waiting }>();
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const [busy, hold] = useState(false);
@@ -16,7 +16,7 @@ export function Account() {
 
   const load = useCallback(
     () =>
-      auth<{ me: Me; devices: Device[] }>("me").then(setData, (e) => {
+      auth<{ me: Me; devices: Device[]; waiting: Waiting }>("me").then(setData, (e) => {
         if (is(e, "NO_SESSION")) openPage("/dang-nhap?ve=/tai-khoan");
         else setError(message(e));
       }),
@@ -55,7 +55,8 @@ export function Account() {
     ) : (
       <p role="status">Đang tải…</p>
     );
-  const { me, devices } = data;
+  const { me, devices, waiting } = data;
+  const count = (role: Me["role"]) => waiting.find((x) => x.role === role)?.n;
   const needs = me.role === "admin" || me.role === "director";
   const picture = setup && qrPath(setup.uri);
   return (
@@ -86,6 +87,7 @@ export function Account() {
                 }
               >
                 {positionNames[role]}
+                {!!count(role) && " (" + count(role) + " việc chờ)"}
               </button>
             ))}
           </div>

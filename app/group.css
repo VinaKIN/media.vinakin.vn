@@ -488,3 +488,10 @@
 .id-bar :is(a, button):hover {
   text-decoration: underline;
 }
+/* Điện thoại: nhường chỗ cho tên và vai trò. Trang Tài khoản vẫn có nút Đăng xuất. */
+@media (max-width: 640px) {
+  .id-bar > button,
+  .id-page .id-bar > button {
+    display: none;
+  }
+}

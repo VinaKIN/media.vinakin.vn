@@ -73,6 +73,8 @@ export async function records(req: Request, c: PoolClient, m: Membership) {
       if (!row) return new Response(null, { status: 404 });
       if (!(await permitted(row.resource, op)))
         return new Response(null, { status: 403 });
+      if (op === "export")
+        await c.query("select crm.note_export($1,1)", [row.resource]);
       return json(dto.parse(row));
     }
     const resources = resource.options;
@@ -89,6 +91,8 @@ export async function records(req: Request, c: PoolClient, m: Membership) {
       "select id,resource,version from crm.records where tenant=$1 and crm.record_ok(tenant,id,$2) order by id limit 100",
       [m.tenant, op],
     );
+    if (op === "export")
+      await c.query("select crm.note_export('records',$1)", [result.rows.length]);
     return json(result.rows.map((row) => dto.parse(row)));
   }
   if (req.method !== "POST") return new Response(null, { status: 405 });
