@@ -319,3 +319,56 @@ test("Nhật ký danh mục nói rõ giá trị nào thêm, bỏ, ẩn", () => {
     ["Nguồn khách: đổi thứ tự"],
   );
 });
+
+test("Hạn chăm sóc: Giám đốc và QLKD sửa, Sale và Đại lý bị từ chối", () => {
+  const save = (data: Partial<Row>, date?: string): Command => ({
+    id: "settings",
+    action: "save",
+    data,
+    date,
+  });
+  const service = { respond: 2, resolve: 4 };
+  for (const role of ["director", "manager"] as const) {
+    const s = session();
+    s.go(role, save({ service }));
+    assert.deepEqual(s.db().settings.service, service);
+    assert.equal(s.db().settings.stamps?.service?.by, role);
+  }
+  for (const role of ["sale", "dealer"] as const)
+    assert.throws(() => session().go(role, save({ service })), role);
+  const row = powerTable(base, demoNow).find((r) => r.name === "Hạn chăm sóc");
+  assert.deepEqual(row?.cells, {
+    director: "Có",
+    manager: "Có",
+    sale: "Không",
+  });
+});
+
+test("Mở hạn chăm sóc cho QLKD không mở kèm mục nào khác", () => {
+  const now = base.settings,
+    service = { respond: 2, resolve: 4 };
+  const closed: Partial<Row>[] = [
+    { limits: { manager: 1, director: 2 } },
+    { creditTier: { over: 12, late: 40 } },
+    { goals: now.goals },
+    { repGoals: now.repGoals },
+    { tiers: now.tiers },
+    { odds: now.odds },
+    { deadlines: now.deadlines },
+    { idle: 30 },
+  ];
+  for (const data of closed) {
+    const name = Object.keys(data).join();
+    for (const sent of [data, { service, ...data }, { ...data, service }])
+      assert.throws(
+        () =>
+          session().go("manager", {
+            id: "settings",
+            action: "save",
+            data: sent,
+          }),
+        /Chỉ Giám đốc/,
+        name,
+      );
+  }
+});

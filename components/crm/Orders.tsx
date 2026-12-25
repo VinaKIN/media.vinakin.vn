@@ -604,7 +604,7 @@ export function Orders() {
       {list}
       {creating ? (
         <AfterForm key={creating} kind={creating} />
-      ) : p.op === "service" && m.role === "director" ? (
+      ) : p.op === "service" && m.leader ? (
         <ServiceSettings />
       ) : isDoc(r?.kind) ? (
         p.edit && canEdit(r, m.role) ? (

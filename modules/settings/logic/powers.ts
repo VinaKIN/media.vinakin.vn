@@ -15,6 +15,7 @@ import {
 } from "../../../lib/crm/sales-store";
 import { approvals } from "../../../lib/crm/sales-calc";
 import { accountant } from "../../../lib/crm/sales-links";
+import { serviceDays } from "../../../lib/crm/sales-after";
 import { reps } from "../../../lib/crm/presentation";
 import { titles } from "../../../lib/group/model";
 import { binKinds, whyKept } from "../../../shared/data/logic/bin";
@@ -139,6 +140,7 @@ export function powerTable(db: DB, now: string): Power[] {
     books("Xác nhận khoản thu"),
     books("Duyệt xuất kho"),
     can("Danh mục, chia khách, chấm điểm", config({ lists: {} })),
+    can("Hạn chăm sóc", config({ service: serviceDays })),
     can("Ngưỡng duyệt, mục tiêu, bước bán, mẫu in", config({ idle: 30 })),
     can(
       "Đưa hồ sơ chưa có chứng từ vào Thùng rác",

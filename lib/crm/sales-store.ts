@@ -455,7 +455,7 @@ function shipLine(
     : "Giao một phần";
 }
 // Settings a sales manager looks after; everything else is the director's.
-export const managerKeys = ["intake", "lists", "scoring"];
+export const managerKeys = ["intake", "lists", "scoring", "service"];
 // The merged books behind the last result. Saving a file of 2,000 rows runs
 // 2,000 commands in a row, and each one would otherwise copy them all again.
 // The next command takes the view, so a command that fails half-way drops it.
@@ -545,7 +545,8 @@ export function execute(
     ensure(
       batch ||
         role === "director" ||
-        // How leads are shared out and judged is the sales manager's own work.
+        // How leads are shared out and judged, and how soon a care request is
+        // answered, is the sales manager's own work. One setting at a time.
         (role === "manager" &&
           (a === "save" || a === "relabel") &&
           managerKeys.includes(Object.keys(c.data ?? {}).join())),

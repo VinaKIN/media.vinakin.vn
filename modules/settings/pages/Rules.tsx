@@ -532,7 +532,7 @@ export function Service() {
   const m = useSales(),
     form = useForm(),
     now = m.db.settings.service ?? serviceDays,
-    can = m.role === "director";
+    can = m.leader;
   return (
     <>
       <SettingHead

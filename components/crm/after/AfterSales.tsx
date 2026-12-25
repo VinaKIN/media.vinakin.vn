@@ -274,7 +274,7 @@ export function AfterList({ tab }: { tab: string }) {
       before={<OrderTabs current={tab} />}
       tools={
         <>
-          {kinds.includes("care") && m.role === "director" && (
+          {kinds.includes("care") && m.leader && (
             <button type="button" onClick={() => m.set({ op: "service" })}>
               Hạn chăm sóc
             </button>

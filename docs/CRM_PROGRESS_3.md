@@ -42,8 +42,8 @@ Mở Thiết lập: nút bánh răng, hoặc `business.html#crm-all?tab=Thiết 
 
 | Việc                                                        | Giám đốc | QLKD  | Sale                   | Đại lý |
 | ----------------------------------------------------------- | -------- | ----- | ---------------------- | ------ |
-| Công ty, ngưỡng, quy trình, mẫu in, trường, hạn chăm sóc    | Sửa      | Xem   | Không                  | Không  |
-| Danh mục, chia khách, chấm điểm, bàn giao                   | Sửa      | Sửa   | Không                  | Không  |
+| Công ty, ngưỡng, quy trình, mẫu in, trường                  | Sửa      | Xem   | Không                  | Không  |
+| Danh mục, chia khách, chấm điểm, hạn chăm sóc, bàn giao     | Sửa      | Sửa   | Không                  | Không  |
 | Sao lưu, xóa vĩnh viễn                                      | Có       | Không | Không                  | Không  |
 | Nhật ký, chất lượng dữ liệu, Thùng rác chung                | Có       | Có    | Không                  | Không  |
 | Thông báo, giao diện của mình                               | Có       | Có    | Có                     | Không  |
@@ -79,7 +79,7 @@ Lệnh ghi tự kiểm quyền, không chỉ ẩn nút.
 | N19 | Đạt     | Edge in ra PDF 5 mẫu, mỗi mẫu 3 dòng và 45 dòng: khổ A4, 1–2 trang, không trang trắng, không cắt dòng, đầu bảng lặp lại, không có ghi chú nội bộ. Chưa thử máy in thật                                                             |
 | N20 | Đạt     | Edge mở từ ổ đĩa, in và mở các màn mới: 0 yêu cầu ra ngoài ổ đĩa, 0 lỗi                                                                                                                                                            |
 
-Kiểm mã trên bản đã ghép `main`: 524/524 bài đạt, `typecheck`, `lint`, `build` đạt, `preview:static` hai lần giống nhau. `npm run integration` chưa chạy trên máy vì cần PostgreSQL và Redis thử; đợt này không đụng `db/`.
+Kiểm mã trên bản đã ghép `main`: 524/524 bài đạt, `typecheck`, `lint`, `build` đạt, `preview:static` hai lần giống nhau. `npm run integration` chưa chạy trên máy vì cần PostgreSQL và Redis thử; đợt này không đụng `db/`. Lần mở hạn chăm sóc cho QLKD (25/12/2026, sau khi đăng `b4ae02e`): 526/526 bài đạt, bấm thử đủ bốn vai trò.
 
 ### Số đo
 
@@ -112,7 +112,7 @@ Xong thì vào Thiết lập › Sao lưu để về dữ liệu mẫu.
 
 **Quyền**
 
-- Ngưỡng duyệt, quy trình và hạn chăm sóc chỉ Giám đốc sửa, theo quyền đang có. Đặc tả có nêu QLKD sửa hạn chăm sóc; muốn vậy thì đổi một dòng.
+- Ngưỡng duyệt và quy trình chỉ Giám đốc sửa, theo quyền đang có. Hạn chăm sóc: chủ dự án chốt ngày 25/12/2026 "Cả QLKD", nên Giám đốc và QLKD cùng sửa; chỉ mở đúng mục này.
 - Sale mở Thùng rác của mình từ danh sách khách và liên hệ.
 
 **Biểu mẫu và tiền**
@@ -138,7 +138,7 @@ Xong thì vào Thiết lập › Sao lưu để về dữ liệu mẫu.
 
 - Tệp không nhận cột "đồng ý liên hệ" và "liên hệ chính"; hai việc này làm trên màn hình.
 - Nguồn và thẻ gán chung chỉ áp cho hồ sơ thêm mới.
-- Có hai công cụ: "Nhập từ Excel" của đợt này có lịch sử và hoàn tác; "Nhập Excel" trên từng thẻ (việc 19) ghi thẳng, không hoàn tác được.
+- Có hai công cụ: "Nhập từ Excel" của đợt này có lịch sử và hoàn tác; "Nhập Excel" trên từng thẻ (việc 19) ghi thẳng, không hoàn tác được. Chủ dự án chốt ngày 25/12/2026: giữ cả hai.
 
 **Xóa**
 
@@ -152,8 +152,6 @@ Xong thì vào Thiết lập › Sao lưu để về dữ liệu mẫu.
 - In thử một báo giá và một phiếu giao hàng bằng máy in của công ty.
 - Nhập tên, địa chỉ, mã số thuế, logo và tài khoản nhận tiền ở Thiết lập › Công ty. Chưa nhập thì mẫu in ghi "Chưa khai báo".
 - Chốt C03 (cách bóc tách bộ cửa).
-- Chọn giữ một hay cả hai công cụ Excel.
-- Chốt ai sửa hạn chăm sóc: chỉ Giám đốc hay cả QLKD.
 
 ## Chưa làm
 
