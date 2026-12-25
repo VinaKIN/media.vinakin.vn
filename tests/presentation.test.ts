@@ -25,22 +25,31 @@ import {
 } from "../lib/crm/presentation";
 import Catalog from "../components/crm/Catalog";
 import { LauncherMenu, LauncherButton } from "../components/crm/Launcher";
-test("launcher switches directly between both CRMs and chat on web and offline", () => {
+test("Q123 · Menu bốn ứng dụng gồm Nhân sự trên web và bản tĩnh", () => {
   for (const portable of [false, true]) {
-    for (const active of ["marketing", "sales", "chat"]) {
+    for (const active of ["marketing", "sales", "chat", "hr"]) {
       const html = renderToStaticMarkup(
         createElement(LauncherMenu, {
           portable,
           marketing: active === "marketing",
           chat: active === "chat",
+          hr: active === "hr",
         }),
       );
       assert.deepEqual(
         [...html.matchAll(/<strong>([^<]+)<\/strong>/g)].map((m) => m[1]),
-        ["CRM Marketing", "CRM Kinh doanh", "VINAKIN CHAT"],
+        ["CRM Marketing", "CRM Kinh doanh", "VINAKIN CHAT", "Nhân sự"],
       );
       assert.doesNotMatch(html, /crm-dealer|crm-media|Cổng đại lý|Kho media/);
       assert.equal(html.match(/aria-current="true"/g)?.length, 1);
+      if (active === "hr") {
+        assert.match(
+          html,
+          /<button[^>]*aria-current="true".*?<strong>Nhân sự<\/strong>.*?<\/button>/,
+        );
+      } else {
+        assert.ok(html.includes(portable ? 'href="hr.html"' : 'href="/hr"'));
+      }
       if (active === "chat") {
         assert.ok(
           html.includes(
@@ -105,7 +114,12 @@ test("both entry points have the same switch and all 13 routes have a nonempty d
       createElement(Catalog, { slug: item.slug, path: item.route }),
     );
     assert.match(html, /<footer>[\s\S]*Dữ liệu giả định[\s\S]*<\/footer>/);
-    assert.doesNotMatch(html.replace(/<footer>[\s\S]*?<\/footer>/g, "").replace(/\sclass="[^"]*"/g, ""), /\bdemo\b|Dữ liệu giả định/i);
+    assert.doesNotMatch(
+      html
+        .replace(/<footer>[\s\S]*?<\/footer>/g, "")
+        .replace(/\sclass="[^"]*"/g, ""),
+      /\bdemo\b|Dữ liệu giả định/i,
+    );
     assert.ok(html.includes('href="/index.html"') && html.includes(button));
     assert.ok(!html.includes("Chưa kết nối dữ liệu"));
     if (item.slug === "crm-workspace")

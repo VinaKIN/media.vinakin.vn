@@ -16,6 +16,11 @@
 !modules/visits/**
 !modules/excel/
 !modules/excel/**
+!modules/hr/
+!modules/hr/**
+!hr.html
+!hr.webmanifest
+!hr-sw.js
 !shared/
 !shared/data/
 !shared/data/logic/
