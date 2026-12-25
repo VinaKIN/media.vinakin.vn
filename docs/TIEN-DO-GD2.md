@@ -14,7 +14,7 @@ Mở `hr.html` trong thư mục gốc hoặc `/hr` khi chạy Next.js. Bản dù
 
 ## Thiết lập nhân sự
 
-Mở `hr.html#settings` bằng vai trò Nhân sự hoặc Giám đốc. Trên điện thoại, vào **Menu → Thiết lập**, chọn một mục và bấm **Tất cả thiết lập** để quay lại. Trên máy tính có thêm nút cạnh chuông. Tìm theo tên hoặc từ khóa như “GPS”, “tăng ca”, “đi muộn”. Từng mục có đường dẫn riêng, ví dụ `hr.html#settings?section=attendance`.
+Với vai trò Nhân sự hoặc Giám đốc, bấm **bánh răng** giữa chuông và ảnh đại diện trên thanh trên cùng để mở `hr.html#settings`. Trên điện thoại, chọn một mục rồi bấm **Tất cả thiết lập** để quay lại. Tìm theo tên hoặc từ khóa như “GPS”, “tăng ca”, “đi muộn”. Từng mục có đường dẫn riêng, ví dụ `hr.html#settings?section=attendance`. Mở **Hệ thống** để tới Thiết bị hoặc Nhật ký. Trên màn hình dưới 430 px có bánh răng, nút tìm kiếm chung chuyển vào **Menu**.
 
 - **Chấm công, làm thêm, nghỉ, đi trễ và về sớm, làm đơn** dùng chung dữ liệu với chấm công, đơn từ và báo cáo. Nhân sự chọn **Điều chỉnh → Xem tác động → Xác nhận áp dụng**. Kiểm tra số người và ngày cần đối chiếu, đơn làm thêm liên quan, kỳ khóa và giá trị trước, sau. Giám đốc chỉ xem quy định. Hệ thống ghi phiên bản, người sửa, thời điểm áp dụng ngay và nguồn thay đổi, kể cả khi nhập hoặc hoàn tác Excel. Không thay đổi quy định khi có kỳ đang chờ xác nhận.
 - **Chấm công** có ba bán kính cho văn phòng, kho/xưởng và thị trường/công trình. Điểm có bán kính riêng dùng giá trị tại điểm. Đổi bán kính, sai số và cờ ngoài giờ chỉ áp dụng cho mốc mới. **Đi trễ và về sớm** cho thử phần phút cần đối chiếu. Thay đổi phép mặc định không cấp lại phép cho hồ sơ cũ. Các cấp duyệt, thời hạn nhắc và điều kiện chụp ảnh giữ nguyên.

@@ -22,6 +22,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Settings as SettingsIcon,
   Settings2,
   Tags,
   UserRound,
@@ -67,14 +68,15 @@ const nav = [
   ["Chấm công", Clock3, ["punch", "logs", "detail", "summary"]],
   ["Quản lý đơn", ClipboardCheck, ["requests", "approval", "leaves", "plan"]],
   ["Báo cáo", BarChart3, ["reports", "schedule"]],
-  ["Thiết lập", Settings2, ["settings", "devices", "audit"]],
 ] as const;
+const settingsGroup = ["Thiết lập", SettingsIcon, ["settings", "devices", "audit"]] as const;
 const groups: Partial<Record<Page, string>> = {
   home: "Tổng quan",
   people: "Nhân sự và công",
-  reports: "Phân tích và hệ thống",
+  reports: "Phân tích",
 };
-const section = (page: Page) => nav.find(([, , pages]) => pages.some((k) => k === page));
+const sections = [...nav, settingsGroup];
+const section = (page: Page) => sections.find(([, , pages]) => pages.some((k) => k === page));
 function allowed(page: Page, role: Role) {
   if (["settings", "audit", "schedule"].includes(page)) return ["hr", "director"].includes(role);
   if (page === "approval") return role !== "employee";
@@ -460,6 +462,9 @@ function Popups({ item }: { item: Overlay }) {
     case "menu":
       return (
         <Drawer title="Ứng dụng Nhân sự">
+          <button type="button" className="h-menu-search" onClick={() => show({ type: "search" })}>
+            <Search size={17} /> Tìm kiếm
+          </button>
           <Navigation />
         </Drawer>
       );
@@ -787,20 +792,22 @@ function Shell() {
             <MessagesSquare size={17} />
           </a>
           {!present && <ThemeButton light={light} toggle={toggle} className="theme" />}
-          {!present && allowed("settings", role) && (
-            <button
-              className="h-notify vk-open-settings"
-              aria-label="Mở thiết lập nhân sự"
-              title="Thiết lập nhân sự"
-              onClick={() => go("settings")}
-            >
-              <Settings2 size={18} />
-            </button>
-          )}
           <button className="h-notify" aria-label="Thông báo" onClick={() => show({ type: "alerts" })}>
             <Bell size={17} />
             {count > 0 && <i>{count}</i>}
           </button>
+          {!present && allowed("settings", role) && (
+            <button
+              type="button"
+              className="vk-open-settings"
+              aria-label="Mở thiết lập nhân sự"
+              aria-current={active === settingsGroup ? "location" : undefined}
+              title="Thiết lập nhân sự"
+              onClick={() => go("settings")}
+            >
+              <SettingsIcon size={21} aria-hidden="true" />
+            </button>
+          )}
           <button className="h-account" aria-label="Chuyển vai trò" onClick={() => show({ type: "roles" })}>
             <Avatar p={me} />
           </button>

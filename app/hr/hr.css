@@ -275,6 +275,19 @@
   color: var(--gold);
   background: var(--hover);
 }
+.hr .h-top .vk-open-settings {
+  width: 40px;
+  height: 40px;
+  color: var(--h-heading);
+}
+.hr .h-top .vk-open-settings:is(:hover, :focus-visible, [aria-current]) {
+  color: var(--h-blue);
+  border-color: var(--h-blue);
+  background: var(--h-tint);
+}
+.hr .h-menu-search {
+  display: none;
+}
 .hr .h-crumb {
   display: flex;
   align-items: center;
@@ -2412,7 +2425,7 @@
  .hr .hs-hub{display:block}
  .hr .h-mainarea:has(.hs-hub) > .hero{display:none}
  .hr .hs-nav button{min-height:42px}
- .hr .hs-hub[data-detail=false] .hs-detail,.hr .hs-hub[data-detail=true] .hs-nav,.hr.shell .vk-open-settings{display:none}
+ .hr .hs-hub[data-detail=false] .hs-detail,.hr .hs-hub[data-detail=true] .hs-nav{display:none}
  .hr .hs-nav button,.hr .hs-history summary {min-height:42px;font-size:14px}
  .hr .hs-detail .hs-back{display:inline-flex;justify-self:start;min-height:42px}
  .hr .hs-detail .hs-body {gap:12px}
@@ -2423,4 +2436,20 @@
  .hr .hs-line button {padding:6px 8px}
  .hr .hs-detail .h-box > header h3 {font-size:15px}
  .hr .hs-detail .h-box > header button {padding:6px 9px;min-height:40px}
+}
+@media (max-width: 429px) {
+  .hr .h-top:has(.vk-open-settings) .h-find {
+    display: none;
+  }
+  .hr:has(.vk-open-settings) .h-menu-search {
+    display: inline-flex;
+    min-height: 42px;
+  }
+  .hr .h-top .h-crumb h1 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.15;
+    white-space: normal;
+  }
 }
