@@ -624,6 +624,7 @@ export function Requests() {
       >
         {!reg && (
           <div className="h-pad h-wrap">
+            {page === "requests" && <button onClick={() => show({ type: "bin" })}>Thùng rác của tôi</button>}
             <select
               aria-label="Loại đơn"
               value={filter.kind}

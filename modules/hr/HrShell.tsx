@@ -28,19 +28,9 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { isLeave, organs, kinds, roles, type Role } from "./types";
+import { organs, kinds, roles, type Role } from "./types";
 import { persist, type Snapshot } from "./storage";
-import {
-  lateApproval,
-  canSign,
-  direct,
-  endMonth,
-  range,
-  reviewState,
-  roleOf,
-  stamp,
-  workday,
-} from "./logic/calendar";
+import { lateApproval, endMonth, range, roleOf, stamp, workday } from "./logic/calendar";
 import { fold } from "./logic/import";
 import {
   Context,
@@ -60,7 +50,10 @@ import { RequestGroups } from "./RequestGroups";
 import { TeamMap, ViewMap } from "./AttendanceMap";
 import { Home, Metrics } from "./Dashboard";
 import { People, StaffDetail, Shifts, ShiftForm } from "./Employees";
-import { Config, Profile, Reports, ScheduleForm, Settings } from "./Reports";
+import { SettingsHub, PersonalSettings } from "./SettingsHub";
+import { PolicyEditor } from "./PolicyEditor";
+import { alertsFor } from "./logic/settings";
+import { Profile, Reports, ScheduleForm, Settings } from "./Reports";
 import { ImportWizard3Step } from "./ImportWizard3Step";
 import { ProjectHub, Journal, Reconcile, Resources } from "./Projects";
 import { BatchHistory, ExcelTools } from "./ImportWizard3Step";
@@ -368,43 +361,18 @@ function SearchView() {
   );
 }
 function Alerts() {
-  const { db, time, me, show, go, staff, manager, hr, today, now } = useHr();
-  const missed = staff
-    .map((p) => workday(db, p, today, today))
-    .filter(
-      (r) => r.arrive && !r.depart && now >= (new Date(today).getUTCDay() === 6 ? r.shift.sat : r.shift.end),
-    );
-  const gaps = (db.jobs ?? []).filter(
-    (j) =>
-      j.day === today &&
-      staff.some((p) => p.id === j.employee) &&
-      db.forms.some(
-        (f) =>
-          f.employee === j.employee &&
-          f.status === "Đã duyệt" &&
-          f.from <= today &&
-          f.to >= today &&
-          isLeave(f.kind),
-      ),
-  );
-  const waiting = db.forms.filter(
-    (f) =>
-      (hr && lateApproval(f, time)) ||
-      canSign(f, me.id, time, db.cover) ||
-      (f.employee === me.id && f.status !== "Nháp"),
-  );
-  const evidence = db.punches.filter(
-    (v) =>
-      v.issues.length &&
-      reviewState(db, v) === "Chờ duyệt" &&
-      staff.some((e) => e.id === v.employee) &&
-      (manager || v.employee === me.id),
-  );
-  const months = Object.keys(db.periods).filter(
-    (m) => !db.periods[m].confirmed.includes(me.id) && db.periods[m].rows.some((p) => p.id === me.id),
-  );
+  const { db, time, me, show, go, today } = useHr();
+  const { missed, gaps, waiting, evidence, months, journal, count } = alertsFor(db, me.id, time);
   return (
     <Drawer title="Thông báo">
+      <button type="button" onClick={() => show({ type: "preferences" })}>
+        <Settings2 size={16} /> Nhắc nhở thông minh
+      </button>
+      {journal.map((j) => (
+        <button type="button" key={j.id} onClick={() => show({ type: "journal", day: today })}>
+          {j.project} · Bổ sung nhật ký {j.item}
+        </button>
+      ))}
       {missed.map((r) => (
         <button
           key={r.p.id}
@@ -419,9 +387,7 @@ function Alerts() {
           {j.project} · Có người nghỉ, kiểm tra bàn giao {j.item}
         </button>
       ))}
-      {!gaps.length && !missed.length && !waiting.length && !evidence.length && !months.length && (
-        <Empty>Chưa có thông báo.</Empty>
-      )}
+      {count === 0 && <Empty>Chưa có thông báo.</Empty>}
       {months.map((m) => (
         <button type="button" key={m} onClick={() => go("summary", bounds(m))}>
           Xác nhận bảng công · {m}
@@ -478,7 +444,11 @@ function Popups({ item }: { item: Overlay }) {
     case "period":
       return <PeriodDialog />;
     case "settings":
-      return <Config />;
+      return <PolicyEditor key={item.id} />;
+    case "preferences":
+    case "bin":
+    case "binDraft":
+      return <PersonalSettings />;
     case "schedule":
       return <ScheduleForm />;
     case "roles":
@@ -569,12 +539,7 @@ function MainView() {
         </>
       );
     case "settings":
-      return (
-        <>
-          <Settings />
-          <Palette />
-        </>
-      );
+      return <SettingsHub palette={<Palette />} />;
     case "devices":
     case "audit":
       return <Settings />;
@@ -663,7 +628,7 @@ function PageHeader() {
     summary: "Xác nhận, chốt và đối chiếu công theo tháng",
     reports: "Theo dõi ngày công và tình trạng đi làm theo đơn vị",
     schedule: "Quản lý lịch gửi báo cáo mẫu",
-    settings: "Quy định mẫu áp dụng cho các kỳ đang mở",
+    settings: "Quy định mẫu cho văn phòng, kho xưởng và đội công trình",
     audit: "Theo dõi thao tác và thời gian thay đổi",
     devices: "Mỗi nhân viên đăng ký một thiết bị",
     shifts: db.shifts.length + " ca làm việc",
@@ -758,18 +723,7 @@ function Shell() {
   }, [overlay, present, presenting, show]);
   const active = section(page),
     showTools = !["punch", "profile", "settings", "audit", "devices", "schedule"].includes(page);
-  const count =
-    db.forms.filter((f) => canSign(f, me.id, time, db.cover) || (role === "hr" && lateApproval(f, time)))
-      .length +
-    db.punches.filter(
-      (v) =>
-        v.issues.length &&
-        reviewState(db, v) === "Chờ duyệt" &&
-        direct(
-          db.employees.find((p) => p.id === v.employee)!,
-          me.id,
-        ),
-    ).length;
+  const { count } = alertsFor(db, me.id, time);
   return (
     <div
       className={"shell hr " + (light ? "light" : "executive")}
@@ -833,6 +787,16 @@ function Shell() {
             <MessagesSquare size={17} />
           </a>
           {!present && <ThemeButton light={light} toggle={toggle} className="theme" />}
+          {!present && allowed("settings", role) && (
+            <button
+              className="h-notify vk-open-settings"
+              aria-label="Mở thiết lập nhân sự"
+              title="Thiết lập nhân sự"
+              onClick={() => go("settings")}
+            >
+              <Settings2 size={18} />
+            </button>
+          )}
           <button className="h-notify" aria-label="Thông báo" onClick={() => show({ type: "alerts" })}>
             <Bell size={17} />
             {count > 0 && <i>{count}</i>}
@@ -849,7 +813,7 @@ function Shell() {
               <FilterBar key={page} />
             </>
           )}
-          {active && active[2].length > 1 && (
+          {page !== "settings" && active && active[2].length > 1 && (
             <div className="h-tabs h-switch">
               {active[2]
                 .filter((k) => allowed(k, role))

@@ -11,6 +11,9 @@ export function read() {
 const exclusive = <T>(fn: () => Promise<T>) =>
   navigator.locks ? navigator.locks.request(storageKey, fn) : fn();
 export const actionNames = {
+  binDraft: "Chuyển nháp vào thùng rác",
+  restoreDraft: "Khôi phục đơn nháp",
+  reminder: "Cài nhắc việc cá nhân",
   cover: "Ủy quyền có thời hạn",
   upload: "Nhập dữ liệu Excel",
   undoUpload: "Hoàn tác Excel",

@@ -282,6 +282,14 @@ export const statLog = z.strictObject({
   payload_hash: id,
   op: id,
 });
+export const reminderOptions = {
+  missing: "Chưa chấm ra khi hết ca",
+  handover: "Cần bàn giao hạng mục khi nghỉ",
+  activity: "Tiến độ đơn của tôi",
+  journal: "Thiếu nhật ký sau khi rời công trình",
+};
+export type Reminder = keyof typeof reminderOptions;
+const reminderKey = z.enum(Object.keys(reminderOptions) as [Reminder, ...Reminder[]]);
 export const BookSchema = z.strictObject({
   employees: z.array(EmployeeSchema),
   shifts: z.array(ShiftSchema),
@@ -290,6 +298,19 @@ export const BookSchema = z.strictObject({
   reviews: z.array(ReviewSchema),
   forms: z.array(RequestSchema),
   policy: PolicySchema,
+  policyHistory: z
+    .array(
+      z.strictObject({
+        at: id,
+        actor: id,
+        source: z.enum(["policy", "upload", "undoUpload"]),
+        before: PolicySchema,
+        after: PolicySchema,
+      }),
+    )
+    .optional(),
+  muted: z.record(id, z.array(reminderKey)).optional(),
+  bin: z.array(z.strictObject({ form: RequestSchema, at: id })).optional(),
   periods: z.record(
     id,
     z.strictObject({
@@ -314,6 +335,8 @@ export const BookSchema = z.strictObject({
 export type Book = z.infer<typeof BookSchema>;
 export type Schedule = z.infer<typeof ScheduleSchema>;
 export type Command =
+  | { action: "binDraft" | "restoreDraft"; id: string }
+  | { action: "reminder"; key: Reminder; enabled: boolean }
   | { action: "cover"; period?: { from: string; to: string } }
   | { action: "upload"; input: ImportInput }
   | { action: "undoUpload"; id: string }

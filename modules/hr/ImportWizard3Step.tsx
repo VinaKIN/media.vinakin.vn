@@ -35,6 +35,9 @@ function write(name: string, sheets: Sheet[]) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+export function downloadTemplate(today: string, source?: Source) {
+  write(source ? "VinaKIN_" + source : "VinaKIN_HR_Master", templates(today, source ? [source] : sourceKeys));
+}
 export function download(name: string, rows: string[][]) {
   write(name, [{ name: "VinaKIN", rows }]);
 }

@@ -214,14 +214,30 @@ export function planRows(db: Book, input: ImportInput, ctx: Meta, apply: Apply) 
     }
     if (s === "QUY_DINH") {
       unique("policy:" + read("holiday"));
+      const flag = (key: "remote" | "outside") => {
+        const value = fold(read(key));
+        if (!value) return db.policy[key];
+        need(value === "co" || value === "khong", "Chọn Có hoặc Không.");
+        return value === "co";
+      };
       const policy = PolicySchema.parse({
         ...db.policy,
         ...Object.fromEntries(
-          ["tolerance", "annual", "standard"].filter((k) => v[k]).map((k) => [k, decimal(v[k])]),
+          ["tolerance", "annual", "standard", "accuracy", "longAbsence", "weekday", "rest"]
+            .filter((k) => read(k))
+            .map((k) => [k, decimal(read(k))]),
         ),
+        holiday: read("holidayRate") ? decimal(read("holidayRate")) : db.policy.holiday,
+        radius: {
+          VP: read("vpRadius") ? decimal(read("vpRadius")) : db.policy.radius.VP,
+          KHO: read("khoRadius") ? decimal(read("khoRadius")) : db.policy.radius.KHO,
+          CT: read("ctRadius") ? decimal(read("ctRadius")) : db.policy.radius.CT,
+        },
+        remote: flag("remote"),
+        outside: flag("outside"),
         holidays: [...new Set([...db.policy.holidays, ...(v.holiday ? [v.holiday] : [])])],
       });
-      if (v.holiday) assertOpen(v.holiday);
+      if (v.holiday && !db.policy.holidays.includes(v.holiday)) assertOpen(v.holiday);
       ok(db.policy, policy, () => apply({ action: "policy", policy }));
       return;
     }

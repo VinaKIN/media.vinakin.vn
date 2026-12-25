@@ -65,6 +65,16 @@ export const titles: Record<string, string> = {
   tolerance: "Phút cho phép",
   annual: "Phép năm",
   standard: "Công chuẩn",
+  accuracy: "Sai số GPS tối đa (m)",
+  vpRadius: "Bán kính văn phòng (m)",
+  khoRadius: "Bán kính kho xưởng (m)",
+  ctRadius: "Bán kính công trình (m)",
+  weekday: "Ngày thường (%)",
+  rest: "Ngày nghỉ (%)",
+  holidayRate: "Ngày lễ (%)",
+  longAbsence: "Vắng dài ngày",
+  remote: "Làm từ xa (Có/Không)",
+  outside: "Ngoài khung giờ (Có/Không)",
 };
 const pairs = "employee code day start end note";
 const request = "id employee from to reason";
@@ -82,7 +92,8 @@ const definitions: Record<Source, string> = {
   CHAM_CONG: pairs,
   DOI_CHIEU: pairs,
   LICH_BAO_CAO: "id report frequency recipient time",
-  QUY_DINH: "holiday tolerance annual standard",
+  QUY_DINH:
+    "holiday tolerance annual standard accuracy vpRadius khoRadius ctRadius weekday rest holidayRate longAbsence remote outside",
   THIET_BI: "employee device",
 };
 export const fields = (s: Source) => definitions[s].split(" ");
@@ -304,7 +315,16 @@ export function exportRecords(s: Source, db: Book, rows: Day[], me: string, role
                   : s === "LICH_BAO_CAO"
                     ? db.schedules
                     : s === "QUY_DINH"
-                      ? [db.policy]
+                      ? (db.policy.holidays.length ? db.policy.holidays : [""]).map((day) => ({
+                          ...db.policy,
+                          holiday: day,
+                          holidayRate: db.policy.holiday,
+                          vpRadius: db.policy.radius.VP,
+                          khoRadius: db.policy.radius.KHO,
+                          ctRadius: db.policy.radius.CT,
+                          outside: db.policy.outside ? "Có" : "Không",
+                          remote: db.policy.remote ? "Có" : "Không",
+                        }))
                       : s === "THIET_BI"
                         ? db.employees
                             .filter((p) => staff.has(p.id))

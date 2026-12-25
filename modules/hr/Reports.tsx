@@ -1,5 +1,5 @@
-import { ChevronRight, Plus, Settings2 } from "lucide-react";
-import { organs, roles, PolicySchema, type Org, type Schedule } from "./types";
+import { ChevronRight, Plus } from "lucide-react";
+import { organs, roles, type Org, type Schedule } from "./types";
 import { available, stamp, vietnam, type Day } from "./logic/calendar";
 import { actionNames } from "./storage";
 import { field, useHr, Panel, Grid, Person, Badge, Drawer, uid, num, Avatar } from "./ui";
@@ -69,7 +69,12 @@ export function Reports() {
             roles[r.recipient],
             <button
               key={r.id}
-              onClick={() => void save({ action: "schedule", schedule: { ...r, active: !r.active } })}
+              onClick={() =>
+                void save({
+                  action: "schedule",
+                  schedule: { ...r, active: !r.active },
+                })
+              }
             >
               {r.active ? "Tạm dừng" : "Tiếp tục"}
             </button>,
@@ -181,19 +186,8 @@ export function ScheduleForm() {
     </Drawer>
   );
 }
-const fields = {
-  tolerance: "Cho phép muộn/sớm (phút)",
-  standard: "Công chuẩn tháng",
-  annual: "Phép năm mẫu",
-  accuracy: "Sai số GPS tối đa (m)",
-  longAbsence: "Vắng dài ngày (ngày)",
-  weekday: "Làm thêm ngày thường (%)",
-  rest: "Ngày nghỉ (%)",
-  holiday: "Ngày lễ (%)",
-};
 export function Settings() {
-  const { db, page, selected, hr, role, show, save, me } = useHr();
-  const policy = db.policy;
+  const { db, page, selected, hr, role, save, me } = useHr();
   if (page === "devices")
     return (
       <Panel title="Đăng ký một máy cho mỗi người">
@@ -206,7 +200,13 @@ export function Settings() {
               p.device === "Chưa đăng ký" ? (
                 <button
                   key={p.id}
-                  onClick={() => void save({ action: "device", employee: p.id, op: "register" })}
+                  onClick={() =>
+                    void save({
+                      action: "device",
+                      employee: p.id,
+                      op: "register",
+                    })
+                  }
                 >
                   Đăng ký máy mẫu
                 </button>
@@ -251,121 +251,7 @@ export function Settings() {
         />
       </Panel>
     );
-  return (
-    <>
-      <Panel
-        title="Quy định chấm công mẫu"
-        action={
-          hr && (
-            <button onClick={() => show({ type: "settings" })}>
-              <Settings2 size={16} />
-              Điều chỉnh
-            </button>
-          )
-        }
-      >
-        <div className="h-settings">
-          {Object.entries(fields).map(([k, v]) => (
-            <div key={k}>
-              <small>{v}</small>
-              <b>{policy[k as keyof typeof fields]}</b>
-            </div>
-          ))}
-          {Object.entries(policy.radius).map(([k, v]) => (
-            <div key={k}>
-              <small>{organs[k as Org]}</small>
-              <b>{v} m</b>
-            </div>
-          ))}
-          <div>
-            <small>Ngày lễ</small>
-            <b>{policy.holidays.map(stamp).join(", ") || "Chưa đặt"}</b>
-          </div>
-          <div>
-            <small>Chấm ngoài khung giờ</small>
-            <b>{policy.outside ? "Cho phép" : "Cần đối chiếu"}</b>
-          </div>
-          <div>
-            <small>Làm từ xa</small>
-            <b>{policy.remote ? "Đang bật" : "Đã tắt"}</b>
-          </div>
-        </div>
-      </Panel>
-      <Panel title="Vai trò và phạm vi">
-        <Grid
-          heads={["Vai trò", "Phạm vi bản thử"]}
-          rows={[
-            ["Nhân viên", "Công cá nhân, tạo đơn, xác nhận công"],
-            ["Trưởng bộ phận", "Đội phụ trách và xác minh mốc"],
-            ["Nhân sự", "Hồ sơ, phân ca, chốt và xuất công"],
-            ["Kế toán", "Đối chiếu công tác và nhận bảng đã khóa"],
-            ["Giám đốc", "Duyệt theo cấp và xuất công đã khóa"],
-          ]}
-        />
-      </Panel>
-    </>
-  );
-}
-export function Config() {
-  const { db, save, notice } = useHr();
-  const p = db.policy;
-  return (
-    <Drawer
-      title="Quy định mẫu"
-      submit="Áp dụng cho kỳ mở"
-      onSubmit={(d) => {
-        const policy = PolicySchema.safeParse({
-          ...Object.fromEntries(Object.keys(fields).map((k) => [k, +field(d, k)])),
-          radius: Object.fromEntries(Object.keys(organs).map((k) => [k, +field(d, k)])),
-          remote: d.has("remote"),
-          outside: d.has("outside"),
-          holidays: field(d, "holidays")
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean),
-        });
-        if (!policy.success) return notice("Kiểm tra số công chuẩn, thời gian, hệ số và ngày lễ.");
-        void save({ action: "policy", policy: policy.data });
-      }}
-    >
-      <div className="h-warn">
-        Chỉ thay đổi cấu hình mẫu cho các kỳ đang mở. Các kỳ đã khóa giữ số liệu cũ.
-      </div>
-      <div className="h-fields">
-        {Object.entries(fields).map(([k, v]) => (
-          <label key={k}>
-            {v}
-            <input
-              type="number"
-              step={["annual", "standard"].includes(k) ? ".5" : "1"}
-              min={k === "tolerance" || k === "annual" ? 0 : 1}
-              name={k}
-              required
-              defaultValue={p[k as keyof typeof fields]}
-            />
-          </label>
-        ))}
-        {Object.keys(organs).map((k) => (
-          <label key={k}>
-            {organs[k as Org]} (m)
-            <input type="number" required min={1} name={k} defaultValue={p.radius[k as Org]} />
-          </label>
-        ))}
-      </div>
-      <label>
-        Ngày lễ mẫu, cách nhau bằng dấu phẩy
-        <input name="holidays" placeholder="2026-01-01" defaultValue={p.holidays.join(", ")} />
-      </label>
-      <label className="h-check">
-        <input type="checkbox" name="outside" defaultChecked={p.outside} />
-        Cho chấm ngoài khung giờ
-      </label>
-      <label className="h-check">
-        <input type="checkbox" name="remote" defaultChecked={p.remote} />
-        Cho đăng ký làm từ xa
-      </label>
-    </Drawer>
-  );
+  return null;
 }
 export function Profile() {
   const { db, me, role, go, show, save, today } = useHr();
@@ -391,6 +277,8 @@ export function Profile() {
           </button>
         )}
         <button onClick={() => show({ type: "roles" })}>Chuyển người dùng thử</button>
+        <button onClick={() => show({ type: "preferences" })}>Nhắc nhở thông minh</button>
+        <button onClick={() => show({ type: "bin" })}>Thùng rác của tôi</button>
         {role === "manager" && (
           <details>
             <summary>Ủy quyền khi vắng mặt</summary>
@@ -400,7 +288,10 @@ export function Profile() {
                 e.preventDefault();
                 const d = new FormData(e.currentTarget);
                 void save(
-                  { action: "cover", period: { from: field(d, "from"), to: field(d, "to") } },
+                  {
+                    action: "cover",
+                    period: { from: field(d, "from"), to: field(d, "to") },
+                  },
                   "Đã lưu thời hạn ủy quyền.",
                 );
               }}

@@ -97,6 +97,18 @@ export function transition(source: Book, c: Command, ctx: Context) {
     if (finishBatch(source, db, review, ctx) === source) return source;
   } else if (c.action === "undoUpload") undoBatch(db, c.id, ctx);
   else applyCore(db, c, ctx);
+  if (
+    (c.action === "policy" || c.action === "upload" || c.action === "undoUpload") &&
+    JSON.stringify(source.policy) !== JSON.stringify(db.policy)
+  ) {
+    (db.policyHistory ??= []).push({
+      at: ctx.at,
+      actor,
+      source: c.action,
+      before: source.policy,
+      after: db.policy,
+    });
+  }
   db.rev++;
   return BookSchema.parse(db);
 }
@@ -123,6 +135,33 @@ function applyCore(db: Book, c: Command, { actor, at }: Context) {
       "Đang gửi xác nhận kỳ công. Hoàn tất chốt công trước khi thay đổi.",
     );
   switch (c.action) {
+    case "reminder": {
+      const muted = new Set(db.muted?.[actor] ?? []);
+      if (c.enabled) muted.delete(c.key);
+      else muted.add(c.key);
+      (db.muted ??= {})[actor] = [...muted];
+      break;
+    }
+    case "binDraft": {
+      const f = db.forms.find((x) => x.id === c.id && x.employee === actor);
+      check(
+        f && f.status === "Nháp" && !f.notes.length && !f.steps.length,
+        "Chỉ được chuyển đơn nháp của bạn chưa qua xét duyệt.",
+      );
+      db.forms = db.forms.filter((x) => x !== f);
+      (db.bin ??= []).unshift({ form: f, at });
+      break;
+    }
+    case "restoreDraft": {
+      const item = db.bin?.find((x) => x.form.id === c.id && x.form.employee === actor);
+      check(
+        item && item.form.status === "Nháp" && !db.forms.some((x) => x.id === c.id),
+        "Không thể khôi phục đơn nháp này.",
+      );
+      db.bin = db.bin?.filter((x) => x !== item);
+      db.forms.unshift(item.form);
+      break;
+    }
     case "cover":
       check(role === "manager");
       if (c.period) {
@@ -249,6 +288,7 @@ function applyCore(db: Book, c: Command, { actor, at }: Context) {
       check(f.employee === actor);
       check(Object.hasOwn(kinds, f.kind), "Loại đơn chưa cấu hình.");
       const old = db.forms.find((o) => o.id === f.id);
+      check(!db.bin?.some((x) => x.form.id === f.id), "Mã đơn không khả dụng.");
       check(!old || (old.employee === actor && old.status === "Nháp"), "Đơn đã được gửi.");
       db.forms = db.forms.filter((o) => o.id !== f.id);
       delete f.settled;
@@ -509,6 +549,10 @@ function applyCore(db: Book, c: Command, { actor, at }: Context) {
     case "policy":
       check(hr);
       modify();
+      for (const date of new Set([...db.policy.holidays, ...c.policy.holidays])) {
+        if (db.policy.holidays.includes(date) !== c.policy.holidays.includes(date))
+          check(!db.periods[period(date)]?.locked, "Không thay đổi lịch nghỉ của kỳ đã khóa.");
+      }
       db.policy = c.policy;
       break;
     case "schedule":

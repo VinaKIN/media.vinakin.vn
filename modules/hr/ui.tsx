@@ -28,7 +28,7 @@ export const screens = {
   plan: "Kế hoạch nghỉ phép",
   reports: "Tất cả báo cáo",
   schedule: "Lịch gửi báo cáo",
-  settings: "Quy định",
+  settings: "Thiết lập nhân sự",
   devices: "Thiết bị",
   audit: "Nhật ký",
   punch: "Chấm công",
@@ -55,6 +55,9 @@ export type Overlay = {
     | "review"
     | "period"
     | "settings"
+    | "preferences"
+    | "bin"
+    | "binDraft"
     | "schedule"
     | "alerts"
     | "search"
@@ -90,6 +93,7 @@ export function locationState(fallback: Page) {
   const page = Object.hasOwn(screens, name) ? (name as Page) : fallback;
   const filter = { ...empty };
   for (const k of Object.keys(filter) as (keyof Filter)[]) filter[k] = q.get(k) ?? "";
+  if (page === "settings") filter.status = q.get("section") ?? "";
   if (!Object.hasOwn(kinds, filter.kind)) filter.kind = "";
   if (!Object.hasOwn(organs, filter.org)) filter.org = "";
   if (
@@ -154,11 +158,18 @@ export function useModel(
   function go(next: Page, params: Partial<Filter> = {}, replace = false) {
     const nextFilter = { ...empty, ...params };
     const qs = new URLSearchParams(Object.entries(nextFilter).filter(([, v]) => !!v));
+    if (next === "settings" && nextFilter.status) {
+      qs.delete("status");
+      qs.set("section", nextFilter.status);
+    }
     const hash = "#" + next + (qs.size ? "?" + qs : "");
     if (replace) history.replaceState(history.state, "", hash);
     else if (location.hash !== hash) history.pushState(history.state, "", hash);
     move({ page: next, filter: nextFilter });
-    if (!replace) search("");
+    if (!replace) {
+      search("");
+      notice("");
+    }
     show(undefined);
     if (!replace) window.scrollTo(0, 0);
   }
@@ -218,6 +229,7 @@ export function useModel(
     const back = () => {
       move(locationState(initial));
       search("");
+      notice("");
       show(undefined);
     };
     const sync = () => {
