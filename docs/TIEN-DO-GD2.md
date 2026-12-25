@@ -25,6 +25,8 @@ Với vai trò Nhân sự hoặc Giám đốc, bấm **bánh răng** giữa chu�
 
 ## Giao diện dùng chung với CRM
 
+Bấm tên hoặc mũi tên của **Quản lý đơn**, **Ca làm việc**, **Chấm công** hoặc **Báo cáo** để mở và thu danh sách con. Mở nhóm khác sẽ thu nhóm trước, giữ nguyên trang, bộ lọc và từ khóa tìm kiếm. Chọn mục con để chuyển trang. Khi thanh bên đang thu gọn, bấm biểu tượng nhóm để mở rộng. Trên điện thoại, mở **Menu** rồi chọn nhóm và mục con. Mục chỉ có một trang được phép xem sẽ mở thẳng trang đó.
+
 Nhân sự dùng cùng màu sắc, phông chữ, thanh điều hướng và thẻ số liệu với **CRM Kinh doanh → Cơ hội bán hàng**. Lần đầu mở Nhân sự dùng nền sáng nếu chưa chọn giao diện. Trên cùng địa chỉ web và hồ sơ trình duyệt, bấm biểu tượng trăng hoặc mặt trời để đổi giao diện cho cả hai ứng dụng. Tùy chọn thu gọn thanh bên cũng dùng chung. **Trình bày** tạm dùng nền tối, nhấn Esc để trở lại.
 
 Trên máy tính, nhấn **Ctrl K** hoặc **⌘ K** để tìm nhân viên và đơn. Trên điện thoại, bấm **Bộ lọc** để mở hoặc thu gọn điều kiện tìm kiếm. Các thẻ lọc đang áp dụng vẫn hiển thị. Bấm **Chấm công** ở thanh dưới để vào ca hoặc ra ca.

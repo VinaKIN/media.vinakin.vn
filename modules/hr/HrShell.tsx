@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTheme, useSetting, ThemeButton } from "@/components/crm/Appearance";
 import { LauncherButton, LauncherMenu } from "@/components/crm/Launcher";
 import {
@@ -83,8 +83,10 @@ function allowed(page: Page, role: Role) {
   if (page === "devices") return ["hr", "director"].includes(role);
   return true;
 }
-function Navigation({ compact = false }: { compact?: boolean }) {
+function Navigation({ compact = false, expand }: { compact?: boolean; expand?: () => void }) {
   const { go, page, role, portable } = useHr();
+  const prefix = useId();
+  const [openGroup, setOpenGroup] = useState<Page | null>(() => section(page)?.[2][0] ?? null);
   return (
     <>
       <nav className="h-nav" aria-label="Phân hệ">
@@ -92,6 +94,10 @@ function Navigation({ compact = false }: { compact?: boolean }) {
           const list = pages.filter((p) => allowed(p, role)),
             active = list.some((p) => p === page);
           if (!list.length) return null;
+          const group = pages[0];
+          const hasChildren = list.length > 1;
+          const expanded = !compact && openGroup === group;
+          const panelId = prefix + "-" + group;
           return (
             <div key={label}>
               {!compact && groups[pages[0]] && <div className="group-label">{groups[pages[0]]}</div>}
@@ -99,19 +105,25 @@ function Navigation({ compact = false }: { compact?: boolean }) {
                 type="button"
                 title={label}
                 aria-label={label}
-                aria-current={active ? "page" : undefined}
-                onClick={() => go(list[0])}
+                aria-current={active ? (hasChildren ? "location" : "page") : undefined}
+                aria-expanded={hasChildren ? expanded : undefined}
+                aria-controls={hasChildren ? panelId : undefined}
+                onClick={() => {
+                  if (!hasChildren) return go(list[0]);
+                  if (compact) expand?.();
+                  setOpenGroup(expanded ? null : group);
+                }}
               >
                 <Icon size={18} />
                 {!compact && (
                   <>
                     <span>{label}</span>
-                    {list.length > 1 && (active ? <ChevronDown size={15} /> : <ChevronRight size={15} />)}
+                    {hasChildren && (expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />)}
                   </>
                 )}
               </button>
-              {!compact && active && list.length > 1 && (
-                <div className="h-subnav">
+              {hasChildren && (
+                <div className="h-subnav" id={panelId} hidden={!expanded}>
                   {list.map((k) => (
                     <button
                       type="button"
@@ -747,7 +759,7 @@ function Shell() {
           )}
           <LauncherButton />
         </div>
-        <Navigation compact={compact} />
+        <Navigation key={page} compact={compact} expand={collapse} />
         <button
           className="h-collapse"
           aria-label={compact ? "Mở rộng menu" : "Thu gọn menu"}
