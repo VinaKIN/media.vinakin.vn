@@ -16,7 +16,7 @@ CSV UTF-8, phân cách bằng dấu phẩy, để **ngoài thư mục mã nguồ
 
 ## Chạy
 
-Cần phiên của **Giám đốc** đã được duyệt quyền `customer:import` và `customer:create`. Phiên dài tối đa 10 phút.
+Cần phiên của **Giám đốc** đã được duyệt quyền `customer:import` và `customer:create`. Phiên dài tối đa 10 phút. Cấp hai quyền này ngay trước khi nhập: sửa hồ sơ người dùng của Giám đốc ở trang Người dùng sẽ thu lại chúng.
 
 | Biến | Nội dung |
 |---|---|

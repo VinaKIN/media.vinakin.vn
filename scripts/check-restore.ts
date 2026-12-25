@@ -26,11 +26,11 @@ async function check() {
       "select count(*)::int n from pg_class where relnamespace='crm'::regnamespace and relname in ('records','project_locks','transfer_requests','webhook_idempotency','webhook_dlq','decisions','submissions','alert_receipts','customer_profiles','web_events','web_failures','web_leads','dealers','dealer_accounts','dealer_requests','web_dossiers','web_consents','customer_imports','customer_consents','erasures') and relrowsecurity and relforcerowsecurity",
     );
     const login = await c.query(
-      "select count(*)::int n from pg_class where relnamespace in ('sys'::regnamespace,'authn'::regnamespace) and relname in ('people','teams','logins','login_events') and relrowsecurity and relforcerowsecurity",
+      "select count(*)::int n from pg_class where relnamespace in ('sys'::regnamespace,'authn'::regnamespace) and relname in ('people','teams','logins','login_events','approvals','decisions','delegations','holidays','exports') and relrowsecurity and relforcerowsecurity",
     );
     if (
       rows[0].n !== 20 ||
-      login.rows[0].n !== 4 ||
+      login.rows[0].n !== 9 ||
       new Set(checkpoints.map((x) => x.tenant)).size !== checkpoints.length
     )
       throw Error();

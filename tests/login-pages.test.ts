@@ -41,13 +41,13 @@ test("đã bật: trang Marketing mô phỏng không còn ở cùng địa chỉ
   assert.equal(r.status, 404);
 });
 test("mọi trang CRM và Chat thật đều kiểm phiên; bản công khai không gọi phần đăng nhập", () => {
-  for (const file of ["app/crm/[...path]/page.tsx", "app/crm/chat/page.tsx", "app/tai-khoan/page.tsx", "app/tai-khoan/nguoi-dung/page.tsx"])
+  for (const file of ["app/crm/[...path]/page.tsx", "app/crm/chat/page.tsx", "app/tai-khoan/page.tsx", "app/tai-khoan/nguoi-dung/page.tsx", "app/tai-khoan/duyet/page.tsx"])
     assert.match(readFileSync(file, "utf8"), /await visitor\(/, file);
   // Nhân sự chưa mở cho phiên thật. Khi mở thì phải kiểm phiên như các trang khác.
   assert.match(readFileSync("app/hr/[[...section]]/page.tsx", "utf8"), /=== "authenticated"\)\s+return[^;]+chưa được mở|await visitor\(/);
   // Để tĩnh thì trang đóng cứng theo công tắc lúc build.
-  for (const file of ["app/dang-nhap/page.tsx", "app/tai-khoan/page.tsx", "app/tai-khoan/nguoi-dung/page.tsx"])
+  for (const file of ["app/dang-nhap/page.tsx", "app/tai-khoan/page.tsx", "app/tai-khoan/nguoi-dung/page.tsx", "app/tai-khoan/duyet/page.tsx"])
     assert.match(readFileSync(file, "utf8"), /export const dynamic = "force-dynamic"/, file);
   for (const file of ["business.html", "chat.html", "hr.html", "index.html"])
-    assert.ok(!/api\/auth|dang-nhap|tai-khoan\/nguoi-dung/.test(readFileSync(file, "utf8")), file);
+    assert.ok(!/api\/auth|dang-nhap|tai-khoan\/(nguoi-dung|duyet)/.test(readFileSync(file, "utf8")), file);
 });

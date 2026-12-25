@@ -1,36 +1,20 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { fold } from "../../lib/group/chat-work";
-import { auth, is, message, moment, openPage } from "./client";
+import { auth, fromInput, is, message, moment, openPage, toInput } from "./client";
+import { useCommands } from "./commands";
+import { highRoles, needsTeam } from "./logic";
 import { positionNames, type PeopleCommand, type Person, type Position, type Team } from "./types";
 
-type Data = { people: Person[]; teams: Team[] };
+type Data = { people: Person[]; teams: Team[]; holidays: string[] };
 type Ask =
   | { kind: "edit"; person?: Person }
   | { kind: "team" }
+  | { kind: "holiday"; day?: string }
   | { kind: "reason"; title: string; note: string; command: (reason: string) => PeopleCommand };
 const states = { active: "Đang dùng", locked: "Đã khóa", left: "Đã nghỉ" } as const;
-const staffRoles: Position[] = ["director", "manager", "sale"];
-const needsTeam = (role: Position) => role === "manager" || role === "sale";
-
-// Ô ngày giờ của trình duyệt theo giờ Việt Nam, bất kể máy đặt múi giờ nào.
-const toInput = (iso: string | null) => (iso ? new Date(Date.parse(iso) + 7 * 3600000).toISOString().slice(0, 16) : "");
-const fromInput = (value: string) => (value ? new Date(value + ":00+07:00").toISOString() : null);
-
-function Box({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
-  return (
-    <dialog ref={ref} className="id-dialog" aria-label={title} onCancel={(e) => (e.preventDefault(), close())}>
-      <h2>{title}</h2>
-      {children}
-    </dialog>
-  );
-}
+const staffRoles: Position[] = ["director", "manager", "sale", "accountant", "warehouse"];
 
 function Editor({ person, teams, busy, save }: { person?: Person; teams: Team[]; busy: boolean; save: (c: PeopleCommand) => void }) {
   const [kind, setKind] = useState(person?.kind ?? "staff");
@@ -64,7 +48,7 @@ function Editor({ person, teams, busy, save }: { person?: Person; teams: Team[];
         <input name="email" type="email" defaultValue={person?.email} maxLength={254} required aria-describedby="id-mail" />
       </label>
       <small id="id-mail">
-        {person?.linked ? "Đã gắn với tài khoản Google. Đổi email ở đây không đổi người đăng nhập." : "Người này vào được CRM từ lần đăng nhập đầu tiên bằng đúng email này."}
+        {person?.linked ? "Đã gắn với tài khoản Google. Đổi email thì người này bị đăng xuất và phải vào lại bằng email mới." : "Người này vào được CRM từ lần đăng nhập đầu tiên bằng đúng email này."}
       </small>
       {!person && (
         <fieldset>
@@ -102,6 +86,7 @@ function Editor({ person, teams, busy, save }: { person?: Person; teams: Team[];
               )}
             </div>
           ))}
+          {roles.some((x) => highRoles.includes(x)) && <small>Vai trò Giám đốc, QLKD, Kế toán có hiệu lực khi Giám đốc xác nhận.</small>}
           {!teams.length && <small>Chưa có đội nào. Đóng hộp này và bấm “Thêm đội” trước.</small>}
         </fieldset>
       )}
@@ -125,16 +110,13 @@ function Editor({ person, teams, busy, save }: { person?: Person; teams: Team[];
 export function People() {
   const [data, setData] = useState<Data>();
   const [ask, setAsk] = useState<Ask>();
-  const [waiting, setWaiting] = useState<PeopleCommand>();
-  const [error, setError] = useState("");
-  const [done, setDone] = useState("");
-  const [busy, hold] = useState(false);
+  const [down, setDown] = useState("");
   const [query, setQuery] = useState("");
   const load = useCallback(
     () =>
       auth<Data>("people").then(setData, (e) => {
         if (is(e, "NO_SESSION")) openPage("/dang-nhap?ve=/tai-khoan/nguoi-dung");
-        else setError(message(e));
+        else setDown(message(e));
       }),
     [],
   );
@@ -147,63 +129,15 @@ export function People() {
   }, [data, query]);
   const teams = new Map(data?.teams.map((t) => [t.id, t.name]));
 
-  async function run(command: PeopleCommand) {
-    if (busy) return;
-    hold(true);
-    setError("");
-    setDone("");
-    try {
-      await auth("people", command);
-      setAsk(undefined);
-      setWaiting(undefined);
-      setDone("Đã lưu.");
-      await load();
-    } catch (e) {
-      // Giữ nguyên việc đang làm, hỏi mã rồi làm tiếp.
-      if (is(e, "REAUTH_REQUIRED")) setWaiting(command);
-      else {
-        setError(message(e));
-        if (is(e, "CONFLICT")) {
-          setAsk(undefined);
-          await load();
-        }
-      }
-    } finally {
-      hold(false);
-    }
-  }
-  async function confirm(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const code = String(new FormData(e.currentTarget).get("code")).trim();
-    const command = waiting;
-    if (busy || !command) return;
-    hold(true);
-    setError("");
-    let ok = false;
-    try {
-      await auth("confirm", { code });
-      ok = true;
-    } catch (x) {
-      setError(message(x));
-    } finally {
-      hold(false);
-    }
-    if (ok) {
-      setWaiting(undefined);
-      await run(command);
-    }
-  }
-  const close = () => {
-    setAsk(undefined);
-    setWaiting(undefined);
-    setError("");
-  };
-  const problem = (
-    <p role="alert" className="id-error" hidden={!error}>
-      {error}
-    </p>
-  );
-  if (!data) return error ? problem : <p role="status">Đang tải…</p>;
+  const { run, busy, done, problem, dialog } = useCommands<PeopleCommand>("people", load, () => setAsk(undefined));
+  if (!data)
+    return down ? (
+      <p role="alert" className="id-error">
+        {down}
+      </p>
+    ) : (
+      <p role="status">Đang tải…</p>
+    );
   return (
     <>
       {!ask && problem}
@@ -221,6 +155,7 @@ export function People() {
         <button type="button" className="id-second" onClick={() => setAsk({ kind: "team" })}>
           Thêm đội
         </button>
+        <Link href="/tai-khoan/duyet" prefetch={false}>Việc chờ Giám đốc xác nhận</Link>
       </div>
       <p>
         {shown.length} người{data.teams.length ? " · Đội: " + data.teams.map((t) => t.name).join(", ") : " · Chưa có đội"}
@@ -307,44 +242,50 @@ export function People() {
         })}
       </ul>
       {!shown.length && <p>Không có người nào khớp. Thử tên khác hoặc xóa ô tìm.</p>}
-      {ask && (
-        <Box title={ask.kind === "edit" ? (ask.person ? "Sửa " + ask.person.name : "Thêm người") : ask.kind === "team" ? "Thêm đội" : ask.title} close={close}>
-          {waiting && (
-            <form onSubmit={(e) => void confirm(e)}>
-              <p>Việc này cần xác nhận. Nhập mã 6 số trên điện thoại, hoặc một mã dự phòng. Chưa cài thì vào trang Tài khoản để cài.</p>
+      <section>
+        <h2>Ngày lễ</h2>
+        <p>Hạn 24 giờ của việc chờ duyệt không tính các ngày này. Trưa thứ Bảy đến 8 giờ sáng thứ Hai đã tự trừ.</p>
+        <ul className="id-list">
+          {data.holidays.map((day) => (
+            <li key={day}>
+              <span>{day.split("-").reverse().join("/")}</span>
+              <button type="button" className="id-second" aria-label={"Bỏ ngày lễ " + day.split("-").reverse().join("/")} onClick={() => setAsk({ kind: "holiday", day })}>
+                Bỏ
+              </button>
+            </li>
+          ))}
+        </ul>
+        {!data.holidays.length && <p>Chưa cấu hình ngày lễ nào.</p>}
+        <button type="button" className="id-second" onClick={() => setAsk({ kind: "holiday" })}>
+          Thêm ngày lễ
+        </button>
+      </section>
+      {ask &&
+        dialog(
+          ask.kind === "edit" ? (ask.person ? "Sửa " + ask.person.name : "Thêm người") : ask.kind === "team" ? "Thêm đội" : ask.kind === "holiday" ? (ask.day ? "Bỏ ngày lễ" : "Thêm ngày lễ") : ask.title,
+          ask.kind === "edit" ? (
+            <Editor person={ask.person} teams={data.teams} busy={busy} save={(c) => void run(c)} />
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const text = String(new FormData(e.currentTarget).get("text"));
+                void run(ask.kind === "team" ? { op: "team", name: text } : ask.kind === "holiday" ? { op: "holiday", day: text, off: !ask.day } : ask.command(text));
+              }}
+            >
+              {ask.kind === "reason" && <p>{ask.note}</p>}
               <label>
-                Mã xác nhận
-                <input name="code" autoComplete="one-time-code" minLength={6} maxLength={80} required autoFocus />
-              </label>
-              <button disabled={busy}>Xác nhận và lưu</button>
-            </form>
-          )}
-          <div hidden={!!waiting}>
-            {ask.kind === "edit" ? (
-              <Editor person={ask.person} teams={data.teams} busy={busy} save={(c) => void run(c)} />
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const text = String(new FormData(e.currentTarget).get("text"));
-                  void run(ask.kind === "team" ? { op: "team", name: text } : ask.command(text));
-                }}
-              >
-                {ask.kind === "reason" && <p>{ask.note}</p>}
-                <label>
-                  {ask.kind === "team" ? "Tên đội" : "Lý do"}
+                {ask.kind === "team" ? "Tên đội" : ask.kind === "holiday" ? "Ngày" : "Lý do"}
+                {ask.kind === "holiday" ? (
+                  <input name="text" type="date" defaultValue={ask.day} readOnly={!!ask.day} required autoFocus />
+                ) : (
                   <input name="text" maxLength={ask.kind === "team" ? 80 : 200} required autoFocus />
-                </label>
-                <button disabled={busy}>{ask.kind === "team" ? "Thêm" : "Xác nhận"}</button>
-              </form>
-            )}
-          </div>
-          {problem}
-          <button type="button" className="id-second" onClick={close}>
-            Đóng
-          </button>
-        </Box>
-      )}
+                )}
+              </label>
+              <button disabled={busy}>{ask.kind === "team" || (ask.kind === "holiday" && !ask.day) ? "Thêm" : "Xác nhận"}</button>
+            </form>
+          ),
+        )}
     </>
   );
 }

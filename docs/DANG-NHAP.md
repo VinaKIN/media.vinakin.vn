@@ -2,12 +2,13 @@
 
 **Trạng thái: đã có mã, mặc định tắt.** Chưa thử với Google thật, chưa có máy chủ và tên miền. Khi tắt, mọi trang chạy như trước.
 
-Đăng nhập được chưa có nghĩa là xem được dữ liệu. Quyền theo từng vai trò phải được duyệt và cấp riêng; chưa cấp thì các màn hình báo không có quyền đọc.
+Vai trò quyết định người đó xem và làm được gì, theo [bảng quyền](QUYEN-VA-DUYET.md). Gán vai trò xong là có quyền, không cấp tay từng người.
 
 ## Người dùng thấy gì
 
 - Mở CRM hoặc Chat khi chưa có phiên thì về trang **Đăng nhập CRM**, bấm **Đăng nhập bằng Google**, xong quay lại đúng trang đang mở.
 - Google không cho đăng nhập trong khung của Zalo hay Facebook. Trang báo mở bằng Chrome hoặc Safari và có nút chép liên kết.
+- Trang **Chờ duyệt**: việc đang chờ mình quyết định, việc mình đã gửi, và giao việc duyệt cho người khác khi vắng mặt.
 - Trang **Tài khoản**: đổi vai trò đang dùng, xem các máy đang đăng nhập, đăng xuất một máy hoặc mọi máy, cài mã 6 số.
 - Không dùng 12 giờ thì phải đăng nhập lại. Dài nhất 7 ngày.
 
@@ -15,7 +16,9 @@
 
 Trang **Người dùng** chỉ dành cho tài khoản Quản trị. Tài khoản này không xem được khách, đơn hay giá.
 
-**Rủi ro còn lại, cần biết:** ai quản lý người dùng thì quyết được ai đăng nhập vào tài khoản nào. Quản trị có thể gỡ tài khoản Google của một người rồi đổi sang email khác, và người cầm email đó sẽ vào bằng quyền của người kia. Hệ thống không chặn việc này, nhưng ghi dấu riêng trong nhật ký (`reset_google`, `person_email`). Giám đốc nên cử người không phải Quản trị xem hai dấu này định kỳ.
+**Việc cần Giám đốc xác nhận:** cấp vai trò Giám đốc, QLKD, Kế toán; đổi đội của QLKD; đổi email hoặc gỡ Google của người đang giữ các vai trò đó; cho người đã nghỉ hẳn quay lại với các vai trò đó. Quản trị gửi, Giám đốc xem email và vai trò cũ, mới rồi nhập mã 6 số để duyệt. Trước lúc đó chưa có gì thay đổi. Giám đốc đầu tiên của công ty thì tạo được ngay.
+
+**Rủi ro còn lại, cần biết:** với người chỉ có vai trò Sale hoặc Kho, Quản trị vẫn tự gỡ Google và đổi email được, nên có thể cho người khác vào bằng quyền của người đó. Việc này để lại dấu riêng trong nhật ký (`reset_google`, `person_email`). Đổi email luôn gỡ tài khoản Google cũ và đăng xuất người đó, nên người giữ email cũ không còn vào được. Giám đốc nên cử người không phải Quản trị xem hai dấu này định kỳ.
 
 1. **Thêm đội**, rồi **Thêm người**: tên, email công ty, vai trò, đội. Người đó vào được từ lần đăng nhập đầu tiên bằng đúng email này. Sau lần đầu, CRM nhận người theo mã tài khoản Google, không theo email.
 2. **Khóa** thì mọi máy của người đó mất phiên ngay ở lần bấm tiếp theo. Nhớ khóa cả tài khoản Google.
@@ -28,7 +31,7 @@ Mỗi lần thêm, sửa, khóa cần xác nhận bằng mã 6 số; một lần
 
 Người vận hành làm, theo thứ tự. Không gửi khóa qua chat, không ghi vào kho mã.
 
-1. Chạy migration 015 bằng role migration.
+1. Chạy migration 015 và 016 bằng role migration.
 2. Tạo hai login riêng: một login thuộc đúng nhóm `crm_login`, một login thuộc đúng nhóm `crm_runtime`. Cả hai là `NOSUPERUSER NOBYPASSRLS`, không thuộc nhóm nào khác. Đặt `role` mặc định của mỗi login là nhóm đó. Đặt nhầm thì CRM từ chối chạy. Giữ kỹ kết nối của login `crm_login`: ai có nó thì tạo được phiên của bất kỳ người nào, không cần mã 6 số.
 3. Trong Google Cloud của công ty: màn hình xin quyền loại **Internal**, tạo OAuth client loại Web, địa chỉ quay về `https://TÊN-MIỀN/api/auth/callback`. Bắt buộc xác minh hai bước cho mọi tài khoản.
 4. Đặt biến môi trường:
@@ -54,7 +57,8 @@ Người vận hành làm, theo thứ tự. Không gửi khóa qua chat, không 
 npx --no-install tsx scripts/first-admin.ts MÃ-CÔNG-TY email@tên-miền "Họ và tên"
 ```
 
-7. Người đó đăng nhập và cài mã 6 số trong 10 phút đầu, cất 8 mã dự phòng, rồi tạo Quản trị thứ hai.
+7. Người đó đăng nhập và cài mã 6 số trong 10 phút đầu, cất 8 mã dự phòng, rồi tạo Quản trị thứ hai và Giám đốc đầu tiên. Giám đốc cài mã 6 số ngay, vì mọi vai trò cao sau đó chờ người này xác nhận.
+8. Nhập ngày lễ ở cuối trang Người dùng.
 
 Mất khóa ở `CRM_AUTH_KEY_FILE` thì mọi người phải cài lại mã 6 số. Sao lưu khóa riêng, không để cùng bản sao lưu cơ sở dữ liệu.
 
