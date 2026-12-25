@@ -1,3 +1,4 @@
+import { csrfHeader } from "../../lib/crm/csrf";
 import {
   useEffect,
   useMemo,
@@ -160,7 +161,7 @@ export function useGroup(live: boolean, portal: boolean, sessionKey = roleKey) {
           input.op === "publish" ? "/api/media" : "/api/group",
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...csrfHeader() },
             body: JSON.stringify(c.data),
           },
         );

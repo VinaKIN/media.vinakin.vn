@@ -32,7 +32,18 @@ export async function localDatabase(t: TestContext) {
       },
     };
   };
-  const pool = (role: string) => ({ connect: () => connect(role) }) as unknown as Pool;
+  const pool = (role: string) =>
+    ({
+      connect: () => connect(role),
+      async query(sql: string, values?: unknown[]) {
+        const c = await connect(role);
+        try {
+          return await c.query(sql, values);
+        } finally {
+          c.release();
+        }
+      },
+    }) as unknown as Pool;
   const admin = {
     async query(sql: string, values?: unknown[]) {
       const c = await connect("postgres");
@@ -43,5 +54,5 @@ export async function localDatabase(t: TestContext) {
       }
     },
   };
-  return { admin, runtime: pool("crm_runtime"), intake: pool("crm_intake") };
+  return { admin, runtime: pool("crm_runtime"), intake: pool("crm_intake"), login: pool("crm_login") };
 }

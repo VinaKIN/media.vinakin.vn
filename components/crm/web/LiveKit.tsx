@@ -1,4 +1,5 @@
 "use client";
+import { csrfHeader } from "../../../lib/crm/csrf";
 // Khung dùng chung của các màn live: gọi /api/web, danh sách từng trang, ngăn chi tiết và biểu mẫu.
 import {
   useCallback,
@@ -30,7 +31,7 @@ export async function call<T extends z.ZodType>(shape: T, query: string, body?: 
     cache: "no-store",
     ...(body && {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...csrfHeader() },
       body: JSON.stringify(body),
     }),
   });

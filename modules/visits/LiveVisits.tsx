@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Board } from "./Board";
 import { CapturePanel } from "./CapturePanel";
+import { csrfHeader } from "../../lib/crm/csrf";
 import { endpoints, type Snapshot } from "./api";
 import { parcels } from "./queue";
 import { command, hasOpen, transition, type Command, type Trip } from "./logic/routes";
@@ -20,7 +21,7 @@ async function api<T>(name: string, scope = "", body?: unknown, key = ""): Promi
     credentials: "same-origin",
     cache: "no-store",
     redirect: "error",
-    headers: body ? { "Content-Type": "application/json", "X-Visit-Scope": scope, "Idempotency-Key": key } : {},
+    headers: body ? { "Content-Type": "application/json", "X-Visit-Scope": scope, "Idempotency-Key": key, ...csrfHeader() } : {},
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await r.json().catch(() => null);

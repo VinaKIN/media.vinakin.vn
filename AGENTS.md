@@ -12,7 +12,7 @@ Nếu có thư mục `.agents/` trên máy: đọc `.agents/README.md` và `.age
 4. Giữ nguyên số liệu xuất ra từ lib/crm/presentation.ts. Chế độ "Trình bày" 5 trang luôn dùng số cố định đó, không đọc dữ liệu người dùng nhập.
 5. Khi live = true: không tạo, đọc hoặc hiện dữ liệu demo.
 6. Không đổi định dạng các khóa vk.crm.demo.customers.v1, vk.group.demo.v1, vk.group.position. Luồng công trình/đại lý trong lib/group là luồng riêng, không gộp vào cơ hội hay đơn hàng.
-7. Không sửa db/, app/api/, chatbot-worker/, lib/crm/security.ts, guard.ts, records.ts, delivery.ts, release.ts.
+7. Không sửa db/, app/api/, chatbot-worker/, lib/crm/security.ts, guard.ts, records.ts, delivery.ts, release.ts. Ngoại lệ chủ dự án duyệt 24/12/2026 cho đăng nhập web: migration 015, app/api/auth và riêng nhánh phiên web trong guard.ts.
 8. Không gọi dịch vụ ngoài, không gửi email/Zalo/SMS, không gọi AI, không xin GPS hay camera. Không thêm thư viện.
 9. Mọi tên, giá, khách, số điện thoại, đơn hàng đều phải là giả định. Không chép dữ liệu từ AMIS. Email dùng @example.test. Không hiện giá vốn, giá mua, lãi gộp ở bất cứ đâu.
 10. Ràng buộc từ test hiện có, tính trên HTML render lần đầu:
