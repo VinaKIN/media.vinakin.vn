@@ -24,8 +24,8 @@ export function useNotices() {
     { layout, change } = useLayout(),
     { alerts, seen } = usePinAlerts();
   const all = useMemo(
-      () => notices(db, role, today, now),
-      [db, role, today, now],
+      () => notices(db, role, today, now, layout.remind),
+      [db, role, today, now, layout.remind],
     ),
     { listed, fresh } = sortNotices(all, layout.noted, today);
   const mark = (ids: string[], until?: string) =>
@@ -64,6 +64,12 @@ export function NoticeList({
         </div>
       ))}
       {!listed.length && !alerts.length && <p>Không còn thông báo nào.</p>}
+      <a
+        className="sx-link"
+        href={m.href("crm-all", { tab: "Thiết lập", section: "reminders" })}
+      >
+        Chọn nhóm được nhắc
+      </a>
       {noticeGroups.map((group) => {
         const items = listed.filter((x) => x.group === group),
           left = items.filter((x) => fresh.includes(x));

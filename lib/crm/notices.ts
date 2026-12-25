@@ -13,6 +13,12 @@ import {
 } from "./after-view";
 import { answerDue, answerText, callsOff } from "./web-view";
 import { lateLot } from "./lots";
+import {
+  expiring,
+  forgotten,
+  heldOrders,
+} from "../../modules/settings/logic/watch";
+import { docsOf } from "../../modules/settings/public";
 
 export const noticeGroups = [
   "Chờ tôi duyệt",
@@ -24,10 +30,32 @@ export const noticeGroups = [
   "Chăm sóc quá hạn",
   "Khách web quá hạn phản hồi",
   "Lô hàng về trễ",
+  "Hết hạn giữ hàng",
+  "Báo giá sắp hết hạn",
+  "Nháp bị quên",
 ] as const;
+export type NoticeGroup = (typeof noticeGroups)[number];
+// Groups that may speak up some days before the day itself.
+export const early: Partial<Record<NoticeGroup, number>> = {
+  "Đơn đến hạn thu": 7,
+  "Đến giờ hôm nay": 0,
+  "Hết hạn giữ hàng": 0,
+  "Báo giá sắp hết hạn": 3,
+};
+// What one role chose on this browser: groups turned off, days ahead.
+export type Remind = { off: string[]; ahead: Record<string, number> };
+export const daysAhead = (
+  db: DB,
+  group: NoticeGroup,
+  remind?: Pick<Remind, "ahead">,
+) =>
+  remind?.ahead[group] ??
+  (group === "Báo giá sắp hết hạn"
+    ? docsOf(db.settings).quoteWarn
+    : (early[group] ?? 0));
 export type Notice = {
   id: string;
-  group: (typeof noticeGroups)[number];
+  group: NoticeGroup;
   record: Row;
   title: string;
   info: string;
@@ -40,9 +68,11 @@ export function notices(
   role: Role,
   today: string,
   now?: string,
+  remind?: Remind,
 ): Notice[] {
   if (role === "dealer") return [];
-  const result: Notice[] = [];
+  const result: Notice[] = [],
+    ahead = (group: NoticeGroup) => daysAhead(db, group, remind);
   const push = (
     group: Notice["group"],
     record: Row,
@@ -100,7 +130,10 @@ export function notices(
     if (!debt(o)) continue;
     const plan = dues(o).filter((x) => x.amount > 0),
       late = plan.filter((x) => x.date < today),
-      soon = plan.filter((x) => x.date >= today && days(today, x.date) <= 7);
+      soon = plan.filter(
+        (x) =>
+          x.date >= today && days(today, x.date) <= ahead("Đơn đến hạn thu"),
+      );
     if (late.length)
       push(
         "Công nợ quá hạn",
@@ -119,12 +152,17 @@ export function notices(
       );
   }
   for (const a of list(db, "activity")) {
-    if (!isOpenTask(a) || a.date > today || callsOff(db, a)) continue;
+    if (
+      !isOpenTask(a) ||
+      days(today, a.date) > ahead("Đến giờ hôm nay") ||
+      callsOff(db, a)
+    )
+      continue;
     push(
       a.date < today ? "Hoạt động quá hạn" : "Đến giờ hôm nay",
       a,
       a.name,
-      [a.group, a.date < today ? vi(a.date) : a.time || "Cả ngày", a.rep]
+      [a.group, a.date === today ? a.time || "Cả ngày" : vi(a.date), a.rep]
         .filter(Boolean)
         .join(" · "),
       a.date + (a.time ?? ""),
@@ -149,7 +187,35 @@ export function notices(
           (r.org ?? "") + " · hẹn " + vi(r.eta),
           r.eta!,
         );
-  return result;
+  for (const { order: o, until, left } of heldOrders(db, today))
+    if (left <= ahead("Hết hạn giữ hàng"))
+      push(
+        "Hết hạn giữ hàng",
+        o,
+        o.id + " · " + o.name,
+        (left < 0 ? "Quá hạn " + -left + " ngày" : "Giữ đến " + vi(until)) +
+          " · hàng chưa tự nhả",
+        until,
+      );
+  for (const q of expiring(db, today, ahead("Báo giá sắp hết hạn")))
+    push(
+      "Báo giá sắp hết hạn",
+      q,
+      q.id + " · " + q.name,
+      "Hiệu lực đến " + vi(q.until),
+      q.until!,
+    );
+  for (const r of forgotten(db, today))
+    push(
+      "Nháp bị quên",
+      r,
+      r.id + " · " + r.name,
+      "Nháp từ " + vi(r.date) + (r.rep ? " · " + r.rep : ""),
+      r.date,
+    );
+  return remind?.off.length
+    ? result.filter((x) => !remind.off.includes(x.group))
+    : result;
 }
 export function sortNotices(all: Notice[], noted: Noted[], today: string) {
   const known = new Map(noted.map((n) => [n.id, n]));

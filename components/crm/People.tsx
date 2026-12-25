@@ -1,14 +1,14 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useSales } from "./useSales";
 import {
   Tabs,
   Field,
+  ListField,
   NewButton,
   Grid,
   Dialog,
   Facts,
   Timeline,
-  options,
   read,
   Missing,
   type Column,
@@ -18,6 +18,7 @@ import { Toggle } from "./Products";
 import { RecordDialog } from "./record/RecordDialog";
 import { Care, QuickEdit } from "./record/ListViews";
 import { CustomerListTabs } from "./after/Leads";
+import { BulkCustomers } from "./DataGaps";
 import { dealLists } from "./web/Sites";
 import { dealerTab, isDealer } from "../../lib/crm/dealers";
 import { siteTab } from "../../lib/crm/web-view";
@@ -55,25 +56,25 @@ import {
   recordCounts,
 } from "./record/RecordTabs";
 import { Handover } from "./SalesChecks";
-import { RecordLink } from "./RecordLink";
+import { ContactForm, CustomerForm } from "./record/PersonForms";
+import { DealForm } from "./relations/NewDeal";
+import { MoreFacts } from "../../shared/record/RecordFields";
+import { StagesForm } from "../../modules/settings/pages/Rules";
+import { Bin } from "../../modules/settings/pages/Data";
 import {
-  buyers,
-  industries,
-  legalForms,
-  payTerms,
-  reasons,
-  scales,
-  isOpenTask,
-  steps,
-  type Row,
-} from "../../lib/crm/sales-model";
+  gaps,
+  isNeed,
+  needs,
+  type Need,
+} from "../../modules/settings/logic/quality";
+import { RecordLink } from "./RecordLink";
+import { isOpenTask, steps, type Row } from "../../lib/crm/sales-model";
 import {
   cash,
   short,
   vi,
   sum,
   ensure,
-  makeLine,
   total,
   pipeline,
   dealLane,
@@ -82,13 +83,9 @@ import {
 } from "../../lib/crm/sales-calc";
 import { figuresOf } from "../../lib/crm/customer-360";
 import { reps } from "../../lib/crm/presentation";
-import {
-  parseSheet,
-  pasteColumns,
-  parseCustomer,
-  searchKey,
-} from "../../lib/crm/customer-demo";
+import { parseSheet, pasteColumns } from "../../lib/crm/customer-demo";
 import { type Action } from "../../lib/crm/sales-store";
+import { ImportButton } from "./ImportButton";
 export function Reason({
   row,
   action,
@@ -135,504 +132,19 @@ export function Reason({
           .join(" · ")}
       </p>
       <div className="sx-fields">
-        <Field
-          name="reason"
-          label={action === "finish" ? "Kết quả" : "Lý do"}
-          options={action === "lose" ? reasons : undefined}
-          required
-        />
+        {action === "lose" ? (
+          <ListField name="reason" list="lose" label="Lý do" required />
+        ) : (
+          <Field
+            name="reason"
+            label={action === "finish" ? "Kết quả" : "Lý do"}
+            required
+          />
+        )}
         {action === "reschedule" && (
           <Field name="date" type="date" label="Ngày mới" required />
         )}
       </div>
-    </Dialog>
-  );
-}
-function PeopleForm({
-  kind,
-  r,
-}: {
-  kind: "customer" | "contact" | "deal";
-  r?: Row;
-}) {
-  const m = useSales(),
-    p = m.params,
-    from = m.db[p.from],
-    client = from?.kind === "customer" ? from.id : from?.customer;
-  const copied = !r && m.db[p.copy]?.kind === kind ? m.db[p.copy] : undefined;
-  const source = r ?? copied;
-  const [customer, pick] = useState(source?.customer ?? client ?? "");
-  const [duplicate, flag] = useState(""),
-    [more, again] = useState(false),
-    [rev, bump] = useState(0);
-  const [lines, items] = useState(
-    source?.lines?.map((l) => ({ ...l, delivered: 0 })) ??
-      (p.sku && m.db[p.sku]?.kind === "product"
-        ? (p.sizes || "0x0x1").split(",").flatMap((s) => {
-            const [w, h, n] = s.split("x").map(Number);
-            return w >= 0 &&
-              h >= 0 &&
-              n > 0 &&
-              n <= 1e6 &&
-              Number.isSafeInteger(w) &&
-              Number.isSafeInteger(h)
-              ? [makeLine(m.db[p.sku], n, m.today, w, h)]
-              : [];
-          })
-        : []),
-  );
-  const [sku, choose] = useState("SP-01"),
-    [qty, amount] = useState(1);
-  const label = {
-    customer: "khách hàng",
-    contact: "liên hệ",
-    deal: "cơ hội",
-  }[kind];
-  const id = r?.id ?? m.next(kind);
-  const chosen = m.db[customer];
-  return (
-    <Dialog
-      key={rev}
-      title={(r ? "Cập nhật " : "Thêm ") + label}
-      save={kind === "customer" ? "Lưu khách hàng" : "Lưu"}
-      onSave={(f) => {
-        const get = (k: string) => read(f, k),
-          name = get("name"),
-          rep = m.leader ? get("rep") || chosen?.rep || reps[0] : reps[0];
-        const common = { kind, name, phone: get("phone"), email: get("email") };
-        if (kind === "customer" || kind === "contact") {
-          const ok = parseCustomer(common);
-          ensure(
-            ok.success,
-            ok.error?.issues[0]?.message ?? "Kiểm tra thông tin.",
-          );
-          const dup = m
-            .rows(kind)
-            .find(
-              (x) =>
-                x.id !== id &&
-                ((common.phone &&
-                  x.phone?.replace(/\D/g, "") ===
-                    common.phone.replace(/\D/g, "")) ||
-                  (common.email &&
-                    x.email?.toLowerCase() === common.email.toLowerCase()) ||
-                  (kind === "customer" &&
-                    searchKey(x.name) === searchKey(name))),
-            );
-          const token = JSON.stringify(common);
-          if (dup && duplicate !== token) {
-            flag(token);
-            throw Error(
-              "Có thể trùng " +
-                dup.id +
-                ". Kiểm tra trước khi bấm lưu lần nữa.",
-            );
-          }
-        }
-        const data: Partial<Row> =
-          kind === "customer"
-            ? {
-                ...common,
-                rep,
-                city: get("city"),
-                group: get("group"),
-                source: get("source"),
-                address: get("address"),
-                credit:
-                  get("credit") === "" ? undefined : Number(get("credit")),
-                days: Number(get("days")),
-                contact: get("contact"),
-                taxId: get("taxId"),
-                shortName: get("shortName"),
-                legal: get("legal"),
-                industry: get("industry"),
-                scale: get("scale"),
-                shipping: get("shipping"),
-                terms: get("terms"),
-                // Keep a parent the current role cannot see.
-                parent:
-                  get("parent") ||
-                  (r?.parent && !m.db[r.parent] ? r.parent : undefined),
-              }
-            : kind === "contact"
-              ? {
-                  ...common,
-                  customer,
-                  main: f.has("main"),
-                  job: get("job"),
-                  channel: get("channel"),
-                  birthday: get("birthday"),
-                }
-              : {
-                  kind,
-                  customer,
-                  name,
-                  rep: get("pool") ? "" : rep,
-                  next: get("next") || undefined,
-                  verification: get("verification"),
-                  proposal: get("proposal"),
-                  feedback: get("feedback"),
-                  due: get("due") || undefined,
-                  rival: get("rival"),
-                  eta: get("eta") || undefined,
-                  stockCheck: f.has("stockCheck"),
-                  lines,
-                  amount: Number(get("amount")),
-                };
-        data.note = get("note");
-        if (kind === "customer" && !r) {
-          const parsed = parseCustomer({
-            ...data,
-            type: data.group,
-            notes: data.note,
-          });
-          ensure(parsed.success, "Kiểm tra hồ sơ.");
-          if (
-            m.addCustomers([parsed.data], {
-              credit: data.credit,
-              days: data.days,
-              shortName: data.shortName,
-              legal: data.legal,
-              industry: data.industry,
-              scale: data.scale,
-              shipping: data.shipping,
-              terms: data.terms,
-              parent: data.parent,
-            })
-          ) {
-            if (more) {
-              bump(rev + 1);
-              again(false);
-              flag("");
-            } else m.close();
-          }
-          return;
-        }
-        if (m.run({ id, action: "save", data }, "Đã lưu " + id))
-          m.set({ view: id, edit: "", from: "", op: "" }, true);
-      }}
-      bar={
-        !r &&
-        kind === "customer" && (
-          <button type="submit" onClick={() => again(true)}>
-            Lưu và thêm tiếp
-          </button>
-        )
-      }
-    >
-      <div className="sx-fields" key={rev}>
-        {kind !== "customer" && (
-          <label>
-            Khách hàng *
-            <select
-              name="customer"
-              value={customer}
-              onChange={(e) => pick(e.target.value)}
-              required
-            >
-              <option value="">Chọn khách hàng</option>
-              {m
-                .rows("customer")
-                .filter((x) => x.active)
-                .map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name} · {x.id}
-                  </option>
-                ))}
-            </select>
-          </label>
-        )}
-        <Field
-          name="name"
-          label={
-            kind === "customer"
-              ? "Tên khách hàng / doanh nghiệp"
-              : kind === "contact"
-                ? "Người liên hệ"
-                : kind === "deal"
-                  ? "Tên cơ hội"
-                  : "Nội dung"
-          }
-          required
-          value={source?.name}
-        />
-        {kind !== "contact" && (
-          <Field
-            key={customer}
-            name="rep"
-            label="Nhân viên phụ trách"
-            options={m.leader ? reps : [reps[0]]}
-            disabled={!m.leader}
-            value={source?.rep || chosen?.rep || reps[0]}
-          />
-        )}
-        {(kind === "customer" || kind === "contact") && (
-          <>
-            <Field
-              name="phone"
-              label="Số điện thoại"
-              type="tel"
-              value={source?.phone}
-            />
-            <Field
-              name="email"
-              label="Email"
-              type="email"
-              value={source?.email}
-            />
-          </>
-        )}
-        {kind === "customer" && (
-          <>
-            {m.leader && r && <Handover row={r} />}
-            <Field
-              name="group"
-              label="Nhóm khách"
-              value={source?.group}
-              options={buyers}
-            />
-            <Field
-              name="legal"
-              label="Loại hình"
-              value={source?.legal}
-              options={legalForms}
-            />
-            <Field
-              name="shortName"
-              label="Tên viết tắt"
-              value={source?.shortName}
-            />
-            <Field name="taxId" label="Mã số thuế" value={source?.taxId} />
-            <Field
-              name="industry"
-              label="Ngành nghề"
-              value={source?.industry}
-              options={industries}
-            />
-            <Field
-              name="scale"
-              label="Quy mô doanh thu"
-              value={source?.scale}
-              options={scales}
-            />
-            <Field
-              name="parent"
-              label="Công ty mẹ"
-              value={source?.parent}
-              options={options(
-                m.rows("customer").filter((x) => x.id !== id && !x.mergedInto),
-              )}
-            />
-            <Field
-              name="contact"
-              label="Người liên hệ"
-              value={source?.contact}
-            />
-            <Field name="city" label="Tỉnh/thành" value={source?.city} />
-            <Field name="source" label="Nguồn" value={source?.source} />
-            <Field
-              name="address"
-              label="Địa chỉ hóa đơn"
-              value={source?.address}
-            />
-            <div className="cx-ship">
-              <Field
-                name="shipping"
-                label="Địa chỉ giao hàng"
-                value={source?.shipping}
-              />
-              <button
-                type="button"
-                onClick={(e) => {
-                  const box = e.currentTarget.form!.elements,
-                    at = (k: string) => box.namedItem(k) as HTMLInputElement;
-                  at("shipping").value = at("address").value;
-                }}
-              >
-                Chép từ địa chỉ hóa đơn
-              </button>
-            </div>
-            <Field
-              name="terms"
-              label="Điều khoản thanh toán"
-              value={source?.terms}
-              options={payTerms}
-            />
-            <Field
-              name="credit"
-              type="number"
-              label="Hạn mức nợ (đ)"
-              value={source?.credit}
-            />
-            <Field
-              name="days"
-              type="number"
-              label="Số ngày nợ"
-              value={source?.days}
-            />
-          </>
-        )}
-        {kind === "contact" && (
-          <>
-            <Field
-              name="job"
-              label="Vai trò quyết định"
-              options={Array.from(
-                new Set([
-                  "Người quyết định",
-                  "Kỹ thuật",
-                  "Mua hàng",
-                  "Kế toán",
-                  source?.job || "Khác",
-                ]),
-              )}
-              value={source?.job}
-            />
-            <Field
-              name="channel"
-              label="Kênh ưu tiên"
-              value={source?.channel}
-              options={["Điện thoại", "Email", "Zalo", "Trực tiếp"]}
-            />
-            <Field
-              name="birthday"
-              label="Sinh nhật (ngày/tháng)"
-              value={source?.birthday}
-            />
-            <label>
-              <input
-                name="main"
-                type="checkbox"
-                defaultChecked={source?.main}
-              />
-              Liên hệ chính
-            </label>
-          </>
-        )}
-        {kind === "deal" && (
-          <>
-            <Field
-              name="amount"
-              type="number"
-              label="Giá trị dự kiến (đ)"
-              value={source?.amount}
-            />
-            <Field
-              name="next"
-              type="date"
-              label="Hẹn tiếp theo"
-              value={source?.next}
-            />
-            <Field
-              name="verification"
-              label="Kết quả kiểm tra"
-              value={source?.verification}
-            />
-            <Field
-              name="proposal"
-              label="Phương án kỹ thuật"
-              value={source?.proposal}
-            />
-            <Field
-              name="eta"
-              label="Ngày dự kiến có hàng"
-              type="date"
-              value={source?.eta}
-            />
-            <Field
-              name="feedback"
-              label="Phản hồi của khách"
-              value={source?.feedback}
-            />
-            <Field
-              name="due"
-              label="Ngày dự kiến chốt"
-              type="date"
-              value={source?.due}
-            />
-            <Field name="rival" label="Đối thủ" value={source?.rival} />
-            {m.leader && (
-              <label>
-                <input
-                  name="pool"
-                  type="checkbox"
-                  defaultChecked={!!source && !source.rep}
-                />
-                Chuyển vào ao cơ hội
-              </label>
-            )}
-          </>
-        )}
-        <Field
-          name="note"
-          type="textarea"
-          label={kind === "deal" ? "Nhu cầu" : "Ghi chú"}
-          value={source?.note}
-        />
-      </div>
-      {kind === "deal" && (
-        <>
-          {m
-            .rows("deal")
-            .some(
-              (d) =>
-                d.customer === customer &&
-                d.id !== id &&
-                d.status === "Đang mở",
-            ) && <p className="gold">Khách hàng đang có cơ hội mở.</p>}
-          <div className="sx-line">
-            <select
-              aria-label="Chọn hàng"
-              value={sku}
-              onChange={(e) => choose(e.target.value)}
-            >
-              {m
-                .rows("product")
-                .filter((x) => x.active)
-                .map((x) => (
-                  <option value={x.id} key={x.id}>
-                    {x.id} · {x.name}
-                  </option>
-                ))}
-            </select>
-            <input
-              type="number"
-              aria-label="Số lượng"
-              min={1}
-              value={qty}
-              onChange={(e) => amount(Number(e.target.value))}
-            />
-            <button
-              type="button"
-              disabled={qty <= 0 || qty > 1e6}
-              onClick={() =>
-                items([...lines, makeLine(m.db[sku], qty, m.today)])
-              }
-            >
-              Thêm dòng
-            </button>
-          </div>
-          {lines.map((l, i) => (
-            <div key={i}>
-              {l.sku} × {l.qty} · Khả dụng {m.stock(l.sku).available}{" "}
-              <button
-                type="button"
-                onClick={() => items(lines.filter((_, j) => j !== i))}
-              >
-                Bỏ
-              </button>
-            </div>
-          ))}
-          <label>
-            <input
-              type="checkbox"
-              name="stockCheck"
-              defaultChecked={source?.stockCheck}
-            />
-            Đã kiểm tra tồn từng mã
-          </label>
-        </>
-      )}
     </Dialog>
   );
 }
@@ -981,6 +493,30 @@ function Profile({ r }: { r: Row }) {
                   ["Đơn hàng", r.order && <RecordLink id={r.order} />],
                 ]}
               />
+              <MoreFacts
+                row={r}
+                skip={[
+                  "name",
+                  "customer",
+                  "rep",
+                  "date",
+                  "time",
+                  "end",
+                  "allDay",
+                  "group",
+                  "status",
+                  "location",
+                  "attendees",
+                  "duration",
+                  "points",
+                  "progress",
+                  "priority",
+                  "repeat",
+                  "deal",
+                  "order",
+                  "note",
+                ]}
+              />
               {view("crm-activities", "Đặt lịch theo dõi", {
                 type: "Lịch hẹn",
               })}
@@ -1085,6 +621,50 @@ function PasteCustomers() {
         </>
       )}
     </Dialog>
+  );
+}
+// The records one gap is about, when the address asks for them.
+function useNeed() {
+  const { db, today, params } = useSales(),
+    need = isNeed(params.need) ? params.need : undefined;
+  const wanted = useMemo(
+    () => need && new Set(gaps(db, today)[need].map((x) => x.id)),
+    [need, db, today],
+  );
+  return { need, wanted };
+}
+function NeedBar({ need, count }: { need: Need; count: number }) {
+  const m = useSales();
+  return (
+    <div className="sx-line sx" role="status">
+      <b>
+        {needs[need]} · {count}
+      </b>
+      <button
+        type="button"
+        onClick={() => m.set({ need: "", mode: "", page: "" })}
+      >
+        Bỏ lọc
+      </button>
+    </div>
+  );
+}
+// Whoever is not in charge reaches the bin from the list, not from Settings.
+function BinButton() {
+  const m = useSales(),
+    [open, show] = useState(false);
+  if (!m.bin.length && !open) return null;
+  return (
+    <>
+      <button type="button" onClick={() => show(true)}>
+        Thùng rác · {m.bin.length}
+      </button>
+      {open && (
+        <Dialog title="Thùng rác" onClose={() => show(false)}>
+          <Bin />
+        </Dialog>
+      )}
+    </>
   );
 }
 export function People() {
@@ -1230,12 +810,18 @@ export function People() {
             metric("Có email", (x) => !!x.email),
             metric("Có điện thoại", (x) => !!x.phone),
           ];
-  const pageRows = p.tab === "Ao cơ hội" ? rows.filter((x) => !x.rep) : rows;
+  const { need, wanted } = useNeed(),
+    pageRows = wanted
+      ? rows.filter((x) => wanted.has(x.id))
+      : p.tab === "Ao cơ hội"
+        ? rows.filter((x) => !x.rep)
+        : rows;
   const flow = pageRows.filter(
     (x) => !p.metric || metrics[Number(p.metric)]?.[2](x),
   );
-  const assign = (selected: Row[]) =>
-    m.set({ op: "assign", ids: selected.map((x) => x.id).join(",") });
+  const bulk = (op: string, selected: Row[]) =>
+    m.set({ op, ids: selected.map((x) => x.id).join(",") });
+  const assign = (selected: Row[]) => bulk("assign", selected);
   const body =
     !(c || d) || !p.mode
       ? undefined
@@ -1248,6 +834,7 @@ export function People() {
   return (
     <>
       <Grid
+        own={kind}
         title={"Danh sách " + title}
         body={body}
         whole={
@@ -1272,11 +859,9 @@ export function People() {
         }
         tools={
           <>
-            {c && (
-              <button onClick={() => m.set({ op: "paste" })}>
-                Dán từ Excel
-              </button>
-            )}
+            {c && <ImportButton kind="customer" />}
+            {m.slug === "crm-contacts" && <ImportButton kind="contact" />}
+            {d && <ImportButton kind="deal" />}
             {d && (
               <button onClick={() => m.set({ op: "stats" })}>
                 Thống kê nhanh
@@ -1287,13 +872,30 @@ export function People() {
                 Cấu hình bước
               </button>
             )}
+            {(c || m.slug === "crm-contacts") && !m.leader && <BinButton />}
             <NewButton label={"Thêm " + title} />
           </>
         }
         bulk={
-          (c || d) && m.leader
+          c || (d && m.leader)
             ? (selected) => (
-                <button onClick={() => assign(selected)}>Giao phụ trách</button>
+                <>
+                  {m.leader && (
+                    <button onClick={() => assign(selected)}>
+                      Giao phụ trách
+                    </button>
+                  )}
+                  {c && (
+                    <>
+                      <button onClick={() => bulk("tag", selected)}>
+                        Gắn thẻ
+                      </button>
+                      <button onClick={() => bulk("group", selected)}>
+                        Đổi nhóm
+                      </button>
+                    </>
+                  )}
+                </>
               )
             : undefined
         }
@@ -1301,6 +903,7 @@ export function People() {
           c ? (
             <>
               <CustomerListTabs />
+              {need && <NeedBar need={need} count={pageRows.length} />}
               <Tabs
                 names={["Danh sách", "Chăm sóc", "Sửa nhanh"]}
                 param="mode"
@@ -1336,6 +939,8 @@ export function People() {
                 </div>
               )}
             </>
+          ) : need ? (
+            <NeedBar need={need} count={pageRows.length} />
           ) : null
         }
       />
@@ -1371,51 +976,21 @@ export function People() {
             required
           />
         </Dialog>
+      ) : c && (p.op === "tag" || p.op === "group") ? (
+        <BulkCustomers key={p.ids} what={p.op} />
       ) : p.op === "paste" && c ? (
         <PasteCustomers />
       ) : p.op === "stages" && m.role === "director" ? (
-        <Dialog
-          title="Quy trình bán hàng"
-          onSave={(f) => {
-            const series = (k: string) =>
-              steps.map((_, i) => Number(read(f, k + i)));
-            if (
-              m.run({
-                id: "settings",
-                action: "save",
-                data: { odds: series("odds"), deadlines: series("days") },
-              })
-            )
-              m.close();
-          }}
-        >
-          {steps.map((s, i) => (
-            <div key={s} className="sx-line">
-              <b>
-                {i + 1}. {s}
-              </b>
-              <Field
-                name={"odds" + i}
-                label="Tỷ lệ (%)"
-                type="number"
-                max={100}
-                value={m.db.settings.odds?.[i]}
-              />
-              <Field
-                name={"days" + i}
-                label="Số ngày"
-                type="number"
-                min={1}
-                value={m.db.settings.deadlines?.[i]}
-              />
-            </div>
-          ))}
-        </Dialog>
+        <StagesForm />
       ) : p.view === "new" || (p.edit && r?.kind === kind) ? (
         kind === "activity" ? (
           <ActivityForm key={p.view} r={r} />
+        ) : kind === "customer" ? (
+          <CustomerForm r={r} />
+        ) : kind === "contact" ? (
+          <ContactForm r={r} />
         ) : (
-          <PeopleForm kind={kind} r={r} />
+          <DealForm r={r} />
         )
       ) : p.view ? (
         r?.kind === kind ? (

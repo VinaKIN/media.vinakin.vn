@@ -29,7 +29,10 @@ import { menu, type ModuleSlug } from "../../config/business-menu.config";
 import { Grid, Dialog, Fold, Metrics, type Column, type KPI } from "./SalesUI";
 import { Progress } from "./SalesDemo";
 import { Goals } from "./reports/Goals";
-import { ReportLibrary, reportNames } from "./reports/Library";
+import { ReportLibrary, qualityTab, reportNames } from "./reports/Library";
+import { MissingData } from "./DataGaps";
+import { hotLeads } from "../../modules/settings/logic/watch";
+import { ImportRuns, QualityList } from "../../modules/settings/pages/Data";
 import { returnReport, serviceReport } from "../../lib/crm/after-report";
 import { leadReport, leadReportBy } from "../../lib/crm/lead-report";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
@@ -566,6 +569,18 @@ export function Reports() {
         <Goals orders={orders} names={mine ? [reps[0]] : reps} />
       </>
     );
+  if (tab === qualityTab && !metric)
+    return (
+      <>
+        <ReportLibrary tab={tab} />
+        <section className="panel sx sx-stack">
+          <h2>{qualityTab}</h2>
+          <QualityList />
+          <h3>Các lần nhập tệp</h3>
+          <ImportRuns />
+        </section>
+      </>
+    );
   const cols: Column[] = headers.map((label, i) => [
     label,
     (r) => (i ? (cells.get(r.id)?.[i - 1] ?? "") : r.name),
@@ -635,7 +650,16 @@ export function Reports() {
 }
 export function Advisor() {
   const m = useSales(),
-    advice = signals(m.db, m.today, m.stock),
+    advice = [
+      ...hotLeads(m.db).map(({ lead, score }) => ({
+        id: lead.id + "-hot",
+        record: lead,
+        title: "Tiềm năng nóng chưa liên hệ",
+        info: score.points + " điểm",
+        priority: "Cao",
+      })),
+      ...signals(m.db, m.today, m.stock),
+    ],
     [ask, set] = useState(""),
     { data, f } = useBoard();
   const rows = advice.map((x) => ({ ...x.record, id: x.id }));
@@ -671,17 +695,20 @@ export function Advisor() {
           ]),
         ]}
         before={
-          <div className="sx panel sx-stack">
-            <h2>Hỏi nhanh</h2>
-            <div className="sx-line">
-              {questions.map(([q, answer]) => (
-                <button key={q} onClick={() => set(answer)}>
-                  {q}
-                </button>
-              ))}
+          <>
+            <div className="sx panel sx-stack">
+              <h2>Hỏi nhanh</h2>
+              <div className="sx-line">
+                {questions.map(([q, answer]) => (
+                  <button key={q} onClick={() => set(answer)}>
+                    {q}
+                  </button>
+                ))}
+              </div>
+              {ask && <b className="amount">{ask}</b>}
             </div>
-            {ask && <b className="amount">{ask}</b>}
-          </div>
+            <MissingData />
+          </>
         }
       />
       {active && (

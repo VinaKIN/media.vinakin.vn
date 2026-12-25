@@ -1,3 +1,4 @@
+import { MoreFacts } from "../../../shared/record/RecordFields";
 import { type ReactNode } from "react";
 import { Mark } from "../Mark";
 import { useSales } from "../useSales";
@@ -215,6 +216,21 @@ export function ContactInfo({ r }: { r: Row }) {
           ]}
         />
       </section>
+      <MoreFacts
+        row={r}
+        skip={[
+          "name",
+          "job",
+          "birthday",
+          "main",
+          "phone",
+          "email",
+          "channel",
+          "customer",
+          "rep",
+          "note",
+        ]}
+      />
     </div>
   );
 }
@@ -348,6 +364,22 @@ export function DealOverview({
             ]}
           />
         </section>
+        <MoreFacts
+          row={r}
+          skip={[
+            "name",
+            "customer",
+            "rep",
+            "step",
+            "amount",
+            "due",
+            "next",
+            "note",
+            "verification",
+            "proposal",
+            "feedback",
+          ]}
+        />
       </div>
       <Feed r={r} client={clientOf(m, r)} />
     </div>

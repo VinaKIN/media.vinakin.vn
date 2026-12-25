@@ -72,10 +72,11 @@ export function Care({ rows }: { rows: Row[] }) {
 const editable: Record<string, [keyof Row, string, string][]> = {
   customer: [
     ["group", "Nhóm", "select"],
-    ["city", "Tỉnh/thành", "text"],
-    ["source", "Nguồn", "text"],
+    ["city", "Tỉnh/thành", "city"],
+    ["source", "Nguồn", "source"],
     ["phone", "Điện thoại", "tel"],
     ["email", "Email", "email"],
+    ["taxId", "Mã số thuế", "text"],
   ],
   deal: [
     ["name", "Tên cơ hội", "text"],
@@ -93,6 +94,16 @@ export function QuickEdit({ rows }: { rows: Row[] }) {
   if (!fields) return null;
   const locked = (r: Row) =>
     r.kind === "deal" ? !r.rep || r.status !== "Đang mở" : !r.active;
+  // A value no longer offered stays in its own row until someone changes it.
+  const options = (type: string, now: string) => {
+    const all: readonly string[] =
+      type === "select"
+        ? buyers
+        : type === "city" || type === "source"
+          ? m.choices(type)
+          : [];
+    return now && !all.includes(now) ? [now, ...all] : all;
+  };
   const value = (r: Row, key: string) =>
     drafts[r.id]?.values[key] ?? String(Reflect.get(r, key) ?? "");
   const count = Object.keys(drafts).length;
@@ -169,10 +180,10 @@ export function QuickEdit({ rows }: { rows: Row[] }) {
                   };
                   return (
                     <td key={key}>
-                      {type === "select" ? (
+                      {["select", "city", "source"].includes(type) ? (
                         <select {...props}>
                           <option value="">—</option>
-                          {buyers.map((b) => (
+                          {options(type, value(r, key)).map((b) => (
                             <option key={b}>{b}</option>
                           ))}
                         </select>

@@ -447,12 +447,13 @@ function Wizard({
 }
 export function ConvertButton({ row }: { row: Row }) {
   const m = useSales();
-  const [open, show] = useState(false),
+  const [open, show] = useState(m.params.op === "convert"),
     [id, created] = useState(""),
     [menu, toggle] = useState(false);
   if (!row.customer || !m.db[row.customer]?.active) return null;
   const close = () => {
     show(false);
+    if (m.params.op === "convert") m.set({ op: "" }, true);
     m.warn("");
   };
   const start = () => {

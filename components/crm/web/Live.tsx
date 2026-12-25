@@ -56,7 +56,11 @@ const leadNames = {
   converted: "Đã chuyển",
   rejected: "Không phù hợp",
 } as const;
-const requestNames = { open: "Chờ xét", accepted: "Đã duyệt", rejected: "Từ chối" } as const;
+const requestNames = {
+  open: "Chờ xét",
+  accepted: "Đã duyệt",
+  rejected: "Từ chối",
+} as const;
 const outcomeNames = {
   applied: "Đã nhận",
   repeat: "Trùng",
@@ -70,7 +74,11 @@ const tabs: { name: string; right: Right; show: (c: Ctx) => ReactNode }[] = [
   { name: "Đại lý", right: "dealer.read", show: (c) => <DealerList c={c} /> },
   { name: "Chờ xét", right: "request.read", show: (c) => <Requests c={c} /> },
   { name: "Kết nối web", right: "event.read", show: (c) => <Events c={c} /> },
-  { name: "Dữ liệu cá nhân", right: "privacy.read", show: (c) => <LivePrivacy c={c} /> },
+  {
+    name: "Dữ liệu cá nhân",
+    right: "privacy.read",
+    show: (c) => <LivePrivacy c={c} />,
+  },
 ];
 
 export function LiveWeb() {
@@ -134,15 +142,26 @@ export function LiveWeb() {
     person: (id) => {
       if (!id) return "Chưa giao";
       const i = me.staff.findIndex((s) => s.actor === id);
-      return i < 0 ? "Người khác" : (me.staff[i].label ?? "Nhân viên " + (i + 1));
+      return i < 0
+        ? "Người khác"
+        : (me.staff[i].label ?? "Nhân viên " + (i + 1));
     },
     async send(command, done) {
       hold(true);
       tell(undefined);
       try {
-        const { outcome } = await call(z.object({ outcome: z.string().optional() }), "", command);
+        const { outcome } = await call(
+          z.object({ outcome: z.string().optional() }),
+          "",
+          command,
+        );
         const ok = outcome !== "failed";
-        tell({ ok, text: ok ? done : "Xử lý lại vẫn lỗi. Sự kiện còn nguyên, báo người vận hành kiểm tra." });
+        tell({
+          ok,
+          text: ok
+            ? done
+            : "Xử lý lại vẫn lỗi. Sự kiện còn nguyên, báo người vận hành kiểm tra.",
+        });
         return ok;
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) lost();
@@ -157,7 +176,10 @@ export function LiveWeb() {
     round,
     lost,
     notice: message && (
-      <p className={message.ok ? "sx-good" : "sx-bad"} role={message.ok ? "status" : "alert"}>
+      <p
+        className={message.ok ? "sx-good" : "sx-bad"}
+        role={message.ok ? "status" : "alert"}
+      >
         {message.text}
       </p>
     ),
@@ -194,8 +216,13 @@ export function LiveWeb() {
   );
 }
 
-type Match = { customer: string | null; label: string | null; code: string | null };
-const matchName = (m: Match) => [m.code, m.label].filter(Boolean).join(" · ") || "Khách chưa có tên";
+type Match = {
+  customer: string | null;
+  label: string | null;
+  code: string | null;
+};
+const matchName = (m: Match) =>
+  [m.code, m.label].filter(Boolean).join(" · ") || "Khách chưa có tên";
 function Matches({
   c,
   matches,
@@ -213,7 +240,11 @@ function Matches({
       {seen.map((m) => (
         <div key={m.customer} className="sx-line">
           <span>{matchName(m)}</span>
-          <button type="button" disabled={c.busy} onClick={() => choose(m.customer!)}>
+          <button
+            type="button"
+            disabled={c.busy}
+            onClick={() => choose(m.customer!)}
+          >
             Gắn vào khách này
           </button>
         </div>
@@ -233,14 +264,29 @@ function Leads({ c }: { c: Ctx }) {
       title="Khách tiềm năng từ web"
       view="leads"
       shape={leadRow}
-      head={["Khách", "Nguồn", "Biểu mẫu", "Tỉnh", "Nhận lúc", "Phản hồi trước", "Phụ trách", "Trạng thái"]}
+      head={[
+        "Khách",
+        "Nguồn",
+        "Biểu mẫu",
+        "Tỉnh",
+        "Nhận lúc",
+        "Phản hồi trước",
+        "Phụ trách",
+        "Trạng thái",
+      ]}
       empty="Chưa có khách nào gửi từ web."
       filters={[
         { name: "status", label: "Trạng thái", options: entries(leadNames) },
         { name: "source", label: "Nguồn", options: siteOptions },
         // Sale chỉ thấy khách của mình nên không cần lọc theo người.
         ...(c.can("lead.transfer")
-          ? [{ name: "holder", label: "Phụ trách", options: [["none", "Chưa giao"], ...c.staff] as Option[] }]
+          ? [
+              {
+                name: "holder",
+                label: "Phụ trách",
+                options: [["none", "Chưa giao"], ...c.staff] as Option[],
+              },
+            ]
           : []),
         { name: "overdue", label: "Phản hồi", options: [["1", "Quá hạn"]] },
       ]}
@@ -266,7 +312,15 @@ function Leads({ c }: { c: Ctx }) {
     />
   );
 }
-function LeadDetail({ c, id, close }: { c: Ctx; id: string; close: () => void }) {
+function LeadDetail({
+  c,
+  id,
+  close,
+}: {
+  c: Ctx;
+  id: string;
+  close: () => void;
+}) {
   const { data, wait } = useDetail(c, leadView, "view=lead&id=" + id);
   if (!data)
     return (
@@ -310,7 +364,11 @@ function LeadDetail({ c, id, close }: { c: Ctx; id: string; close: () => void })
       />
       {update && !done && (
         <>
-          <Matches c={c} matches={data.matches} choose={(customer) => void convert({ customer })} />
+          <Matches
+            c={c}
+            matches={data.matches}
+            choose={(customer) => void convert({ customer })}
+          />
           <div className="sx-line">
             {(["contacting", "qualified"] as const)
               .filter((s) => s !== l.status && l.contact !== false)
@@ -320,7 +378,10 @@ function LeadDetail({ c, id, close }: { c: Ctx; id: string; close: () => void })
                   type="button"
                   disabled={c.busy}
                   onClick={() =>
-                    void c.send({ op: "lead.status", ...base, status }, "Đã ghi: " + leadNames[status] + ".")
+                    void c.send(
+                      { op: "lead.status", ...base, status },
+                      "Đã ghi: " + leadNames[status] + ".",
+                    )
                   }
                 >
                   {leadNames[status]}
@@ -333,16 +394,22 @@ function LeadDetail({ c, id, close }: { c: Ctx; id: string; close: () => void })
                 disabled={c.busy}
                 onClick={() => void convert({ create: true })}
               >
-                {data.matches.length ? "Tạo khách mới và cơ hội" : "Chuyển thành cơ hội"}
+                {data.matches.length
+                  ? "Tạo khách mới và cơ hội"
+                  : "Chuyển thành cơ hội"}
               </button>
             )}
           </div>
-          {!l.assignee && <p>Giao người phụ trách trước khi chuyển thành cơ hội.</p>}
+          {!l.assignee && (
+            <p>Giao người phụ trách trước khi chuyển thành cơ hội.</p>
+          )}
         </>
       )}
       {done && (
         <p className="sx-good">
-          {l.deal ? "Đã có khách hàng và cơ hội từ phiếu này." : "Đã thành đại lý từ phiếu này."}
+          {l.deal
+            ? "Đã có khách hàng và cơ hội từ phiếu này."
+            : "Đã thành đại lý từ phiếu này."}
         </p>
       )}
       {c.can("lead.transfer") && !done && (
@@ -373,9 +440,7 @@ function LeadDetail({ c, id, close }: { c: Ctx; id: string; close: () => void })
           <Field
             name="reason"
             label="Lý do"
-            hint={
-              l.assignee ? "Cần có khi chuyển sang người khác." : undefined
-            }
+            hint={l.assignee ? "Cần có khi chuyển sang người khác." : undefined}
             required={!!l.assignee}
           />
         </Form>
@@ -388,7 +453,12 @@ function LeadDetail({ c, id, close }: { c: Ctx; id: string; close: () => void })
           save="Ghi không phù hợp"
           onSave={(f) =>
             void c.send(
-              { op: "lead.status", ...base, status: "rejected", reason: read(f, "reason") },
+              {
+                op: "lead.status",
+                ...base,
+                status: "rejected",
+                reason: read(f, "reason"),
+              },
               "Đã ghi: Không phù hợp.",
             )
           }
@@ -408,7 +478,9 @@ function LeadDetail({ c, id, close }: { c: Ctx; id: string; close: () => void })
               purposeNames[x.purpose],
               <Status key="s" value={x.granted ? "Đồng ý" : "Từ chối"} />,
               clock(x.at),
-              x.by_staff ? "Nhân viên ghi" + (x.note ? ": " + x.note : "") : "Web",
+              x.by_staff
+                ? "Nhân viên ghi" + (x.note ? ": " + x.note : "")
+                : "Web",
             ],
           }))}
         />
@@ -432,7 +504,12 @@ function LeadDetail({ c, id, close }: { c: Ctx; id: string; close: () => void })
             )
           }
         >
-          <Field name="purpose" label="Mục đích" options={purposes.map((p) => [p, purposeNames[p]])} required />
+          <Field
+            name="purpose"
+            label="Mục đích"
+            options={purposes.map((p) => [p, purposeNames[p]])}
+            required
+          />
           <Field
             name="granted"
             label="Kết quả"
@@ -442,7 +519,12 @@ function LeadDetail({ c, id, close }: { c: Ctx; id: string; close: () => void })
             ]}
             required
           />
-          <Field name="reason" label="Căn cứ" hint="Ví dụ: khách nói qua điện thoại." required />
+          <Field
+            name="reason"
+            label="Căn cứ"
+            hint="Ví dụ: khách nói qua điện thoại."
+            required
+          />
         </Form>
       )}
     </Drawer>
@@ -455,7 +537,15 @@ function Dossiers({ c }: { c: Ctx }) {
       title="Hồ sơ đại lý trên web"
       view="dossiers"
       shape={dossierRow}
-      head={["Hồ sơ", "Nguồn", "Đại lý", "Giai đoạn", "#Giá trị dự kiến", "Cập nhật", "Trạng thái"]}
+      head={[
+        "Hồ sơ",
+        "Nguồn",
+        "Đại lý",
+        "Giai đoạn",
+        "#Giá trị dự kiến",
+        "Cập nhật",
+        "Trạng thái",
+      ]}
       empty="Chưa có hồ sơ nào từ web."
       filters={[
         {
@@ -471,17 +561,30 @@ function Dossiers({ c }: { c: Ctx }) {
       cells={(d) => [
         d.dossier_code + (d.project_name ? " · " + d.project_name : ""),
         site(d.source),
-        d.dealer ? (d.dealer_name ?? "Đại lý chưa có tên") : "Chưa gắn " + d.dealer_ref,
+        d.dealer
+          ? (d.dealer_name ?? "Đại lý chưa có tên")
+          : "Chưa gắn " + d.dealer_ref,
         d.stage ? stageLabel(d.stage) : "Chưa xếp: " + d.stage_raw,
         d.est_value_vnd === null ? "—" : num(d.est_value_vnd),
         clock(d.updated_at),
-        <Status key="s" value={d.dealer && d.stage ? "Đã đối chiếu" : "Chờ đối chiếu"} />,
+        <Status
+          key="s"
+          value={d.dealer && d.stage ? "Đã đối chiếu" : "Chờ đối chiếu"}
+        />,
       ]}
       detail={(id, close) => <DossierDetail c={c} id={id} close={close} />}
     />
   );
 }
-function DossierDetail({ c, id, close }: { c: Ctx; id: string; close: () => void }) {
+function DossierDetail({
+  c,
+  id,
+  close,
+}: {
+  c: Ctx;
+  id: string;
+  close: () => void;
+}) {
   const { data: d, wait } = useDetail(c, dossierRow, "view=dossier&id=" + id);
   if (!d)
     return (
@@ -497,10 +600,21 @@ function DossierDetail({ c, id, close }: { c: Ctx; id: string; close: () => void
         items={[
           ["Công trình", d.project_name],
           ["Nguồn", site(d.source)],
-          ["Đại lý", d.dealer ? (d.dealer_name ?? "Đại lý chưa có tên") : "Chưa gắn · mã web " + d.dealer_ref],
-          ["Giai đoạn", d.stage ? stageLabel(d.stage) : "Chưa xếp: " + d.stage_raw],
+          [
+            "Đại lý",
+            d.dealer
+              ? (d.dealer_name ?? "Đại lý chưa có tên")
+              : "Chưa gắn · mã web " + d.dealer_ref,
+          ],
+          [
+            "Giai đoạn",
+            d.stage ? stageLabel(d.stage) : "Chưa xếp: " + d.stage_raw,
+          ],
           ["Ở giai đoạn này từ", clock(d.stage_since)],
-          ["Giá trị dự kiến", d.est_value_vnd === null ? "" : cash(d.est_value_vnd)],
+          [
+            "Giá trị dự kiến",
+            d.est_value_vnd === null ? "" : cash(d.est_value_vnd),
+          ],
           ["Tỉnh", d.province],
           ["Thương hiệu", d.brand],
           ["Bản duyệt đang chờ", d.pending_approvals],
@@ -509,7 +623,12 @@ function DossierDetail({ c, id, close }: { c: Ctx; id: string; close: () => void
         ]}
       />
       <small>Giá trị dự kiến không cộng vào doanh số.</small>
-      <a className="sx-link" href={d.dossier_url} target="_blank" rel="noopener noreferrer">
+      <a
+        className="sx-link"
+        href={d.dossier_url}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
         Mở hồ sơ trên {site(d.source)}
       </a>
       {link && (
@@ -536,12 +655,21 @@ function DossierDetail({ c, id, close }: { c: Ctx; id: string; close: () => void
           save="Xếp"
           onSave={(f) =>
             void c.send(
-              { op: "dossier.stage", ...base, stage: read(f, "stage") as (typeof stages)[number]["id"] },
+              {
+                op: "dossier.stage",
+                ...base,
+                stage: read(f, "stage") as (typeof stages)[number]["id"],
+              },
               "Đã xếp giai đoạn.",
             )
           }
         >
-          <Field name="stage" label="Giai đoạn" options={stages.map((s) => [s.id, stageLabel(s.id)])} required />
+          <Field
+            name="stage"
+            label="Giai đoạn"
+            options={stages.map((s) => [s.id, stageLabel(s.id)])}
+            required
+          />
         </Form>
       )}
     </Drawer>
@@ -603,14 +731,22 @@ function DealerList({ c }: { c: Ctx }) {
       title="Đại lý"
       view="dealers"
       shape={dealerRow}
-      head={["Đại lý", "Mã cũ", "Tỉnh", "Tham gia", "Tài khoản web", "Trạng thái"]}
+      head={[
+        "Đại lý",
+        "Mã cũ",
+        "Tỉnh",
+        "Tham gia",
+        "Tài khoản web",
+        "Trạng thái",
+      ]}
       empty="Chưa có đại lý nào."
       cells={(d) => [
         d.name ?? "Đại lý chưa có tên",
         d.code ?? "—",
         d.province ?? "—",
         d.joined.split("-").reverse().join("/"),
-        d.accounts.map((a) => site(a.source) + ": " + a.ref).join(", ") || "Chưa gắn",
+        d.accounts.map((a) => site(a.source) + ": " + a.ref).join(", ") ||
+          "Chưa gắn",
         <Status key="s" value={d.status === "active" ? "Đã mở" : "Tạm dừng"} />,
       ]}
     />
@@ -626,7 +762,9 @@ function Requests({ c }: { c: Ctx }) {
       shape={requestRow}
       head={["Đơn vị", "Người liên hệ", "Nguồn", "Nhận lúc", "Trạng thái"]}
       empty="Chưa có yêu cầu nào."
-      filters={[{ name: "status", label: "Trạng thái", options: entries(requestNames) }]}
+      filters={[
+        { name: "status", label: "Trạng thái", options: entries(requestNames) },
+      ]}
       cells={(q) => [
         q.company,
         q.contact,
@@ -638,7 +776,15 @@ function Requests({ c }: { c: Ctx }) {
     />
   );
 }
-function RequestDetail({ c, id, close }: { c: Ctx; id: string; close: () => void }) {
+function RequestDetail({
+  c,
+  id,
+  close,
+}: {
+  c: Ctx;
+  id: string;
+  close: () => void;
+}) {
   const { data, wait } = useDetail(c, requestView, "view=request&id=" + id);
   if (!data)
     return (
@@ -673,7 +819,11 @@ function RequestDetail({ c, id, close }: { c: Ctx; id: string; close: () => void
       />
       {q.status === "open" && c.can("request.approve") && (
         <>
-          <Matches c={c} matches={data.matches} choose={(customer) => accept({ customer })} />
+          <Matches
+            c={c}
+            matches={data.matches}
+            choose={(customer) => accept({ customer })}
+          />
           <Form
             key={"accept" + q.version}
             c={c}
@@ -681,7 +831,12 @@ function RequestDetail({ c, id, close }: { c: Ctx; id: string; close: () => void
             save="Mở đại lý"
             onSave={(f) => accept({ assignee: read(f, "assignee") })}
           >
-            <Field name="assignee" label="Người phụ trách" options={c.staff} required />
+            <Field
+              name="assignee"
+              label="Người phụ trách"
+              options={c.staff}
+              required
+            />
           </Form>
           <Form
             key={"reject" + q.version}
@@ -689,7 +844,10 @@ function RequestDetail({ c, id, close }: { c: Ctx; id: string; close: () => void
             title="Từ chối"
             save="Từ chối yêu cầu"
             onSave={(f) =>
-              void c.send({ op: "request.reject", ...base, reason: read(f, "reason") }, "Đã từ chối yêu cầu.")
+              void c.send(
+                { op: "request.reject", ...base, reason: read(f, "reason") },
+                "Đã từ chối yêu cầu.",
+              )
             }
           >
             <Field name="reason" label="Lý do" required />
@@ -708,10 +866,22 @@ function Events({ c }: { c: Ctx }) {
       title="Sự kiện từ web"
       view="events"
       shape={eventRow}
-      head={["Mã phiếu", "Nguồn", "Loại", "Nhận lúc", "Kết quả lúc nhận", "Ghi chú", "Xử lý"]}
+      head={[
+        "Mã phiếu",
+        "Nguồn",
+        "Loại",
+        "Nhận lúc",
+        "Kết quả lúc nhận",
+        "Ghi chú",
+        "Xử lý",
+      ]}
       empty="Chưa nhận sự kiện nào."
       filters={[
-        { name: "state", label: "Kết quả lúc nhận", options: entries(outcomeNames) },
+        {
+          name: "state",
+          label: "Kết quả lúc nhận",
+          options: entries(outcomeNames),
+        },
         { name: "source", label: "Nguồn", options: siteOptions },
       ]}
       before={
@@ -720,7 +890,17 @@ function Events({ c }: { c: Ctx }) {
           {data ? (
             <MiniTable
               title="Kênh nhận dữ liệu"
-              head={["Nguồn", "Trạng thái", "#Đã nhận", "#Trùng", "#Đến muộn", "#Khác nội dung", "#Chờ đối chiếu", "#Lỗi", "Gần nhất"]}
+              head={[
+                "Nguồn",
+                "Trạng thái",
+                "#Đã nhận",
+                "#Trùng",
+                "#Đến muộn",
+                "#Khác nội dung",
+                "#Chờ đối chiếu",
+                "#Lỗi",
+                "Gần nhất",
+              ]}
               empty="Chưa cấu hình kênh nào."
               rows={data.channels.map((x) => ({
                 key: x.source,
@@ -747,14 +927,30 @@ function Events({ c }: { c: Ctx }) {
         site(e.source),
         eventNames[e.type] ?? e.type,
         clock(e.received_at),
-        <Status key="s" value={e.outcome === "failed" && !e.open ? "Đã xử lý lại" : outcomeNames[e.outcome]} />,
-        e.outcome === "failed" ? "Mã lỗi " + e.code : e.code ? (codeNames[e.code] ?? e.code) : "—",
+        <Status
+          key="s"
+          value={
+            e.outcome === "failed" && !e.open
+              ? "Đã xử lý lại"
+              : outcomeNames[e.outcome]
+          }
+        />,
+        e.outcome === "failed"
+          ? "Mã lỗi " + e.code
+          : e.code
+            ? (codeNames[e.code] ?? e.code)
+            : "—",
         e.open && c.can("event.replay") ? (
           <button
             key="r"
             type="button"
             disabled={c.busy}
-            onClick={() => void c.send({ op: "event.retry", id: e.id }, "Đã xử lý lại sự kiện.")}
+            onClick={() =>
+              void c.send(
+                { op: "event.retry", id: e.id },
+                "Đã xử lý lại sự kiện.",
+              )
+            }
           >
             Xử lý lại
           </button>

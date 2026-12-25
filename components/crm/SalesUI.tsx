@@ -21,7 +21,7 @@ import {
   Plus,
 } from "lucide-react";
 import { useSales } from "./useSales";
-import { type Row } from "../../lib/crm/sales-model";
+import { type Kind, type Row } from "../../lib/crm/sales-model";
 import { csv, vi } from "../../lib/crm/sales-calc";
 import { searchKey } from "../../lib/crm/customer-demo";
 import { titles } from "../../lib/group/model";
@@ -29,6 +29,29 @@ import { DataTable } from "./DataTable";
 import { RecordLink } from "./RecordLink";
 import { SalesMetrics } from "./SalesMetrics";
 import { Mark } from "./Mark";
+import { Combo } from "../../shared/ui/Combo";
+import {
+  Complaint,
+  controlFor,
+  FormError,
+  goTo,
+  inspect,
+  MoneyInput,
+  useDraft,
+  useEntry,
+  Wrong,
+} from "../../shared/ui/form";
+import { tidyPhone } from "../../shared/data/logic/entry";
+import { phoneKey } from "../../shared/data/logic/twins";
+import {
+  listKeys,
+  listNames,
+  listOf,
+  sameWord,
+  type ListKey,
+  type Lists,
+  extraText,
+} from "../../modules/settings/public";
 import {
   ChartColumn,
   Clock3,
@@ -51,6 +74,7 @@ export function Field({
   step = "any",
   hint,
   disabled = false,
+  check,
 }: {
   name: string;
   label: string;
@@ -63,8 +87,31 @@ export function Field({
   step?: number | string;
   hint?: string;
   disabled?: boolean;
+  // Asked once the box is left, for example whether the phone is on file.
+  check?: (value: string) => ReactNode;
 }) {
-  const base = { name, required, defaultValue: value, disabled };
+  const entry = useEntry(name, value),
+    [left, leave] = useState("");
+  const base = {
+    name,
+    required,
+    defaultValue: entry.value,
+    disabled,
+    "aria-invalid": !!entry.wrong || undefined,
+  };
+  // A long list is searched, not scrolled.
+  if (options && options.length > 12)
+    return (
+      <Combo
+        name={name}
+        label={label}
+        value={String(value)}
+        options={options}
+        required={required}
+        disabled={disabled}
+        hint={hint}
+      />
+    );
   return (
     <label>
       {label}
@@ -83,18 +130,77 @@ export function Field({
         </select>
       ) : type === "textarea" ? (
         <textarea {...base} rows={3} />
+      ) : type === "money" ? (
+        <MoneyInput
+          name={name}
+          value={entry.value}
+          required={required}
+          disabled={disabled}
+        />
       ) : (
         <input
           {...base}
+          onBlur={(e) => {
+            if (type === "tel")
+              e.currentTarget.value = tidyPhone(e.currentTarget.value);
+            if (check) leave(e.currentTarget.value.trim());
+          }}
           type={type}
           min={min ?? (type === "number" ? 0 : undefined)}
           max={max}
           step={step}
         />
       )}
+      <Complaint of={entry.wrong} />
+      {check && left && check(left)}
       {hint && <small>{hint}</small>}
     </label>
   );
+}
+// Offers a shared list from Settings and still takes a word outside it.
+export function ListField({
+  list,
+  ...field
+}: {
+  list: ListKey;
+  name: string;
+  label: string;
+  value?: string;
+  required?: boolean;
+  hint?: string;
+  onPick?: (value: string) => void;
+}) {
+  const m = useSales(),
+    choices = m.choices(list);
+  // Whoever looks after the lists adds a word here without leaving the form.
+  const add = m.leader && {
+    label: "Thêm vào danh mục " + listNames[list],
+    run: (typed: string) => {
+      const lists = m.db.settings?.lists,
+        all = listOf(lists, list),
+        known = all.find((x) => sameWord(x.name, typed));
+      if (!typed) {
+        m.warn("Gõ tên cần thêm trước.");
+        return;
+      }
+      if (known && !known.off) return known.name;
+      const next = known
+        ? all.map((x) => (x === known ? { name: x.name } : x))
+        : [...all, { name: typed }];
+      const ok = m.run(
+        {
+          id: "settings",
+          action: "save",
+          data: { lists: { ...lists, [list]: next } },
+        },
+        "Đã thêm vào danh mục " + listNames[list] + ".",
+        undefined,
+        true,
+      );
+      return ok ? (known?.name ?? typed) : undefined;
+    },
+  };
+  return <Combo free options={choices} action={add || undefined} {...field} />;
 }
 export function options(rows: Row[]): Option[] {
   return rows
@@ -173,12 +279,15 @@ function DialogContent({
   bar,
   tools,
   touched = false,
+  again = false,
 }: {
   title: string;
   children: ReactNode;
   // The form opens with something in it that is not saved yet.
   touched?: boolean;
-  onSave?: (f: FormData) => void;
+  onSave?: (f: FormData, again: boolean) => void;
+  // Offers "Lưu và thêm tiếp"; the form then opens a fresh one itself.
+  again?: boolean;
   save?: string;
   onClose?: () => void;
   wide?: boolean;
@@ -190,22 +299,48 @@ function DialogContent({
     nested = useContext(InDialog),
     [opened] = useState(m.revision),
     ref = useRef<HTMLDialogElement>(null),
-    [dirty, mark] = useState(touched),
+    draft = useDraft(),
+    kept = nested ? null : draft,
+    sent = useRef(false),
+    [wrong, complain] = useState<Record<string, string>>({}),
+    [dirty, mark] = useState(touched || !!kept?.seed),
     [exit, ask] = useState(false);
-  const close = onClose ?? m.close;
+  const shut = onClose ?? m.close;
+  function close() {
+    kept?.drop();
+    shut();
+  }
   function leave() {
     if (dirty && onSave) ask(true);
     else close();
   }
+  const typing = useRef(!!onSave);
   useEffect(() => {
     const node = ref.current!,
       last = document.activeElement;
     node.showModal();
+    // Ready to type. A finger would only bring the keyboard up over the form.
+    if (typing.current && matchMedia("(pointer: fine)").matches)
+      [
+        ...node.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+          'form :is(input:is([type="text"], [type="tel"], [type="email"], [type="number"], :not([type])), textarea):enabled:read-write',
+        ),
+      ]
+        .find((box) => !box.value && box.checkVisibility())
+        ?.focus({ preventScroll: true });
     return () => {
       node.close();
       if (last instanceof HTMLElement && last.isConnected) last.focus();
     };
   }, []);
+  // Saved forms go away by themselves; what they kept goes with them.
+  const drop = kept?.drop;
+  useEffect(
+    () => () => {
+      if (sent.current) drop?.();
+    },
+    [drop],
+  );
   // React passes events of a nested dialog on to the one that opened it.
   const mine = (e: { target: EventTarget }) =>
     e.target instanceof Node && !!ref.current?.contains(e.target);
@@ -213,15 +348,40 @@ function DialogContent({
     if (!mine(e)) return;
     e.preventDefault();
     if (!onSave || exit) return;
-    if (opened !== m.revision) {
+    if (!m.untouched(opened)) {
       m.warn(
         "Một thẻ khác đã sửa dữ liệu. Đóng và mở lại hồ sơ trước khi lưu.",
       );
       return;
     }
+    const form = e.currentTarget,
+      native = e.nativeEvent as SubmitEvent,
+      more = (native.submitter as HTMLButtonElement | null)?.value === "again";
+    // Enter saves without leaving the box, so tidy the number here as well.
+    for (const box of form.querySelectorAll<HTMLInputElement>(
+      'input[type="tel"]',
+    ))
+      box.value = tidyPhone(box.value);
+    const { fields, loose, first } = inspect(form);
+    complain(fields);
+    if (first) {
+      m.warn(loose[0] ?? "");
+      goTo(first);
+      return;
+    }
     try {
-      onSave(new FormData(e.currentTarget));
+      sent.current = true;
+      onSave(new FormData(form), more);
     } catch (error) {
+      sent.current = false;
+      if (error instanceof FormError) {
+        complain(error.fields);
+        const [name, text] = Object.entries(error.fields)[0],
+          box = controlFor(form, name);
+        m.warn(box ? "" : text);
+        goTo(box);
+        return;
+      }
       m.warn(
         error instanceof Error && error.name !== "ZodError"
           ? error.message
@@ -245,10 +405,33 @@ function DialogContent({
     >
       <form
         method="dialog"
+        noValidate
+        ref={kept?.bind}
         onSubmit={submit}
+        onKeyDown={(e) => {
+          if (
+            onSave &&
+            mine(e) &&
+            e.key === "Enter" &&
+            (e.ctrlKey || e.metaKey)
+          ) {
+            e.preventDefault();
+            e.currentTarget.requestSubmit();
+          }
+        }}
         onChange={(e) => {
           if (!mine(e)) return;
           mark(true);
+          sent.current = false;
+          kept?.touch();
+          const box = e.target as unknown as HTMLInputElement,
+            name = box.name || box.dataset.name;
+          if (name && wrong[name])
+            complain(
+              Object.fromEntries(
+                Object.entries(wrong).filter(([k]) => k !== name),
+              ),
+            );
           // The complaint was about the values before this change.
           if (m.error) m.warn("");
         }}
@@ -283,8 +466,21 @@ function DialogContent({
         </header>
         <div className="sx-body">
           <InDialog value={true}>
-            {tools}
-            {children}
+            {onSave && kept?.offered && (
+              <div className="ui-draft" role="status">
+                <b>Khôi phục nội dung đang nhập?</b>
+                <button type="button" onClick={kept.accept}>
+                  Khôi phục
+                </button>
+                <button type="button" onClick={kept.drop}>
+                  Bỏ
+                </button>
+              </div>
+            )}
+            <Wrong value={wrong}>
+              {tools}
+              {children}
+            </Wrong>
           </InDialog>
         </div>
         {m.error && (
@@ -309,8 +505,17 @@ function DialogContent({
               <button type="button" onClick={leave}>
                 Đóng
               </button>
+              {onSave && again && (
+                <button type="submit" value="again">
+                  Lưu và thêm tiếp
+                </button>
+              )}
               {onSave && (
-                <button className="customer-button primary" type="submit">
+                <button
+                  className="customer-button primary"
+                  type="submit"
+                  title="Ctrl + Enter"
+                >
                   {save}
                 </button>
               )}
@@ -547,9 +752,91 @@ const fieldNames: Record<string, string> = {
   tiers: "Quy tắc hạng",
   target: "Hồ sơ liên quan",
   org: "Tổ chức",
+  lists: "Danh mục",
+  company: "Thông tin công ty",
+  phone2: "Điện thoại khác",
+  website: "Website",
+  billing: "Tên trên hóa đơn",
+  invoiceEmail: "Email nhận hóa đơn",
+  noCall: "Không gọi",
+  noEmail: "Không gửi email",
+  delivery: "Hình thức giao",
+  freight: "Cước vận chuyển",
+  inside: "Ghi chú nội bộ",
+  freightFee: "Cước vận chuyển (đ)",
+  leadTime: "Thời gian giao dự kiến",
+  place: "Công trình",
+  issued: "Ngày lập",
+  deadline: "Hạn giao",
+  plan: "Lịch thu dự kiến",
+  ward: "Phường/xã",
+  showroom: "Showroom phụ trách",
+  founded: "Ngày thành lập hoặc sinh nhật",
+  brands: "Thương hiệu quan tâm",
+  places: "Địa chỉ giao hàng",
+  salute: "Xưng hô",
+  position: "Chức danh",
+  campaign: "Chiến dịch",
+  interest: "Loại hàng quan tâm",
+  party: "Đối tượng",
+  building: "Loại công trình",
+  system: "Hệ cửa quan tâm",
+  size: "Diện tích (m²)",
+  budget: "Ngân sách dự kiến",
+  timing: "Thời điểm cần hàng",
+  outcome: "Kết quả cuộc gọi",
+  bar: "Chiều dài một cây (mm)",
+  code: "Mã loại",
+  rankOrder: "Thứ tự",
+  slip: "Số phiếu kho",
+  paper: "Chứng từ liên quan",
+  extra: "Trường tự thêm",
+  deleted: "Thùng rác",
+  limits: "Ngưỡng duyệt chiết khấu",
+  service: "Hạn chăm sóc",
+  docs: "Báo giá và đơn",
+  holds: "Giữ hàng",
+  scoring: "Chấm điểm tiềm năng",
+  dupes: "Chống trùng",
+  idle: "Khách lâu không chăm sóc (ngày)",
+  forms: "Trường hiển thị",
+  extras: "Trường tự thêm",
+  prints: "Mẫu in",
+  later: "Luật hẹn ngày",
 };
 const roleName = (v: string) => titles[v as keyof typeof titles] ?? v;
-function changed(before: string, after: string) {
+// What happened to each pick list, in words rather than a count.
+function listChanges(before: Lists | undefined, after: Lists | undefined) {
+  return listKeys.flatMap((key) => {
+    const was = listOf(before, key),
+      now = listOf(after, key);
+    if (JSON.stringify(was) === JSON.stringify(now)) return [];
+    const old = new Map(was.map((x) => [x.name, !!x.off])),
+      left = new Set(now.map((x) => x.name)),
+      say = (verb: string, words: { name: string }[]) =>
+        words.length ? [verb + " " + words.map((x) => x.name).join(", ")] : [],
+      facts = [
+        ...say(
+          "thêm",
+          now.filter((x) => !old.has(x.name)),
+        ),
+        ...say(
+          "bỏ",
+          was.filter((x) => !left.has(x.name)),
+        ),
+        ...say(
+          "ẩn",
+          now.filter((x) => x.off && old.get(x.name) === false),
+        ),
+        ...say(
+          "hiện",
+          now.filter((x) => !x.off && old.get(x.name) === true),
+        ),
+      ];
+    return listNames[key] + ": " + (facts.join("; ") || "đổi thứ tự");
+  });
+}
+export function changed(before: string, after: string) {
   const a = JSON.parse(before) as Record<string, unknown> | null,
     b = JSON.parse(after) as Record<string, unknown>;
   if (!a) return ["Tạo hồ sơ"];
@@ -580,13 +867,25 @@ function changed(before: string, after: string) {
           fieldNames[k] &&
           JSON.stringify(a[k] || "") !== JSON.stringify(b[k] || ""),
       )
-      .map((k) => fieldNames[k] + ": " + show(a[k]) + " → " + show(b[k]))
+      .flatMap((k) =>
+        k === "lists"
+          ? listChanges(a[k] as Lists, b[k] as Lists)
+          : k === "deleted"
+            ? ["Thùng rác: " + show(!!a[k]) + " → " + show(!!b[k])]
+            : [fieldNames[k] + ": " + show(a[k]) + " → " + show(b[k])],
+      )
   );
 }
-const eventNames: Record<string, string> = {
+export const eventNames: Record<string, string> = {
+  CUSTOMER_QUICK_CREATED: "Tạo nhanh khách hàng",
+  ORDER_CONVERTED_FROM_DEAL: "Sinh đơn từ cơ hội",
+  DEAL_STAGE_SYNCED: "Chuyển giai đoạn",
+  TAG_LINK_UPDATED: "Cập nhật liên kết",
   handoff: "Bàn giao",
   mark: "Gắn thẻ / theo dõi",
   merge: "Gộp khách",
+  relabel: "Đổi tên, gộp danh mục",
+  fromDeal: "Tạo từ cơ hội",
   approveCredit: "Duyệt ngoại lệ công nợ",
   save: "Lưu hồ sơ",
   assign: "Phân công",
@@ -636,6 +935,11 @@ const eventNames: Record<string, string> = {
   replay: "Xử lý lại",
   extend: "Gia hạn theo dõi",
   settle: "Quyết định bên theo dõi",
+  import: "Nhập từ tệp",
+  unimport: "Hoàn tác lần nhập",
+  trash: "Chuyển vào Thùng rác",
+  restore: "Khôi phục từ Thùng rác",
+  purge: "Xóa vĩnh viễn",
 };
 export function download(name: string, data: string[][]) {
   const a = document.createElement("a"),
@@ -727,8 +1031,9 @@ export function Fold({
 export function Grid({
   title,
   rows,
-  cols,
-  filters = [],
+  cols: given,
+  filters: asked = [],
+  own,
   metrics,
   tools,
   card,
@@ -745,6 +1050,8 @@ export function Grid({
   rows: Row[];
   cols: Column[];
   filters?: Column[];
+  // Adds the fields Settings gave this kind of record: columns and filters.
+  own?: Kind;
   metrics?: KPI[];
   tools?: ReactNode;
   card?: (r: Row) => ReactNode;
@@ -763,17 +1070,42 @@ export function Grid({
     p = m.params;
   const [selected, select] = useState<string[]>([]);
   const hidden = (p.hide || "").split(",").filter(Boolean);
-  const order = arrange ?? cols.map((_, i) => i);
+  const extras = own ? m.extras(own) : [],
+    column = (x: (typeof extras)[number]): Column => [
+      x.name,
+      (r) =>
+        x.type === "number"
+          ? Number(r.extra?.[x.key] ?? 0) || ""
+          : extraText(x, r.extra),
+      (r) => extraText(x, r.extra),
+    ],
+    cols = [...given, ...extras.map(column)],
+    filters = [
+      ...asked,
+      ...extras
+        .filter((x) => x.type === "choice" || x.type === "check")
+        .map(column),
+    ];
+  const order = [
+    ...(arrange ?? given.map((_, i) => i)),
+    ...extras.map((_, i) => given.length + i),
+  ];
   const columns = order
     .filter((i) => !i || !hidden.includes(String(i)))
     .map((i) => cols[i]);
   const metric = metrics?.[Number(p.metric)];
   const keyword = searchKey(p.q || "");
+  // A phone number typed with spaces, dots or +84 still finds its owner.
+  const digits = /^[\d\s.+()-]{4,}$/.test(p.q ?? "") ? phoneKey(p.q) : "";
   const found = rows.filter(
     (r) =>
       (!metric || metric[2](r)) &&
       filters.every(([, f], i) => !p["f" + i] || String(f(r)) === p["f" + i]) &&
       (!keyword ||
+        (digits.length > 3 &&
+          [r.phone, r.phone2, r.zalo].some((v) =>
+            phoneKey(v).includes(digits),
+          )) ||
         searchKey(
           [
             r.id,

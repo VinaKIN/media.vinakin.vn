@@ -126,7 +126,7 @@ export function Goals({ orders, names }: { orders: Row[]; names: string[] }) {
 }
 
 const parse = (v: string) => Math.round(Number(v) * M);
-function GoalsForm() {
+export function GoalsForm({ close }: { close?: () => void }) {
   const m = useSales(),
     config = m.db.settings,
     text = (list: number[]) => list.map((n) => String(n / M));
@@ -158,6 +158,7 @@ function GoalsForm() {
     <Dialog
       wide
       title="Sửa mục tiêu năm 2026"
+      onClose={close}
       onSave={() => {
         ensure(
           !wrong,
@@ -178,7 +179,7 @@ function GoalsForm() {
             "Đã lưu mục tiêu.",
           )
         )
-          m.close();
+          (close ?? m.close)();
       }}
     >
       <div className="sx-line">

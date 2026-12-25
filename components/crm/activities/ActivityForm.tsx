@@ -1,6 +1,14 @@
 import { useState } from "react";
 import { useSales } from "../useSales";
-import { Dialog, Field, options, read } from "../SalesUI";
+import { Dialog, Field, ListField, options, read } from "../SalesUI";
+import { ClientPicker } from "../ClientPicker";
+import {
+  RecordFields,
+  useReadFields,
+} from "../../../shared/record/RecordFields";
+import { Combo } from "../../../shared/ui/Combo";
+import { FormError } from "../../../shared/ui/form";
+import { sameWord } from "../../../modules/settings/public";
 import { reps } from "../../../lib/crm/presentation";
 import { tasks, type Row } from "../../../lib/crm/sales-model";
 import { ensure, vi } from "../../../lib/crm/sales-calc";
@@ -15,6 +23,24 @@ const titles: Record<string, string> = {
   "Đi tuyến": "Tên tuyến",
 };
 
+// Words often written, offered while typing the content.
+const templates: Record<string, string[]> = {
+  "Lịch hẹn": [
+    "Khảo sát công trình",
+    "Gặp trao đổi phương án",
+    "Mời xem hàng tại showroom",
+    "Nghiệm thu, bàn giao",
+  ],
+  "Cuộc gọi": [
+    "Gọi chào khách mới",
+    "Hỏi phản hồi báo giá",
+    "Xác nhận lịch giao hàng",
+    "Hỏi thăm sau khi giao",
+  ],
+  "Đi tuyến": ["Thăm đại lý", "Đi tuyến khảo sát"],
+};
+const stopOf = (x: Row) =>
+  [x.id, x.name, x.shipping || x.address].filter(Boolean).join(" · ");
 // One popup per type of activity: only the fields that type needs are shown.
 export function ActivityForm({ r }: { r?: Row }) {
   const m = useSales(),
@@ -38,6 +64,11 @@ export function ActivityForm({ r }: { r?: Row }) {
     ),
     [end, until] = useState(source?.end || ""),
     [allDay, whole] = useState(!!source?.allDay);
+  const [stops, route] = useState(
+      source?.points?.split(" → ").join("\n") ?? "",
+    ),
+    [city, visit] = useState("");
+  const readAll = useReadFields("activity");
   const id = r?.id ?? m.next("activity"),
     owner = m.leader ? rep || m.db[customer]?.rep || reps[0] : reps[0],
     meeting = type === "Lịch hẹn";
@@ -47,6 +78,13 @@ export function ActivityForm({ r }: { r?: Row }) {
     (start < "23:00"
       ? String(Number(start.slice(0, 2)) + 1).padStart(2, "0") + start.slice(2)
       : "23:59");
+  const near = city
+    ? m
+        .rows("customer")
+        .filter(
+          (x) => x.active && !x.mergedInto && sameWord(x.city ?? "", city),
+        )
+    : [];
   const overlap = meeting
     ? clashes(m.rows("activity"), {
         id,
@@ -76,7 +114,10 @@ export function ActivityForm({ r }: { r?: Row }) {
       }
       onSave={(f) => {
         const get = (k: string) => read(f, k);
+        if (!lead && !customer)
+          throw new FormError({ customer: "Chọn khách hàng." });
         const data: Partial<Row> = {
+          ...readAll(f),
           kind: "activity",
           group: type,
           name: get("name"),
@@ -84,11 +125,9 @@ export function ActivityForm({ r }: { r?: Row }) {
           target: lead || undefined,
           rep: owner,
           date,
-          priority: Number(get("priority") || 2),
-          repeat: get("repeat"),
-          deal: get("deal") || undefined,
-          order: get("order") || undefined,
-          note: get("note"),
+          priority: Number(get("priority") || source?.priority || 2),
+          ...(f.has("deal") && { deal: get("deal") || undefined }),
+          ...(f.has("order") && { order: get("order") || undefined }),
           time: meeting && allDay ? "00:00" : start,
         };
         if (type === "Nhiệm vụ")
@@ -104,17 +143,21 @@ export function ActivityForm({ r }: { r?: Row }) {
           Object.assign(data, {
             allDay,
             end: allDay ? "23:59" : finish,
-            location: get("location"),
-            attendees: get("attendees"),
+            ...(f.has("location") && { location: get("location") }),
+            ...(f.has("attendees") && { attendees: get("attendees") }),
           });
         }
-        if (type === "Cuộc gọi") data.duration = Number(get("duration") || 0);
+        if (type === "Cuộc gọi") {
+          if (f.has("duration")) data.duration = Number(get("duration") || 0);
+          if (f.has("outcome")) data.outcome = get("outcome");
+        }
         if (type === "Đi tuyến") {
-          const points = get("points")
+          const points = stops
             .split("\n")
             .map((x) => x.trim())
             .filter(Boolean);
-          ensure(points.length, "Nhập ít nhất một điểm đến.");
+          if (!points.length)
+            throw new FormError({ points: "Nhập ít nhất một điểm đến." });
           data.points = points.join(" → ");
         }
         if (m.run({ id, action: "save", data }, "Đã lưu " + id))
@@ -144,148 +187,262 @@ export function ActivityForm({ r }: { r?: Row }) {
           </button>
         ))}
       </div>
-      <div className="sx-fields">
-        {lead ? (
-          <p>
-            Tiềm năng <b>{m.db[lead]?.name ?? lead}</b>
-          </p>
-        ) : (
-          <label>
-            Khách hàng *
-            <select
-              required
-              value={customer}
-              onChange={(e) => choose(e.target.value)}
-            >
-              <option value="">Chọn khách hàng</option>
-              {m
-                .rows("customer")
-                .filter((x) => x.active && !x.mergedInto)
-                .map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name} · {x.id}
-                  </option>
-                ))}
-            </select>
-          </label>
-        )}
-        <label>
-          {titles[type] ?? "Nội dung"} *
-          <input
-            name="name"
-            required
-            defaultValue={source?.name ?? from?.name ?? ""}
-            list={type === "Nhiệm vụ" ? "sx-activity-templates" : undefined}
-          />
-          <datalist id="sx-activity-templates">
-            {taskTemplates.map((t) => (
-              <option key={t} value={t} />
-            ))}
-          </datalist>
-        </label>
-        <label>
-          {type === "Nhiệm vụ" ? "Hạn" : "Ngày"} *
-          <input
-            type="date"
-            required
-            value={date}
-            onChange={(e) => day(e.target.value)}
-          />
-        </label>
-        <label>
-          {meeting ? "Bắt đầu" : "Giờ"} *
-          <input
-            type="time"
-            required
-            disabled={meeting && allDay}
-            value={start}
-            onChange={(e) => {
-              begin(e.target.value);
-              // An end that would now come first falls back to one hour later.
-              if (end && end <= e.target.value) until("");
-            }}
-          />
-        </label>
-        {type === "Nhiệm vụ" && (
-          <>
-            <Field
-              name="status"
-              label="Trạng thái"
-              options={["Cần làm", "Đang làm"]}
-              value={source?.status || "Cần làm"}
-              required
-            />
-            <Field
-              name="progress"
-              label="Tiến độ (%)"
-              type="number"
-              max={100}
-              step={1}
-              value={source?.progress ?? 0}
-            />
-          </>
-        )}
-        {meeting && (
-          <>
-            <label>
-              Kết thúc *
-              <input
-                type="time"
+      <RecordFields
+        kind="activity"
+        row={source}
+        slots={{
+          customer: () =>
+            lead ? (
+              <p>
+                Tiềm năng <b>{m.db[lead]?.name ?? lead}</b>
+              </p>
+            ) : (
+              <ClientPicker
+                name="customer"
+                value={customer}
+                onPick={choose}
                 required
-                disabled={allDay}
-                value={finish}
-                onChange={(e) => until(e.target.value)}
+              />
+            ),
+          name: () => (
+            <label>
+              {titles[type] ?? "Nội dung"} *
+              <input
+                name="name"
+                required
+                defaultValue={source?.name ?? from?.name ?? ""}
+                list="sx-activity-templates"
+              />
+              <datalist id="sx-activity-templates">
+                {(templates[type] ?? taskTemplates).map((t) => (
+                  <option key={t} value={t} />
+                ))}
+              </datalist>
+            </label>
+          ),
+          date: () => (
+            <label>
+              {type === "Nhiệm vụ" ? "Hạn" : "Ngày"} *
+              <input
+                type="date"
+                required
+                value={date}
+                onChange={(e) => day(e.target.value)}
               />
             </label>
-            <label>
-              <span>
+          ),
+          time: () => (
+            <>
+              <label>
+                {meeting ? "Bắt đầu" : "Giờ"} *
                 <input
-                  type="checkbox"
-                  checked={allDay}
-                  onChange={(e) => whole(e.target.checked)}
-                />{" "}
-                Cả ngày
-              </span>
+                  type="time"
+                  required
+                  disabled={meeting && allDay}
+                  value={start}
+                  onChange={(e) => {
+                    begin(e.target.value);
+                    // An end that would now come first falls back to one hour later.
+                    if (end && end <= e.target.value) until("");
+                  }}
+                />
+              </label>
+              {meeting && (
+                <>
+                  <label>
+                    Kết thúc *
+                    <input
+                      type="time"
+                      required
+                      disabled={allDay}
+                      value={finish}
+                      onChange={(e) => until(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    <span>
+                      <input
+                        type="checkbox"
+                        checked={allDay}
+                        onChange={(e) => whole(e.target.checked)}
+                      />{" "}
+                      Cả ngày
+                    </span>
+                  </label>
+                </>
+              )}
+            </>
+          ),
+          status: (f) =>
+            type === "Nhiệm vụ" ? (
+              <Field
+                name="status"
+                label={f.label}
+                options={["Cần làm", "Đang làm"]}
+                value={source?.status || "Cần làm"}
+                required
+              />
+            ) : null,
+          progress: (f) =>
+            type === "Nhiệm vụ" ? (
+              <Field
+                name="progress"
+                label={f.label}
+                type="number"
+                max={100}
+                step={1}
+                value={source?.progress ?? 0}
+              />
+            ) : null,
+          location: (f) =>
+            meeting ? (
+              <Field
+                name="location"
+                label={f.label}
+                value={source?.location}
+                required={f.need}
+              />
+            ) : null,
+          attendees: (f) =>
+            meeting ? (
+              <Field
+                name="attendees"
+                label={f.label}
+                value={source?.attendees}
+                required={f.need}
+              />
+            ) : null,
+          duration: (f) =>
+            type === "Cuộc gọi" ? (
+              <Field
+                name="duration"
+                label={f.label}
+                type="number"
+                step={1}
+                value={source?.duration ?? ""}
+                required={f.need}
+              />
+            ) : null,
+          outcome: (f) =>
+            type === "Cuộc gọi" ? (
+              <ListField
+                name="outcome"
+                list="call"
+                label={f.label}
+                value={source?.outcome}
+                required={f.need}
+              />
+            ) : null,
+          priority: (f) =>
+            type !== "Cuộc gọi" ? (
+              <Field
+                name="priority"
+                label={f.label}
+                value={source?.priority ?? 2}
+                options={[
+                  ["1", "Cao"],
+                  ["2", "Vừa"],
+                  ["3", "Thấp"],
+                ]}
+              />
+            ) : null,
+          points: () =>
+            type === "Đi tuyến" ? (
+              <div className="ui-wide sx-stack">
+                <label>
+                  Các điểm đến, mỗi dòng một điểm *
+                  <textarea
+                    name="points"
+                    rows={4}
+                    required
+                    value={stops}
+                    onChange={(e) => route(e.target.value)}
+                  />
+                </label>
+                <Combo
+                  label="Chọn khách theo tỉnh/thành"
+                  options={m.choices("city")}
+                  value={city}
+                  onPick={visit}
+                />
+                {city && (
+                  <div className="sx-line">
+                    {near.slice(0, 20).map((x) => (
+                      <button
+                        key={x.id}
+                        type="button"
+                        aria-pressed={stops.includes(x.id)}
+                        disabled={stops.includes(x.id)}
+                        onClick={() =>
+                          route(
+                            [stops.trim(), stopOf(x)]
+                              .filter(Boolean)
+                              .join("\n"),
+                          )
+                        }
+                      >
+                        {x.name}
+                      </button>
+                    ))}
+                    <small>
+                      {near.length
+                        ? near.length > 20
+                          ? "Hiện 20 trong " + near.length + " khách."
+                          : near.length + " khách ở " + city + "."
+                        : "Chưa có khách ở " + city + "."}
+                    </small>
+                  </div>
+                )}
+              </div>
+            ) : null,
+          rep: (f) => (
+            <label>
+              {f.label}
+              <select
+                value={owner}
+                disabled={!m.leader}
+                onChange={(e) => assign(e.target.value)}
+              >
+                {(m.leader ? reps : [reps[0]]).map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
             </label>
-            <Field name="location" label="Địa điểm" value={source?.location} />
+          ),
+          deal: (f) => (
             <Field
-              name="attendees"
-              label="Người tham gia"
-              value={source?.attendees}
+              key={"deal" + customer}
+              name="deal"
+              label={f.label}
+              required={f.need}
+              options={options(
+                m
+                  .rows("deal")
+                  .filter((x) => customer && x.customer === customer),
+              )}
+              value={
+                source?.deal ||
+                from?.deal ||
+                (from?.kind === "deal" ? from.id : "")
+              }
             />
-          </>
-        )}
-        {type === "Cuộc gọi" && (
-          <Field
-            name="duration"
-            label="Thời lượng dự kiến (phút)"
-            type="number"
-            step={1}
-            value={source?.duration ?? ""}
-          />
-        )}
-        {type !== "Cuộc gọi" && (
-          <Field
-            name="priority"
-            label="Ưu tiên"
-            value={source?.priority ?? 2}
-            options={[
-              ["1", "Cao"],
-              ["2", "Vừa"],
-              ["3", "Thấp"],
-            ]}
-          />
-        )}
-      </div>
-      {type === "Đi tuyến" && (
-        <Field
-          name="points"
-          type="textarea"
-          label="Các điểm đến, mỗi dòng một điểm"
-          value={source?.points?.split(" → ").join("\n")}
-          required
-        />
-      )}
+          ),
+          order: (f) => (
+            <Field
+              key={"order" + customer}
+              name="order"
+              label={f.label}
+              required={f.need}
+              options={options(
+                m
+                  .rows("order")
+                  .filter((x) => customer && x.customer === customer),
+              )}
+              value={source?.order || (from?.kind === "order" ? from.id : "")}
+            />
+          ),
+        }}
+      />
       {overlap.length > 0 && (
         <p className="gold" role="status">
           Trùng giờ với{" "}
@@ -295,59 +452,6 @@ export function ActivityForm({ r }: { r?: Row }) {
           ngày {vi(date)}. Vẫn có thể lưu.
         </p>
       )}
-      <details>
-        <summary>Thông tin khác</summary>
-        <div className="sx-fields">
-          <label>
-            Người thực hiện
-            <select
-              value={owner}
-              disabled={!m.leader}
-              onChange={(e) => assign(e.target.value)}
-            >
-              {(m.leader ? reps : [reps[0]]).map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
-          <Field
-            name="repeat"
-            label="Lặp lại"
-            options={["Tuần", "Tháng"]}
-            value={source?.repeat}
-          />
-          <Field
-            key={"deal" + customer}
-            name="deal"
-            label="Cơ hội"
-            options={options(
-              m.rows("deal").filter((x) => customer && x.customer === customer),
-            )}
-            value={
-              source?.deal ||
-              from?.deal ||
-              (from?.kind === "deal" ? from.id : "")
-            }
-          />
-          <Field
-            key={"order" + customer}
-            name="order"
-            label="Đơn hàng"
-            options={options(
-              m
-                .rows("order")
-                .filter((x) => customer && x.customer === customer),
-            )}
-            value={source?.order || (from?.kind === "order" ? from.id : "")}
-          />
-          <Field
-            name="note"
-            type="textarea"
-            label="Ghi chú"
-            value={source?.note}
-          />
-        </div>
-      </details>
     </Dialog>
   );
 }

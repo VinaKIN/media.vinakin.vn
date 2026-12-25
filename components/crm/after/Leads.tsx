@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSales } from "../useSales";
+import { ImportButton } from "../ImportButton";
 import {
   Dialog,
   Facts,
@@ -23,7 +24,19 @@ import {
 } from "../record/RecordTabs";
 import { reps } from "../../../lib/crm/presentation";
 import { buyers, idFor, list, type Row } from "../../../lib/crm/sales-model";
-import { ensure, vi } from "../../../lib/crm/sales-calc";
+import { cash, ensure, vi } from "../../../lib/crm/sales-calc";
+import { type Command } from "../../../lib/crm/sales-store";
+import {
+  RecordFields,
+  useExtraFacts,
+  useReadFields,
+  useTwinGuard,
+} from "../../../shared/record/RecordFields";
+import { Combo } from "../../../shared/ui/Combo";
+import { Drafted, FormError } from "../../../shared/ui/form";
+import { phoneKey } from "../../../shared/data/logic/twins";
+import { scoreOf, scoringOf, signed } from "../../../modules/settings/public";
+import { checkPerson } from "../record/PersonForms";
 import { leadStates } from "../../../lib/crm/sales-after";
 import {
   leadColumns,
@@ -31,7 +44,7 @@ import {
   nextSteps,
   parseLeads,
 } from "../../../lib/crm/after-view";
-import { parseCustomer, searchKey } from "../../../lib/crm/customer-demo";
+import { searchKey } from "../../../lib/crm/customer-demo";
 import { ListTabs, StepButtons } from "./AfterSales";
 import { Consents, consentTab, WebBrief, WebFacts } from "../web/LeadWeb";
 import { connectTab } from "../web/names";
@@ -40,12 +53,12 @@ import {
   answerState,
   answerText,
   formNames,
+  noContact,
   partyNames,
 } from "../../../lib/crm/web-view";
 
-const digits = (v?: string) => v?.replace(/\D/g, "") ?? "";
 const sameContact = (a: Partial<Row>, b: Row) =>
-  (!!digits(a.phone) && digits(a.phone) === digits(b.phone)) ||
+  (!!phoneKey(a.phone) && phoneKey(a.phone) === phoneKey(b.phone)) ||
   (!!a.email && a.email.toLowerCase() === b.email?.toLowerCase());
 
 export function CustomerListTabs({ current = "Khách hàng" }) {
@@ -69,77 +82,122 @@ export function CustomerListTabs({ current = "Khách hàng" }) {
   );
 }
 
+const answers = [
+  ["yes", "Đồng ý"],
+  ["no", "Không đồng ý"],
+] as const;
 function LeadForm({ row }: { row?: Row }) {
+  const [turn, next] = useState(0);
+  return (
+    <Drafted key={turn} id={"lead:" + (row?.id ?? "new")}>
+      <LeadBody row={row} again={() => next(turn + 1)} />
+    </Drafted>
+  );
+}
+function LeadBody({ row, again }: { row?: Row; again: () => void }) {
   const m = useSales(),
-    [warned, warn] = useState("");
+    readAll = useReadFields("lead"),
+    guard = useTwinGuard("lead", row?.id);
   // Handing a web lead over needs a reason, so it has its own button.
-  const moving = !!row?.web && !!row.rep;
+  const moving = !!row?.web && !!row.rep,
+    id = row?.id ?? m.next("lead"),
+    last = row?.consents?.some((c) => c.purpose === "contact")
+      ? noContact(row)
+        ? "no"
+        : "yes"
+      : "";
   return (
     <Dialog
       title={row ? "Sửa " + row.id : "Thêm tiềm năng"}
       onClose={row ? () => m.set({ edit: "" }, true) : undefined}
-      onSave={(f) => {
-        const get = (k: string) => read(f, k);
-        const data: Partial<Row> = { kind: "lead" };
-        for (const k of "name phone zalo email org job source note city external".split(
-          " ",
-        ))
-          Object.assign(data, { [k]: get(k) });
-        data.rep = moving ? row!.rep : m.leader ? get("rep") : reps[0];
-        const ok = parseCustomer({
-          name: data.name,
-          phone: data.phone,
-          email: data.email,
-        });
-        ensure(
-          ok.success,
-          ok.error?.issues[0]?.message ?? "Kiểm tra thông tin.",
-        );
-        const twin = [...m.rows("lead"), ...m.rows("customer")].find(
-            (r) => r.id !== row?.id && sameContact(data, r),
-          ),
-          token = data.phone + "|" + data.email;
-        if (twin && warned !== token) {
-          warn(token);
-          throw Error(
-            "Có thể trùng " + twin.id + ". Kiểm tra trước khi bấm lưu lần nữa.",
-          );
-        }
-        const id = row?.id ?? m.next("lead");
-        if (m.run({ id, action: "save", data }, "Đã lưu " + id))
-          m.set({ view: id, edit: "", op: "" }, true);
+      again={!row}
+      onSave={(f, more) => {
+        const data: Partial<Row> = { ...readAll(f), kind: "lead" };
+        data.rep = moving ? row!.rep : m.leader ? read(f, "rep") : reps[0];
+        checkPerson(data);
+        if (!data.phone && !data.zalo)
+          throw new FormError({ phone: "Nhập điện thoại hoặc Zalo." });
+        guard(data);
+        const cmds: Command[] = [{ id, action: "save", data }],
+          said = read(f, "consent");
+        // The answer goes to the consent history, which every reminder reads.
+        if (said && said !== last)
+          cmds.push({
+            id,
+            action: "consent",
+            reason: "Khách trả lời khi nhập hồ sơ",
+            data: {
+              consents: [
+                {
+                  purpose: "contact",
+                  granted: said === "yes",
+                  at: m.now,
+                  notice: "",
+                },
+              ],
+            },
+          });
+        if (!m.run(cmds, "Đã lưu " + id)) return;
+        if (more) again();
+        else m.set({ view: id, edit: "", op: "" }, true);
       }}
     >
-      <div className="sx-fields">
-        <Field name="name" label="Tên" value={row?.name} required />
-        <Field name="phone" type="tel" label="Điện thoại" value={row?.phone} />
-        <Field name="zalo" label="Zalo" value={row?.zalo} />
-        <Field name="email" type="email" label="Email" value={row?.email} />
-        <Field name="org" label="Tổ chức" value={row?.org} />
-        <Field name="job" label="Chức danh" value={row?.job} />
-        <Field name="source" label="Nguồn" value={row?.source} />
-        <Field name="city" label="Tỉnh/thành" value={row?.city} />
-        <Field
-          name="rep"
-          label="Phụ trách"
-          options={m.leader ? reps : [reps[0]]}
-          disabled={!m.leader || moving}
-          hint={
-            m.leader && moving
-              ? "Đổi bằng nút Chuyển người phụ trách, kèm lý do."
-              : undefined
-          }
-          value={row?.rep ?? (m.leader ? "" : reps[0])}
-        />
-        <Field
-          name="external"
-          label="Mã bên ngoài"
-          value={row?.external}
-          hint="Mã từ website hoặc hệ thống khác, nếu có."
-        />
-      </div>
-      <Field name="note" type="textarea" label="Nhu cầu" value={row?.note} />
+      <RecordFields
+        kind="lead"
+        row={row}
+        self={row?.id}
+        slots={{
+          rep: (f) => (
+            <Field
+              name="rep"
+              label={f.label}
+              options={m.leader ? reps : [reps[0]]}
+              disabled={!m.leader || moving}
+              hint={
+                m.leader && moving
+                  ? "Đổi bằng nút Chuyển người phụ trách, kèm lý do."
+                  : m.leader && m.db.settings.intake?.manual
+                    ? "Để trống thì chia theo quy tắc nhận khách."
+                    : undefined
+              }
+              value={row?.rep ?? (m.leader ? "" : reps[0])}
+            />
+          ),
+          agreed: (f) => (
+            <Field
+              name="consent"
+              label={f.label}
+              options={answers}
+              value={last}
+              hint="Để trống nếu chưa hỏi. Không đồng ý thì không gọi, không nhắn."
+            />
+          ),
+        }}
+      />
     </Dialog>
+  );
+}
+// Why a lead has the points it has, rule by rule.
+export function Score({ row }: { row: Row }) {
+  const m = useSales(),
+    s = scoreOf(row, scoringOf(m.db.settings));
+  return (
+    <section className="sx-box sx-stack" aria-label="Điểm tiềm năng">
+      <b>
+        {s.points} điểm · {s.level}
+      </b>
+      {s.lines.length ? (
+        <ul>
+          {s.lines.map((x) => (
+            <li key={x.id}>
+              {signed(x.points)} {x.name}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Chưa có quy tắc nào khớp.</p>
+      )}
+    </section>
   );
 }
 function PasteLeads() {
@@ -241,18 +299,22 @@ function Convert({ row, close }: { row: Row; close: () => void }) {
           close();
       }}
     >
-      <label className="sx-label">
-        Khách hàng
-        <select value={customer} onChange={(e) => pick(e.target.value)}>
-          <option value="">Tạo khách mới: {row.org || row.name}</option>
-          {clients.map((c) => (
-            <option key={c.id} value={c.id}>
-              {alike(c) ? "Có thể trùng · " : ""}
-              {c.id} · {c.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Combo
+        label="Khách hàng"
+        value={customer}
+        onPick={pick}
+        options={[
+          ["", "Tạo khách mới: " + (row.org || row.name)],
+          ...clients.map(
+            (c) =>
+              [
+                c.id,
+                (alike(c) ? "Có thể trùng · " : "") +
+                  [c.name, c.id, c.phone, c.taxId].filter(Boolean).join(" · "),
+              ] as const,
+          ),
+        ]}
+      />
       {!customer && (
         <Field
           name="group"
@@ -290,6 +352,7 @@ function LeadDetail({ row: r }: { row: Row }) {
     section = m.params.section || "Thông tin",
     [converting, convert] = useState(false),
     [assigning, assign] = useState(false),
+    own = useExtraFacts(r),
     turned = r.status === "Đã chuyển";
   const ready = nextSteps(r, m.role).some((s) => s.action === "convert");
   return (
@@ -388,10 +451,26 @@ function LeadDetail({ row: r }: { row: Row }) {
               ["Zalo", r.zalo],
               ["Email", r.email],
               ["Tổ chức", r.org],
-              ["Chức danh", r.job],
+              ["Xưng hô", r.salute],
+              ["Chức danh", r.position || r.job],
+              ["Mã số thuế", r.taxId],
+              ["Đối tượng", r.party],
+              ["Chiến dịch", r.campaign],
+              ["Loại công trình", r.building],
+              ["Hệ cửa quan tâm", r.system],
+              ["Diện tích", r.size ? r.size + " m²" : ""],
+              ["Ngân sách dự kiến", r.budget ? cash(r.budget) : ""],
+              ["Thời điểm cần hàng", r.timing],
               ["Nguồn", r.source],
               ["Tỉnh/thành", r.city],
               ["Mã bên ngoài", r.external],
+              ...(noContact(r)
+                ? ([["Liên hệ", "Khách không đồng ý liên hệ"]] as [
+                    string,
+                    string,
+                  ][])
+                : []),
+              ...own,
               ...(r.reason
                 ? ([["Lý do", r.reason]] as [string, string][])
                 : []),
@@ -401,6 +480,7 @@ function LeadDetail({ row: r }: { row: Row }) {
                 : []),
             ]}
           />
+          {r.active && !turned && <Score row={r} />}
           {r.web && <WebFacts row={r} />}
         </>
       )}
@@ -477,6 +557,10 @@ export function Leads() {
     form: Column = ["Biểu mẫu", (x) => (x.web ? formNames[x.web.form] : "—")],
     party: Column = ["Đối tượng", (x) => partyNames[x.web?.party ?? ""] ?? "—"],
     answer: Column = ["Phản hồi", (x) => labels.get(x.id)?.state ?? "—"];
+  const heat: Column = [
+    "Mức độ",
+    (x) => (x.active ? scoreOf(x, scoringOf(db.settings)).level : "—"),
+  ];
   const metric = (s: string): KPI => [
     s,
     rows.filter((x) => x.status === s).length,
@@ -485,6 +569,7 @@ export function Leads() {
   return (
     <>
       <Grid
+        own="lead"
         title="Danh sách tiềm năng"
         rows={rows}
         cols={[
@@ -501,16 +586,25 @@ export function Leads() {
           form,
           party,
           ["Nhãn", (x) => labels.get(x.id)?.twin ?? "—"],
+          heat,
         ]}
-        arrange={[0, 4, 5, 9, 8, 7, 12, 10, 11, 6, 1, 2, 3]}
-        filters={[state, source, city, owner, channel, form, party, answer]}
+        arrange={[0, 4, 5, 9, 8, 7, 13, 12, 10, 11, 6, 1, 2, 3]}
+        filters={[
+          state,
+          heat,
+          source,
+          city,
+          owner,
+          channel,
+          form,
+          party,
+          answer,
+        ]}
         metrics={leadStates.slice(0, 4).map(metric)}
         before={<CustomerListTabs current={leadTab} />}
         tools={
           <>
-            <button type="button" onClick={() => m.set({ op: "paste" })}>
-              Dán từ Excel
-            </button>
+            <ImportButton kind="lead" />
             <NewButton label="Thêm tiềm năng" />
           </>
         }

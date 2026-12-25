@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSales } from "../useSales";
-import { Dialog, Field, read } from "../SalesUI";
+import { Dialog, Field, ListField, read } from "../SalesUI";
 import { reps } from "../../../lib/crm/presentation";
 import { idFor, type Row } from "../../../lib/crm/sales-model";
 import { ensure, resolveCustomer, vi } from "../../../lib/crm/sales-calc";
@@ -183,6 +183,7 @@ export function QuickDialog({
                 group: "Cuộc gọi",
                 time: start,
                 duration: Number(get("duration") || 0),
+                outcome: get("outcome"),
               },
             },
             {
@@ -299,12 +300,7 @@ export function QuickDialog({
               type="number"
               step={1}
             />
-            <Field
-              name="outcome"
-              label="Kết quả"
-              options={callResults}
-              required
-            />
+            <ListField name="outcome" list="call" label="Kết quả" required />
             <Field name="next" label="Việc tiếp theo" />
             <Field name="nextDate" label="Hạn việc tiếp theo" type="date" />
           </>

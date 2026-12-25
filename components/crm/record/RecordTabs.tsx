@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSales } from "../useSales";
-import { Dialog, Field, read, Timeline } from "../SalesUI";
+import { Dialog, Field, ListField, read, Timeline } from "../SalesUI";
 import { QuickDialog, quickLabels, type QuickKind } from "./QuickActions";
 import { idFor, type Row } from "../../../lib/crm/sales-model";
 import { resolveCustomer, vi } from "../../../lib/crm/sales-calc";
@@ -251,17 +251,11 @@ export function NoteForm({
       />
       {doc && (
         <>
-          <Field
+          <ListField
             name="docType"
+            list="doc"
             label="Loại"
             value={note?.docType}
-            options={[
-              "Bản vẽ",
-              "Hợp đồng",
-              "Báo giá",
-              "Ảnh công trình",
-              "Khác",
-            ]}
           />
           <Field name="docVersion" label="Phiên bản" value={note?.docVersion} />
           <Field

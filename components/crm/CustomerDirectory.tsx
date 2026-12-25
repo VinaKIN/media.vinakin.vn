@@ -393,9 +393,7 @@ function CustomerEditor({
         <div className="editor-header">
           <div>
             <h2 id="customer-title">{title}</h2>
-            <p id="local-info">
-              Hồ sơ lưu riêng trên trình duyệt này.
-            </p>
+            <p id="local-info">Hồ sơ lưu riêng trên trình duyệt này.</p>
           </div>
           <button
             className="round"

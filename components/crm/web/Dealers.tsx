@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useSales } from "../useSales";
+import { Combo } from "../../../shared/ui/Combo";
 import {
   Dialog,
   download,
@@ -1043,18 +1044,21 @@ function RequestDetail({ row: r }: { row: Row }) {
               ask(undefined);
           }}
         >
-          <label className="sx-label">
-            Khách hàng
-            <select value={chosen} onChange={(e) => choose(e.target.value)}>
-              <option value="">Tạo khách mới</option>
-              {dealerMatches(m.db, r).map(({ row: c, close }) => (
-                <option key={c.id} value={c.id}>
-                  {c.id} · {c.name}
-                  {close ? " · có thể trùng" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Combo
+            label="Khách hàng"
+            value={chosen}
+            onPick={choose}
+            options={[
+              ["", "Tạo khách mới"],
+              ...dealerMatches(m.db, r).map(
+                ({ row: c, close }) =>
+                  [
+                    c.id,
+                    c.id + " · " + c.name + (close ? " · có thể trùng" : ""),
+                  ] as const,
+              ),
+            ]}
+          />
           {!chosen && (
             <div className="sx-fields">
               <Field name="rep" label="Phụ trách" options={reps} required />

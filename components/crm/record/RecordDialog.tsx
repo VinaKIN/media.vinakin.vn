@@ -18,12 +18,12 @@ import { Dialog, Facts } from "../SalesUI";
 import type { Row } from "../../../lib/crm/sales-model";
 import { cash, resolveCustomer, total, vi } from "../../../lib/crm/sales-calc";
 import { QuickDialog, quickLabels, type QuickKind } from "./QuickActions";
-import { Handoff, Merge } from "./MenuDialogs";
+import { Handoff, Merge, Trash } from "./MenuDialogs";
+import { binKinds } from "../../../shared/data/logic/bin";
 import { useRecordPin } from "../workspace/usePins";
 import { ContextRail, SourceBar } from "../relations/RelationUI";
 import { ConvertButton } from "../relations/ConvertOrder";
 
-const colors = ["Đỏ", "Vàng", "Xanh lá", "Xanh dương"];
 const quickKinds = ["customer", "contact", "deal", "order", "lead"];
 const quickIcons: Record<QuickKind, LucideIcon> = {
   call: Phone,
@@ -107,8 +107,10 @@ export function RecordDialog({
   const m = useSales(),
     pin = useRecordPin(row);
   const [quick, act] = useState<QuickKind>(),
-    [menu, open] = useState<"handoff" | "merge">();
+    [menu, open] = useState<"handoff" | "merge" | "trash">();
   const own = !["product", "category", "policy"].includes(row.kind) || m.leader;
+  // Hidden words stay on the records that carry them.
+  const words = [...new Set([...m.choices("tag"), ...(row.tags ?? [])])];
   const tags = row.tags ?? [],
     following = !!row.followers?.includes(m.role as "sale");
   const mark = (data: Partial<Row>) =>
@@ -130,7 +132,7 @@ export function RecordDialog({
           >
             {following ? "Bỏ theo dõi hồ sơ" : "Theo dõi hồ sơ"}
           </button>
-          {colors.map((color) => (
+          {words.map((color) => (
             <label key={color}>
               <input
                 type="checkbox"
@@ -171,6 +173,11 @@ export function RecordDialog({
           }
         >
           Nhân bản
+        </button>
+      )}
+      {own && binKinds.includes(row.kind) && !row.mergedInto && (
+        <button type="button" onClick={() => open("trash")}>
+          Đưa vào Thùng rác
         </button>
       )}
       <button type="button" onClick={() => window.print()}>
@@ -341,6 +348,7 @@ export function RecordDialog({
       {menu === "handoff" && (
         <Handoff row={row} close={() => open(undefined)} />
       )}
+      {menu === "trash" && <Trash row={row} close={() => open(undefined)} />}
       {menu === "merge" && <Merge row={row} close={() => open(undefined)} />}
     </>
   );

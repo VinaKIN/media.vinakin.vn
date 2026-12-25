@@ -13,7 +13,11 @@ import { X } from "lucide-react";
 import { z } from "zod";
 import type { Option } from "../SalesUI";
 import { MiniTable } from "../record/CustomerTabs";
-import { formNames, noContactText, sourceNames } from "../../../lib/crm/web-view";
+import {
+  formNames,
+  noContactText,
+  sourceNames,
+} from "../../../lib/crm/web-view";
 import { num, vi } from "../../../lib/crm/sales-calc";
 import { sources } from "../../../lib/web/contract";
 import { page, type meView, type WebCommand } from "../../../lib/web/live";
@@ -26,7 +30,11 @@ export class ApiError extends Error {
     super("api");
   }
 }
-export async function call<T extends z.ZodType>(shape: T, query: string, body?: WebCommand): Promise<z.infer<T>> {
+export async function call<T extends z.ZodType>(
+  shape: T,
+  query: string,
+  body?: WebCommand,
+): Promise<z.infer<T>> {
   const res = await fetch("/api/web" + (query && "?" + query), {
     cache: "no-store",
     ...(body && {
@@ -37,26 +45,35 @@ export async function call<T extends z.ZodType>(shape: T, query: string, body?: 
   });
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok)
-    throw new ApiError(res.status, z.object({ error: z.string() }).safeParse(data).data?.error);
+    throw new ApiError(
+      res.status,
+      z.object({ error: z.string() }).safeParse(data).data?.error,
+    );
   return shape.parse(data);
 }
-export const denied = (e: unknown) => e instanceof ApiError && [401, 403].includes(e.status);
+export const denied = (e: unknown) =>
+  e instanceof ApiError && [401, 403].includes(e.status);
 const replies: Record<string, string> = {
-  conflict: "Hồ sơ vừa được người khác sửa. Đã tải lại, hãy kiểm tra trước khi làm tiếp.",
+  conflict:
+    "Hồ sơ vừa được người khác sửa. Đã tải lại, hãy kiểm tra trước khi làm tiếp.",
   no_contact: noContactText,
   reason: "Nhập lý do trước khi lưu.",
   unassigned: "Chọn người phụ trách trước.",
-  matches: "Có khách trùng điện thoại hoặc email. Chọn gắn vào khách đó hoặc tạo khách mới.",
+  matches:
+    "Có khách trùng điện thoại hoặc email. Chọn gắn vào khách đó hoặc tạo khách mới.",
   account_taken: "Tài khoản web này đã gắn với một đại lý.",
   not_found: "Không tìm thấy hồ sơ trong phạm vi của bạn.",
   denied: "Bạn không có quyền làm việc này.",
   asked: "Người này đã có yêu cầu xóa đang chờ duyệt.",
   converted: "Phiếu này đã thành khách hàng. Mở hồ sơ khách để làm tiếp.",
-  erasing: "Người này đang chờ duyệt xóa dữ liệu. Chờ kết quả duyệt rồi làm tiếp.",
-  erased: "Dữ liệu của khách này đã được xóa. Chọn khách khác hoặc tạo khách mới.",
+  erasing:
+    "Người này đang chờ duyệt xóa dữ liệu. Chờ kết quả duyệt rồi làm tiếp.",
+  erased:
+    "Dữ liệu của khách này đã được xóa. Chọn khách khác hoặc tạo khách mới.",
   documents: "Xác nhận đã xem đơn hàng và công nợ của khách trước khi xóa.",
   phone: "Phiếu từ web cần có số điện thoại.",
-  invalid_command: "Thông tin chưa đúng định dạng. Kiểm tra lại điện thoại, email.",
+  invalid_command:
+    "Thông tin chưa đúng định dạng. Kiểm tra lại điện thoại, email.",
 };
 export const explain = (e: unknown) =>
   e instanceof ApiError
@@ -84,9 +101,12 @@ export type Ctx = {
   clear: () => void;
 };
 
-export const entries = (o: Record<string, string>): Option[] => Object.entries(o);
-export const site = (s: string) => sourceNames[s as keyof typeof sourceNames] ?? s;
-export const formName = (f: string) => formNames[f as keyof typeof formNames] ?? f;
+export const entries = (o: Record<string, string>): Option[] =>
+  Object.entries(o);
+export const site = (s: string) =>
+  sourceNames[s as keyof typeof sourceNames] ?? s;
+export const formName = (f: string) =>
+  formNames[f as keyof typeof formNames] ?? f;
 export const siteOptions: Option[] = sources.map((s) => [s, sourceNames[s]]);
 
 type Row = { id: string };
@@ -130,12 +150,18 @@ export function List<T extends z.ZodType<Row>>({
       const mine = ++turn.current,
         // Sau khi ghi, tải lại đủ số dòng đang xem chứ không quay về trang đầu.
         size = from ? 25 : Math.min(100, Math.max(25, shown.current));
-      call(page(shape), query + "&limit=" + size + (from ? "&before=" + from : "")).then(
+      call(
+        page(shape),
+        query + "&limit=" + size + (from ? "&before=" + from : ""),
+      ).then(
         (p) => {
           if (mine !== turn.current) return;
           const rows = p.rows as z.infer<T>[];
           shown.current = (from ? shown.current : 0) + rows.length;
-          set((old) => ({ rows: from && old ? [...old.rows, ...rows] : rows, next: p.next }));
+          set((old) => ({
+            rows: from && old ? [...old.rows, ...rows] : rows,
+            next: p.next,
+          }));
           fail("");
         },
         (e) => {
@@ -200,10 +226,15 @@ export function List<T extends z.ZodType<Row>>({
                   key: r.id,
                   cells: [
                     detail ? (
-                      <button key="open" type="button" className="record" onClick={() => {
-                        c.clear();
-                        open(r);
-                      }}>
+                      <button
+                        key="open"
+                        type="button"
+                        className="record"
+                        onClick={() => {
+                          c.clear();
+                          open(r);
+                        }}
+                      >
                         {first}
                       </button>
                     ) : (
@@ -213,7 +244,11 @@ export function List<T extends z.ZodType<Row>>({
                   ],
                 };
               })}
-              empty={Object.values(filter).some(Boolean) ? "Không có hồ sơ khớp bộ lọc." : empty}
+              empty={
+                Object.values(filter).some(Boolean)
+                  ? "Không có hồ sơ khớp bộ lọc."
+                  : empty
+              }
             />
             {state.next && (
               <button type="button" onClick={() => fetchPage(state.next!)}>
@@ -310,7 +345,11 @@ export function Form({
   );
 }
 // Chi tiết được đọc lại từ máy chủ sau mỗi lần ghi.
-export function useDetail<T extends z.ZodType>(c: Ctx, shape: T, query: string) {
+export function useDetail<T extends z.ZodType>(
+  c: Ctx,
+  shape: T,
+  query: string,
+) {
   const [data, set] = useState<z.infer<T>>(),
     [failed, fail] = useState(false),
     { round, lost } = c;
@@ -352,21 +391,27 @@ const times: Record<string, string> = {
   evening: "Buổi tối",
 };
 // Các trường còn lại của biểu mẫu, đã qua hợp đồng dữ liệu ở đầu nhận.
-const extras = z.object({
-  topic: z.string(),
-  building_type: z.string(),
-  door_interest: z.string(),
-  systems: z.array(z.string()),
-  best_time: z.string(),
-  visit_date: z.string(),
-  visit_slot: z.string(),
-  visitors: z.number(),
-  project_name: z.string(),
-  est_area_m2: z.number(),
-  file_ref: z.object({ ref: z.string(), type: z.string(), expires_at: z.string() }),
-  page: z.string(),
-  utm_campaign: z.string(),
-}).partial();
+const extras = z
+  .object({
+    topic: z.string(),
+    building_type: z.string(),
+    door_interest: z.string(),
+    systems: z.array(z.string()),
+    best_time: z.string(),
+    visit_date: z.string(),
+    visit_slot: z.string(),
+    visitors: z.number(),
+    project_name: z.string(),
+    est_area_m2: z.number(),
+    file_ref: z.object({
+      ref: z.string(),
+      type: z.string(),
+      expires_at: z.string(),
+    }),
+    page: z.string(),
+    utm_campaign: z.string(),
+  })
+  .partial();
 export function formFacts(detail: unknown): [string, ReactNode][] {
   const d = extras.safeParse(detail).data ?? {};
   const items: [string, ReactNode][] = [
@@ -378,7 +423,11 @@ export function formFacts(detail: unknown): [string, ReactNode][] {
     [
       "Hẹn showroom",
       d.visit_date &&
-        [vi(d.visit_date), d.visit_slot && times[d.visit_slot], d.visitors && d.visitors + " người"]
+        [
+          vi(d.visit_date),
+          d.visit_slot && times[d.visit_slot],
+          d.visitors && d.visitors + " người",
+        ]
           .filter(Boolean)
           .join(" · "),
     ],
@@ -386,7 +435,12 @@ export function formFacts(detail: unknown): [string, ReactNode][] {
     ["Diện tích dự kiến", d.est_area_m2 && num(d.est_area_m2) + " m²"],
     [
       "Bản vẽ",
-      d.file_ref && d.file_ref.ref + " · " + d.file_ref.type + " · hết hạn " + vi(d.file_ref.expires_at),
+      d.file_ref &&
+        d.file_ref.ref +
+          " · " +
+          d.file_ref.type +
+          " · hết hạn " +
+          vi(d.file_ref.expires_at),
     ],
     ["Trang gửi", d.page],
     ["Chiến dịch", d.utm_campaign],

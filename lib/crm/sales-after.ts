@@ -25,7 +25,13 @@ import { released } from "./sales-links";
 import { reps } from "./presentation";
 import type { Command } from "./sales-store";
 import { hasConsent } from "../web/rules";
-import { erasingText, followDays, openWork, siteSteps } from "./web-view";
+import {
+  erasingText,
+  followDays,
+  openWork,
+  shareLead,
+  siteSteps,
+} from "./web-view";
 
 export const afterKinds: Kind[] = [
   "return",
@@ -147,7 +153,7 @@ const fields: Partial<Record<Kind, string>> = {
   care: "name customer order group priority note rep",
   stockout: "order items note",
   purchase: "order parts note",
-  lead: "name phone zalo email org job source note city rep external",
+  lead: "name phone zalo email org job source note city rep external salute position taxId party campaign building system size budget timing extra",
   note: "target note pinned group docType docVersion link",
 };
 
@@ -392,6 +398,9 @@ export function after(x: AfterContext) {
       ensure(x.created || r.status !== "Đã chuyển", "Tiềm năng đã chuyển đổi.");
       r.status ||= "Mới";
       if (role === "sale") r.rep = reps[0];
+      // Typed in or read from a file: shared out like web leads when switched on.
+      else if (x.created && !r.rep && db.settings?.intake?.manual)
+        r.rep = shareLead(db, r.city) ?? "";
       ensure(!r.rep || reps.includes(r.rep), "Chọn nhân viên.");
       const old = db[r.id];
       if (old && old.rep !== r.rep) {

@@ -4,6 +4,7 @@ import {
   useSyncExternalStore,
   createContext,
   useContext,
+  useRef,
   type ReactNode,
 } from "react";
 import { demoNow } from "../../lib/group/demo";
@@ -25,6 +26,7 @@ import {
   type Kind,
   salesKey,
   list,
+  live,
 } from "../../lib/crm/sales-model";
 import {
   execute,
@@ -32,10 +34,21 @@ import {
   mergeDirectory,
   writeChanges,
   scope,
+  visible,
   type Command,
   nextCode,
+  refuseTwin,
+  hasRoom,
 } from "../../lib/crm/sales-store";
 import { inventory, localDay } from "../../lib/crm/sales-calc";
+import {
+  dupesOf,
+  extrasOf,
+  inForce,
+  offered,
+  type ListKey,
+} from "../../modules/settings/public";
+import { findTwins, type Marks } from "../../shared/data/logic/twins";
 import type { ModuleSlug } from "../../config/business-menu.config";
 import type { PageSlug } from "../../config/group.config";
 import {
@@ -102,29 +115,40 @@ function useModel({ role, slug, portable, initial }: Props) {
   const params: Query = Object.fromEntries(new URLSearchParams(query));
   const [localSearch, searchLocally] = useState("");
   if (kindFor(slug) && localSearch) params.q = localSearch;
+  // Saves made from inside an open form, so that form does not mistake them
+  // for somebody else's change.
+  const inner = useRef(new Map<number, number>());
   const [notice, say] = useState(""),
     [error, warn] = useState("");
-  const [quickWrites, markQuickWrite] = useState(0);
-  const { base, delta, db, stock, way, valid, all, ledger } = useMemo(() => {
-    const directory =
-        customers === undefined ? undefined : decodeDirectory(customers),
-      base = mergeDirectory(original, directory, today),
-      delta = loadChanges(raw);
-    const all: DB = { ...base, ...delta?.rows },
-      db = scope(all, role),
-      stock = inventory(all);
-    return {
-      base,
-      delta,
-      db,
-      valid: !!directory && !!delta,
-      stock,
-      way: incoming(all, stock),
-      all,
-      // A dealer's sales count in full for whoever looks after it now.
-      ledger: bookOf(all),
-    };
-  }, [raw, customers, role, original]);
+  const { base, delta, db, stock, way, valid, all, every, ledger, bin } =
+    useMemo(() => {
+      const directory =
+          customers === undefined ? undefined : decodeDirectory(customers),
+        base = mergeDirectory(original, directory, today),
+        delta = loadChanges(raw);
+      const every: DB = { ...base, ...delta?.rows },
+        all: DB = { ...live(every) };
+      all.settings = inForce(all.settings, today);
+      const db = scope(all, role),
+        stock = inventory(all);
+      return {
+        base,
+        delta,
+        db,
+        valid: !!directory && !!delta,
+        stock,
+        way: incoming(all, stock),
+        all,
+        // With the bin: codes in it are never given out again.
+        every,
+        // A dealer's sales count in full for whoever looks after it now.
+        ledger: bookOf(all),
+        bin: Object.values(every).filter(
+          (r) =>
+            r.deleted && !r.gone && !r.deleted.with && visible(r, role, every),
+        ),
+      };
+    }, [raw, customers, role, original]);
   const relations = useMemo(() => crmRelationsIndex(db, today), [db]);
   const activeTags = splitTags(params.rel);
   const highlight = params.highlight
@@ -186,6 +210,8 @@ function useModel({ role, slug, portable, initial }: Props) {
     input: Command | Command[],
     message = "Đã lưu thay đổi.",
     after?: Query,
+    // Saved from inside an open form, which must not take it for someone else's.
+    inside = false,
   ) {
     try {
       if (!valid || !delta)
@@ -197,6 +223,7 @@ function useModel({ role, slug, portable, initial }: Props) {
         delta,
       );
       writeChanges(localStorage, raw, next);
+      if (inside) inner.current.set(next.revision, delta.revision);
       window.dispatchEvent(new Event("vk-sales"));
       warn("");
       say(message);
@@ -221,17 +248,107 @@ function useModel({ role, slug, portable, initial }: Props) {
       warn(e instanceof Error ? e.message : "Không thể khôi phục");
     }
   }
+  // Everything this browser holds for the sales screens, in one text file.
+  function backup() {
+    return JSON.stringify({
+      app: "vinakin-crm",
+      v: 1,
+      at: today,
+      sales: raw,
+      customers,
+    });
+  }
+  // What a copy holds, read before anything on this browser is touched.
+  function inspect(
+    text: string,
+  ):
+    | { ok: true; at?: string; rows: Partial<Record<Kind, number>> }
+    | { ok: false; error: string } {
+    try {
+      const file = JSON.parse(text) as Record<string, unknown>;
+      if (file?.app !== "vinakin-crm" || file.v !== 1)
+        return { ok: false, error: "Tệp này không phải bản sao của CRM." };
+      const part = (v: unknown) => (typeof v === "string" ? v : null),
+        books = loadChanges(part(file.sales)),
+        people = decodeDirectory(part(file.customers));
+      if (!books || !people)
+        return {
+          ok: false,
+          error: "Bản sao bị hỏng hoặc khác phiên bản. Chưa thay đổi gì.",
+        };
+      const rows: Partial<Record<Kind, number>> = {};
+      for (const r of Object.values({
+        ...mergeDirectory(original, people, today),
+        ...books.rows,
+      }))
+        if (!r.deleted) rows[r.kind] = (rows[r.kind] ?? 0) + 1;
+      return { ok: true, at: part(file.at) ?? undefined, rows };
+    } catch {
+      return { ok: false, error: "Tệp không đọc được." };
+    }
+  }
+  function restore(text: string) {
+    try {
+      if (role !== "director") throw Error("Chỉ Giám đốc được nạp bản sao.");
+      const file = JSON.parse(text) as Record<string, unknown>;
+      if (file?.app !== "vinakin-crm" || file.v !== 1)
+        throw Error("Tệp này không phải bản sao của CRM.");
+      const part = (v: unknown) => (typeof v === "string" ? v : null),
+        sales = part(file.sales),
+        people = part(file.customers),
+        next = loadChanges(sales);
+      if (!next || !decodeDirectory(people))
+        throw Error("Bản sao bị hỏng hoặc khác phiên bản. Chưa thay đổi gì.");
+      if (get(salesKey) !== raw || get(customerKey) !== customers)
+        throw Error("Thẻ khác đã sửa dữ liệu. Tải lại trước khi nạp.");
+      const put = (key: string, value: string | null | undefined) =>
+        value == null
+          ? localStorage.removeItem(key)
+          : localStorage.setItem(key, value);
+      try {
+        put(customerKey, people);
+        put(salesKey, sales);
+      } catch {
+        put(salesKey, null);
+        put(customerKey, customers);
+        put(salesKey, raw);
+        throw Error("Không đủ dung lượng. Dữ liệu cũ vẫn được giữ.");
+      }
+      window.dispatchEvent(new Event("vk-sales"));
+      warn("");
+      say("Đã nạp bản sao.");
+      return true;
+    } catch (e) {
+      warn(
+        e instanceof SyntaxError
+          ? "Tệp không đọc được."
+          : e instanceof Error
+            ? e.message
+            : "Không nạp được.",
+      );
+      return false;
+    }
+  }
   function addCustomers(
     entries: CustomerInput[],
     extra: Partial<Row> = {},
-    quickSegment?: string,
+    // segment: made from the deal screen. inside: made from an open form.
+    // person: saved together as the customer's main contact.
+    how: { segment?: string; inside?: boolean; person?: Partial<Row> } = {},
   ) {
     try {
       const dir = decodeDirectory(customers ?? null);
       if (!dir || !valid || customers === undefined || !delta)
         throw Error("Đã khóa ghi.");
       const next = saveEntries(
-        dir,
+        // Codes given to customers outside the directory are taken too.
+        {
+          ...dir,
+          next: Math.max(
+            dir.next,
+            Number(nextCode(every, "customer").slice(3)),
+          ),
+        },
         entries.map((x) => ({
           ...x,
           rep: role === "sale" ? "Hoàng Anh" : x.rep,
@@ -247,11 +364,29 @@ function useModel({ role, slug, portable, initial }: Props) {
           {
             id: item.code,
             action: "save",
-            quickSegment,
+            quickSegment: how.segment,
             data: { kind: "customer", ...extra },
           },
           demoNow,
         );
+        refuseTwin({ ...joined, ...change.rows }, role, change.rows[item.code]);
+        if (how.person)
+          change = execute(
+            joined,
+            change,
+            role,
+            {
+              id: nextCode({ ...joined, ...change.rows }, "contact"),
+              action: "save",
+              data: {
+                ...how.person,
+                kind: "contact",
+                customer: item.code,
+                main: true,
+              },
+            },
+            demoNow,
+          );
       }
       writeDirectory(localStorage, customers, next);
       try {
@@ -263,16 +398,20 @@ function useModel({ role, slug, portable, initial }: Props) {
         }
         throw err;
       }
-      if (quickSegment) markQuickWrite((n) => n + 1);
+      if (how.inside || how.segment)
+        inner.current.set(change.revision, delta.revision);
       window.dispatchEvent(new Event("vk-customers"));
       say("Đã thêm " + entries.length + " khách hàng.");
       warn("");
       return next.rows[0].code;
-    } catch {
+    } catch (e) {
       warn(
-        "Chưa lưu được. Kiểm tra dữ liệu, dung lượng hoặc tải lại nếu có thay đổi ở thẻ khác.",
+        // Short English words are signals between functions, not messages.
+        e instanceof Error && e.name === "Error" && /\s/.test(e.message)
+          ? e.message
+          : "Chưa lưu được. Kiểm tra dữ liệu, dung lượng hoặc tải lại nếu có thay đổi ở thẻ khác.",
       );
-      return false;
+      return "";
     }
   }
   async function convert(id: string, conversion: Conversion) {
@@ -355,6 +494,9 @@ function useModel({ role, slug, portable, initial }: Props) {
     warn,
     say,
     reset,
+    backup,
+    inspect,
+    restore,
     historyFor,
     addCustomers,
     rows,
@@ -362,10 +504,29 @@ function useModel({ role, slug, portable, initial }: Props) {
     activeTags,
     highlight,
     convert,
-    next: (k: Kind) => nextCode(all, k),
+    next: (k: Kind) => nextCode(every, k),
     leader: role === "director" || role === "manager",
-    // The nested quick-create belongs to this form. Other tabs still invalidate it.
-    revision: delta ? delta.revision - quickWrites : -1,
+    revision: delta?.revision ?? -1,
+    // False when anyone but this form has saved since it opened.
+    untouched: (opened: number) => {
+      let at = delta?.revision ?? -1;
+      while (at !== opened && inner.current.has(at))
+        at = inner.current.get(at)!;
+      return at === opened;
+    },
+    choices: (key: ListKey) => offered(db.settings?.lists, key),
+    // Records in the bin that this role may bring back.
+    bin,
+    // The same phone, tax code or email on file. Someone else's record is only
+    // said to exist, never named.
+    twinsFor: (kind: Kind, draft: Marks, self = "") =>
+      findTwins(all, kind, draft, dupesOf(all.settings).fields, self).map(
+        ({ row, field }) => ({ field, row: db[row.id] as Row | undefined }),
+      ),
+    extras: (kind: Kind) => extrasOf(all.settings, kind),
+    room: (extra: number) => hasRoom(localStorage, extra),
+    base,
+    delta,
     invalid: !valid,
     linked: (r: Row) =>
       Object.values(db).some(

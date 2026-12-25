@@ -37,6 +37,7 @@ import {
   X,
 } from "lucide-react";
 import { useSales } from "./useSales";
+import { settingsTab } from "../../modules/settings/Settings";
 import { StockLookup } from "./StockLookup";
 import { NoticeList, useNotices } from "./Notices";
 import { setDemoRole } from "./useGroup";
@@ -411,8 +412,8 @@ function HelpPanel({ presentable }: { presentable: boolean }) {
       <Entry
         icon={Building2}
         title="Nhập khách từ Excel"
-        info="Sao chép các dòng trong Excel rồi dán vào danh sách."
-        href={m.href("crm-customers", { op: "paste" })}
+        info="Tải tệp mẫu, chọn tệp, kiểm tra lỗi rồi nhập."
+        href={m.href("crm-customers", { op: "import", what: "customer" })}
       />
       <Entry
         icon={ChartNoAxesCombined}
@@ -471,6 +472,15 @@ function SettingsPanel() {
   return (
     <>
       <Title id="vk-settings">Cài đặt</Title>
+      <Entry
+        title="Mở trang Thiết lập"
+        info={
+          m.leader
+            ? "Danh mục, biểu mẫu, quy tắc, nhập dữ liệu, nhật ký"
+            : "Thông báo và giao diện của bạn"
+        }
+        href={m.href("crm-all", { tab: settingsTab })}
+      />
       <p className="qb-group">Giao diện</p>
       <div className="qb-choice" role="group" aria-label="Giao diện">
         {choice("Tối", !light, theme, Moon)}
@@ -487,17 +497,17 @@ function SettingsPanel() {
           <Entry
             title="Mục tiêu doanh số"
             info="Mục tiêu từng tháng trong năm"
-            href={m.href("crm-reports", { tab: "Mục tiêu", op: "goals" })}
+            href={m.href("crm-all", { tab: settingsTab, section: "goals" })}
           />
           <Entry
             title="Ngưỡng duyệt chiết khấu"
             info="Mức QLKD và Giám đốc được duyệt"
-            href={m.href("crm-pricing-policy", { tab: "Ngưỡng duyệt" })}
+            href={m.href("crm-all", { tab: settingsTab, section: "limits" })}
           />
           <Entry
             title="Bước bán hàng"
             info="Tỷ lệ thành công và hạn của từng bước"
-            href={m.href("crm-deals", { op: "stages" })}
+            href={m.href("crm-all", { tab: settingsTab, section: "stages" })}
           />
           <Entry
             title="Khôi phục dữ liệu mẫu"
@@ -696,7 +706,11 @@ export function QuickBar({ chat }: { chat: string }) {
       <Panel id="vk-reminders" label="Nhắc việc">
         <ReminderPanel />
       </Panel>
-      <Panel id="vk-create" label="Thêm nhanh" eager={m.slug === "crm-workspace"}>
+      <Panel
+        id="vk-create"
+        label="Thêm nhanh"
+        eager={m.slug === "crm-workspace"}
+      >
         <CreatePanel />
       </Panel>
       <Panel id="vk-notifications" label="Thông báo">

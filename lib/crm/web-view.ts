@@ -9,6 +9,7 @@ import {
   type forms,
 } from "../web/contract";
 import {
+  assignLead,
   defaultHours,
   defaultResponseMinutes,
   defaultRetention,
@@ -89,6 +90,19 @@ export const hoursOf = (db: DB) => {
   // Saturday afternoon is off for everyone (Q70).
   return { start, end, days, short: defaultHours.short };
 };
+
+// Whoever looks after the province and has the fewest new leads.
+export const shareLead = (db: DB, province: string | undefined) =>
+  assignLead(
+    province,
+    Object.entries(intakeOf(db).areas).map(([id, provinces]) => ({
+      id,
+      provinces,
+      newLeads: list(db, "lead").filter(
+        (r) => r.rep === id && r.status === "Mới",
+      ).length,
+    })),
+  );
 
 // The person asked not to be contacted any more. Never having asked is not that.
 export const noContact = (r: Row) =>

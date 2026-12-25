@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { Building2, Plus, Search, Check } from "lucide-react";
-import { Dialog, Field, read } from "../SalesUI";
+import { Dialog, Field, ListField, options, read } from "../SalesUI";
+import { LinesEditor, sellable } from "../LinesEditor";
+import { Combo } from "../../../shared/ui/Combo";
+import { Check as CheckBox, Drafted, useKept } from "../../../shared/ui/form";
+import {
+  RecordFields,
+  useReadFields,
+} from "../../../shared/record/RecordFields";
+import { hiddenTwin } from "../../../shared/data/logic/twins";
+import { steps, type Line } from "../../../lib/crm/sales-model";
 import { useSales } from "../useSales";
 import { parseCustomer } from "../../../lib/crm/customer-demo";
 import { matchCustomers } from "../../../lib/crm/relations";
@@ -34,7 +43,8 @@ function QuickCustomer({
     0,
     5,
   );
-  const warning = duplicates.length > 0;
+  const warning = duplicates.length > 0,
+    hidden = m.twinsFor("customer", { phone }).some((x) => !x.row);
   return (
     <Dialog
       title="Thêm khách hàng mới"
@@ -59,7 +69,7 @@ function QuickCustomer({
           parsed.success,
           parsed.error?.issues[0]?.message ?? "Kiểm tra thông tin khách hàng.",
         );
-        const id = m.addCustomers([parsed.data], {}, segment);
+        const id = m.addCustomers([parsed.data], {}, { segment });
         if (id) done(id);
       }}
     >
@@ -112,6 +122,11 @@ function QuickCustomer({
           </select>
         </label>
       </div>
+      {hidden && (
+        <p className="gold" role="status">
+          {hiddenTwin}
+        </p>
+      )}
       {warning && (
         <section className="rel-warning" aria-live="polite">
           <b>Có thể đã có khách hàng này</b>
@@ -287,61 +302,71 @@ function ClientPicker({
     </div>
   );
 }
-export function NewDeal() {
+// One form for a new deal and for changing an open one.
+export function DealForm({ r }: { r?: Row }) {
+  const p = useSales().params;
+  return (
+    <Drafted id={"deal:" + (r?.id ?? "new" + p.from + p.copy + p.sku)}>
+      <DealBody r={r} />
+    </Drafted>
+  );
+}
+function DealBody({ r }: { r?: Row }) {
   const m = useSales(),
     p = m.params,
     from = m.db[p.from],
-    copy = m.db[p.copy]?.kind === "deal" ? m.db[p.copy] : undefined;
-  const origin =
-    copy?.customer ??
-    (from?.kind === "customer" ? from.id : from?.customer) ??
-    "";
-  const [customer, pick] = useState(origin),
-    [rep, assign] = useState(copy?.rep || m.db[origin]?.rep || reps[0]);
-  const products = m.rows("product").filter((x) => x.active);
-  const [sku, choose] = useState(products[0]?.id ?? ""),
-    [qty, amount] = useState(1);
-  const [lines, items] = useState<NonNullable<Row["lines"]>>(() => {
-    if (copy) return (copy.lines ?? []).map((l) => ({ ...l, delivered: 0 }));
-    const product = m.db[p.sku];
-    if (product?.kind !== "product") return [];
-    return (p.sizes || "0x0x1").split(",").flatMap((s) => {
-      const [w, h, n] = s.split("x").map(Number);
-      return Number.isSafeInteger(w) &&
-        Number.isSafeInteger(h) &&
-        w >= 0 &&
-        h >= 0 &&
-        n > 0 &&
-        n <= 1e6
-        ? [makeLine(product, n, m.today, w, h)]
-        : [];
-    });
+    copy = m.db[p.copy]?.kind === "deal" ? m.db[p.copy] : undefined,
+    source = r ?? copy;
+  const [kept, keep] = useKept(() => {
+    const customer =
+        source?.customer ??
+        (from?.kind === "customer" ? from.id : from?.customer) ??
+        "",
+      product = m.db[p.sku];
+    const lines: Line[] = source
+      ? (source.lines ?? []).map((l) => ({ ...l, delivered: 0 }))
+      : !product || !sellable(m.db, product, m.today)
+        ? []
+        : (p.sizes || "0x0x1").split(",").flatMap((s) => {
+            const [w, h, n] = s.split("x").map(Number);
+            return Number.isSafeInteger(w) &&
+              Number.isSafeInteger(h) &&
+              w >= 0 &&
+              h >= 0 &&
+              n > 0 &&
+              n <= 1e6
+              ? [makeLine(product, n, m.today, w, h)]
+              : [];
+          });
+    return {
+      customer,
+      rep: source?.rep || m.db[customer]?.rep || reps[0],
+      lines,
+    };
   });
+  const { customer, rep, lines } = kept,
+    chosen = m.db[customer],
+    readAll = useReadFields("deal"),
+    step = r?.step ?? 1;
   return (
     <Dialog
-      title="Thêm cơ hội"
+      title={r ? "Cập nhật cơ hội" : "Thêm cơ hội"}
       wide
       onSave={(f) => {
-        const id = m.next("deal"),
-          get = (k: string) => read(f, k);
+        const id = r?.id ?? m.next("deal");
         ensure(m.db[customer]?.kind === "customer", "Chọn khách hàng.");
         const data: Partial<Row> = {
+          ...readAll(f),
           kind: "deal",
-          name: get("name"),
           customer,
           rep: m.leader ? (f.has("pool") ? "" : rep) : reps[0],
           lines,
-          note: get("note"),
-          next: get("next") || undefined,
-          verification: get("verification"),
-          proposal: get("proposal"),
-          feedback: get("feedback"),
-          due: get("due") || undefined,
-          eta: get("eta") || undefined,
-          rival: get("rival"),
           stockCheck: f.has("stockCheck"),
-          amount: Number(get("amount")),
         };
+        data.amount ??= 0;
+        if (f.has("contact")) data.contact = read(f, "contact") || undefined;
+        for (const k of ["source", "interest"] as const)
+          if (f.has(k)) data[k] = read(f, k);
         if (m.run({ action: "save", id, data }, "Đã lưu " + id))
           m.set(
             {
@@ -358,140 +383,102 @@ export function NewDeal() {
           );
       }}
     >
-      <div className="rel-editor">
-        <ClientPicker
-          id={customer}
-          rep={rep}
-          pick={(code) => {
-            pick(code);
-            if (m.db[code]?.rep) assign(m.db[code].rep);
-          }}
-        />
-        <div className="rel-deal-fields">
-          <Field name="name" label="Tên cơ hội" value={copy?.name} required />
-          <div className="sx-fields">
+      <RecordFields
+        kind="deal"
+        row={source}
+        slots={{
+          customer: () => (
+            <div className="ui-wide">
+              <ClientPicker
+                id={customer}
+                rep={rep}
+                pick={(code) =>
+                  keep({
+                    ...kept,
+                    customer: code,
+                    rep: m.db[code]?.rep || rep,
+                  })
+                }
+              />
+            </div>
+          ),
+          contact: (f) => (
             <Field
-              type="number"
-              name="amount"
-              label="Giá trị dự kiến (₫)"
-              step={1}
-              value={copy?.amount}
+              key={"c" + customer}
+              name="contact"
+              label={f.label}
+              required={f.need}
+              options={options(
+                m
+                  .rows("contact")
+                  .filter((x) => x.customer === customer && x.active),
+              )}
+              value={source?.customer === customer ? source.contact : ""}
             />
-            <Field
-              name="verification"
-              label="Kết quả kiểm tra"
-              value={copy?.verification}
-            />
-            <Field
-              name="eta"
-              label="Ngày dự kiến có hàng"
-              type="date"
-              value={copy?.eta}
-            />
-            <Field
-              name="due"
-              label="Ngày dự kiến chốt"
-              type="date"
-              value={copy?.due}
-            />
-            {m.leader && (
+          ),
+          rep: (f) =>
+            m.leader ? (
               <>
                 <label>
-                  Người phụ trách
-                  <select value={rep} onChange={(e) => assign(e.target.value)}>
+                  {f.label}
+                  <select
+                    value={rep}
+                    onChange={(e) => keep({ ...kept, rep: e.target.value })}
+                  >
                     {reps.map((v) => (
                       <option key={v}>{v}</option>
                     ))}
                   </select>
                 </label>
-                <label>
-                  <input type="checkbox" name="pool" /> Chuyển vào ao cơ hội
-                </label>
+                <CheckBox
+                  name="pool"
+                  label="Chuyển vào ao cơ hội"
+                  value={!!r && !r.rep}
+                />
               </>
-            )}
-          </div>
-          <Field name="note" label="Nhu cầu" value={copy?.note} />
-          <details>
-            <summary>Thông tin theo dõi</summary>
-            <div className="sx-fields">
-              <Field
-                name="next"
-                type="date"
-                label="Hẹn tiếp theo"
-                value={copy?.next}
-              />
-              <Field
-                name="proposal"
-                label="Phương án kỹ thuật"
-                value={copy?.proposal}
-              />
-              <Field
-                name="feedback"
-                label="Phản hồi của khách"
-                value={copy?.feedback}
-              />
-              <Field name="rival" label="Đối thủ" value={copy?.rival} />
-            </div>
-          </details>
-        </div>
-      </div>
-      <section className="rel-goods">
-        <b>Hàng hóa · {lines.length}</b>
-        <div className="sx-line">
-          <select
-            aria-label="Chọn hàng"
-            value={sku}
-            onChange={(e) => choose(e.target.value)}
-          >
-            {products.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.id} · {x.name}
-              </option>
-            ))}
-          </select>
-          <input
-            type="number"
-            aria-label="Số lượng"
-            min="0.01"
-            step="any"
-            value={qty}
-            onChange={(e) => amount(Number(e.target.value))}
-          />
-          <button
-            type="button"
-            disabled={!sku || qty <= 0 || qty > 1e6}
-            onClick={() => {
-              try {
-                items([...lines, makeLine(m.db[sku], qty, m.today)]);
-              } catch {
-                m.warn("Kiểm tra giá có hiệu lực của mã hàng.");
-              }
-            }}
-          >
-            Thêm dòng
-          </button>
-        </div>
-        {lines.map((l, i) => (
-          <div key={i} className="sx-line">
-            {l.sku} · {m.db[l.sku]?.name} × {l.qty} · Khả dụng{" "}
-            {m.stock(l.sku).available}
-            <button
-              type="button"
-              onClick={() => items(lines.filter((_, j) => j !== i))}
-            >
-              Bỏ
-            </button>
-          </div>
-        ))}
-        <label>
-          <input
-            type="checkbox"
-            name="stockCheck"
-            defaultChecked={copy?.stockCheck}
-          />{" "}
-          Đã kiểm tra tồn từng mã
-        </label>
-      </section>
+            ) : null,
+          step: () => (
+            <p className="ui-wide">
+              Bước {step} · {steps[step - 1]} · Tỷ lệ{" "}
+              {m.db.settings.odds?.[step - 1] ?? 0}%. Đổi bước bằng nút Chuyển
+              bước trong hồ sơ.
+            </p>
+          ),
+          source: (f) => (
+            <ListField
+              key={"s" + customer}
+              list="source"
+              name="source"
+              label={f.label}
+              required={f.need}
+              value={source?.source ?? chosen?.source ?? f.preset}
+            />
+          ),
+          interest: (f) => (
+            <Combo
+              free
+              name="interest"
+              label={f.label}
+              required={f.need}
+              options={m
+                .rows("category")
+                .filter((x) => x.active)
+                .map((x) => x.name)}
+              value={source?.interest ?? f.preset}
+            />
+          ),
+        }}
+      />
+      <LinesEditor
+        priced={false}
+        lines={lines}
+        onChange={(next) => keep({ ...kept, lines: next })}
+      />
+      <CheckBox
+        name="stockCheck"
+        label="Đã kiểm tra tồn từng mã"
+        value={source?.stockCheck}
+      />
     </Dialog>
   );
 }

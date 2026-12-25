@@ -18,6 +18,7 @@ import { clock } from "./LeadWeb";
 import type { Kind, Row } from "../../../lib/crm/sales-model";
 import { ensure, num, vi } from "../../../lib/crm/sales-calc";
 import { reps } from "../../../lib/crm/presentation";
+import { Check } from "../../../shared/ui/form";
 import { dealerTab } from "../../../lib/crm/dealers";
 import {
   codeNames,
@@ -297,7 +298,7 @@ const weekdays = [
   "Thứ Sáu",
   "Thứ Bảy",
 ];
-function IntakeForm({ close }: { close: () => void }) {
+export function IntakeForm({ close }: { close: () => void }) {
   const m = useSales(),
     now = intakeOf(m.db),
     known = Object.entries(now.stages).flatMap(([source, map]) =>
@@ -331,6 +332,7 @@ function IntakeForm({ close }: { close: () => void }) {
                         .filter(Boolean),
                     ]),
                   ),
+                  manual: f.has("manual"),
                   leadMonths: Number(read(f, "leadMonths")),
                   eraseDays: Number(read(f, "eraseDays")),
                 },
@@ -397,6 +399,12 @@ function IntakeForm({ close }: { close: () => void }) {
           hint={i ? undefined : "Cách nhau bằng dấu phẩy."}
         />
       ))}
+      <Check
+        name="manual"
+        label="Chia cả khách nhập tay và nhập từ tệp"
+        hint="Để trống người phụ trách khi nhập thì quy tắc trên sẽ chọn."
+        value={!!now.manual}
+      />
       <h3>Lưu giữ dữ liệu</h3>
       <div className="sx-fields">
         <Field

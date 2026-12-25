@@ -12,7 +12,11 @@ import {
   Tabs,
   type KPI,
 } from "./SalesUI";
-import { Approval, PrintBody, DocumentForm } from "./Quotes";
+import { MoreFacts } from "../../shared/record/RecordFields";
+import { Approval, PrintBody } from "./Quotes";
+import { DocumentForm } from "./DocumentForm";
+import { ImportButton } from "./ImportButton";
+import { PrintOrder } from "./PrintOrder";
 import { Reason } from "./People";
 import { AfterForm } from "./after/AfterForm";
 import {
@@ -88,6 +92,7 @@ function Detail({ row: r }: { row: Row }) {
     asking = askingRelease(r),
     canCollect = active && debt(r) > (books ? 0 : waiting);
   const stopped = !active && r.status !== "Đã hủy" && stoppedSku(m.db, r.lines);
+  if (p.op === "print") return <PrintOrder row={r} />;
   if (!transferred && p.op === "approveCredit")
     return (
       <Reason row={r} action="approveCredit" title="Duyệt ngoại lệ công nợ" />
@@ -235,8 +240,8 @@ function Detail({ row: r }: { row: Row }) {
             r.status !== "Đã hủy" &&
             button("Hủy đơn", "cancel")}
           {section === "Chi tiết" && (
-            <button type="button" onClick={() => window.print()}>
-              In xác nhận
+            <button type="button" onClick={() => m.set({ op: "print" })}>
+              In chứng từ
             </button>
           )}
         </>
@@ -279,9 +284,36 @@ function Detail({ row: r }: { row: Row }) {
               ["Người tính doanh số", active ? r.rep : "Chưa xác nhận"],
               ["Kho", r.warehouse],
               ["Hạn thu", vi(r.due)],
+              ["Liên hệ đặt hàng", m.db[r.contact ?? ""]?.name],
+              ["Điện thoại người nhận", r.phone],
+              ["Điều khoản", r.terms],
+              ["Hình thức giao", r.delivery],
+              ["Cước vận chuyển", r.freight],
+              ["Tên trên hóa đơn", r.billing],
+              ["Ghi chú nội bộ", r.inside],
               ["Đã thu", cash(paid(r))],
               ["Còn nợ", cash(debt(r))],
               ["Lý do", r.reason],
+            ]}
+          />
+          <MoreFacts
+            row={r}
+            skip={[
+              "customer",
+              "quote",
+              "deal",
+              "warehouse",
+              "due",
+              "contact",
+              "phone",
+              "receiver",
+              "address",
+              "terms",
+              "delivery",
+              "freight",
+              "billing",
+              "inside",
+              "note",
             ]}
           />
           <OrderSupply row={r} />
@@ -538,11 +570,17 @@ export function Orders() {
     <AfterList tab={tab} />
   ) : (
     <Grid
+      own="order"
       title="Đơn hàng bán"
       rows={rows}
       before={<OrderTabs current={orderTab} />}
       metrics={metrics}
-      tools={<NewButton label="Tạo đơn hàng" />}
+      tools={
+        <>
+          <ImportButton kind="order" />
+          <NewButton label="Tạo đơn hàng" />
+        </>
+      }
       cols={[
         ["Mã đơn", (o) => o.id],
         ["Khách hàng", (o) => o.name],

@@ -1,3 +1,4 @@
+import { MoreFacts } from "../../../shared/record/RecordFields";
 import { type ReactNode } from "react";
 import { useSales } from "../useSales";
 import { Facts, Tabs } from "../SalesUI";
@@ -203,6 +204,43 @@ export function CustomerInfo({ r }: { r: Row }) {
           ]}
         />
       </section>
+      <MoreFacts
+        row={r}
+        skip={[
+          "name",
+          "shortName",
+          "legal",
+          "taxId",
+          "industry",
+          "scale",
+          "parent",
+          "phone",
+          "email",
+          "contact",
+          "city",
+          "address",
+          "shipping",
+          "terms",
+          "days",
+          "credit",
+          "group",
+          "source",
+          "rep",
+          "tags",
+          "note",
+        ]}
+      />
+      {!!r.places?.length && (
+        <section>
+          <h3>Địa chỉ giao hàng</h3>
+          <Facts
+            items={r.places.map((x, i) => [
+              (x.name || "Địa chỉ " + (i + 1)) + (x.main ? " · mặc định" : ""),
+              [x.address, x.ward, x.city, x.phone].filter(Boolean).join(", "),
+            ])}
+          />
+        </section>
+      )}
     </div>
   );
 }

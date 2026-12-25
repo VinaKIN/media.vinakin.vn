@@ -1,6 +1,11 @@
 import { z } from "zod";
 import type { Position } from "../group/model";
 import { forms, purposes, sources } from "../web/contract";
+import {
+  extraValues,
+  listKeys,
+  settingFields,
+} from "../../modules/settings/public";
 export type Role = Position;
 export const warehouses = ["Hà Nội", "Đà Nẵng", "TP.HCM"];
 // Đà Nẵng is a showroom (Q04): old records may name it, new ones may not.
@@ -109,6 +114,11 @@ export const lineSchema = part.extend({
   policy: text.default(""),
   parts: z.array(part).default([]),
   delivered: z.number().nonnegative().default(0),
+  // A gift is a line cut by 100 %, so it still counts towards approval.
+  gift: z.boolean().optional(),
+  note: text.max(300).optional(),
+  // Length of one bar in mm: qty then counts bars and the line sells metres.
+  bar: money.optional(),
 });
 export type Line = z.infer<typeof lineSchema>;
 export const roles = z.enum(["director", "manager", "sale", "dealer"]);
@@ -238,6 +248,8 @@ const intake = z.object({
   areas: z.record(text, z.array(text)),
   leadMonths: money.positive(),
   eraseDays: money.positive(),
+  // Shares out leads typed in or imported without an owner as well.
+  manual: z.boolean().optional(),
   stages: z.record(text, z.record(text, text)).default({}),
 });
 export const rankScopes = [
@@ -255,6 +267,24 @@ const tiers = z.object({
   history: z.array(z.object({ from: date, levels })).min(1),
   perks: z.tuple([text, text, text]),
 });
+const pickList = z
+  .array(z.object({ name: text.min(1).max(120), off: z.boolean().optional() }))
+  .max(200);
+// One run of the spreadsheet import, kept so it can be taken back.
+const importRun = z.object({
+  id: text.min(1),
+  at: z.iso.datetime(),
+  by: actor,
+  what: text,
+  file: text.max(160),
+  created: z.array(text),
+  updated: z.array(text),
+  failed: money.default(0),
+  undone: date.optional(),
+  kept: z.array(text).optional(),
+  words: money.optional(),
+});
+export type ImportRun = z.infer<typeof importRun>;
 export const entity = z.strictObject({
   kind: z.enum(kinds),
   id: text.min(1),
@@ -477,6 +507,79 @@ export const entity = z.strictObject({
   keep: z.boolean().optional(),
   intake: intake.optional(),
   tiers: tiers.optional(),
+  lists: z.partialRecord(z.enum(listKeys), pickList).optional(),
+  company: z
+    .object({
+      name: text,
+      address: text,
+      taxId: text,
+      phone: text,
+      email: text,
+      bank: text,
+      footer: text,
+      logo: z.boolean().optional(),
+    })
+    .optional(),
+  imports: z.array(importRun).max(30).optional(),
+  phone2: text.optional(),
+  // The day the goods of a confirmed order stop being held without question.
+  holdUntil: date.optional(),
+  website: text.optional(),
+  billing: text.optional(),
+  invoiceEmail: text.optional(),
+  noCall: z.boolean().optional(),
+  noEmail: z.boolean().optional(),
+  delivery: text.optional(),
+  freight: text.optional(),
+  inside: text.optional(),
+  freightFee: money.optional(),
+  leadTime: text.optional(),
+  place: text.optional(),
+  issued: date.optional(),
+  deadline: date.optional(),
+  plan: z.array(schedule).max(12).optional(),
+  ward: text.optional(),
+  showroom: text.optional(),
+  founded: date.optional(),
+  brands: z.array(text).optional(),
+  places: z
+    .array(
+      z.object({
+        name: text.default(""),
+        phone: text.default(""),
+        address: text.default(""),
+        ward: text.default(""),
+        city: text.default(""),
+        main: z.boolean().optional(),
+      }),
+    )
+    .max(5)
+    .optional(),
+  salute: text.optional(),
+  position: text.optional(),
+  campaign: text.optional(),
+  interest: text.optional(),
+  party: text.optional(),
+  building: text.optional(),
+  system: text.optional(),
+  size: z.number().nonnegative().optional(),
+  budget: money.optional(),
+  timing: text.optional(),
+  agreed: z.boolean().optional(),
+  outcome: text.optional(),
+  bar: money.optional(),
+  image: text.optional(),
+  code: text.optional(),
+  rankOrder: money.optional(),
+  // Movements written together share the number of their slip.
+  slip: text.optional(),
+  paper: text.optional(),
+  extra: extraValues.optional(),
+  // In the bin since a day; `gone` means deleted for good and only the code is
+  // kept, so that it is never given out again.
+  deleted: z.object({ at: date, by: actor, with: text.optional() }).optional(),
+  gone: z.boolean().optional(),
+  ...settingFields,
 });
 export type Row = z.infer<typeof entity>;
 export type DB = Record<string, Row>;
@@ -498,9 +601,14 @@ export const changes = z.strictObject({
 export type Changes = z.infer<typeof changes>;
 export const empty = (): Changes => ({ rows: {}, log: [], revision: 0 });
 export const salesKey = "vk.crm.demo.sales.v1";
+// Records in the bin are nowhere: not counted, found, reported or exported.
 export function list(db: DB, kind: Kind) {
-  return Object.values(db).filter((r) => r.kind === kind);
+  return Object.values(db).filter((r) => r.kind === kind && !r.deleted);
 }
+export const live = (db: DB): DB =>
+  Object.values(db).some((r) => r.deleted)
+    ? Object.fromEntries(Object.entries(db).filter(([, r]) => !r.deleted))
+    : db;
 export const idFor = (prefix: string, n: number, width = 3) =>
   prefix + String(n).padStart(width, "0");
 

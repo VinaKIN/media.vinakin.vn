@@ -14,7 +14,7 @@ import { Trail } from "./relations/RelationUI";
 import { kindFor } from "../../lib/crm/relations";
 import { SalesPage } from "./SalesPage";
 import {VisitArea} from "../../modules/visits/preview";
-import {ExcelButton, ExcelProvider, SourceLink, useExcel} from "../../modules/excel/Excel";
+import {ExcelButton, ExcelProvider, SourceLink} from "../../modules/excel/Excel";
 import { positions, titles } from "../../lib/group/model";
 import { setDemoRole, useDemoRole } from "./useGroup";
 import { tags } from "../../config/crm-tags.config";
@@ -434,7 +434,7 @@ const tagGroups = [
 const tagStatus: Record<string, string> = {
   "action-create": "Chọn loại hồ sơ được phép tạo.",
   "action-import":
-    "Chọn tệp Excel hoặc CSV, ghép cột và kiểm tra liên kết trước khi ghi.",
+    "Nhập tệp .xlsx, .csv cho 8 loại dữ liệu, xem lỗi trước khi lưu và hoàn tác được. Hoặc nhập nhiều trang tính liên kết theo mã.",
   "action-from-customer": "Chọn khách để tạo cơ hội, báo giá hoặc đơn mua lại.",
   "action-from-deal":
     "Mở cơ hội để lập báo giá hoặc tạo đơn và trình duyệt.",
@@ -480,7 +480,6 @@ function target(slug: string, context: ModuleSlug, portable: boolean) {
   return root(aliases[slug] ?? slug.slice(4));
 }
 function TagGrid({ slug, href }: { slug: ModuleSlug; href: string }) {
-  const openExcel=useExcel();
   const sales=useSales();
   const [q, query] = useState("");
   const [kind, choose] = useState<(typeof tagGroups)[number]["kind"]>("all");
@@ -531,8 +530,7 @@ function TagGrid({ slug, href }: { slug: ModuleSlug; href: string }) {
             onClick={(e) => {
               if (e.ctrlKey || e.metaKey || e.shiftKey) return;
               e.preventDefault();
-              if(t.slug==="action-import")openExcel(t.slug);
-              else if(t.slug==="crm-activities"&&sales.leader)location.assign(sales.href("crm-activities",{tour:"all",vt:"track"}));
+              if(t.slug==="crm-activities"&&sales.leader)location.assign(sales.href("crm-activities",{tour:"all",vt:"track"}));
               else location.assign(target(t.slug, slug, href.startsWith("#")));
             }}
           >
@@ -591,7 +589,7 @@ function TagDetail({
       </div>
       <p>{tagStatus[selected] ?? detail.description}</p>
       <ExcelButton slug={detail.slug} compact/>
-      {selected !== "report-ecommerce" && selected !== "action-import" && (
+      {selected !== "report-ecommerce" && (
         <a
           className="text-link"
           href={target(selected, slug, back.startsWith("#"))}

@@ -4,9 +4,10 @@ import { useSales } from "../useSales";
 import { useLayout } from "../useLayout";
 import { useSavedFilters } from "../record/SavedFilters";
 
+export const qualityTab = "Chất lượng dữ liệu";
 export const reportFolders: Record<string, string[]> = {
   "Bán hàng": ["Doanh số", "Cơ hội", "Báo giá", "Nhân viên", "Mục tiêu"],
-  "Khách hàng & công nợ": ["Khách hàng", "Công nợ", "Nguồn khách"],
+  "Khách hàng & công nợ": ["Khách hàng", "Công nợ", "Nguồn khách", qualityTab],
   "Hàng hóa & sau bán": ["Hàng hóa", "Trả hàng", "Bảo hành & chăm sóc"],
 };
 export const reportNames = Object.values(reportFolders).flat();

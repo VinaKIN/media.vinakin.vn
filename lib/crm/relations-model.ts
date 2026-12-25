@@ -101,6 +101,9 @@ export function stripCostFields(line: Line): Line {
     policy,
     why,
     parts,
+    gift,
+    note,
+    bar,
   } = line;
   return lineSchema.parse({
     sku,
@@ -117,6 +120,9 @@ export function stripCostFields(line: Line): Line {
     why,
     delivered: 0,
     parts: parts.map(({ sku, qty }) => ({ sku, qty })),
+    ...(gift && { gift }),
+    ...(note && { note }),
+    ...(bar && { bar }),
   });
 }
 export function checkGoods(db: DB, lines: Line[] = []) {

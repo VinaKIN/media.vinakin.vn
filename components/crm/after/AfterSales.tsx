@@ -4,6 +4,7 @@ import {
   Dialog,
   Facts,
   Field,
+  ListField,
   Grid,
   read,
   Tabs,
@@ -285,12 +286,13 @@ export function AfterList({ tab }: { tab: string }) {
     />
   );
 }
-export function ServiceSettings() {
+export function ServiceSettings({ close }: { close?: () => void }) {
   const m = useSales(),
     now = m.db.settings.service ?? serviceDays;
   return (
     <Dialog
       title="Hạn chăm sóc mặc định"
+      onClose={close}
       onSave={(f) => {
         if (
           m.run({
@@ -304,7 +306,7 @@ export function ServiceSettings() {
             },
           })
         )
-          m.close();
+          (close ?? m.close)();
       }}
     >
       <p>Áp dụng cho phiếu chăm sóc lập từ bây giờ.</p>
@@ -396,6 +398,8 @@ export function StepButtons({ row, skip = [] }: { row: Row; skip?: string[] }) {
                 required
               />
             </div>
+          ) : row.kind === "lead" ? (
+            <ListField name="reason" list="lose" label="Lý do" required />
           ) : (
             <Field
               name="reason"

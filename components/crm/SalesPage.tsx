@@ -12,10 +12,12 @@ import { siteTab } from "../../lib/crm/web-view";
 import { Quotes } from "./Quotes";
 import { Orders } from "./Orders";
 import { SalesNotices, useSales, ListBehind } from "./useSales";
-import { NewDeal } from "./relations/NewDeal";
+import { DealForm } from "./relations/NewDeal";
 import { Header, Reports, Advisor, ResetSales } from "./Reports";
 import { Dashboard } from "./workspace/Dashboard";
 import { SalesChooser } from "./SalesChooser";
+import { Settings, settingsTab } from "../../modules/settings/Settings";
+import { ImportWizard, importKind } from "../../shared/record/ImportWizard";
 const subscribeHydration = () => () => {};
 export function SalesPage() {
   // Recreate form defaults once after SSR, when the saved browser state is available.
@@ -24,11 +26,16 @@ export function SalesPage() {
     () => true,
     () => false,
   );
+  const m = useSales(),
+    settings = m.slug === "crm-all" && m.params.tab === settingsTab;
   return (
     <>
       <SalesNotices />
-      <Header />
-      <Body key={String(hydrated)} />
+      {settings ? <Settings /> : <Header />}
+      {!settings && <Body key={String(hydrated)} />}
+      {m.params.op === "import" && (
+        <ImportWizard key={m.params.what} kind={importKind(m.params.what)} />
+      )}
     </>
   );
 }
@@ -45,7 +52,7 @@ function Body() {
         <ListBehind>
           <People />
         </ListBehind>
-        <NewDeal />
+        <DealForm />
       </>
     );
   if (m.slug === "crm-quotes") return <Quotes />;

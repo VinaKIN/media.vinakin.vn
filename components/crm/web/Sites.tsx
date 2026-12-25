@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSales } from "../useSales";
+import { Combo } from "../../../shared/ui/Combo";
 import {
   Dialog,
   Facts,
@@ -587,18 +588,14 @@ function SiteFiles({
         </div>
       ))}
       <div className="sx-line">
-        <select
-          aria-label="Hồ sơ web khác"
+        <Combo
+          label="Hồ sơ web khác"
           value={other}
-          onChange={(e) => pick(e.target.value)}
-        >
-          <option value="">Chọn hồ sơ khác</option>
-          {open.map(({ row: d }) => (
-            <option key={d.id} value={d.id}>
-              {d.id} · {d.name}
-            </option>
-          ))}
-        </select>
+          onPick={pick}
+          options={open.map(
+            ({ row: d }) => [d.id, d.id + " · " + d.name] as const,
+          )}
+        />
         <button
           type="button"
           disabled={!other}

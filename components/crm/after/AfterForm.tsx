@@ -1,6 +1,9 @@
 import { useRef, useState } from "react";
 import { useSales } from "../useSales";
-import { Dialog, Field, read, type Option } from "../SalesUI";
+import { Dialog, Field, ListField, read, type Option } from "../SalesUI";
+import { ClientPicker } from "../ClientPicker";
+import { GoodsPicker } from "../GoodsPicker";
+import { Combo } from "../../../shared/ui/Combo";
 import { reps } from "../../../lib/crm/presentation";
 import type { Item, Row } from "../../../lib/crm/sales-model";
 import {
@@ -28,14 +31,6 @@ import {
   type DocKind,
 } from "../../../lib/crm/after-view";
 
-const returnReasons = [
-  "Sai kích thước",
-  "Trầy xước khi giao",
-  "Sai mẫu",
-  "Lỗi sản xuất",
-  "Khách đổi ý",
-  "Khác",
-];
 const refundReasons = ["Trả hàng", "Thu thừa", "Khác"];
 export const priorities: Option[] = [
   ["1", "Cao"],
@@ -116,7 +111,8 @@ export function AfterForm({ kind, row }: { kind: DocKind; row?: Row }) {
         })),
       );
   };
-  const client = m.db[order?.customer ?? row?.customer ?? ""];
+  const [served, serve] = useState(row?.customer ?? ""),
+    client = m.db[order?.customer ?? served];
   const close = () =>
     from
       ? m.set({ view: from, op: "", from: "", section: "Sau bán" }, true)
@@ -235,26 +231,24 @@ export function AfterForm({ kind, row }: { kind: DocKind; row?: Row }) {
             </p>
           )
         ) : (
-          <label>
-            Đơn hàng{required ? " *" : ""}
-            <select
+          <div>
+            <Combo
+              label="Đơn hàng"
               value={orderId}
               required={required}
-              onChange={(e) => choose(e.target.value)}
-            >
-              <option value="">
-                {required ? "Chọn đơn hàng" : "Không gắn đơn"}
-              </option>
-              {choices.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.id} · {o.name} · {vi(o.date)}
-                </option>
-              ))}
-            </select>
+              onPick={choose}
+              options={[
+                ...(required ? [] : [["", "Không gắn đơn"] as const]),
+                ...choices.map(
+                  (o) =>
+                    [o.id, o.id + " · " + o.name + " · " + vi(o.date)] as const,
+                ),
+              ]}
+            />
             {required && !choices.length && (
               <small>Chưa có đơn nào đủ điều kiện lập phiếu này.</small>
             )}
-          </label>
+          </div>
         )}
         {kind === "invoice" && order && (
           <label>
@@ -298,15 +292,11 @@ export function AfterForm({ kind, row }: { kind: DocKind; row?: Row }) {
           </label>
         )}
         {kind === "care" && !order && (
-          <Field
+          <ClientPicker
             name="customer"
-            label="Khách hàng"
+            value={client?.id ?? ""}
+            onPick={serve}
             required
-            value={row?.customer}
-            options={m
-              .rows("customer")
-              .filter((c) => c.active)
-              .map((c) => [c.id, c.name + " · " + c.id])}
           />
         )}
       </div>
@@ -373,13 +363,22 @@ export function AfterForm({ kind, row }: { kind: DocKind; row?: Row }) {
             required
           />
         )}
-        {(kind === "return" || kind === "refund") && (
+        {kind === "return" && (
+          <ListField
+            name="reason"
+            list="back"
+            label="Lý do"
+            required
+            value={row?.reason}
+          />
+        )}
+        {kind === "refund" && (
           <Field
             name="reason"
             label="Lý do"
             required
             value={row?.reason}
-            options={kind === "return" ? returnReasons : refundReasons}
+            options={refundReasons}
           />
         )}
         {kind === "invoice" && order && (
@@ -467,29 +466,13 @@ export function AfterForm({ kind, row }: { kind: DocKind; row?: Row }) {
         <>
           {parts.map((part, i) => (
             <div key={i} className="sx-fields">
-              <label>
-                Mã hàng
-                <select
-                  value={part.sku}
-                  onChange={(e) =>
-                    need(
-                      parts.map((p, n) =>
-                        n === i ? { ...p, sku: e.target.value } : p,
-                      ),
-                    )
-                  }
-                >
-                  <option value="">Chọn mã hàng</option>
-                  {m
-                    .rows("product")
-                    .filter((p) => p.active && p.nature === "Hàng hóa")
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.id} · {p.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
+              <GoodsPicker
+                value={part.sku}
+                only={(p) => !!p.active && p.nature === "Hàng hóa"}
+                onPick={(sku) =>
+                  need(parts.map((p, n) => (n === i ? { ...p, sku } : p)))
+                }
+              />
               <label>
                 Số lượng {m.db[part.sku]?.unit}
                 <input

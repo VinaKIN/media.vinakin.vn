@@ -22,7 +22,6 @@ import {
 } from "../web/contract";
 import {
   applyDossier,
-  assignLead,
   formActions,
   mapStage,
   stages,
@@ -41,6 +40,7 @@ import {
   noContactText,
   openWork,
   samePerson,
+  shareLead,
   siteTwins,
   withConsent,
   sourceNames,
@@ -157,16 +157,7 @@ function submitLead(
     (r) => r.web?.source === source && r.web.submission === d.submission_id,
   );
   if (known) return { result: "Trùng", target: known.id };
-  const rep = assignLead(
-    d.province,
-    Object.entries(intakeOf(db).areas).map(([id, provinces]) => ({
-      id,
-      provinces,
-      newLeads: list(db, "lead").filter(
-        (r) => r.rep === id && r.status === "Mới",
-      ).length,
-    })),
-  );
+  const rep = shareLead(db, d.province);
   const lead: Row = {
     ...blank(x, "lead", x.next("lead"), d.name),
     status: "Mới",
@@ -565,6 +556,17 @@ export function web(x: WebContext) {
       note: "",
       external: "",
       reason: "",
+      salute: undefined,
+      position: undefined,
+      taxId: undefined,
+      party: undefined,
+      campaign: undefined,
+      building: undefined,
+      system: undefined,
+      size: undefined,
+      budget: undefined,
+      timing: undefined,
+      extra: undefined,
       active: false,
       erase: undefined,
       web: r.web && {

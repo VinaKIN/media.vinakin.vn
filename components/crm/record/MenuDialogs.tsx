@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { useSales } from "../useSales";
+import { Combo } from "../../../shared/ui/Combo";
+import { phoneKey } from "../../../shared/data/logic/twins";
+import { binDays, followers, whyKept } from "../../../shared/data/logic/bin";
 import { Dialog, Field, read } from "../SalesUI";
 import { Handover } from "../SalesChecks";
 import { reps } from "../../../lib/crm/presentation";
@@ -80,6 +83,9 @@ const mergeFields: [keyof Row, string][] = [
   ["name", "Tên"],
   ["group", "Nhóm"],
   ["phone", "Điện thoại"],
+  ["phone2", "Điện thoại khác"],
+  ["zalo", "Zalo"],
+  ["website", "Website"],
   ["email", "Email"],
   ["city", "Tỉnh/thành"],
   ["address", "Địa chỉ hóa đơn"],
@@ -95,7 +101,7 @@ const mergeFields: [keyof Row, string][] = [
   ["days", "Số ngày nợ"],
 ];
 const same = (a: Row, b: Row) =>
-  (!!a.phone && a.phone.replace(/\D/g, "") === b.phone?.replace(/\D/g, "")) ||
+  (!!phoneKey(a.phone) && phoneKey(a.phone) === phoneKey(b.phone)) ||
   (!!a.email && a.email.toLowerCase() === b.email?.toLowerCase()) ||
   searchKey(a.name) === searchKey(b.name);
 
@@ -125,24 +131,23 @@ export function Merge({ row, close }: { row: Row; close: () => void }) {
         if (m.run({ id, action: "merge", data }, "Đã gộp " + id)) close();
       }}
     >
-      <label className="sx-label">
-        Hồ sơ trùng
-        <select
-          value={id}
-          onChange={(e) => {
-            pick(e.target.value);
-            take([]);
-          }}
-        >
-          <option value="">Chọn hồ sơ</option>
-          {others.map((c) => (
-            <option key={c.id} value={c.id}>
-              {same(row, c) ? "Có thể trùng · " : ""}
-              {c.id} · {c.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Combo
+        label="Hồ sơ trùng"
+        value={id}
+        required
+        onPick={(v) => {
+          pick(v);
+          take([]);
+        }}
+        options={others.map(
+          (c) =>
+            [
+              c.id,
+              (same(row, c) ? "Có thể trùng · " : "") +
+                [c.name, c.id, c.phone, c.taxId].filter(Boolean).join(" · "),
+            ] as const,
+        )}
+      />
       {!others.some((c) => same(row, c)) && (
         <p>Không thấy hồ sơ trùng tên, điện thoại hoặc email.</p>
       )}
@@ -178,6 +183,49 @@ export function Merge({ row, close }: { row: Row; close: () => void }) {
             không đổi. Không tách lại được sau khi gộp.
           </p>
         </>
+      )}
+    </Dialog>
+  );
+}
+
+// Nothing leaves for good here: the bin keeps it for thirty days.
+export function Trash({ row, close }: { row: Row; close: () => void }) {
+  const m = useSales();
+  const why = whyKept(m.db, row),
+    along = why ? [] : followers(m.db, row);
+  return (
+    <Dialog
+      title={"Đưa " + row.id + " vào Thùng rác"}
+      save="Đưa vào Thùng rác"
+      onClose={close}
+      onSave={
+        why
+          ? undefined
+          : () => {
+              if (
+                m.run(
+                  { id: row.id, action: "trash" },
+                  "Đã đưa " + row.id + " vào Thùng rác. Khôi phục ở Thiết lập.",
+                )
+              )
+                m.close();
+            }
+      }
+    >
+      {why ? (
+        <>
+          <p className="gold" role="status">
+            {why}
+          </p>
+          <p>Hồ sơ đã có chứng từ luôn được giữ để đối chiếu.</p>
+        </>
+      ) : (
+        <p>
+          {row.name} sẽ rời danh sách, tìm kiếm và báo cáo. Giữ {binDays} ngày,
+          trong thời gian đó khôi phục được.
+          {along.length > 0 &&
+            " Đi cùng " + along.length + " liên hệ, ghi chú của hồ sơ này."}
+        </p>
       )}
     </Dialog>
   );

@@ -13,6 +13,7 @@ import { Fold, Grid, type Column } from "../SalesUI";
 import { Progress } from "../SalesDemo";
 import { SalesMetrics } from "../SalesMetrics";
 import { Mark } from "../Mark";
+import { MissingData } from "../DataGaps";
 import { Filters, Links } from "../Reports";
 import { useBusinessBlocks } from "../charts/DashboardCharts";
 import { Popup, useOpenPanel } from "../charts/Popup";
@@ -214,6 +215,7 @@ export function Dashboard() {
         open={open}
         overview={board === "kinh-doanh" ? overview : undefined}
       />
+      <MissingData only={["phone", "tax", "rep"]} />
       {(brand || slice || p.period === "Tùy chọn") && (
         <div className="panel sx sx-line">
           <b>

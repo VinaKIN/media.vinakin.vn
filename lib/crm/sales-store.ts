@@ -9,6 +9,7 @@ import {
   idFor,
   isOpenTask,
   list,
+  live,
   reasons,
   salesKey,
   stockRooms,
@@ -16,8 +17,8 @@ import {
 } from "./sales-model";
 import {
   approvals,
-  quoteDays,
   confirmed,
+  days,
   components,
   debt,
   ensure,
@@ -52,6 +53,34 @@ import {
   stoppedSku,
 } from "./sales-links";
 import type { Directory } from "./customer-demo";
+import {
+  carries,
+  checkExtras,
+  checkForm,
+  docsOf,
+  dupesOf,
+  extrasOf,
+  formKinds,
+  inForce,
+  isDated,
+  listFields,
+  listKeys,
+  listOf,
+  lockedWords,
+  wordsOf,
+} from "../../modules/settings/public";
+import { holdEnd } from "../../modules/settings/logic/watch";
+import {
+  binDays,
+  followers,
+  refsOf,
+  whyKept,
+} from "../../shared/data/logic/bin";
+import {
+  findTwins,
+  hiddenTwin,
+  twinLabels,
+} from "../../shared/data/logic/twins";
 import {
   relationalChanges as changes,
   relationalEntity,
@@ -101,6 +130,24 @@ export function writeChanges(
     throw Error(
       "Không đủ dung lượng hoặc trình duyệt chặn ghi. Dữ liệu cũ vẫn được giữ.",
     );
+  }
+}
+// Whether this many more characters still fit, tried on a key of its own so
+// that the saved data is never at stake.
+export function hasRoom(
+  storage: Pick<Storage, "setItem" | "removeItem">,
+  extra: number,
+) {
+  const key = salesKey + ".room";
+  try {
+    storage.setItem(key, "0".repeat(Math.max(0, Math.ceil(extra))));
+    return true;
+  } catch {
+    return false;
+  } finally {
+    try {
+      storage.removeItem(key);
+    } catch {}
   }
 }
 export function mergeDirectory(
@@ -189,9 +236,17 @@ export function scope(db: DB, role: Role): DB {
             }
           : r.kind === "closing"
             ? closingFor(r, role, (id) => !!db[id] && visible(db[id], role, db))
-            : r.repGoals
-              ? // Other people's targets stay with the managers.
-                { ...r, repGoals: { [reps[0]]: r.repGoals[reps[0]] } }
+            : r.kind === "config"
+              ? // Other people's targets and imports stay with the managers.
+                {
+                  ...r,
+                  ...(r.repGoals && {
+                    repGoals: { [reps[0]]: r.repGoals[reps[0]] },
+                  }),
+                  ...(r.imports && {
+                    imports: r.imports.filter((x) => x.by === role),
+                  }),
+                }
               : r,
       ]),
   );
@@ -295,7 +350,13 @@ export type Action =
   | "forget"
   | "replay"
   | "extend"
-  | "settle";
+  | "settle"
+  | "import"
+  | "unimport"
+  | "relabel"
+  | "trash"
+  | "restore"
+  | "purge";
 export type Command = {
   conversion?: Conversion;
   quickSegment?: string;
@@ -313,22 +374,24 @@ export type Command = {
 };
 const keys: Record<Row["kind"], string> = {
   customer:
-    "name rep group city address phone email taxId source note credit days contact shortName industry legal scale shipping terms parent",
-  contact: "name customer phone email main job channel birthday note",
-  deal: "name customer rep note lines next verification proposal stockCheck eta feedback amount rival due",
+    "name rep group city address phone email taxId source note credit days contact shortName industry legal scale shipping terms parent phone2 zalo website billing invoiceEmail external ward showroom founded brands places tags extra",
+  contact:
+    "name customer phone phone2 zalo email main job org channel birthday noCall noEmail note salute position extra",
+  deal: "name customer rep note lines next verification proposal stockCheck eta feedback amount rival due contact source campaign place interest extra",
   product:
-    "name parent unit brand origin color spec nature convert ratio length width height radius weight density mode minimum prices tax minStock warranty terms keywords description warehouse parts note",
-  category: "name parent note",
+    "name parent unit brand origin color spec nature convert ratio length width height radius weight density mode minimum prices tax minStock warranty terms keywords description warehouse parts note bar image extra",
+  category: "name parent note code tax unit rankOrder",
   activity:
-    "name customer contact deal order target rep date time group priority repeat points note status duration location end attendees progress allDay",
+    "name customer contact deal order target rep date time group priority repeat points note status duration location end attendees progress allDay outcome extra",
   policy:
     "name parent sku group rank minQty threshold priority from until discount",
-  movement: "name sku warehouse to qty note",
-  quote: "name customer deal lines discount until note",
+  movement: "name sku warehouse to qty note slip paper date",
+  quote:
+    "name customer deal lines discount until note contact address terms delivery freight inside freightFee leadTime place issued extra",
   order:
-    "name customer quote lines discount due eta note warehouse address receiver",
+    "name customer quote lines discount due eta note warehouse address receiver contact phone terms delivery freight billing inside freightFee place issued deadline plan taxId invoiceEmail extra",
   config:
-    "odds deadlines goals repGoals limits creditTier service intake tiers",
+    "odds deadlines goals repGoals limits creditTier service intake tiers lists company docs holds scoring dupes idle forms extras prints",
   // After-sales kinds keep their own field lists in sales-after.
   return: "",
   refund: "",
@@ -391,6 +454,48 @@ function shipLine(
     ? "Đã giao"
     : "Giao một phần";
 }
+// Settings a sales manager looks after; everything else is the director's.
+export const managerKeys = ["intake", "lists", "scoring"];
+// The merged books behind the last result. Saving a file of 2,000 rows runs
+// 2,000 commands in a row, and each one would otherwise copy them all again.
+// The next command takes the view, so a command that fails half-way drops it.
+type View = { base: DB; all: DB; db: DB; codes: Set<string> };
+const views = new WeakMap<Changes, View>();
+function viewOf(base: DB, delta: Changes): View {
+  const known = views.get(delta);
+  views.delete(delta);
+  if (known?.base === base) return known;
+  const all = { ...base, ...delta.rows };
+  return {
+    base,
+    all,
+    db: { ...live(all) },
+    codes: new Set(Object.keys(all).map((id) => id.toUpperCase())),
+  };
+}
+// Settings may say that a phone, tax code or email on file twice is refused.
+export function refuseTwin(db: DB, role: Role, row: Row, before?: Row) {
+  const rules = dupesOf(db.settings);
+  if (!rules.block) return;
+  const [found] = findTwins(
+    db,
+    row.kind,
+    row,
+    rules.fields.filter((f) => row[f] !== before?.[f]),
+    row.id,
+  );
+  if (found)
+    throw Error(
+      visible(found.row, role, db)
+        ? twinLabels[found.field] +
+            " trùng với " +
+            found.row.id +
+            " · " +
+            found.row.name +
+            "."
+        : hiddenTwin,
+    );
+}
 export function execute(
   base: DB,
   delta: Changes,
@@ -399,12 +504,14 @@ export function execute(
   now: string,
 ) {
   ensure(role !== "dealer", "Đại lý chỉ sử dụng Cổng đại lý.");
-  const db: DB = { ...base, ...delta.rows },
-    day = localDay(now),
-    before = db[c.id],
+  const view = viewOf(base, delta),
+    { all, db, codes } = view,
+    day = localDay(now);
+  if (all.settings) db.settings = inForce(all.settings, day);
+  const before = c.id === "settings" ? db.settings : all[c.id],
     reason = c.reason?.trim() ?? "",
     a = c.action,
-    data = c.data ?? {};
+    data = { ...c.data };
   ensure(
     !Object.hasOwn(Object.prototype, c.id) &&
       /^[\p{L}\d_~-]{1,60}$/u.test(c.id),
@@ -415,7 +522,11 @@ export function execute(
     kind && (before || a === "save") && (!data.kind || kind === data.kind),
     "Không tìm thấy hồ sơ.",
   );
-  ensure(!before || visible(before, role, db), "Ngoài phạm vi phụ trách.");
+  ensure(!before || visible(before, role, all), "Ngoài phạm vi phụ trách.");
+  ensure(
+    !before?.deleted || a === "restore" || a === "purge",
+    "Hồ sơ đang ở Thùng rác. Hãy khôi phục trước.",
+  );
   ensure(
     !before ||
       !historicalOrder(before, role) ||
@@ -423,17 +534,21 @@ export function execute(
     "Đơn đã bàn giao chỉ cho phép xem, lập lịch thu và ghi khoản thu.",
   );
   const leader = role !== "sale";
+  // Anyone may record or take back an import of their own; what the import
+  // writes already passed the checks of each single command.
+  const batch = (a === "import" || a === "unimport") && c.id === "settings";
   ensure(
-    leader || (!shared.includes(kind) && kind !== "movement"),
+    batch || leader || (!shared.includes(kind) && kind !== "movement"),
     "Bạn chỉ có quyền xem.",
   );
   if (kind === "config")
     ensure(
-      role === "director" ||
-        // How web leads are shared out is the sales manager's own work.
+      batch ||
+        role === "director" ||
+        // How leads are shared out and judged is the sales manager's own work.
         (role === "manager" &&
-          a === "save" &&
-          Object.keys(c.data ?? {}).join() === "intake"),
+          (a === "save" || a === "relabel") &&
+          managerKeys.includes(Object.keys(c.data ?? {}).join())),
       "Chỉ Giám đốc được đổi cấu hình.",
     );
   if (before?.kind === "deal" && before.rep && !leader && a === "assign")
@@ -458,7 +573,7 @@ export function execute(
     });
   }
   function put(row: RelatedRow) {
-    const old = db[row.id],
+    const old = row.id === "settings" ? db.settings : all[row.id],
       value = relationalEntity.parse(row);
     if (
       a === "fromDeal" ||
@@ -510,7 +625,20 @@ export function execute(
     ) {
       audit(value.id, "TAG_LINK_UPDATED", old, value);
     }
-    db[row.id] = output.rows[row.id] = value;
+    all[row.id] = output.rows[row.id] = value;
+    if (value.deleted) delete db[row.id];
+    else db[row.id] = value;
+    codes.add(row.id.toUpperCase());
+  }
+  // Own fields: only those Settings still lists, added to what is on file.
+  if (data.extra && formKinds.some((k) => k === kind)) {
+    const known = extrasOf(db.settings, kind).map((x) => x.key);
+    ensure(
+      Object.keys(data.extra).every((k) => known.includes(k)),
+      "Trường tự thêm không còn dùng.",
+    );
+    data.extra = { ...before?.extra, ...data.extra };
+    c = { ...c, data };
   }
   const r: RelatedRow = before
     ? structuredClone(before)
@@ -614,7 +742,7 @@ export function execute(
     const { lines, discount, bound } = prepareLines(db, r, day, q, form.lines);
     const deal: RelatedRow = won
       ? {
-          id: nextCode(db, "deal"),
+          id: nextCode(all, "deal"),
           kind: "deal",
           name: r.name + " · Bổ sung",
           customer: client.id,
@@ -631,7 +759,7 @@ export function execute(
         }
       : r;
     if (won) put(deal);
-    const id = nextCode(db, "order");
+    const id = nextCode(all, "order");
     const order: RelatedRow = {
       kind: "order",
       id,
@@ -684,7 +812,208 @@ export function execute(
       next = execute(base, next, role, { id, action: "confirm" }, now);
     return next;
   }
-  if (a === "mark") {
+  if (a === "import") {
+    const run = data.imports?.[0];
+    ensure(
+      batch && run && data.imports!.length === 1,
+      "Thao tác không hợp lệ.",
+    );
+    ensure(
+      leader || ["customer", "contact", "lead"].includes(run.what),
+      "Sale chỉ nhập khách, liên hệ, tiềm năng của mình.",
+    );
+    ensure(
+      [...run.created, ...run.updated].every(
+        (id) => db[id] && visible(db[id], role, db),
+      ),
+      "Lần nhập có hồ sơ không hợp lệ.",
+    );
+    r.imports = [{ ...run, by: role, at: now }, ...(r.imports ?? [])].slice(
+      0,
+      30,
+    );
+  } else if (a === "unimport") {
+    ensure(batch, "Thao tác không hợp lệ.");
+    const run = r.imports?.find((x) => x.id === c.rep);
+    ensure(run && !run.undone, "Không tìm thấy lần nhập hoặc đã hoàn tác.");
+    ensure(leader || run.by === role, "Chỉ hoàn tác lần nhập của mình.");
+    ensure(
+      Date.parse(now) - Date.parse(run.at) <= 7 * 864e5,
+      "Chỉ hoàn tác trong 7 ngày.",
+    );
+    // The entry this run left behind splits its own changes from later ones.
+    const end = delta.log.findLastIndex(
+      (e) =>
+        e.id === "settings" && e.action === "import" && e.reason === run.id,
+    );
+    ensure(end >= 0, "Thiếu nhật ký của lần nhập này.");
+    const later = new Set(delta.log.slice(end + 1).map((e) => e.id)),
+      own = new Set(run.created),
+      used = new Set<string>();
+    for (const x of Object.values(db))
+      if (!own.has(x.id) && x.id !== "settings")
+        for (const id of refsOf(x)) used.add(id);
+    const kept: string[] = [];
+    for (const id of run.created) {
+      const x = db[id];
+      if (!x) continue;
+      if (run.what === "stock") {
+        // A slip is never removed: its opposite is written instead.
+        if (
+          inventory(db)(x.sku!, x.warehouse).available - x.qty! >= 0 &&
+          db[x.sku!]
+        )
+          put({
+            ...x,
+            id: nextCode(all, "movement"),
+            name: "Phiếu đảo",
+            qty: -x.qty!,
+            date: day,
+            creator: role,
+            note: "Đảo phiếu " + id + " của lần nhập " + run.id,
+          });
+        else kept.push(id);
+      } else if (later.has(id) || used.has(id)) kept.push(id);
+      else put({ ...x, deleted: { at: day, by: role } });
+    }
+    for (const id of run.updated) {
+      const old = later.has(id)
+        ? undefined
+        : // Audit lines after a save only carry codes, never the whole record.
+          delta.log
+            .slice(0, end)
+            .findLast((e) => e.id === id && e.action === "save")?.before;
+      if (old) put(relationalEntity.parse(JSON.parse(old)));
+      else kept.push(id);
+    }
+    r.imports = r.imports!.map((x) =>
+      x === run ? { ...x, undone: day, kept } : x,
+    );
+  } else if (a === "relabel") {
+    // One word of a list becomes another on every record, closed ones too, so
+    // that a report never shows the two side by side. Nothing else changes.
+    const [key, from, to] = c.include ?? [],
+      list = listKeys.find((k) => k === key);
+    ensure(
+      kind === "config" && list && from && to && from !== to && data.lists,
+      "Thao tác không hợp lệ.",
+    );
+    ensure(
+      !lockedWords[list]?.includes(from),
+      '"' + from + '" được dùng trong tính toán nên không đổi tên.',
+    );
+    r.lists = data.lists;
+    const { field } = listFields[list];
+    for (const x of Object.values(all)) {
+      if (x.gone || !carries(list, x) || !wordsOf(list, x).includes(from))
+        continue;
+      const old = Reflect.get(x, field) as string | string[],
+        word = Array.isArray(old)
+          ? [...new Set(old.map((v) => (v === from ? to : v)))]
+          : to,
+        value = relationalEntity.parse({ ...x, [field]: word });
+      // Only the word is logged: the whole record twice for each of some
+      // thousand customers would not fit in the browser.
+      output.log.push({
+        at: now,
+        role,
+        action: a,
+        id: x.id,
+        reason: "",
+        before: JSON.stringify({ [field]: old }),
+        after: JSON.stringify({ [field]: word }),
+      });
+      all[x.id] = output.rows[x.id] = value;
+      if (!value.deleted) db[x.id] = value;
+    }
+    const swap = (v: string) => (v === from ? to : v);
+    if (r.scoring)
+      r.scoring = {
+        ...r.scoring,
+        rules: r.scoring.rules.map((x) =>
+          x.field === field && x.test === "is" && x.value === from
+            ? { ...x, value: to }
+            : x,
+        ),
+      };
+    if (list === "city" && r.intake)
+      r.intake = {
+        ...r.intake,
+        areas: Object.fromEntries(
+          Object.entries(r.intake.areas).map(([who, where]) => [
+            who,
+            [...new Set(where.map(swap))],
+          ]),
+        ),
+      };
+    for (const k of formKinds) {
+      const view = r.forms?.[k];
+      if (
+        view &&
+        listFields[list].kinds.includes(k) &&
+        view.set[field] === from
+      )
+        r.forms = {
+          ...r.forms,
+          [k]: { ...view, set: { ...view.set, [field]: to } },
+        };
+    }
+    r.stamps = { ...r.stamps, lists: { by: role, at: now } };
+  } else if (a === "trash") {
+    const why = whyKept(db, r);
+    ensure(!why, why);
+    for (const x of followers(db, r))
+      put({ ...x, deleted: { at: day, by: role, with: r.id } });
+    r.deleted = { at: day, by: role };
+  } else if (a === "restore") {
+    ensure(r.deleted && !r.gone, "Hồ sơ không ở trong Thùng rác.");
+    ensure(
+      days(r.deleted.at, day) <= binDays,
+      "Đã quá " + binDays + " ngày, không khôi phục được.",
+    );
+    const missing = refsOf(r).find((id) => !db[id]);
+    ensure(!missing, "Hãy khôi phục " + missing + " trước.");
+    const back = Object.values(all).filter(
+      (x) => x.deleted?.with === r.id && !x.gone,
+    );
+    delete r.deleted;
+    if (
+      kind === "contact" &&
+      list(db, "contact").some((x) => x.customer === r.customer && x.main)
+    )
+      r.main = false;
+    put(r);
+    for (const x of back) {
+      const row = { ...x };
+      delete row.deleted;
+      put(row);
+    }
+    return output;
+  } else if (a === "purge") {
+    ensure(role === "director", "Chỉ Giám đốc được xóa vĩnh viễn.");
+    ensure(r.deleted && !r.gone, "Hồ sơ không ở trong Thùng rác.");
+    // Only the code stays, so that no other record is ever given it.
+    const wipe = (x: Row): Row => ({
+      kind: x.kind,
+      id: x.id,
+      name: "Đã xóa vĩnh viễn",
+      date: x.date,
+      rep: "",
+      status: "",
+      active: false,
+      deleted: x.deleted,
+      gone: true,
+    });
+    for (const x of Object.values(all))
+      if (x.deleted?.with === r.id && !x.gone) {
+        put(wipe(x));
+        erased.push(x.id);
+      }
+    const bare = wipe(r);
+    for (const key of Object.keys(r)) Reflect.deleteProperty(r, key);
+    Object.assign(r, bare);
+    erased.push(r.id);
+  } else if (a === "mark") {
     r.tags = data.tags ?? r.tags;
     r.followers = data.followers ?? r.followers;
   } else if (a === "handoff") {
@@ -702,10 +1031,7 @@ export function execute(
     r.reason = reason;
   } else if (webKinds.includes(kind) || webActions.includes(a)) {
     if (a === "save" && !before)
-      ensure(
-        !Object.keys(db).some((id) => id.toUpperCase() === c.id.toUpperCase()),
-        "Mã đã tồn tại.",
-      );
+      ensure(!codes.has(c.id.toUpperCase()), "Mã đã tồn tại.");
     if (a === "save" && data.name) r.name = data.name;
     web({
       db,
@@ -717,15 +1043,14 @@ export function execute(
       row: r,
       put,
       own,
-      next: (k) => nextCode(db, k),
+      next: (k) => nextCode(all, k),
       scrub: (ids) => erased.push(...ids),
     });
   } else if (afterKinds.includes(kind) || a === "merge" || a === "convert") {
     if (a === "save" && !before)
-      ensure(
-        !Object.keys(db).some((id) => id.toUpperCase() === c.id.toUpperCase()),
-        "Mã đã tồn tại.",
-      );
+      ensure(!codes.has(c.id.toUpperCase()), "Mã đã tồn tại.");
+    if (a === "save" && kind === "lead")
+      refuseTwin(db, role, { ...r, ...data }, before);
     after({
       db,
       role,
@@ -737,18 +1062,30 @@ export function execute(
       put,
       own,
       ship: (order, index, qty) => shipLine(db, order, index, qty, day),
-      next: (k) => nextCode(db, k),
+      next: (k) => nextCode(all, k),
     });
   } else if (a === "save") {
     ensure(!before || before.active, "Hãy mở lại theo dõi.");
-    if (!before)
+    if (!before) ensure(!codes.has(c.id.toUpperCase()), "Mã đã tồn tại.");
+    // Rules on money or approval may be set now to start on a later day.
+    const dated = kind === "config" && !!c.date && c.date > day;
+    if (dated) {
+      const set = Object.keys(data);
       ensure(
-        !Object.keys(db).some((id) => id.toUpperCase() === c.id.toUpperCase()),
-        "Mã đã tồn tại.",
+        set.length && set.every(isDated),
+        "Thiết lập này có hiệu lực ngay, không đặt ngày.",
       );
-    for (const key of keys[kind].split(" "))
-      if (Object.hasOwn(data, key))
-        Object.assign(r, { [key]: Reflect.get(data, key) });
+      relationalEntity.parse({ ...r, ...data });
+      r.later = [
+        ...(r.later ?? []).filter(
+          (x) => x.from !== c.date || !set.some((k) => k in x.data),
+        ),
+        { from: c.date!, by: role, data },
+      ];
+    } else
+      for (const key of keys[kind].split(" "))
+        if (Object.hasOwn(data, key))
+          Object.assign(r, { [key]: Reflect.get(data, key) });
     if (c.quickSegment) {
       ensure(
         kind === "customer" &&
@@ -786,6 +1123,31 @@ export function execute(
       );
       if (data.tiers) checkTiers(db, before, r);
       if (data.intake) checkIntake(r.intake!);
+      const next = data.limits;
+      ensure(
+        !next || next.director === null || next.director >= (next.manager ?? 0),
+        "Ngưỡng Giám đốc phải từ mức QLKD trở lên.",
+      );
+      if (data.later && !dated) {
+        // From here a rule that has not started yet can only be called off.
+        const known = (before?.later ?? []).map((x) => JSON.stringify(x));
+        ensure(
+          data.later.every((x) => known.includes(JSON.stringify(x))),
+          "Chỉ hủy được luật chưa đến ngày.",
+        );
+        r.later = data.later;
+      }
+      for (const k of formKinds) {
+        const view = data.forms?.[k],
+          fields = data.extras?.[k];
+        const wrong =
+          (view && checkForm(k, view)) ??
+          (data.extras && checkExtras(before?.extras?.[k] ?? [], fields ?? []));
+        ensure(!wrong, wrong ?? "");
+      }
+      r.stamps = { ...r.stamps };
+      for (const key of Object.keys(data))
+        r.stamps[key] = { by: role, at: now };
       const staff = r.repGoals;
       if (staff)
         ensure(
@@ -797,6 +1159,16 @@ export function execute(
             ),
           "Tổng mục tiêu nhân viên phải bằng mục tiêu công ty ở từng tháng.",
         );
+    }
+    if (kind === "customer" || kind === "contact")
+      refuseTwin(db, role, r, before);
+    if (kind === "customer" && r.places?.length) {
+      const main = r.places.find((x) => x.main) ?? r.places[0];
+      r.places = r.places.map((x) => ({ ...x, main: x === main }));
+      // Orders, printouts and old copies read this one line.
+      r.shipping = [main.address, main.ward, main.city]
+        .filter(Boolean)
+        .join(", ");
     }
     if (kind === "customer" && before && before.rep !== r.rep) handover(r.rep);
     if (kind === "customer" && r.parent && r.parent !== before?.parent) {
@@ -823,6 +1195,11 @@ export function execute(
       ensure(
         own(r.deal, "deal").customer === r.customer,
         "Sai khách hàng của cơ hội.",
+      );
+    if (["quote", "order", "deal"].includes(kind) && r.contact)
+      ensure(
+        own(r.contact, "contact").customer === r.customer,
+        "Người liên hệ không thuộc khách này.",
       );
     if (kind === "quote" && r.deal)
       ensure(db[r.deal].status === "Đang mở", "Cơ hội đã đóng.");
@@ -998,6 +1375,7 @@ export function execute(
         r.series ??= r.id;
         r.version ??= 1;
         ensure(r.until && r.until >= day, "Báo giá đã hết hiệu lực.");
+        const { quoteDays } = docsOf(db.settings);
         ensure(
           r.until <= plus(day, quoteDays) || r.until === before?.until,
           "Báo giá có hiệu lực tối đa " + quoteDays + " ngày.",
@@ -1120,7 +1498,7 @@ export function execute(
       response: undefined,
       reason: undefined,
       date: day,
-      until: plus(day, quoteDays),
+      until: plus(day, docsOf(db.settings).quoteDays),
     });
   } else if (a === "send" || a === "agree" || a === "decline") {
     must("quote");
@@ -1205,6 +1583,7 @@ export function execute(
     r.reservation = output.revision;
     r.recognition = "Chưa đề nghị";
     r.date = day;
+    r.holdUntil = holdEnd(db, r, day, day);
     const check = inventory({ ...db, [r.id]: r });
     const needed = new Set(r.lines!.flatMap(components).map((p) => p.sku));
     if ([...needed].some((s) => (check(s, r.warehouse).shortage ?? 0) > 0))
@@ -1433,7 +1812,9 @@ export function execute(
     requireReason();
     ensure(
       a === "lose"
-        ? r.status === "Đang mở" && reasons.includes(reason)
+        ? r.status === "Đang mở" &&
+            (reasons.includes(reason) ||
+              listOf(db.settings?.lists, "lose").some((x) => x.name === reason))
         : r.status === "Thua",
       "Không thể đổi trạng thái.",
     );
@@ -1478,7 +1859,7 @@ export function execute(
         }
         put({
           ...r,
-          id: nextCode(db, "activity"),
+          id: nextCode(all, "activity"),
           date: d.toISOString().slice(0, 10),
           result: undefined,
           handled: undefined,
@@ -1492,6 +1873,7 @@ export function execute(
     }
   } else throw Error("Lệnh không hợp lệ.");
   put(r);
+  views.set(output, view);
   // Erasing a person also clears what the change log kept about them.
   if (erased.length)
     output.log = output.log.map((e) =>

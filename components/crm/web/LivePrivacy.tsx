@@ -5,11 +5,31 @@ import type { z } from "zod";
 import { Facts, Field, read } from "../SalesUI";
 import { MiniTable, Status } from "../record/CustomerTabs";
 import { clock } from "./LeadWeb";
-import { call, denied, Drawer, entries, explain, Form, formFacts, formName, List, site, useDetail, type Ctx } from "./LiveKit";
+import {
+  call,
+  denied,
+  Drawer,
+  entries,
+  explain,
+  Form,
+  formFacts,
+  formName,
+  List,
+  site,
+  useDetail,
+  type Ctx,
+} from "./LiveKit";
 import { partyNames, purposeNames } from "../../../lib/crm/web-view";
 import { num } from "../../../lib/crm/sales-calc";
 import { purposes, type Purpose } from "../../../lib/web/contract";
-import { dueView, erasureRow, foundView, personView, type ErasureRow, type WebCommand } from "../../../lib/web/live";
+import {
+  dueView,
+  erasureRow,
+  foundView,
+  personView,
+  type ErasureRow,
+  type WebCommand,
+} from "../../../lib/web/live";
 
 type Found = z.infer<typeof foundView>;
 type Person = Pick<Found["rows"][number], "kind" | "id">;
@@ -24,9 +44,17 @@ const kindNames = {
   drawing: "Bản vẽ trong phiếu",
   failure: "Sự kiện lỗi",
 } as const;
-const stateNames = { open: "Chờ duyệt", done: "Đã xóa", refused: "Từ chối xóa" } as const;
-const originNames = { person: "Theo yêu cầu", retention: "Đến hạn lưu giữ" } as const;
-const erasedText = "Đã xóa dữ liệu cá nhân của người này. Chứng từ và số liệu vẫn được giữ.";
+const stateNames = {
+  open: "Chờ duyệt",
+  done: "Đã xóa",
+  refused: "Từ chối xóa",
+} as const;
+const originNames = {
+  person: "Theo yêu cầu",
+  retention: "Đến hạn lưu giữ",
+} as const;
+const erasedText =
+  "Đã xóa dữ liệu cá nhân của người này. Chứng từ và số liệu vẫn được giữ.";
 
 export function LivePrivacy({ c }: { c: Ctx }) {
   const [person, open] = useState<Person>();
@@ -39,7 +67,14 @@ export function LivePrivacy({ c }: { c: Ctx }) {
       <Find c={c} show={show} />
       <Erasures c={c} show={show} />
       {c.can("privacy.approve") && <Due c={c} />}
-      {person && <PersonDetail key={person.id} c={c} {...person} close={() => open(undefined)} />}
+      {person && (
+        <PersonDetail
+          key={person.id}
+          c={c}
+          {...person}
+          close={() => open(undefined)}
+        />
+      )}
     </>
   );
 }
@@ -91,7 +126,12 @@ function Find({ c, show }: { c: Ctx; show: (p: Person) => void }) {
             rows={found.rows.map((r) => ({
               key: r.kind + r.id,
               cells: [
-                <button key="o" type="button" className="record" onClick={() => show(r)}>
+                <button
+                  key="o"
+                  type="button"
+                  className="record"
+                  onClick={() => show(r)}
+                >
                   {r.label}
                 </button>,
                 kindNames[r.kind],
@@ -109,8 +149,17 @@ function Find({ c, show }: { c: Ctx; show: (p: Person) => void }) {
   );
 }
 
-function PersonDetail({ c, kind, id, close }: Person & { c: Ctx; close: () => void }) {
-  const { data: p, wait } = useDetail(c, personView, "view=person&kind=" + kind + "&id=" + id);
+function PersonDetail({
+  c,
+  kind,
+  id,
+  close,
+}: Person & { c: Ctx; close: () => void }) {
+  const { data: p, wait } = useDetail(
+    c,
+    personView,
+    "view=person&kind=" + kind + "&id=" + id,
+  );
   if (!p)
     return (
       <Drawer c={c} title={kindNames[kind]} close={close}>
@@ -118,7 +167,8 @@ function PersonDetail({ c, kind, id, close }: Person & { c: Ctx; close: () => vo
       </Drawer>
     );
   const update = c.can("privacy.update"),
-    editable = p.editable && update && (kind !== "lead" || c.can("lead.update"));
+    editable =
+      p.editable && update && (kind !== "lead" || c.can("lead.update"));
   return (
     <Drawer c={c} title={p.name} close={close}>
       {p.erased_at && (
@@ -126,16 +176,25 @@ function PersonDetail({ c, kind, id, close }: Person & { c: Ctx; close: () => vo
           {erasedText}
         </p>
       )}
-      {p.customer && <p>Hồ sơ này đã thành khách hàng. Sửa và xóa ở hồ sơ khách.</p>}
+      {p.customer && (
+        <p>Hồ sơ này đã thành khách hàng. Sửa và xóa ở hồ sơ khách.</p>
+      )}
       <Facts
         items={[
           ["Loại", kindNames[kind]],
           [kind === "customer" ? "Mã khách cũ" : "Mã phiếu", p.code],
-          ...(kind === "request" ? [["Người liên hệ", p.contact_name] as Fact] : []),
+          ...(kind === "request"
+            ? [["Người liên hệ", p.contact_name] as Fact]
+            : []),
           ["Điện thoại", p.phone_raw],
           ["Email", p.email],
           ["Tỉnh", p.province],
-          ["Nguồn", p.origin?.startsWith("web:") ? "Web " + site(p.origin.slice(4)) : p.origin],
+          [
+            "Nguồn",
+            p.origin?.startsWith("web:")
+              ? "Web " + site(p.origin.slice(4))
+              : p.origin,
+          ],
           ...(kind === "request"
             ? ([
                 ["Người giới thiệu", p.sale_email],
@@ -143,7 +202,14 @@ function PersonDetail({ c, kind, id, close }: Person & { c: Ctx; close: () => vo
               ] as Fact[])
             : []),
           ...(p.accounts.length
-            ? [["Tài khoản web", p.accounts.map((a) => site(a.source) + ": " + a.ref).join(", ")] as Fact]
+            ? [
+                [
+                  "Tài khoản web",
+                  p.accounts
+                    .map((a) => site(a.source) + ": " + a.ref)
+                    .join(", "),
+                ] as Fact,
+              ]
             : []),
           ...(p.erased_at ? [["Xóa lúc", clock(p.erased_at)] as Fact] : []),
         ]}
@@ -178,7 +244,9 @@ function PersonDetail({ c, kind, id, close }: Person & { c: Ctx; close: () => vo
               purposeNames[x.purpose],
               <Status key="s" value={x.granted ? "Đồng ý" : "Từ chối"} />,
               clock(x.at),
-              x.by_staff ? "Nhân viên ghi" + (x.note ? ": " + x.note : "") : "Web",
+              x.by_staff
+                ? "Nhân viên ghi" + (x.note ? ": " + x.note : "")
+                : "Web",
             ],
           }))}
         />
@@ -230,8 +298,18 @@ function PersonDetail({ c, kind, id, close }: Person & { c: Ctx; close: () => vo
             value={p.contact_name ?? p.name}
             required
           />
-          <Field name="phone" label="Điện thoại" value={p.phone_raw ?? ""} required={kind !== "customer"} />
-          <Field name="email" type="email" label="Email" value={p.email ?? ""} />
+          <Field
+            name="phone"
+            label="Điện thoại"
+            value={p.phone_raw ?? ""}
+            required={kind !== "customer"}
+          />
+          <Field
+            name="email"
+            type="email"
+            label="Email"
+            value={p.email ?? ""}
+          />
           <Field name="province" label="Tỉnh" value={p.province ?? ""} />
         </Form>
       )}
@@ -255,7 +333,12 @@ function PersonDetail({ c, kind, id, close }: Person & { c: Ctx; close: () => vo
             )
           }
         >
-          <Field name="purpose" label="Mục đích" options={purposes.map((x) => [x, purposeNames[x]])} required />
+          <Field
+            name="purpose"
+            label="Mục đích"
+            options={purposes.map((x) => [x, purposeNames[x]])}
+            required
+          />
           <Field
             name="granted"
             label="Kết quả"
@@ -286,7 +369,12 @@ function PersonDetail({ c, kind, id, close }: Person & { c: Ctx; close: () => vo
             )
           }
         >
-          <Field name="reason" label="Lý do" hint="Chưa xóa ngay. Người có quyền phải duyệt." required />
+          <Field
+            name="reason"
+            label="Lý do"
+            hint="Chưa xóa ngay. Người có quyền phải duyệt."
+            required
+          />
         </Form>
       )}
     </Drawer>
@@ -303,13 +391,19 @@ function Erasures({ c, show }: { c: Ctx; show: (p: Person) => void }) {
       shape={erasureRow}
       head={["Người", "Loại", "Nguồn", "Ghi lúc", "Hạn xử lý", "Trạng thái"]}
       empty="Chưa có yêu cầu xóa nào."
-      filters={[{ name: "status", label: "Trạng thái", options: entries(stateNames) }]}
+      filters={[
+        { name: "status", label: "Trạng thái", options: entries(stateNames) },
+      ]}
       cells={(e) => [
         subjectName(e),
         kindNames[e.kind],
         originNames[e.origin],
         clock(e.requested_at),
-        e.late ? <Status key="l" value={"Quá hạn từ " + clock(e.due_at)} /> : clock(e.due_at),
+        e.late ? (
+          <Status key="l" value={"Quá hạn từ " + clock(e.due_at)} />
+        ) : (
+          clock(e.due_at)
+        ),
         <Status key="s" value={stateNames[e.status]} />,
       ]}
       detail={(id, close, e) => (
@@ -319,7 +413,11 @@ function Erasures({ c, show }: { c: Ctx; show: (p: Person) => void }) {
           close={close}
           show={() => {
             close();
-            if (e.kind === "customer" || e.kind === "lead" || e.kind === "request")
+            if (
+              e.kind === "customer" ||
+              e.kind === "lead" ||
+              e.kind === "request"
+            )
               show({ kind: e.kind, id: e.subject });
           }}
         />
@@ -327,7 +425,17 @@ function Erasures({ c, show }: { c: Ctx; show: (p: Person) => void }) {
     />
   );
 }
-function ErasureDetail({ c, e, close, show }: { c: Ctx; e: ErasureRow; close: () => void; show: () => void }) {
+function ErasureDetail({
+  c,
+  e,
+  close,
+  show,
+}: {
+  c: Ctx;
+  e: ErasureRow;
+  close: () => void;
+  show: () => void;
+}) {
   const base = { op: "privacy.decide", id: e.id, version: e.version } as const,
     decide = e.status === "open" && c.can("privacy.approve");
   return (
@@ -364,8 +472,9 @@ function ErasureDetail({ c, e, close, show }: { c: Ctx; e: ErasureRow; close: ()
             }
           >
             <p>
-              Tên, điện thoại, email và nội dung khách gửi sẽ bị thay bằng “Đã ẩn danh”. Không khôi phục được. Mã
-              khách, đơn hàng và số liệu vẫn giữ.
+              Tên, điện thoại, email và nội dung khách gửi sẽ bị thay bằng “Đã
+              ẩn danh”. Không khôi phục được. Mã khách, đơn hàng và số liệu vẫn
+              giữ.
             </p>
             <label className="sx-line">
               <input type="checkbox" name="checked" required />{" "}
@@ -380,10 +489,18 @@ function ErasureDetail({ c, e, close, show }: { c: Ctx; e: ErasureRow; close: ()
             title="Từ chối xóa"
             save="Từ chối yêu cầu"
             onSave={(f) =>
-              void c.send({ ...base, approve: false, answer: read(f, "answer") }, "Đã ghi từ chối yêu cầu xóa.")
+              void c.send(
+                { ...base, approve: false, answer: read(f, "answer") },
+                "Đã ghi từ chối yêu cầu xóa.",
+              )
             }
           >
-            <Field name="answer" label="Lý do từ chối" hint="Ví dụ: còn công nợ chưa thanh toán." required />
+            <Field
+              name="answer"
+              label="Lý do từ chối"
+              hint="Ví dụ: còn công nợ chưa thanh toán."
+              required
+            />
           </Form>
         </>
       )}
@@ -391,7 +508,8 @@ function ErasureDetail({ c, e, close, show }: { c: Ctx; e: ErasureRow; close: ()
   );
 }
 
-const keyOf = (r: { kind: string; subject: string }) => r.kind + " " + r.subject;
+const keyOf = (r: { kind: string; subject: string }) =>
+  r.kind + " " + r.subject;
 function Due({ c }: { c: Ctx }) {
   const { data, wait } = useDetail(c, dueView, "view=due"),
     [picked, pick] = useState<string[]>([]),
@@ -407,14 +525,21 @@ function Due({ c }: { c: Ctx }) {
   async function erase() {
     const items: Item[] = chosen.map((r) => ({ kind: r.kind, id: r.subject }));
     ask(false);
-    if (await c.send({ op: "privacy.expire", items }, "Đã xóa " + items.length + " mục đến hạn.")) pick([]);
+    if (
+      await c.send(
+        { op: "privacy.expire", items },
+        "Đã xóa " + items.length + " mục đến hạn.",
+      )
+    )
+      pick([]);
   }
   return (
     <section className="panel sx-stack" aria-label="Đến hạn xóa">
       <h2>Đến hạn xóa</h2>
       <p>
-        Khách tiềm năng giữ {data.lead_months} tháng từ lần liên hệ cuối, bản vẽ giữ {data.drawing_days} ngày. Khách
-        hàng không bao giờ vào danh sách này. Không mục nào tự xóa.
+        Khách tiềm năng giữ {data.lead_months} tháng từ lần liên hệ cuối, bản vẽ
+        giữ {data.drawing_days} ngày. Khách hàng không bao giờ vào danh sách
+        này. Không mục nào tự xóa.
       </p>
       <MiniTable
         title="Đến hạn xóa"
@@ -428,7 +553,11 @@ function Due({ c }: { c: Ctx }) {
                 checked={picked.includes(keyOf(r))}
                 onChange={(e) => {
                   ask(false);
-                  pick(e.target.checked ? [...picked, keyOf(r)] : picked.filter((k) => k !== keyOf(r)));
+                  pick(
+                    e.target.checked
+                      ? [...picked, keyOf(r)]
+                      : picked.filter((k) => k !== keyOf(r)),
+                  );
                 }}
               />{" "}
               {r.label}
@@ -442,15 +571,23 @@ function Due({ c }: { c: Ctx }) {
       />
       {data.total > data.rows.length && (
         <p>
-          Đang hiện {num(data.rows.length)} trong {num(data.total)} mục. Xử lý xong sẽ hiện tiếp.
+          Đang hiện {num(data.rows.length)} trong {num(data.total)} mục. Xử lý
+          xong sẽ hiện tiếp.
         </p>
       )}
       {chosen.length > 0 &&
         (sure ? (
           <div className="sx-stack" role="group" aria-label="Xác nhận xóa">
-            <p className="sx-bad">Xóa dữ liệu cá nhân của {num(chosen.length)} mục. Không khôi phục được.</p>
+            <p className="sx-bad">
+              Xóa dữ liệu cá nhân của {num(chosen.length)} mục. Không khôi phục
+              được.
+            </p>
             <div className="sx-line">
-              <button type="button" disabled={c.busy} onClick={() => void erase()}>
+              <button
+                type="button"
+                disabled={c.busy}
+                onClick={() => void erase()}
+              >
                 Xóa vĩnh viễn
               </button>
               <button type="button" onClick={() => ask(false)}>

@@ -8,7 +8,10 @@ const pages: Partial<Record<Row["kind"], ModuleSlug>> = {
   order: "crm-orders",
   activity: "crm-activities",
   contact: "crm-contacts",
+  lead: "crm-customers",
+  product: "crm-products",
 };
+export const slugOf = (r: Row): ModuleSlug => pages[r.kind] ?? "crm-customers";
 // Resolve through the scoped store, never through the unfiltered seed.
 export function RecordLink({ id, label }: { id?: string; label?: string }) {
   const m = useSales(),

@@ -29,6 +29,14 @@ function Actions() {
       <button type="button" onClick={() => m.set({ edit: "1" })}>
         Sửa
       </button>
+      {r.kind === "policy" && (
+        <button
+          type="button"
+          onClick={() => m.set({ view: "new", copy: r.id, edit: "" })}
+        >
+          Sao chép
+        </button>
+      )}
       <button type="button" onClick={() => m.set({ op: "toggle" })}>
         {r.active ? "Ngừng" : "Mở lại"}
       </button>

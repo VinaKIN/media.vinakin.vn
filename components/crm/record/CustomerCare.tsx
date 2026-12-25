@@ -2,7 +2,14 @@ import { useState } from "react";
 import { useSales } from "../useSales";
 import { Tabs } from "../SalesUI";
 import { type Row } from "../../../lib/crm/sales-model";
-import { cash, debt, netTotal, num, short, vi } from "../../../lib/crm/sales-calc";
+import {
+  cash,
+  debt,
+  netTotal,
+  num,
+  short,
+  vi,
+} from "../../../lib/crm/sales-calc";
 import { figuresOf, recordsOf } from "../../../lib/crm/customer-360";
 import { QuickDialog, quickLabels, type QuickKind } from "./QuickActions";
 import { Activities, activitiesOf, Notes, notesOf } from "./RecordTabs";

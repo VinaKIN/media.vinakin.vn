@@ -45,7 +45,10 @@ export function area(width: number, height: number, qty: number, minimum = 0) {
 export function quantity(l: Line) {
   return l.width
     ? area(l.width, l.height, l.qty, l.minimum).billed / 100
-    : l.qty;
+    : l.bar
+      ? // Bars sold by the metre: length of one bar times the number of bars.
+        Math.round((l.bar * l.qty) / 10) / 100
+      : l.qty;
 }
 export const dealLane = (step: number) =>
   Math.min(3, Math.floor((step - 1) / 2));
@@ -280,6 +283,7 @@ export function makeLine(
     height,
     minimum: p.minimum ?? 0,
     parts: p.parts ?? [],
+    ...(p.bar && { bar: p.bar }),
   });
 }
 // The rank a dealer holds today, from the closed periods alone.
@@ -346,6 +350,8 @@ export function reprice(db: DB, lines: Line[], customer: string, day: string) {
       list: u.unit,
       base,
       price: l.price === l.base ? base : l.price,
+      // A gift keeps its standard price on file, so approval still sees it.
+      ...(l.gift && { discount: 100 }),
       policy: r?.id ?? "",
       why: u.why + (r ? " · " + r.name + " −" + r.discount + "%" : ""),
       minimum: item.minimum ?? 0,
@@ -645,12 +651,13 @@ export function signals(
         "Tồn thấp",
         num(stock(r.id).available) + " / " + r.minStock + " " + r.unit,
       );
+  // Read the orders once: with thousands of customers, once each is too slow.
+  const bought = new Map<string, string>();
+  for (const o of list(db, "order"))
+    if (o.customer && confirmed(o) && o.date > (bought.get(o.customer) ?? ""))
+      bought.set(o.customer, o.date);
   for (const r of list(db, "customer")) {
-    const dates = list(db, "order")
-      .filter((o) => o.customer === r.id && confirmed(o))
-      .map((o) => o.date)
-      .sort();
-    const last = dates.at(-1);
+    const last = bought.get(r.id);
     if (last && days(last, today) >= 60)
       push(
         r,

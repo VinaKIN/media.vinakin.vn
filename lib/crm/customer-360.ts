@@ -217,14 +217,16 @@ export function customerChecks(db: DB, row: Row): Check[] {
       row.email &&
         other.email?.toLowerCase() === row.email.toLowerCase() &&
         "email",
-      row.taxId &&
-        digits(other.taxId) === digits(row.taxId) &&
-        "mã số thuế",
+      row.taxId && digits(other.taxId) === digits(row.taxId) && "mã số thuế",
     ].filter(Boolean);
     if (same.length)
       add(
         "twin-" + other.id,
-        "Có thể trùng " + other.name + " (" + other.id + "): cùng " +
+        "Có thể trùng " +
+          other.name +
+          " (" +
+          other.id +
+          "): cùng " +
           same.join(", "),
         other.id,
       );

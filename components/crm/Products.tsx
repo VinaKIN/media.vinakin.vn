@@ -1,11 +1,26 @@
 import { RecordDialog } from "./record/RecordDialog";
 import { CategoryDetail, PolicyDetail } from "./catalog/RuleDetail";
 import { useState } from "react";
+import { Picture } from "../../shared/ui/pictures";
+import { useExtraFacts } from "../../shared/record/RecordFields";
+import { ClientPicker } from "./ClientPicker";
+import { GoodsPicker } from "./GoodsPicker";
+import {
+  byOrder,
+  CategoryForm,
+  clashing,
+  PolicyForm,
+  ProductForm,
+  reach,
+  StockSlip,
+} from "./ProductForms";
 import { useGroup } from "./useGroup";
 import { StopCheck } from "./SalesChecks";
 import { useSales } from "./useSales";
+import { ImportButton } from "./ImportButton";
 import {
   Field,
+  ListField,
   Grid,
   Tabs,
   read,
@@ -18,12 +33,7 @@ import {
   type KPI,
   type Column,
 } from "./SalesUI";
-import {
-  type Row,
-  stockRooms,
-  warehouses,
-  buyers,
-} from "../../lib/crm/sales-model";
+import { type Row, warehouses } from "../../lib/crm/sales-model";
 import {
   area,
   retailValue,
@@ -51,6 +61,8 @@ import { type Command } from "../../lib/crm/sales-store";
 import { lotTab, supplyText } from "../../lib/crm/lots";
 import { Lots } from "./web/Lots";
 import { RankRules } from "./web/Ranks";
+import { LimitFacts, LimitsForm } from "../../modules/settings/pages/Rules";
+import { RuleHistory } from "../../modules/settings/pages/kit";
 import { rankNames, rankTab, tiersOf } from "../../lib/crm/dealers";
 import { searchKey } from "../../lib/crm/customer-demo";
 const tabs = [
@@ -232,245 +244,10 @@ function ProductFiles({ brand }: { brand?: string }) {
     </>
   );
 }
-function ProductForm({ source, editing }: { source?: Row; editing: boolean }) {
-  const m = useSales(),
-    day = m.today,
-    t = source && tariff(source, day);
-  const [nature, choose] = useState(source?.nature ?? "Hàng hóa");
-  const [parts, change] = useState(source?.parts ?? []);
-  const real = m
-    .rows("product")
-    .filter((p) => p.nature === "Hàng hóa" && p.active);
-  const stringFields = [
-    ["name", "Tên sản phẩm"],
-    ["brand", "Thương hiệu"],
-    ["origin", "Xuất xứ"],
-    ["color", "Màu nhôm"],
-    ["spec", "Quy cách"],
-    ["unit", "Đơn vị chính"],
-    ["convert", "Đơn vị quy đổi"],
-    ["mode", "Cách tính số lượng"],
-    ["description", "Mô tả"],
-    ["keywords", "Từ khóa"],
-    ["note", "Diễn giải khi bán"],
-    ["terms", "Điều kiện bảo hành"],
-  ] as const;
-  const numeric = [
-    ["ratio", "Tỷ lệ quy đổi"],
-    ["length", "Dài (mm)"],
-    ["width", "Rộng (mm)"],
-    ["height", "Cao (mm)"],
-    ["radius", "Bán kính"],
-    ["weight", "Khối lượng (kg)"],
-    ["density", "Tỷ trọng"],
-    ["minStock", "Tồn tối thiểu"],
-    ["warranty", "Bảo hành (tháng)"],
-    ["tax", "Thuế (%)"],
-  ] as const;
-  return (
-    <Dialog
-      title={editing ? "Sửa hàng hóa" : "Thêm hàng hóa"}
-      wide
-      save="Lưu hàng hóa"
-      onSave={(f) => {
-        const id = read(f, "id").toUpperCase();
-        ensure(
-          editing ? id === source?.id : !m.db[id],
-          editing ? "Không thể đổi mã hàng đã tạo." : "Mã đã tồn tại.",
-        );
-        const from = read(f, "from"),
-          price = Number(read(f, "price"));
-        const tariffRow = {
-          from,
-          price,
-          ...Object.fromEntries(
-            ["dealer", "builder", "project"]
-              .filter((k) => read(f, k))
-              .map((k) => [k, Number(read(f, k))]),
-          ),
-        };
-        const data: Partial<Row> = {
-          kind: "product",
-          ...Object.fromEntries(stringFields.map(([k]) => [k, read(f, k)])),
-          ...Object.fromEntries(numeric.map(([k]) => [k, Number(read(f, k))])),
-          nature,
-          parent: read(f, "parent"),
-          warehouse: read(f, "warehouse"),
-          minimum: Math.round(Number(read(f, "minimum")) * 100),
-          prices: [
-            ...(editing ? (source?.prices ?? []) : []).filter(
-              (x) => x.from !== from,
-            ),
-            tariffRow,
-          ],
-          parts,
-        };
-        m.run({ id, action: "save", data }, "Đã lưu " + id, {
-          view: id,
-          edit: "",
-          copy: "",
-          section: "",
-        });
-      }}
-    >
-      <h3>Nhận diện và quy cách</h3>
-      <div className="sx-fields">
-        <Field
-          label="Mã hàng"
-          name="id"
-          value={editing ? source?.id : m.next("product")}
-          required
-        />
-        <Field
-          label="Loại hàng"
-          name="parent"
-          options={options(m.rows("category"))}
-          value={source?.parent}
-          required
-        />
-        <label>
-          Tính chất
-          <select
-            disabled={editing}
-            value={nature}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (v === "Combo" || v === "Hàng hóa" || v === "Dịch vụ")
-                choose(v);
-            }}
-          >
-            {["Hàng hóa", "Dịch vụ", "Combo"].map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        </label>
-        <Field
-          name="warehouse"
-          label="Kho mặc định"
-          value={
-            stockRooms.includes(source?.warehouse ?? "")
-              ? source?.warehouse
-              : stockRooms[0]
-          }
-          options={stockRooms}
-        />
-        {stringFields.map(([k, label]) => (
-          <Field
-            key={k}
-            name={k}
-            label={label}
-            required={k === "name" || k === "unit"}
-            value={source?.[k] ?? (k === "unit" ? "bộ" : "")}
-          />
-        ))}
-        {numeric.map(([k, label]) => (
-          <Field
-            key={k}
-            name={k}
-            label={label}
-            type="number"
-            value={source?.[k] ?? (k === "tax" ? 8 : k === "ratio" ? 1 : 0)}
-            max={k === "tax" ? 100 : undefined}
-          />
-        ))}
-        <Field
-          label="Tối thiểu (m²)"
-          name="minimum"
-          type="number"
-          value={(source?.minimum ?? 0) / 100}
-        />
-      </div>
-      <h3>Giá bán trước thuế</h3>
-      <div className="sx-fields">
-        {(
-          [
-            ["price", "Niêm yết"],
-            ["dealer", "Đại lý"],
-            ["builder", "Nhà thầu"],
-            ["project", "Dự án"],
-          ] as const
-        ).map(([k, label]) => (
-          <Field
-            key={k}
-            name={k}
-            label={label}
-            value={t?.[k]}
-            required={k === "price"}
-            type="number"
-            step={1}
-          />
-        ))}
-        <Field
-          name="from"
-          label="Ngày hiệu lực"
-          type="date"
-          value={day}
-          required
-        />
-      </div>
-      {nature === "Combo" && (
-        <>
-          <h3>Thành phần</h3>
-          {parts.map((p, i) => (
-            <div key={i} className="sx-line">
-              <select
-                aria-label="Thành phần"
-                value={p.sku}
-                onChange={(e) =>
-                  change(
-                    parts.map((x, j) =>
-                      j === i ? { ...x, sku: e.target.value } : x,
-                    ),
-                  )
-                }
-              >
-                {real.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.id} · {x.name}
-                  </option>
-                ))}
-              </select>
-              <input
-                aria-label="Số lượng thành phần"
-                type="number"
-                min={1}
-                value={p.qty}
-                onChange={(e) =>
-                  change(
-                    parts.map((x, j) =>
-                      j === i ? { ...x, qty: Number(e.target.value) } : x,
-                    ),
-                  )
-                }
-              />
-              <button
-                type="button"
-                onClick={() => change(parts.filter((_, j) => i !== j))}
-              >
-                Bỏ
-              </button>
-            </div>
-          ))}
-          <button
-            type="button"
-            onClick={() => change([...parts, { sku: real[0].id, qty: 1 }])}
-          >
-            Thêm thành phần
-          </button>
-          <p>
-            Mua lẻ{" "}
-            {cash(
-              sum(parts, (p) => (tariff(m.db[p.sku], day)?.price ?? 0) * p.qty),
-            )}
-          </p>
-        </>
-      )}
-    </Dialog>
-  );
-}
 function ProductDetail({ row: r }: { row: Row }) {
   const m = useSales(),
     section = m.params.section || details[0],
+    own = useExtraFacts(r),
     day = m.today;
   const links = [
     ...m.rows("deal"),
@@ -524,7 +301,9 @@ function ProductDetail({ row: r }: { row: Row }) {
       <Tabs names={details} param="section" />
       {section === details[0] && (
         <>
-          <Drawing row={r} />
+          <Picture id={r.image} label={"Ảnh " + r.name}>
+            <Drawing row={r} />
+          </Picture>
           <Facts
             items={[
               ["Biến thể", r.color],
@@ -545,6 +324,9 @@ function ProductDetail({ row: r }: { row: Row }) {
                 : []),
               ["Giá niêm yết", cash(tariff(r, day)?.price ?? 0)],
               ["Mô tả", r.description],
+              ["Diễn giải khi bán", r.note],
+              ["Từ khóa", r.keywords],
+              ...own,
             ]}
           />
           {r.nature === "Combo" && (
@@ -916,7 +698,7 @@ function Bulk({ source, rows }: { source?: Row; rows: Row[] }) {
             label="Loại mới"
             options={options(m.rows("category"))}
           />
-          <Field name="brand" label="Thương hiệu" />
+          <ListField list="brand" name="brand" label="Thương hiệu" />
           <Field name="tax" label="Thuế (%)" type="number" max={100} />
           <Field name="pct" label="Thay đổi giá (%)" type="number" min={-99} />
           <Field
@@ -958,72 +740,6 @@ function Bulk({ source, rows }: { source?: Row; rows: Row[] }) {
     </Dialog>
   );
 }
-function Movement() {
-  const m = useSales(),
-    [mode, choose] = useState("Nhập kho");
-  return (
-    <Dialog
-      title="Phiếu kho"
-      save="Ghi sổ"
-      onSave={(f) => {
-        const qty = Number(read(f, "qty"));
-        ensure(mode === "Điều chỉnh" || qty > 0, "Số lượng phải dương.");
-        if (
-          m.run({
-            action: "save",
-            id: m.next("movement"),
-            data: {
-              kind: "movement",
-              name: mode,
-              warehouse: read(f, "warehouse"),
-              sku: read(f, "sku"),
-              to: read(f, "to"),
-              qty: mode === "Chuyển kho" ? -qty : qty,
-              note: read(f, "note"),
-            },
-          })
-        )
-          m.close();
-      }}
-    >
-      <div className="sx-fields">
-        <label>
-          Nghiệp vụ
-          <select value={mode} onChange={(e) => choose(e.target.value)}>
-            {["Nhập kho", "Chuyển kho", "Điều chỉnh"].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <Field
-          name="sku"
-          label="Mã hàng"
-          required
-          options={options(
-            m.rows("product").filter((x) => x.nature === "Hàng hóa"),
-          )}
-        />
-        <Field
-          name="warehouse"
-          label="Kho"
-          options={mode === "Chuyển kho" ? warehouses : stockRooms}
-          required
-        />
-        {mode === "Chuyển kho" && (
-          <Field name="to" label="Kho nhận" options={stockRooms} required />
-        )}
-        <Field
-          name="qty"
-          label="Số lượng"
-          type="number"
-          min={mode === "Điều chỉnh" ? -100000 : 0.01}
-          required
-        />
-        <Field name="note" label="Lý do" required />
-      </div>
-    </Dialog>
-  );
-}
 function Points() {
   const m = useSales(),
     [id, pick] = useState("KH-101"),
@@ -1039,17 +755,7 @@ function Points() {
       <Tabs names={["CKTL", "CKĐH", "DOIDIEM"]} param="section" />
       <p>Chưa áp dụng tự động · Bảng tính thử nội bộ</p>
       <div className="sx-line">
-        <select
-          aria-label="Khách hàng"
-          value={id}
-          onChange={(e) => pick(e.target.value)}
-        >
-          {m.rows("customer").map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+        <ClientPicker value={id} onPick={pick} add={false} />
         <label>
           Giá trị đơn (đ)
           <input
@@ -1184,6 +890,7 @@ function Catalogue() {
   return (
     <>
       <Grid
+        own={rows[0]?.kind === "product" ? "product" : undefined}
         title={tab}
         rows={rows}
         cols={cols}
@@ -1271,9 +978,9 @@ function Catalogue() {
                 </button>
               ) : (
                 <>
-                  <button onClick={() => m.set({ op: "paste" })}>
-                    Dán từ Excel
-                  </button>
+                  <ImportButton
+                    kind={p.tab === "Tồn kho" ? "stock" : "product"}
+                  />
                   <NewButton label="Thêm hàng hóa" />
                 </>
               ))}
@@ -1286,7 +993,7 @@ function Catalogue() {
           rows={items.filter((x) => p.ids?.split(",").includes(x.id))}
         />
       ) : p.op === "movement" && m.leader ? (
-        <Movement />
+        <StockSlip />
       ) : p.op === "toggle" && row && m.leader ? (
         <Toggle row={row} />
       ) : m.leader &&
@@ -1302,6 +1009,10 @@ function Catalogue() {
               ["Mã", row.sku],
               ["Kho", row.warehouse],
               ["Kho nhận", row.to],
+              ["Số lượng", num(row.qty ?? 0)],
+              ["Ngày", vi(row.date)],
+              ["Phiếu", row.slip],
+              ["Chứng từ liên quan", row.paper],
               ["Lý do", row.note],
             ]}
           />
@@ -1327,26 +1038,8 @@ function Trial() {
   return (
     <div className="sx panel sx-stack">
       <div className="sx-line">
-        <label>
-          Khách
-          <select value={id} onChange={(e) => set(e.target.value)}>
-            {m.rows("customer").map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Hàng hóa
-          <select value={sku} onChange={(e) => pick(e.target.value)}>
-            {m.rows("product").map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.id} · {r.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ClientPicker value={id} onPick={set} add={false} />
+        <GoodsPicker label="Hàng hóa" value={sku} onPick={pick} />
         <label>
           Số lượng
           <input
@@ -1385,7 +1078,7 @@ export function Rules() {
     p = m.params,
     cat = m.slug === "crm-product-categories",
     kind = cat ? "category" : "policy",
-    rows = m.rows(kind),
+    rows = cat ? m.rows(kind).sort(byOrder) : m.rows(kind),
     current = m.db[p.view],
     r = current?.kind === kind ? current : undefined;
   const products = m.rows("product"),
@@ -1402,6 +1095,8 @@ export function Rules() {
       sold(r).filter((o) => o.recorded),
       (o) => productSales(o, codes(r)),
     );
+  const people = m.rows("customer"),
+    touched = (r: Row) => reach(m.db, products, people, r);
   const status = (r: Row) =>
     !r.active
       ? "Ngừng"
@@ -1413,17 +1108,7 @@ export function Rules() {
             ? "Hết hiệu lực"
             : "Đang áp dụng";
   const overlaps = (r: Row) =>
-    rows.some(
-      (x) =>
-        x !== r &&
-        x.active &&
-        r.active &&
-        x.from! <= r.until! &&
-        x.until! >= r.from! &&
-        (!x.group || !r.group || x.group === r.group) &&
-        (!x.sku || !r.sku || x.sku === r.sku) &&
-        (!x.parent || !r.parent || x.parent === r.parent),
-    );
+    !!r.active && rows.some((x) => x !== r && clashing(r, x));
   const metrics: KPI[] = cat
     ? [
         ["Loại hàng", rows.length, () => true],
@@ -1450,6 +1135,7 @@ export function Rules() {
   const cols: Column[] = cat
     ? [
         ["Loại hàng", (r) => r.name],
+        ["Mã loại", (r) => r.code || "—"],
         ["Nhóm cha", (r) => m.db[r.parent ?? ""]?.name || "Gốc"],
         ["Số mã", (r) => codes(r).length],
         ["Khả dụng", stock],
@@ -1463,12 +1149,11 @@ export function Rules() {
         ["Từ hạng", (r) => (r.rank ? rankNames[r.rank] : "—")],
         ["Ưu đãi", (r) => r.discount!, (r) => r.discount + "%"],
         ["Ưu tiên", (r) => r.priority!],
+        ["Số mã tác động", (r) => touched(r).codes],
+        ["Số khách tác động", (r) => touched(r).clients],
         ["Hiệu lực", (r) => vi(r.from) + " – " + vi(r.until)],
         ["Trạng thái", (r) => status(r) + (overlaps(r) ? " · Chồng chéo" : "")],
       ];
-  const limits = m.db.settings.limits!,
-    tier = m.db.settings.creditTier,
-    unset = "Chưa cấu hình";
   function tree(parent: string): React.ReactNode {
     return rows
       .filter((x) => (x.parent || "") === parent)
@@ -1508,38 +1193,13 @@ export function Rules() {
               {p.tab === "Thử giá" && <Trial />}
               {p.tab === "Ngưỡng duyệt" && (
                 <section className="panel sx">
-                  <Facts
-                    items={[
-                      [
-                        "Ngưỡng QLKD",
-                        limits.manager === null
-                          ? "Chưa đặt"
-                          : limits.manager + "%",
-                      ],
-                      [
-                        "Ngưỡng Giám đốc",
-                        limits.director === null
-                          ? "Chưa đặt"
-                          : limits.director + "%",
-                      ],
-                      [
-                        "QLKD duyệt vượt hạn mức nợ",
-                        tier?.over == null ? unset : "Tới " + tier.over + "%",
-                      ],
-                      [
-                        "QLKD duyệt nợ quá hạn",
-                        tier?.late == null
-                          ? unset
-                          : "Tới " + tier.late + " ngày",
-                      ],
-                    ]}
-                  />
+                  <LimitFacts />
                   {m.role === "director" && (
                     <button onClick={() => m.set({ op: "limits" })}>
                       Đặt ngưỡng duyệt
                     </button>
                   )}
-                  <Timeline id="settings" />
+                  <RuleHistory keys={["limits", "creditTier"]} />
                 </section>
               )}
             </>
@@ -1547,157 +1207,19 @@ export function Rules() {
         }
       />
       {p.op === "limits" && m.role === "director" ? (
-        <Dialog
-          title="Ngưỡng duyệt"
-          onSave={(f) => {
-            const n = (k: string) => (read(f, k) ? Number(read(f, k)) : null);
-            if (
-              m.run({
-                id: "settings",
-                action: "save",
-                data: {
-                  limits: { manager: n("manager"), director: n("director") },
-                  creditTier: { over: n("over"), late: n("late") },
-                },
-              })
-            )
-              m.close();
-          }}
-        >
-          <div className="sx-fields">
-            <Field
-              name="manager"
-              label="QLKD (%)"
-              value={limits.manager ?? ""}
-              type="number"
-              max={100}
-            />
-            <Field
-              name="director"
-              label="Giám đốc (%)"
-              type="number"
-              max={100}
-              value={limits.director ?? ""}
-            />
-            <Field
-              name="over"
-              label="QLKD duyệt vượt hạn mức nợ tới (%)"
-              type="number"
-              max={100}
-              value={tier?.over ?? ""}
-            />
-            <Field
-              name="late"
-              label="QLKD duyệt nợ quá hạn tới (ngày)"
-              type="number"
-              step={1}
-              value={tier?.late ?? ""}
-            />
-          </div>
-          <p>
-            Khi để trống, mọi chiết khấu thêm đều cần QLKD duyệt. Phiếu đang chờ
-            giữ nguyên ngưỡng đã gửi. Hai ngưỡng công nợ để trống thì mọi ngoại
-            lệ đều do Giám đốc duyệt.
-          </p>
-        </Dialog>
+        <LimitsForm />
       ) : p.op === "toggle" && r && m.leader ? (
         <Toggle row={r} />
       ) : m.leader && (p.view === "new" || (r && p.edit)) ? (
-        <Dialog
-          title={cat ? "Loại hàng hóa" : "Chính sách giá"}
-          onSave={(f) => {
-            const v = (k: string) => read(f, k),
-              n = (k: string) => Number(v(k));
-            if (
-              m.run({
-                id: r?.id ?? m.next(kind),
-                action: "save",
-                data: {
-                  kind,
-                  name: v("name"),
-                  parent: v("parent"),
-                  ...(!cat
-                    ? {
-                        group: v("group"),
-                        rank: n("rank") as Row["rank"],
-                        sku: v("sku"),
-                        priority: n("priority"),
-                        minQty: n("minQty"),
-                        threshold: n("threshold"),
-                        discount: n("discount"),
-                        from: v("from"),
-                        until: v("until"),
-                      }
-                    : {}),
-                },
-              })
-            )
-              m.close();
-          }}
-        >
-          <div className="sx-fields">
-            <Field name="name" label="Tên" required value={r?.name} />
-            <Field
-              name="parent"
-              label={cat ? "Nhóm cha" : "Loại hàng"}
-              options={options(m.rows("category").filter((x) => x !== r))}
-              value={r?.parent}
-            />
-            {!cat && (
-              <>
-                <Field
-                  name="group"
-                  label="Nhóm khách"
-                  options={buyers}
-                  value={r?.group}
-                />
-                <Field
-                  name="rank"
-                  label="Từ hạng đại lý"
-                  options={[1, 2, 3].map((x) => [String(x), rankNames[x]])}
-                  value={r?.rank || ""}
-                />
-                <Field
-                  name="sku"
-                  label="Mã hàng"
-                  options={options(products)}
-                  value={r?.sku}
-                />
-                {(
-                  [
-                    ["priority", "Ưu tiên"],
-                    ["minQty", "Số lượng từ"],
-                    ["threshold", "Giá trị từ (đ)"],
-                    ["discount", "Giảm (%)"],
-                  ] as const
-                ).map(([k, l]) => (
-                  <Field
-                    key={k}
-                    type="number"
-                    name={k}
-                    label={l}
-                    value={r?.[k] ?? 0}
-                    max={k === "discount" ? 100 : undefined}
-                  />
-                ))}
-                <Field
-                  type="date"
-                  name="from"
-                  label="Từ ngày"
-                  value={r?.from ?? m.today}
-                  required
-                />
-                <Field
-                  type="date"
-                  name="until"
-                  label="Đến ngày"
-                  value={r?.until}
-                  required
-                />
-              </>
-            )}
-          </div>
-        </Dialog>
+        cat ? (
+          <CategoryForm r={r} />
+        ) : (
+          <PolicyForm
+            key={p.view + p.copy}
+            r={r}
+            copy={m.db[p.copy]?.kind === "policy" ? m.db[p.copy] : undefined}
+          />
+        )
       ) : r ? (
         cat ? (
           <CategoryDetail key={r.id} row={r} cols={cols} />

@@ -97,6 +97,15 @@ const layout = z.object({
     )
     .max(1000)
     .default([]),
+  // Which groups of the bell are off, and how many days ahead they speak up.
+  remind: z
+    .object({
+      off: z.array(z.string().max(60)).max(40).default([]),
+      ahead: z
+        .record(z.string().max(60), z.number().int().min(0).max(60))
+        .default({}),
+    })
+    .default({ off: [], ahead: {} }),
 });
 export type Block = z.infer<typeof block>;
 export type Pin = z.infer<typeof pin>;
