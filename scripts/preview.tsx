@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync, writeFileSync } from "node:fs";
 import { buildSync } from "esbuild";
+import { createHash } from "node:crypto";
 import { LauncherButton, LauncherMenu } from "../components/crm/Launcher";
 
 // Both entry points use the same controls. Only replace delimited fragments in Marketing.
@@ -48,14 +49,17 @@ function standalone(entry: string, title: string, styles: string[]) {
     .replaceAll("\r\n", "\n");
   return `<!doctype html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="icon" type="image/svg+xml" href="assets/logo/vinakin-logo.svg"><link rel="stylesheet" href="assets/crm/navigation.css"><style>${css}</style></head><body><div id="root"></div><script>${js.replace(/<\/script/gi, "<\\/script")}</script></body></html>\n`;
 }
-const html = standalone("scripts/portable.tsx", "VinaKIN · CRM Kinh doanh", [
+const foundation = [
   "app/style.css",
   "app/group.css",
   "app/sales.css",
+];
+const appearance = ["app/light.css", "app/phone.css"];
+const html = standalone("scripts/portable.tsx", "VinaKIN · CRM Kinh doanh", [
+  ...foundation,
   "app/workspace.css",
   "app/quick-bar.css",
-  "app/light.css",
-  "app/phone.css",
+  ...appearance,
   "app/relations.css",
   "app/visits.css",
   "app/tracking.css",
@@ -71,3 +75,10 @@ const chat = standalone("scripts/chat.tsx", "VINAKIN CHAT", [
 if (original !== updated) writeFileSync("index.html", updated);
 writeFileSync("business.html", html);
 writeFileSync("chat.html", chat);
+const hr = standalone("scripts/hr.tsx", "Nhân sự · VinaKIN", [...foundation, ...appearance, "app/hr/hr.css"]).replace(
+  "</head>",
+  '<meta name="theme-color" content="#0B2545"><link rel="manifest" href="hr.webmanifest"><link rel="apple-touch-icon" href="assets/logo/hr-192.png"></head>',
+);
+writeFileSync("hr.html", hr);
+const version = createHash("sha256").update(hr).digest("hex").slice(0,16);
+writeFileSync("hr-sw.js", readFileSync("scripts/hr-service-worker.js","utf8").replace("__VERSION__",version).replaceAll("\r\n","\n"));

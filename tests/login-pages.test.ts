@@ -33,7 +33,7 @@ test("đã bật: chỉ chạy mã của mình, không bị nhúng, mỗi lần 
   // no-referrer làm trình duyệt gửi Origin: null, biểu mẫu đăng nhập sẽ bị từ chối.
   assert.notEqual(a.headers.get("Referrer-Policy"), "no-referrer");
   assert.match(a.headers.get("Cache-Control")!, /no-store/);
-  assert.deepEqual(config.matcher, ["/crm/:path*", "/dang-nhap", "/tai-khoan/:path*"]);
+  assert.deepEqual(config.matcher, ["/crm/:path*", "/hr/:path*", "/dang-nhap", "/tai-khoan/:path*"]);
 });
 test("đã bật: trang Marketing mô phỏng không còn ở cùng địa chỉ", async (t) => {
   live(t);
@@ -43,9 +43,11 @@ test("đã bật: trang Marketing mô phỏng không còn ở cùng địa chỉ
 test("mọi trang CRM và Chat thật đều kiểm phiên; bản công khai không gọi phần đăng nhập", () => {
   for (const file of ["app/crm/[...path]/page.tsx", "app/crm/chat/page.tsx", "app/tai-khoan/page.tsx", "app/tai-khoan/nguoi-dung/page.tsx"])
     assert.match(readFileSync(file, "utf8"), /await visitor\(/, file);
+  // Nhân sự chưa mở cho phiên thật. Khi mở thì phải kiểm phiên như các trang khác.
+  assert.match(readFileSync("app/hr/[[...section]]/page.tsx", "utf8"), /=== "authenticated"\)\s+return[^;]+chưa được mở|await visitor\(/);
   // Để tĩnh thì trang đóng cứng theo công tắc lúc build.
   for (const file of ["app/dang-nhap/page.tsx", "app/tai-khoan/page.tsx", "app/tai-khoan/nguoi-dung/page.tsx"])
     assert.match(readFileSync(file, "utf8"), /export const dynamic = "force-dynamic"/, file);
-  for (const file of ["business.html", "chat.html", "index.html"])
+  for (const file of ["business.html", "chat.html", "hr.html", "index.html"])
     assert.ok(!/api\/auth|dang-nhap|tai-khoan\/nguoi-dung/.test(readFileSync(file, "utf8")), file);
 });

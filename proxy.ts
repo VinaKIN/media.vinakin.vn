@@ -29,4 +29,4 @@ export function proxy(request: NextRequest) {
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
-export const config = { matcher: ["/crm/:path*", "/dang-nhap", "/tai-khoan/:path*"] };
+export const config = { matcher: ["/crm/:path*", "/hr/:path*", "/dang-nhap", "/tai-khoan/:path*"] };

@@ -1,6 +1,7 @@
 import {
   BriefcaseBusiness,
   Check,
+  CalendarClock,
   ChevronDown,
   Megaphone,
   MessagesSquare,
@@ -42,11 +43,13 @@ export function LauncherMenu({
   portable = false,
   light = false,
   chat = false,
+  hr = false,
 }: {
   marketing?: boolean;
   portable?: boolean;
   light?: boolean;
   chat?: boolean;
+  hr?: boolean;
 }) {
   const items = [
     {
@@ -61,7 +64,7 @@ export function LauncherMenu({
       description: "Khách hàng và doanh số",
       Icon: BriefcaseBusiness,
       href: portable ? "business.html" : "/crm/workspace",
-      current: !marketing && !chat,
+      current: !marketing && !chat && !hr,
     },
     {
       label: "VINAKIN CHAT",
@@ -69,6 +72,13 @@ export function LauncherMenu({
       Icon: MessagesSquare,
       href: portable ? "chat.html" : "/crm/chat",
       current: chat,
+    },
+    {
+      label: "Nhân sự",
+      description: "Chấm công và đơn từ",
+      Icon: CalendarClock,
+      href: portable ? "hr.html" : "/hr",
+      current: hr,
     },
   ];
   return (

@@ -1,3 +1,69 @@
+# Nhân sự và Chấm công
+
+Mở `hr.html` trong thư mục gốc hoặc `/hr` khi chạy Next.js. Bản dùng thử lưu dữ liệu giả trên trình duyệt đang dùng. Bấm ảnh đại diện trên thanh đầu để đổi người dùng mẫu. Tài khoản đầu tiên là Nhân sự. Chưa có đăng nhập nhân viên, dữ liệu dùng chung, gửi thư hoặc chuyển lương thật. Chế độ nội bộ có xác thực không mở bản mẫu.
+
+## Thử chấm công và duyệt đơn
+
+1. Bấm nút chín ô **Chuyển ứng dụng → Nhân sự** từ Kinh doanh, Chat hoặc Marketing. Mở **Chấm công**. Trên điện thoại, trang này được chọn khi mở Nhân sự lần đầu. Trên máy tính, nút Chấm công nằm ở Tổng quan.
+2. Xem bản đồ minh họa, chọn **Công ty** hoặc **Công tác**, bấm **Chấm VÀO**. Khi xác nhận, thử đo lại, xem bán kính, chụp ảnh mẫu. Có thể đổi điểm trước khi **Chấm RA**. Các chấm trên sơ đồ chỉ biểu diễn khoảng cách giả định. Sơ đồ không dùng nền bản đồ địa lý và không hiển thị vị trí trực tiếp của nhân viên.
+3. Đổi sang Công tác và nhập một mã công trình phát sinh, ghi lý do rồi gửi. Quản lý vào **Theo dõi trên bản đồ** để lọc theo ngày, đơn vị, điểm và trạng thái. Chọn nhân viên để xem mốc gần nhất, bấm từng mốc để đối chiếu. Ngày chưa chấm sẽ không có vị trí thực hiện. Mỗi ngày chỉ có một cặp Vào/Ra. Phân bổ giờ theo hạng mục riêng trong nhật ký.
+4. Mở **Nhóm đề xuất** hoặc **Đơn từ → Tạo đơn** để tra cứu, dùng lại nhóm gần đây, xem phép năm và gửi đơn. Đơn phép năm, không lương và kết hôn có nhắc báo trước hai ngày làm việc. Thông báo muộn vẫn được tiếp nhận. Khi nghỉ từ một ngày có phân công, chọn người nhận và việc bàn giao. Thông tin chứng từ chỉ dùng tên hoặc mã mẫu. Nghỉ kết hôn tối đa ba ngày và con kết hôn tối đa một ngày được tính riêng với phép năm.
+5. Chọn **Xin đi trễ** hoặc **Xin về sớm** và nhập giờ dự kiến. Chỉ phần giờ được duyệt mới dùng để đối chiếu. Ví dụ được duyệt đến 08:30, vào lúc 08:45, dung sai bằng 0 thì còn 15 phút cần xem. Ứng dụng không tự phạt tiền.
+6. Trưởng bộ phận mở **Phê duyệt**. Bấm **Yêu cầu bổ sung** kèm ghi chú để trả đơn về nháp. Nhân viên chỉnh và gửi lại. Quản lý xin nghỉ chuyển Giám đốc. Đơn nghỉ của nhân viên từ ba ngày làm việc qua hai cấp. Khi trưởng bộ phận vắng, vào **Cá nhân** đặt thời hạn ủy quyền cho Giám đốc xử lý đơn một cấp. Đơn một cấp quá 24 giờ chuyển lên Giám đốc, Nhân sự xem nhắc việc qua chuông. Đơn nhiều cấp vẫn giữ từng người xác nhận. Công chỉ thay đổi khi hoàn tất các bước. Đối với kết hôn, việc xác nhận phục vụ ghi nhận công, có thể yêu cầu bổ sung thông tin.
+7. Trong **Báo cáo → Phân tích chấm công**, chọn một trong mười góc xem rồi chọn từng dòng hoặc ô lịch để truy về dữ liệu ngày công. Đếm mốc tại địa điểm và đếm lượt có mặt theo ngày là hai chỉ tiêu riêng.
+
+## Giao diện dùng chung với CRM
+
+Nhân sự dùng cùng màu sắc, phông chữ, thanh điều hướng và thẻ số liệu với **CRM Kinh doanh → Cơ hội bán hàng**. Lần đầu mở Nhân sự dùng nền sáng nếu chưa chọn giao diện. Trên cùng địa chỉ web và hồ sơ trình duyệt, bấm biểu tượng trăng hoặc mặt trời để đổi giao diện cho cả hai ứng dụng. Tùy chọn thu gọn thanh bên cũng dùng chung. **Trình bày** tạm dùng nền tối, nhấn Esc để trở lại.
+
+Trên máy tính, nhấn **Ctrl K** hoặc **⌘ K** để tìm nhân viên và đơn. Trên điện thoại, bấm **Bộ lọc** để mở hoặc thu gọn điều kiện tìm kiếm. Các thẻ lọc đang áp dụng vẫn hiển thị. Bấm **Chấm công** ở thanh dưới để vào ca hoặc ra ca.
+
+## Nhập Excel theo chức năng
+
+Từ mỗi màn hình, chọn **Nhập Excel** hoặc **Excel** trên điện thoại. Mở **Tải mẫu tổng hợp** để lấy `VinaKIN_HR_Master.xlsx`. Tệp có một trang hướng dẫn và 15 trang dữ liệu. Sáu dòng mẫu nối ca KS01, nhân viên NV900, tổ TO01, công trình CT900, lịch ngày mai và phân công PC900. Có thể thử nguyên tệp này trên hồ sơ mẫu mới. Khi nhập tệp riêng, xóa các dòng ví dụ.
+
+1. Chọn, kéo thả tệp XLSX, CSV hoặc TSV, hoặc dán bảng có tiêu đề từ Excel. Dùng UTF-8 với tệp văn bản. Mỗi lô tối đa 10 MB và 2.000 dòng dữ liệu. Chọn những trang cần nhập. Chỉ dùng dữ liệu giả và không đưa tài liệu nội bộ vào bản xem thử.
+2. Kiểm tra nguồn từng trang và cột đã ghép. Có thể sửa ô, chọn chỉ thêm, chỉ sửa hoặc cả hai. Sau khi nhập, trình duyệt ghi nhớ cách ghép cho bộ tiêu đề tương ứng. Để mã ở dạng văn bản, nhập giờ HH:mm và ngày dd/mm/yyyy. Lịch phân ca nhận cả bảng ngang có cột đầu là mã nhân viên, mỗi cột tiếp theo là ngày, từng ô là mã ca.
+3. Kiểm tra số dòng thêm, sửa, bỏ qua và lỗi. Có thể tải tệp lỗi hoặc bấm số dòng để quay lại sửa. Chỉ ghi khi người dùng xác nhận và cả lô hợp lệ. Nếu dữ liệu thay đổi từ lúc kiểm tra, cần kiểm tra lại. Các bản ghi giống nhau được bỏ qua. Không ghi đè lịch phân ca đã dùng hoặc kỳ công đã khóa.
+4. Vào **Lịch sử nhập** để xem kết quả. Người nhập được hoàn tác lô gần nhất trong 7 ngày khi chưa phát sinh thay đổi tiếp theo. Lịch sử và mốc công gốc vẫn được giữ. Tệp nguồn không được tải lên máy chủ. Bản xem thử chỉ ghi các trường được nhập vào trình duyệt.
+
+| Trang tính | Cách xử lý |
+|---|---|
+| NHAN_VIEN, PHONG_BAN, CA_LAM_VIEC, CONG_TRINH | Nhân sự quản lý hồ sơ, tổ đội thuộc ba nhóm đơn vị mẫu, thêm ca và điểm. Ca đã có cần mã mới khi đổi giờ. |
+| PHAN_CA, PHAN_CONG | Nhân sự và trưởng bộ phận trong phạm vi được giao. Phân ca từ hôm nay. Giờ kế hoạch tính theo giờ thập phân. |
+| NGHI_PHEP, CONG_TAC, LAM_THEM | Tạo nháp cho chính mình. Chỉ gửi loại đã có quy trình duyệt. Nhân sự nhập số dư phép bằng dòng riêng trên NGHI_PHEP. |
+| PHAN_BO_GIO | Nhân viên nhập giờ của mình hoặc Nhân sự nhập theo phân công. Chỉ ghi sau khi đủ mốc hợp lệ, tách giờ nghỉ và không trùng khoảng. |
+| CHAM_CONG, DOI_CHIEU | Chỉ so giờ theo nhân viên và ngày. Dùng mã nhân viên hoặc mã chấm công. Nếu có cả hai, phải khớp. Không sinh mốc, ảnh, GPS, công hoặc xác nhận. |
+| THIET_BI, QUY_DINH, LICH_BAO_CAO | Đối chiếu trạng thái thiết bị, nhập tham số mẫu hoặc ngày lễ theo quyền, lưu lịch báo cáo thử. Không cấp thiết bị hay gửi thư. |
+
+**Xuất dữ liệu nguồn** lấy bảng đang chọn theo quyền. Phần chấm công chỉ xuất nguồn Excel đối chiếu. Để xuất bảng công đã khóa, dùng quy trình riêng trong Bảng công tổng hợp.
+
+## Công trình và báo cáo
+
+- Trong **Công trình**, mở danh mục, tổ đội và phân bổ. Nhân sự khai báo điểm, QR mẫu, bán kính, thời hạn và tổ. Dùng mã hồ sơ CRM ở hai trường khách và đơn để mở hồ sơ tương ứng nếu đã có. Mã này không tự tạo khách hay đơn hàng.
+- Ở **Chấm công → Nhật ký và giờ làm**, chọn ngày đã có đủ hai mốc, chọn hạng mục, ghi khoảng giờ và kết quả. Có thể tách thời gian đo ô cửa, bóc tách, giao hàng, chờ bàn giao hoặc bảo hành. Không nhân đôi ngày công, không tự tính phụ cấp. Ví dụ có thể dùng nhân viên Nhân sự và ngày làm việc liền trước hôm nay trên bộ mẫu mới.
+- Chọn **Đối chiếu** để lọc cảnh báo, dữ liệu Excel và giờ chưa phân bổ. Bấm tên để xem công gốc, chọn xác minh hoặc giải trình theo vai trò. Thời gian khác Excel chỉ là tín hiệu kiểm tra. Chi tiết giờ theo công trình nằm trong **Báo cáo → Nguồn lực công trình**.
+- Tỷ lệ có mặt hiển thị theo lịch, chỗ trống biểu đồ là ngày không có lịch. Tổng quan có các chế độ 7 ngày, 30 ngày, từ đầu tháng đến ngày cuối đang xem và dạng bảng. Vòng trên đồng hồ là thời gian ca đã trôi qua. Xem 20 mẫu chuyển sắc trong **Thiết lập → Quy định**.
+
+## Thử theo vai trò
+
+1. **Nhân sự** mở **Nhân sự → Nhập Excel**. Tải tệp mẫu, giữ mã dạng văn bản, chọn trang tính, ghép trường rồi kiểm tra. Mã nhân viên đã có sẽ cập nhật. Kiểm tra kỹ số dòng thêm và sửa. Tệp có lỗi chưa được ghi. Chỉ dùng dữ liệu giả.
+2. **Ca làm việc** có ca hành chính, kho và khảo sát. Thử khai báo ca mới rồi phân cho một hoặc nhiều người vào ngày mai. Bấm **Bảng phân ca** để đối chiếu theo tuần. Mỗi người có một ca mặc định. Ngày đã có mốc hoặc đã phân công cần được đối chiếu trước khi đổi.
+3. **Chấm công** trên điện thoại mở lịch cá nhân, hiển thị Vào và Ra riêng. Chọn địa điểm, mã công trình khi cần, thử GPS hoặc quét mã mẫu, chụp ảnh mẫu và xác nhận. Bản công khai không xin quyền cảm biến, không xác thực danh tính hoặc nhận diện khuôn mặt. QR chỉ bổ sung thông tin điểm. Check-in ở CRM không sinh công.
+4. **Ngoại tuyến** trên HTTPS hoặc localhost cần mở trang tĩnh khi có mạng lần đầu. Bản ghi chờ trên trình duyệt được mã hóa, có mã chống trùng. Khi có mạng, mốc đưa vào dữ liệu mẫu để quản lý xem. Nút gửi lại chỉ đồng bộ trong trình duyệt. Mất dữ liệu trình duyệt sẽ mất cả bản chờ.
+5. **Đơn từ** hiển thị số phép trước và sau khi gửi. Thử nghỉ từ thứ Năm đến hết sáng thứ Bảy trong tuần không có lễ. Phép khả dụng giảm 2,5 ngày ngay khi chờ duyệt. Thử rút hoặc từ chối để hoàn phép. Từ ba ngày làm việc cần thêm Giám đốc. Đơn nháp chưa giữ phép.
+6. **Duyệt** bằng vai trò Trưởng bộ phận ở **Quản lý đơn → Phê duyệt**. Kiểm tra mốc ngoài vùng, GPS yếu, thiếu ảnh, chưa đúng thiết bị hoặc ngoại tuyến. Trao đổi trước khi quyết định. Không tự duyệt. Đề nghị công tác dùng ngưỡng tiền minh họa riêng. Kế toán và Giám đốc kiểm tra theo cấp. Công tác hoàn tất có thể nhập thực chi và mã chứng từ mẫu.
+7. **Bảng công tổng hợp** chọn kỳ trước để thử ngay. Nhân sự gửi xác nhận kỳ đã kết thúc khi đủ mốc, đã giải quyết các mục chờ. Đổi sang từng người trong kỳ, chọn lại kỳ trước và xác nhận công cá nhân. Trở về Nhân sự để chốt. Nhân sự và Giám đốc xuất tệp có đánh dấu người xuất. Kế toán xem số công đã chốt. Tệp không gồm số lương.
+8. **Báo cáo** cho phép xem theo ngày và đơn vị, người thiếu mốc, đi muộn, về sớm, nghỉ và vắng liên tiếp. Lịch gửi chỉ được lưu thử. **Thiết lập** có chính sách mẫu, máy chấm công và nhật ký hành động. Bấm chỉ số hoặc nhãn đơn vị, ca để xem nguồn.
+
+## Phạm vi và giả định
+
+- Dữ liệu mẫu có một đội quản lý và ba nhóm địa điểm, theo giờ Việt Nam. Số liệu dùng thử gồm giờ nghỉ trưa, phép, dung sai, hệ số và bán kính. Không dùng các số này làm chính sách thật. Cấu hình còn thiếu trên máy chủ sẽ cần báo “Chưa cấu hình”.
+- Ảnh, GPS, máy đăng ký và QR chỉ mô phỏng. Mã động mẫu hết hạn sau một phút. Chưa thu ảnh hoặc vị trí thật, chưa có tác vụ lưu giữ và xóa bằng chứng thật.
+- Số công minh họa theo số phút hợp lệ trong ca sau khi trừ thời gian nghỉ trưa, cộng phép năm và các ngày kết hôn đã xác nhận. Ngày nghỉ và hệ số cần được Nhân sự chốt trước khi dùng thật. Giờ làm thêm tách theo ngày thường, ngày nghỉ và lễ.
+- Dữ liệu trên máy có thể bị thay đổi bởi người quản lý trình duyệt. Nhật ký chỉ thêm qua ứng dụng không thay thế sổ kiểm toán máy chủ. Không nhập hồ sơ thật hoặc dùng tệp xuất để trả lương.
+- Bản cài web sử dụng `hr.webmanifest` và `hr-sw.js` riêng cho trang công khai `hr.html`. Tệp tĩnh do `npm run preview:static` tạo. Không lưu các trang CRM, Chat hoặc API vào bộ nhớ dùng khi ngoại tuyến của Nhân sự.
+
 # Đi tuyến và công tác
 
 Trong Kinh doanh, mở **Đi tuyến** (biểu tượng đường nối hai điểm). Quản lý vào thẳng **Theo dõi tuyến**. Sale bắt đầu ở **Tuyến hôm nay**. Vào **Khác** để xem bản đồ, lịch sử, công tác phí hoặc lịch hẹn, cuộc gọi và nhiệm vụ. Trên điện thoại, chọn mục bằng danh sách cạnh nút **Lập tuyến**. Bản xem thử chỉ lưu dữ liệu giả trên trình duyệt và không xin quyền camera hay GPS.
