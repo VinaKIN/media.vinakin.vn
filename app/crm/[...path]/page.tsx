@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import Catalog from "../../../components/crm/Catalog";
 import { LiveWeb } from "../../../components/crm/web/Live";
 import {LiveVisits} from "../../../modules/visits/LiveVisits";
+import { AccountBar } from "../../../modules/identity/AccountBar";
+import { visitor } from "../../../modules/identity/server/page";
 export default async function Page({
   params,
   searchParams,
@@ -17,7 +19,8 @@ export default async function Page({
   );
   if (!item) notFound();
   const live = process.env.CRM_GROUP_MODE === "authenticated";
-  return (
+  const user = await visitor("/crm/" + path.join("/"), await searchParams);
+  const page = (
     <Catalog
       live={live}
       visits={live && process.env.CRM_VISITS_ENABLED==="enabled" && <LiveVisits/>}
@@ -29,4 +32,5 @@ export default async function Page({
       view={(await searchParams).view}
     />
   );
+  return user ? <><AccountBar {...user} />{page}</> : page;
 }

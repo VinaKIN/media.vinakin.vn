@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
+import { webLogin } from "../../modules/identity/server/config";
 const mime: Record<string, string> = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
@@ -28,6 +29,8 @@ export async function GET(
       headers: { "Content-Type": "text/css; charset=utf-8" },
     });
   const html = path === "index.html";
+  // Trang Marketing mô phỏng tải mã từ ngoài: không để chung địa chỉ với phiên đăng nhập thật.
+  if (html && webLogin()) return new Response(null, { status: 404 });
   const type = html ? "text/html; charset=utf-8" : mime[extname(path)];
   if (
     !html &&

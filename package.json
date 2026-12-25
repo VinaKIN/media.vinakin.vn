@@ -8,7 +8,7 @@
     "preview:static": "tsx scripts/preview.tsx",
     "dev": "next dev --webpack",
     "trial": "tsx scripts/trial/run.ts",
-    "lint": "eslint app components config lib modules/visits modules/excel modules/hr shared/data/logic/sheet.ts tests scripts instrumentation.ts",
+    "lint": "eslint app components config lib modules/identity modules/visits modules/excel modules/hr shared/data/logic/sheet.ts tests scripts instrumentation.ts proxy.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "integration": "tsx --test --test-concurrency=1 tests/*.integration.ts",

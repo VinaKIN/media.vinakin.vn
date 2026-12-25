@@ -23,6 +23,7 @@
   --vk-selected: #c8a96a1c;
 }
 html[data-theme="light"],
+.id-page,
 .shell.light,
 .vc-app.vc-day {
   --vk-canvas: var(--bg-surface-light);
