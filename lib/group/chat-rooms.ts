@@ -2,6 +2,7 @@ import { z } from "zod";
 import { fold } from "./chat-work";
 import { demoNow, initialDemo } from "./demo";
 import { person, staff } from "./chat-people";
+import { part, partIn, partText, type Part, type PartOf } from "./chat-parts";
 
 // Groups, members, guests and what is written in them. Every rule about who
 // may do what is in applyRoom(); the chat, the guest page and the trial server
@@ -38,6 +39,7 @@ const message = z.strictObject({
   recalled: z.literal(true).optional(),
   card: card.optional(),
   poll: poll.optional(),
+  part: part.optional(),
 });
 export type Message = z.infer<typeof message>;
 const member = z.strictObject({
@@ -297,6 +299,7 @@ export const roomCommand = z.discriminatedUnion("op", [
         options: z.array(line(100)).min(2).max(10),
       })
       .optional(),
+    part: partIn.optional(),
   }),
   z.strictObject({
     op: z.literal("forward"),
@@ -325,6 +328,13 @@ export const roomCommand = z.discriminatedUnion("op", [
     option: id,
   }),
   z.strictObject({ op: z.literal("endPoll"), room: id, message: id }),
+  z.strictObject({
+    op: z.literal("decide"),
+    room: id,
+    message: id,
+    ok: z.boolean(),
+    reason: line(200).optional(),
+  }),
   z.strictObject({
     op: z.literal("seen"),
     room: id,
@@ -414,6 +424,13 @@ export const guestOps = [
 function need(ok: unknown, text: string): asserts ok {
   if (!ok) throw Error(text);
 }
+// Ids of every file a room still holds. What is no longer here may be deleted.
+export const fileIds = (s: Rooms) =>
+  s.rooms.flatMap((r) =>
+    r.messages.flatMap((m) =>
+      m.part?.kind === "files" ? m.part.files.map((f) => f.id) : [],
+    ),
+  );
 const cut = (s: string, max: number) =>
   s.length > max ? s.slice(0, max - 1) + "…" : s;
 
@@ -572,7 +589,62 @@ export function applyRoom(
             })),
           };
         }
-        need(said.text || said.card || said.poll, "Nhập nội dung tin nhắn.");
+        const p = c.part;
+        if (p) {
+          need(!c.card && !c.poll, "Mỗi tin chỉ gửi một loại nội dung.");
+          if (p.kind === "files") {
+            // A file belongs to one message, so nobody can reach another
+            // person's file by naming it again.
+            const old = new Set(fileIds(next)),
+              ids = p.files.map((f) => f.id);
+            need(
+              new Set(ids).size === ids.length && !ids.some((x) => old.has(x)),
+              "Tệp này đã được gửi.",
+            );
+            said.part = p;
+          } else {
+            need(!c.text, "Phần này không kèm chữ.");
+            if (p.kind === "place") {
+              const own = r.kind === "project" ? r.id : r.link?.id;
+              need(
+                said.internal || p.project === own,
+                "Chỉ gửi ra ngoài vị trí công trình của phòng này.",
+              );
+              said.part = p;
+            } else if (p.kind === "task" || p.kind === "ask") {
+              inside();
+              need(
+                said.internal,
+                "Việc và yêu cầu duyệt chỉ gửi ở phạm vi Nội bộ.",
+              );
+              const who = p.kind === "task" ? p.owner : p.to;
+              need(
+                memberOf(r, who) && !isOutside(r, who),
+                "Chọn nhân viên trong phòng.",
+              );
+              if (p.kind === "task") {
+                const todo = "v-" + c.id;
+                fresh(todo);
+                r.todos.push({
+                  id: todo,
+                  by: me,
+                  text: p.text,
+                  owner: p.owner,
+                  due: p.due,
+                  done: false,
+                });
+                said.part = { ...p, todo };
+              } else {
+                need(who !== me, "Không tự duyệt yêu cầu của mình.");
+                said.part = { ...p, state: "wait" };
+              }
+            } else said.part = p;
+          }
+        }
+        need(
+          said.text || said.card || said.poll || said.part,
+          "Nhập nội dung tin nhắn.",
+        );
       }
       r.messages.push(said);
       if (r.kind !== "project") {
@@ -587,12 +659,23 @@ export function applyRoom(
       const m = known(c.message);
       need(m && m.by === me, "Chỉ người gửi được sửa hoặc thu hồi tin.");
       if (c.op === "edit") {
-        need(!m.card && !m.poll && !m.from, "Tin này không sửa được chữ.");
+        need(
+          !m.card && !m.poll && !m.part && !m.from,
+          "Tin này không sửa được chữ.",
+        );
         m.text = c.text;
         m.edited = now;
       } else {
+        const p = m.part;
+        need(
+          p?.kind !== "ask" || p.state === "wait",
+          "Yêu cầu đã có trả lời, không thu hồi được.",
+        );
+        if (p?.kind === "task")
+          r.todos = r.todos.filter((t) => t.id !== p.todo);
         m.text = "";
         m.recalled = true;
+        delete m.part;
         delete m.card;
         delete m.poll;
         delete m.from;
@@ -629,6 +712,20 @@ export function applyRoom(
       need(m?.poll, "Không tìm thấy bình chọn.");
       need(m.by === me || lead, "Chỉ người tạo hoặc trưởng nhóm được chốt.");
       m.poll.closed = true;
+      break;
+    }
+    case "decide": {
+      inside();
+      open();
+      const p = known(c.message)?.part;
+      need(p?.kind === "ask", "Không tìm thấy yêu cầu duyệt.");
+      need(p.to === me, "Chỉ người được hỏi mới trả lời được.");
+      need(p.state === "wait", "Yêu cầu này đã được trả lời.");
+      need(c.ok || c.reason, "Ghi lý do khi chưa duyệt.");
+      p.state = c.ok ? "yes" : "no";
+      p.at = now;
+      if (c.reason) p.reason = c.reason;
+      log((c.ok ? "duyệt: " : "chưa duyệt: ") + p.text);
       break;
     }
     case "seen":
@@ -897,6 +994,8 @@ export function askToJoin(
   return state.parse(next);
 }
 
+export type GuestPart =
+  PartOf<"files" | "contact" | "measure"> | Omit<PartOf<"place">, "project">;
 export type GuestMessage = {
   id: string;
   who: string;
@@ -907,6 +1006,7 @@ export type GuestMessage = {
   edited: boolean;
   recalled: boolean;
   reply?: { id: string; who: string; text: string };
+  part?: GuestPart;
   poll?: {
     question: string;
     many: boolean;
@@ -927,6 +1027,31 @@ export type GuestView =
       pins: string[];
       messages: GuestMessage[];
     };
+function guestPart(p: Part): GuestPart | undefined {
+  switch (p.kind) {
+    case "files":
+      return { kind: p.kind, files: p.files.map((f) => ({ ...f })) };
+    case "contact":
+      return {
+        kind: p.kind,
+        name: p.name,
+        ...(p.job ? { job: p.job } : {}),
+        ...(p.phone ? { phone: p.phone } : {}),
+      };
+    case "place":
+      return { kind: p.kind, name: p.name, address: p.address };
+    case "measure":
+      return {
+        kind: p.kind,
+        place: p.place,
+        rows: p.rows.map(({ name, w, h, count }) => ({ name, w, h, count })),
+        ...(p.note ? { note: p.note } : {}),
+      };
+    // Work and approvals stay in the company.
+    default:
+      return undefined;
+  }
+}
 // Everything a guest's page receives. Built field by field on purpose: a new
 // field on a room must not reach outsiders by itself.
 export function guestView(
@@ -961,6 +1086,7 @@ export function guestView(
         counts: Record<string, number> = {};
       for (const e of Object.values(reactions))
         counts[e] = (counts[e] ?? 0) + 1;
+      const shared = x.part && guestPart(x.part);
       return {
         id: x.id,
         who: memberName(r, x.by),
@@ -978,11 +1104,17 @@ export function guestView(
                     who: memberName(r, source.by),
                     text: source.recalled
                       ? "Tin đã thu hồi"
-                      : cut(source.text || source.poll?.question || "", 120),
+                      : cut(
+                          source.text ||
+                            source.poll?.question ||
+                            (source.part ? partText(source.part) : ""),
+                          120,
+                        ),
                   }
                 : { id: "", who: "", text: "Tin trước khi bạn vào nhóm" },
             }
           : {}),
+        ...(shared ? { part: shared } : {}),
         ...(x.poll
           ? {
               poll: {

@@ -1,5 +1,6 @@
 import { meOf, person } from "./chat-people";
 import { stickerOf } from "./chat-extra";
+import { partLines, partText } from "./chat-parts";
 import { fold, handles } from "./chat-work";
 import {
   allName,
@@ -176,10 +177,13 @@ export const seenBy = (r: Room, list: Item[], id: string) => {
 };
 // Kinds a search can be narrowed to.
 export const finds = [
-  { id: "file", name: "Tệp" },
+  { id: "file", name: "Ảnh, tệp" },
   { id: "link", name: "Liên kết" },
   { id: "poll", name: "Bình chọn" },
   { id: "card", name: "Thẻ hồ sơ" },
+  { id: "measure", name: "Phiếu đo" },
+  { id: "ask", name: "Xin duyệt" },
+  { id: "task", name: "Giao việc" },
   { id: "sticker", name: "Nhãn dán" },
   { id: "step", name: "Bước công trình" },
 ] as const;
@@ -187,13 +191,20 @@ export type Find = (typeof finds)[number]["id"];
 const isKind = (i: Item, kind: Find) => {
   switch (kind) {
     case "file":
-      return i.event?.action.op === "message" && !!i.event.action.asset;
+      return (
+        i.message?.part?.kind === "files" ||
+        (i.event?.action.op === "message" && !!i.event.action.asset)
+      );
     case "link":
       return !!textOf(i).match(linkPattern);
     case "poll":
       return !!i.message?.poll;
     case "card":
       return !!i.message?.card;
+    case "measure":
+    case "ask":
+    case "task":
+      return i.message?.part?.kind === kind;
     case "sticker":
       return !!stickerOf(i.text);
     case "step":
@@ -218,7 +229,10 @@ export function findIn(
     const day = new Date(Date.parse(i.at) + 7 * 3600000)
         .toISOString()
         .slice(0, 10),
-      text = fold(textOf(i) + " " + i.who);
+      part = i.message?.part,
+      text = fold(
+        textOf(i) + " " + i.who + (part ? " " + partLines(part) : ""),
+      );
     return (
       !i.message?.recalled &&
       words.every((w) => text.includes(w)) &&
@@ -233,11 +247,13 @@ export function findIn(
 export const textOf = (i: Item) =>
   i.message?.recalled
     ? recalledText
-    : i.message?.poll && !i.event
-      ? "Bình chọn: " + i.message.poll.question
-      : i.message?.card && !i.text
-        ? "Thẻ " + cardLabel(i.message.card.kind) + " · " + i.message.card.id
-        : i.text.replace(/\*\*([^*\n]+)\*\*/g, "$1");
+    : i.message?.part
+      ? partText(i.message.part) + (i.message.text ? ": " + i.message.text : "")
+      : i.message?.poll && !i.event
+        ? "Bình chọn: " + i.message.poll.question
+        : i.message?.card && !i.text
+          ? "Thẻ " + cardLabel(i.message.card.kind) + " · " + i.message.card.id
+          : i.text.replace(/\*\*([^*\n]+)\*\*/g, "$1");
 export const cardLabel = (k: "customer" | "quote" | "order" | "product") =>
   ({
     customer: "khách hàng",

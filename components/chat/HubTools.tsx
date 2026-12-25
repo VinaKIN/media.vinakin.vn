@@ -1,15 +1,8 @@
-import {
-  useState,
-  useEffect,
-  useRef,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import {
   AlarmClock,
   ArrowUpRight,
   Bookmark,
-  Download,
   Languages,
   Search,
   Sparkles,
@@ -246,110 +239,6 @@ function Discuss({ h, e }: { h: Hub; e: GroupEvent }) {
     </>
   );
 }
-function MediaNote({ audio }: { audio: boolean }) {
-  const [url, setUrl] = useState("");
-  const [recording, start] = useState(false);
-  const [error, notify] = useState("");
-  const active = useRef<MediaRecorder | null>(null);
-  const alive = useRef(false);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-      active.current?.stream.getTracks().forEach((t) => t.stop());
-    };
-  }, []);
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
-  async function record() {
-    if (active.current?.state === "recording") {
-      active.current.stop();
-      return;
-    }
-    let stream: MediaStream | undefined;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!alive.current) {
-        stream.getTracks().forEach((t) => t.stop());
-        return;
-      }
-      const recorder = new MediaRecorder(stream);
-      active.current = recorder;
-      recorder.ondataavailable = (ev) => {
-        if (alive.current && ev.data.size) setUrl(URL.createObjectURL(ev.data));
-      };
-      recorder.onstop = () => {
-        recorder.stream.getTracks().forEach((t) => t.stop());
-        if (alive.current) start(false);
-      };
-      recorder.start();
-      start(true);
-      notify("");
-      setTimeout(() => {
-        if (recorder.state === "recording") recorder.stop();
-      }, 60000);
-    } catch {
-      stream?.getTracks().forEach((t) => t.stop());
-      notify("Không thể dùng micro. Kiểm tra quyền hoặc trình duyệt.");
-    }
-  }
-  return (
-    <div className="cw-form">
-      <small>
-        Chỉ xem thử trên thiết bị. Không tải lên hay gửi vào phòng. Đóng cửa sổ
-        sẽ bỏ bản xem thử.
-      </small>
-      {audio ? (
-        <>
-          <button className="cw-primary" onClick={record}>
-            {recording ? "Dừng ghi" : "Cho phép micro và ghi tối đa 1 phút"}
-          </button>
-          {url && (
-            <>
-              <audio controls src={url} />
-              <a href={url} download="ghi-am">
-                <Download size={16} /> Lưu về máy
-              </a>
-            </>
-          )}
-        </>
-      ) : (
-        <>
-          <input
-            aria-label="Chọn ảnh hiện trường"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            capture="environment"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (
-                file &&
-                ["image/jpeg", "image/png", "image/webp"].includes(file.type) &&
-                file.size <= 8 * 1024 * 1024
-              ) {
-                setUrl(URL.createObjectURL(file));
-                notify("");
-              } else notify("Chọn ảnh JPG, PNG, WebP tối đa 8 MB.");
-            }}
-          />
-          {url && (
-            <div
-              role="img"
-              aria-label="Ảnh trên thiết bị"
-              className="ph-local"
-              style={{ backgroundImage: "url(" + url + ")" }}
-            />
-          )}
-        </>
-      )}
-      {error && <p role="alert">{error}</p>}
-    </div>
-  );
-}
 const labels: Record<Popup, string> = {
   compare: "So sánh thiết kế",
   report: "Báo cáo công trình · Demo",
@@ -359,8 +248,6 @@ const labels: Record<Popup, string> = {
   record: "Lệnh nhanh",
   translate: "Bản dịch mẫu · Tiếng Anh",
   ai: "Phân tích tin nhắn",
-  voice: "Ghi âm riêng",
-  capture: "Ảnh hiện trường",
 };
 function HubDialogs({ h }: { h: Hub }) {
   const k = h.popup;
@@ -375,8 +262,6 @@ function HubDialogs({ h }: { h: Hub }) {
         <Comparison h={h} />
       ) : k === "pins" ? (
         <Stored h={h} />
-      ) : k === "capture" || k === "voice" ? (
-        <MediaNote audio={k === "voice"} />
       ) : k === "record" ? (
         <div className="ph-menu">
           {commands.map(([key, label]) => (

@@ -18,6 +18,11 @@ Chỉ có ở bản mô phỏng và bản dùng thử. Chế độ xác thực g
 - Mời người ngoài từ phòng công trình sẽ tạo một nhóm riêng gắn với công trình, để hồ sơ và lịch sử duyệt không lộ ra.
 - Thẻ khách, báo giá, đơn, hàng hóa chỉ gửi ở phạm vi Nội bộ. Người không có quyền xem hồ sơ thì thấy "Bạn không có quyền xem hồ sơ này".
 - Trên điện thoại, nút Quay lại đóng lớp đang mở trước, về danh sách, rồi mới rời Chat.
+- **Ảnh, tệp, ghi âm** gửi được ở mọi phòng, kể cả trang người ngoài. Mỗi tin tối đa 9 tệp, mỗi tệp 10 MB, ghi âm 2 phút. Ảnh được thu nhỏ và bỏ thông tin vị trí của máy trước khi gửi. Không nhận tệp chạy được như HTML, SVG, EXE.
+- Bản HTML tĩnh giữ tệp trong trình duyệt đang dùng (IndexedDB `vk.chat.files.v1`), người ở máy khác không thấy. Bản `npm run trial` giữ ở `.trial/tep` trên máy chủ thử, mọi máy cùng xem. Thu hồi tin là xóa luôn tệp.
+- **Danh thiếp**, **Vị trí công trình** (địa chỉ từ hồ sơ, không dùng GPS) và **Phiếu đo ô cửa** gửi được cả hai ngăn. Phiếu đo chỉ để trao đổi, không đổi báo giá.
+- **Giao việc có hạn** và **Xin duyệt nhanh** luôn ở phạm vi Nội bộ. Xin duyệt nhanh không thay bước duyệt giá, công nợ trong CRM, chỉ người được hỏi trả lời, từ chối phải có lý do, đã trả lời thì không thu hồi được.
+- Khuôn dữ liệu của các loại này ở `lib/group/chat-parts.ts`. Loại mới muốn ra tới người ngoài phải thêm tay vào `guestPart`.
 - Quy tắc và quyền nằm ở `lib/group/chat-rooms.ts` (`applyRoom`). Màn hình, trang người ngoài và máy chủ thử cùng gọi hàm này. Nhóm lưu ở `vk.chat.rooms.v1`, tùy chọn từng người ở `vk.chat.prefs.v1.<người>`, nháp ở `vk.chat.device.v1`.
 
 ### Khi chạy `npm run trial`
@@ -25,7 +30,7 @@ Chỉ có ở bản mô phỏng và bản dùng thử. Chế độ xác thực g
 - Mỗi máy của nhân viên nhập mã một lần. Mã nằm ở `.trial/ma-nhan-vien.txt` trên máy chủ thử, không vào kho mã. Đổi nội dung tệp rồi chạy lại thì mọi máy phải nhập mã mới.
 - Người chưa nhập mã chỉ mở được `/crm/moi`. Trang này lấy tin qua `/__sync/guest`, máy chủ chỉ trả một phòng, không trả dữ liệu chung.
 - Phải tạo mã QR khi đang mở Chat bằng địa chỉ Wi-Fi. Người ngoài mạng Wi-Fi chưa vào được cho tới khi có tên miền và máy chủ.
-- Chưa có: Zalo OA, thông báo đẩy, gọi thật, gửi tệp thật, đăng nhập từng người.
+- Chưa có: Zalo OA, thông báo đẩy, gọi thật, đăng nhập từng người.
 
 ## VINAKIN CHAT 2.4 · Thông tin hội thoại
 
@@ -44,7 +49,7 @@ Mở [Villa Hồ Tây](chat.html?view=00000000-0000-4000-9000-000000000001&panel
 
 - Chọn dấu ba chấm cạnh tin (điện thoại: chạm vào tin) để thả cảm xúc, trả lời, sửa, thu hồi, ghim, chuyển tiếp, giao việc, nhắc hẹn hoặc chốt quyết định. Trả lời một tin nội bộ luôn giữ phạm vi nội bộ.
 - Gõ `/` trong ô soạn để xem 10 lệnh. Thử `/tomtat`, `/ruiro`, `/viec Đối chiếu màu khung`, `/duyet`, `/lich`, `/hop`, `/banve`, `/baogia`, `/congno`, `/baocao`.
-- Cuộc gọi là mô phỏng. Ghi âm yêu cầu trình duyệt cho phép micro và dừng sau tối đa một phút. Ảnh và âm thanh chỉ xem thử tại máy. Không gửi nội dung đa phương tiện ra ngoài. Trình duyệt có thể chặn quyền thiết bị hoặc lưu trữ khi mở tệp trực tiếp.
+- Cuộc gọi là mô phỏng. Ghi âm cần trình duyệt cho phép micro và địa chỉ https; khi thiếu, chọn tệp ghi âm có sẵn. Ảnh, tệp, ghi âm không gửi ra dịch vụ bên ngoài. Trình duyệt có thể chặn quyền thiết bị hoặc lưu trữ khi mở tệp trực tiếp.
 - Sổ tay `vk.chat.hub.v1.<mã phòng>.<vai trò>` lưu dấu trang, ghim, biểu cảm, yêu cầu và ghi chú riêng trên trình duyệt demo. Không dùng cho dữ liệu thật. Các thao tác mới không mở quyền API cho người chưa xác thực.
 
 ## VINAKIN CHAT · Không gian làm việc
@@ -95,19 +100,19 @@ Chỉ dùng chung backend và PostgreSQL đã cấu hình sau proxy tin cậy. M
 
 Bảng dưới là trần thao tác trong mã và cần phê duyệt. Mỗi mục phải có grant đúng tenant, actor, position, resource, op và reviewed=true. Chức danh riêng lẻ không kích hoạt quyền. Dùng crm.hub_routes để gán một đại lý cho team và nhân viên Sale còn hiệu lực trong tenant. crm.lock_policy.hold_seconds đặt hạn theo giờ DB. Địa chỉ chuẩn hóa NFC, bỏ khoảng trắng dư, so không phân biệt chữ hoa/thường theo collation của DB và chống đăng ký lại trong tenant, kể cả khi hết hạn. Chuyển chủ, gia hạn và quy tắc xử lý một địa chỉ có nhiều công trình cần quyết định riêng. Chưa tự động đồng nhất với crm.project_locks cũ.
 
-| Tài nguyên | Thao tác | Giới hạn trên |
-|---|---|---|
-| hub.read | read | Giám đốc trong tenant, QLKD đúng nhóm, Sale được giao, Đại lý đúng mã đã đăng ký |
-| hub.media | read | Tham chiếu chuẩn cấp tenant đã được duyệt. Cần cùng hub.read để xem luồng công trình |
-| hub.internal | read | Nội bộ trong phạm vi dự án, loại Đại lý |
-| hub.register, hub.request, hub.order | create | Đại lý có tuyến đã duyệt |
-| hub.sample | create | Sale được giao |
-| hub.review | approve | QLKD trước, Giám đốc sau. Ba người trình và duyệt khác nhau |
-| hub.quote | approve | Giám đốc sau duyệt mẫu |
-| hub.advance | update | Sale xác nhận sản xuất và giao |
-| hub.message | create | Các bên được đọc công trình. Trao đổi nội bộ cần thêm hub.internal |
-| hub.share | export | Giám đốc hoặc QLKD có quyền gửi tin |
-| hub.publish | create | Giám đốc có quyền đọc media |
+| Tài nguyên                           | Thao tác | Giới hạn trên                                                                        |
+| ------------------------------------ | -------- | ------------------------------------------------------------------------------------ |
+| hub.read                             | read     | Giám đốc trong tenant, QLKD đúng nhóm, Sale được giao, Đại lý đúng mã đã đăng ký     |
+| hub.media                            | read     | Tham chiếu chuẩn cấp tenant đã được duyệt. Cần cùng hub.read để xem luồng công trình |
+| hub.internal                         | read     | Nội bộ trong phạm vi dự án, loại Đại lý                                              |
+| hub.register, hub.request, hub.order | create   | Đại lý có tuyến đã duyệt                                                             |
+| hub.sample                           | create   | Sale được giao                                                                       |
+| hub.review                           | approve  | QLKD trước, Giám đốc sau. Ba người trình và duyệt khác nhau                          |
+| hub.quote                            | approve  | Giám đốc sau duyệt mẫu                                                               |
+| hub.advance                          | update   | Sale xác nhận sản xuất và giao                                                       |
+| hub.message                          | create   | Các bên được đọc công trình. Trao đổi nội bộ cần thêm hub.internal                   |
+| hub.share                            | export   | Giám đốc hoặc QLKD có quyền gửi tin                                                  |
+| hub.publish                          | create   | Giám đốc có quyền đọc media                                                          |
 
 GET /api/group trả dự án, sự kiện, quyền và tham chiếu media theo phiên. POST /api/group nhận register hoặc append. Thao tác tiến trình yêu cầu revision hiện tại. GET /api/media chỉ trả id, brand, kind, version và at. POST /api/media chỉ nhận publish, brand, kind, previous và objectId là UUID do kho đã kiểm duyệt cung cấp. Không lưu giá vốn, URL, file hoặc trường mở trong bảng media. Mỗi thương hiệu có một chuỗi phiên bản cho từng loại tài sản. Ảnh và video trong giao diện là minh họa. Chưa có bộ kết nối tải tệp, trình phát, xác thực nguồn UUID hay dịch vụ phát URL có thời hạn. Chỉ cho phép tài sản được phép chia sẻ cấp tenant trong kho này. Tài liệu mật riêng của dự án cần ACL tệp riêng trước khi tích hợp. Không nhập thông tin nhạy cảm vào ô văn bản tự do.
 

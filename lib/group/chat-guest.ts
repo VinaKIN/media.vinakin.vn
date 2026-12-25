@@ -57,6 +57,22 @@ export function serveGuest(
     ...(error ? { error } : {}),
   };
 }
+// Whether someone behind a code may add a file, or open one: only files of
+// messages on their own page.
+export function guestMay(
+  s: Rooms,
+  token: string,
+  guest: string,
+  now: string,
+  file?: string,
+) {
+  const view = guestView(s, token, guest, now);
+  if (view.status !== "in") return false;
+  if (!file) return view.canSay;
+  return view.messages.some(
+    (m) => m.part?.kind === "files" && m.part.files.some((f) => f.id === file),
+  );
+}
 // Sentences written for the screen pass through; anything else is not shown.
 export const readable = (e: unknown) =>
   e instanceof Error && e.name !== "ZodError" && e.constructor === Error

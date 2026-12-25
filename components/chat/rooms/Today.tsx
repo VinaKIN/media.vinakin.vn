@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   AlarmClock,
+  BadgeCheck,
   ChevronDown,
   ClipboardCheck,
   ClipboardList,
@@ -16,6 +17,7 @@ import { saveDevice, useDevice } from "./store";
 
 const looks: Record<Due["kind"], [LucideIcon, string]> = {
   review: [ClipboardCheck, "do"],
+  ask: [BadgeCheck, "do"],
   guest: [UserRoundPlus, "nguoi"],
   remind: [AlarmClock, "viec"],
   todo: [ListTodo, "viec"],
@@ -57,7 +59,7 @@ export function Today({ review }: { review: (e: Entry) => boolean }) {
             key={x.key}
             className="cr-today-row"
             onClick={() => {
-              d.open(x.room);
+              d.open(x.room, x.kind === "ask" ? x.key : "");
               if (x.kind === "guest") d.show({ kind: "invite" });
             }}
           >

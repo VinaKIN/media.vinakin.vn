@@ -37,8 +37,6 @@ export type Popup =
   | "review"
   | "report"
   | "pins"
-  | "voice"
-  | "capture"
   | "translate"
   | "record"
   | "actions"

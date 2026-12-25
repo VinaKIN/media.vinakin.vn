@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdirSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { Feedback } from "./feedback";
+import { TrialFiles } from "./files";
 import { StaffGate } from "./guest";
 import { applyPolicy } from "./policy";
 import { trialServer } from "./server";
@@ -64,6 +65,7 @@ const app = spawn(process.execPath, [join(built, "server.js")], {
 const server = trialServer(store, new URL("http://127.0.0.1:" + inner), {
   site,
   gate,
+  files: new TrialFiles(join(root, ".trial/tep")),
   feedback: new Feedback(join(root, ".trial/gop-y.txt")),
 });
 server.listen(port, host, () =>

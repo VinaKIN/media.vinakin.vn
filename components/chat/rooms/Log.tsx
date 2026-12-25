@@ -16,6 +16,7 @@ import { mediaHead, titles } from "../../../lib/group/model";
 import { usePhone } from "../usePhoneKeyboard";
 import { useCurrent, type Current } from "./context";
 import { Avatar, CardView, clock, day, Rich, Sticker } from "./parts";
+import { AskView, PartView, TaskView } from "./PartView";
 import { useTouch } from "./useTouch";
 
 const near = 5 * 60000;
@@ -197,6 +198,7 @@ function Bubble({ c, i, joined }: { c: Current; i: Item; joined: boolean }) {
       open(false);
       c.run({ op: "react", room: c.room.id, message: i.id, emoji });
     },
+    part = m?.part,
     sticker = !m?.recalled && !m?.reply && !!stickerOf(i.text);
   const { pull, touch } = useTouch(phone && !m?.recalled, i.mine, {
     answer: () => c.respond(i),
@@ -258,6 +260,22 @@ function Bubble({ c, i, joined }: { c: Current; i: Item; joined: boolean }) {
               <CardView card={m.card} />
             ) : m?.poll ? (
               <Poll c={c} i={i} />
+            ) : part?.kind === "task" ? (
+              <TaskView c={c} p={part} />
+            ) : part?.kind === "ask" ? (
+              <AskView c={c} p={part} message={i.id} />
+            ) : part ? (
+              <>
+                <PartView
+                  part={part}
+                  again={
+                    part.kind === "measure"
+                      ? () => c.show({ kind: "measure", from: part })
+                      : undefined
+                  }
+                />
+                {!!m?.text && <Rich text={m.text} names={names} />}
+              </>
             ) : m?.recalled ? (
               i.text
             ) : sticker ? (

@@ -12,6 +12,7 @@ import {
   MessageCircle,
   Users,
 } from "lucide-react";
+import { partText } from "../../../lib/group/chat-parts";
 import type { Person } from "../../../lib/group/chat-people";
 import { quiet, type Device } from "../../../lib/group/chat-prefs";
 import {
@@ -57,6 +58,7 @@ import {
   type Entry,
 } from "./context";
 import { useAlerts } from "./alerts";
+import { ShelfContext, useStaffShelf } from "./files";
 import { DeskDialogs, RoomDialogs } from "./Dialogs";
 import { Inbox } from "./Inbox";
 import { Log } from "./Log";
@@ -109,6 +111,7 @@ export function Desk(props: DeskProps) {
     [page, turn] = useState<Section>(props.selected ? "messages" : "home"),
     [dialog, ask] = useState<Dialog | null>(null),
     [target, aim] = useState(""),
+    shelf = useStaffShelf(),
     [sides, setSides] = useState<Record<string, Side>>({});
   // Projects registered after the groups were first saved get a room on the fly.
   const rooms = useMemo<Rooms | null>(
@@ -241,11 +244,16 @@ export function Desk(props: DeskProps) {
               op: "say",
               room: project,
               id,
-              text: extra.card || extra.poll ? "" : text,
+              text: extra.part
+                ? (extra.text ?? "")
+                : extra.card || extra.poll
+                  ? ""
+                  : text,
               internal,
               ...(extra.reply ? { reply: extra.reply } : {}),
               ...(extra.card ? { card: extra.card } : {}),
               ...(extra.poll ? { poll: extra.poll } : {}),
+              ...(extra.part ? { part: extra.part } : {}),
             },
       ),
       refused = check(v, command);
@@ -275,6 +283,7 @@ export function Desk(props: DeskProps) {
         ...(d.reply ? { reply: d.reply } : {}),
         ...(d.card ? { card: d.card } : {}),
         ...(d.poll ? { poll: d.poll } : {}),
+        ...(d.part ? { part: d.part } : {}),
       });
     const quoted = entries
       .find((e) => e.room.id === room)
@@ -284,11 +293,16 @@ export function Desk(props: DeskProps) {
         ? "Tin nội bộ không được trích ra cho người ngoài."
         : await toProject(
             room,
-            d.card
-              ? "Thẻ " + cardLabel(d.card.kind) + " · " + d.card.id
-              : d.poll
-                ? "Bình chọn: " + d.poll.question
-                : d.text,
+            d.part
+              ? (partText(d.part) + (d.text ? ": " + d.text : "")).slice(
+                  0,
+                  1200,
+                )
+              : d.card
+                ? "Thẻ " + cardLabel(d.card.kind) + " · " + d.card.id
+                : d.poll
+                  ? "Bình chọn: " + d.poll.question
+                  : d.text,
             d.internal,
             d,
           );
@@ -436,65 +450,67 @@ export function Desk(props: DeskProps) {
     </HubFrame>
   );
   return (
-    <DeskContext.Provider value={desk}>
-      <Workspace
-        v={v}
-        page={page}
-        setPage={(next) => {
-          turn(next);
-          // The room behind another page must not hold a Back step.
-          if (next !== "messages") show("auto");
-        }}
-        light={props.light}
-        toggleTheme={props.toggleTheme}
-        roomy={props.device.roomy}
-        setRoomy={(roomy) => saveDevice((d) => ({ ...d, roomy }))}
-        searching={props.searching}
-        setSearch={props.setSearch}
-        openRoom={(id, details) => {
-          open(id);
-          if (details) reveal(true);
-        }}
-      >
-        {project && thread ? (
-          <HubScope
-            key={project.id}
-            room={{
-              v,
-              p: project,
-              thread,
-              busy,
-              submit: (action) =>
-                action.op === "message"
-                  ? say(project.id, {
-                      text: action.text,
-                      internal: action.internal,
-                      ...(action.asset ? { asset: action.asset } : {}),
-                    })
-                  : send({
-                      op: "append",
-                      project: project.id,
-                      revision: thread.revision,
-                      action,
-                    }),
-            }}
-            show={reveal}
-            reach={(id) => reach(project.id, id)}
-          >
-            {inbox}
-          </HubScope>
-        ) : (
-          <div className="ph-frame">{inbox}</div>
+    <ShelfContext.Provider value={shelf}>
+      <DeskContext.Provider value={desk}>
+        <Workspace
+          v={v}
+          page={page}
+          setPage={(next) => {
+            turn(next);
+            // The room behind another page must not hold a Back step.
+            if (next !== "messages") show("auto");
+          }}
+          light={props.light}
+          toggleTheme={props.toggleTheme}
+          roomy={props.device.roomy}
+          setRoomy={(roomy) => saveDevice((d) => ({ ...d, roomy }))}
+          searching={props.searching}
+          setSearch={props.setSearch}
+          openRoom={(id, details) => {
+            open(id);
+            if (details) reveal(true);
+          }}
+        >
+          {project && thread ? (
+            <HubScope
+              key={project.id}
+              room={{
+                v,
+                p: project,
+                thread,
+                busy,
+                submit: (action) =>
+                  action.op === "message"
+                    ? say(project.id, {
+                        text: action.text,
+                        internal: action.internal,
+                        ...(action.asset ? { asset: action.asset } : {}),
+                      })
+                    : send({
+                        op: "append",
+                        project: project.id,
+                        revision: thread.revision,
+                        action,
+                      }),
+              }}
+              show={reveal}
+              reach={(id) => reach(project.id, id)}
+            >
+              {inbox}
+            </HubScope>
+          ) : (
+            <div className="ph-frame">{inbox}</div>
+          )}
+        </Workspace>
+        <DeskDialogs />
+        {error && !dialog && (
+          <div className="cw-toast" role="alert">
+            {error}
+            <button onClick={() => warn("")}>Đóng</button>
+          </div>
         )}
-      </Workspace>
-      <DeskDialogs />
-      {error && !dialog && (
-        <div className="cw-toast" role="alert">
-          {error}
-          <button onClick={() => warn("")}>Đóng</button>
-        </div>
-      )}
-    </DeskContext.Provider>
+      </DeskContext.Provider>
+    </ShelfContext.Provider>
   );
 }
 // Rooms for projects that have none yet, led by the sale in charge.

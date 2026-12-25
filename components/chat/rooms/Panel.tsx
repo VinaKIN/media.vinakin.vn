@@ -34,6 +34,7 @@ import {
   outsiders,
   textOf,
 } from "../../../lib/group/chat-view";
+import { useShelf } from "./files";
 import { useCurrent, type Current } from "./context";
 import { Avatar, day, PersonRow, when } from "./parts";
 
@@ -384,10 +385,12 @@ export function BoardCard() {
   );
 }
 export function MediaCard() {
-  const c = useCurrent();
+  const c = useCurrent(),
+    shelf = useShelf();
   if (!c) return null;
   const links = linksIn(c.items).reverse(),
     cards = c.items.filter((i) => i.message?.card).reverse(),
+    sent = c.items.filter((i) => i.message?.part?.kind === "files").reverse(),
     files = c.items
       .flatMap((i) => {
         const a = i.event?.action,
@@ -400,6 +403,16 @@ export function MediaCard() {
       .reverse();
   return (
     <Card icon={<Link2 size={16} />} title="Tệp, liên kết, thẻ hồ sơ">
+      {sent.map((i) => (
+        <button className="cr-item" key={i.id} onClick={() => c.jump(i.id)}>
+          <span>
+            {textOf(i)}
+            <small>
+              {i.who} · {day(i.at)}
+            </small>
+          </span>
+        </button>
+      ))}
       {files.map(({ i, m }) => (
         <button className="cr-item" key={i.id} onClick={() => c.jump(i.id)}>
           <span>
@@ -431,10 +444,10 @@ export function MediaCard() {
           </span>
         </button>
       ))}
-      {!files.length && !links.length && !cards.length && (
+      {!sent.length && !files.length && !links.length && !cards.length && (
         <small>Chưa có tệp, liên kết hay thẻ nào.</small>
       )}
-      <small>Gửi ảnh và tệp thật cần có máy chủ, chưa mở ở bản này.</small>
+      <small>{shelf.note}</small>
     </Card>
   );
 }

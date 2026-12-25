@@ -60,6 +60,8 @@ export class TrialStore {
   // Starts from the clock, so a restart is always newer than what devices hold.
   private rev = Date.now();
   id: string = randomUUID();
+  // Told after a value was saved.
+  saved?: (key: string, before: string | null, after: string | null) => void;
   constructor(private file?: string) {
     if (!file) return;
     let text: string;
@@ -131,6 +133,8 @@ export class TrialStore {
       renameSync(part, this.file);
     }
     this.values = next;
-    return { status: 200, rev: ++this.rev };
+    this.rev++;
+    this.saved?.(key, current, value);
+    return { status: 200, rev: this.rev };
   }
 }

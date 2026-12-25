@@ -10,11 +10,14 @@ import {
 } from "../../../lib/group/chat-prefs";
 import {
   applyRoom,
+  fileIds,
   readRooms,
   roomsKey,
   type RoomCommand,
   type Rooms,
 } from "../../../lib/group/chat-rooms";
+
+import { dropHere } from "./files";
 
 const names = ["storage", "pageshow", "vk-rooms"];
 function subscribe(f: () => void) {
@@ -55,6 +58,8 @@ export function saveRooms(change: (now: Rooms) => Rooms): string {
     try {
       localStorage.setItem(roomsKey, JSON.stringify(next));
       changed();
+      const kept = new Set(fileIds(next));
+      dropHere(fileIds(state).filter((id) => !kept.has(id)));
       return "";
     } catch {
       if (get(roomsKey) === raw)

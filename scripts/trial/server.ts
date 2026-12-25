@@ -7,7 +7,11 @@ import {
   type ServerResponse,
 } from "node:http";
 import { join } from "node:path";
+import { maxFile } from "../../lib/group/chat-parts";
+import { guestMay } from "../../lib/group/chat-guest";
+import { readRooms, roomsKey } from "../../lib/group/chat-rooms";
 import { type Feedback } from "./feedback";
+import { type TrialFiles } from "./files";
 import {
   answerGuest,
   cookieOf,
@@ -31,7 +35,7 @@ function reply(res: ServerResponse, status: number, body: unknown) {
   });
   res.end(JSON.stringify(body));
 }
-async function readBody(req: IncomingMessage, max = maxBytes) {
+async function readBytes(req: IncomingMessage, max: number) {
   const parts: Buffer[] = [];
   let size = 0;
   for await (const part of req) {
@@ -39,10 +43,41 @@ async function readBody(req: IncomingMessage, max = maxBytes) {
     if (size > max) return undefined;
     parts.push(part as Buffer);
   }
+  return Buffer.concat(parts);
+}
+async function readBody(req: IncomingMessage, max = maxBytes) {
+  const bytes = await readBytes(req, max);
   try {
-    return JSON.parse(Buffer.concat(parts).toString("utf8")) as unknown;
+    return bytes && (JSON.parse(bytes.toString("utf8")) as unknown);
   } catch {
     return undefined;
+  }
+}
+
+// Plain bytes for the page to show. A browser that opens this address by
+// itself only gets a download, so nothing in a file can run here.
+function hand(res: ServerResponse, bytes: Buffer | undefined) {
+  if (!bytes) return reply(res, 404, {});
+  res.writeHead(200, {
+    "content-type": "application/octet-stream",
+    "content-disposition": "attachment",
+    "x-content-type-options": "nosniff",
+    "cross-origin-resource-policy": "same-origin",
+    "cache-control": "no-store",
+  });
+  res.end(bytes);
+}
+async function take(
+  req: IncomingMessage,
+  res: ServerResponse,
+  files: TrialFiles,
+  id: string,
+) {
+  try {
+    const bytes = await readBytes(req, maxFile);
+    reply(res, bytes ? files.put(id, bytes) : 413, {});
+  } catch {
+    reply(res, 500, {});
   }
 }
 
@@ -55,8 +90,17 @@ export function trialServer(
     site,
     feedback,
     gate,
-  }: { site?: URL; feedback?: Feedback; gate?: StaffGate } = {},
+    files,
+  }: {
+    site?: URL;
+    feedback?: Feedback;
+    gate?: StaffGate;
+    files?: TrialFiles;
+  } = {},
 ) {
+  store.saved = (key, before, after) => {
+    if (key === roomsKey) files?.tidy(before, after);
+  };
   const looks = new Limit(300),
     joins = new Limit(5),
     acts = new Limit(60);
@@ -77,7 +121,11 @@ export function trialServer(
       written =
         req.method === "POST" &&
         req.headers.origin === origin &&
-        req.headers["content-type"] === "application/json";
+        req.headers["content-type"] === "application/json",
+      loaded =
+        req.method === "POST" &&
+        req.headers.origin === origin &&
+        req.headers["content-type"] === "application/octet-stream";
     // The page behind the QR. It gets one room, never the shared copy.
     if (url.pathname === "/__sync/guest" && req.method === "POST") {
       if (!written) return reply(res, 403, {});
@@ -105,6 +153,43 @@ export function trialServer(
       } catch {
         return reply(res, 500, {});
       }
+    }
+    // Files of the same page: only what is in the room behind their code.
+    if (url.pathname === "/__sync/guest/file" && req.method === "POST") {
+      if (!written && !loaded) return reply(res, 403, {});
+      const secret = cookieOf(req.headers.cookie, guestCookie);
+      if (!files || !secret || !/^[\w-]{32}$/.test(secret))
+        return reply(res, 403, {});
+      const who = guestId(secret),
+        limit = loaded ? acts : looks,
+        by = loaded ? who : from;
+      if (limit.over(by)) return reply(res, 429, {});
+      limit.add(by);
+      const ask = (
+          loaded
+            ? {
+                token: req.headers["x-vk-room"],
+                file: req.headers["x-vk-file"],
+              }
+            : await readBody(req, 1000)
+        ) as { token?: unknown; file?: unknown } | null | undefined,
+        state = readRooms(store.value(roomsKey));
+      if (typeof ask?.token !== "string" || typeof ask.file !== "string")
+        return reply(res, 400, {});
+      if (
+        !state ||
+        !guestMay(
+          state,
+          ask.token,
+          who,
+          new Date().toISOString(),
+          loaded ? undefined : ask.file,
+        )
+      )
+        return reply(res, 403, {});
+      return loaded
+        ? take(req, res, files, ask.file)
+        : hand(res, files.get(ask.file));
     }
     const guestPage = url.pathname === "/crm/moi";
     // Behind the tunnel, Access already asked who this is.
@@ -172,6 +257,12 @@ export function trialServer(
       } catch {
         return reply(res, 500, {});
       }
+    }
+    const file = /^\/__sync\/file\/([\w-]+)$/.exec(url.pathname)?.[1];
+    if (file && files) {
+      if (req.method === "GET") return hand(res, files.get(file));
+      if (!loaded) return reply(res, 403, {});
+      return take(req, res, files, file);
     }
     if (url.pathname === "/__sync/feedback" && req.method === "POST") {
       if (

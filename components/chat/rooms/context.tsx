@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { Measure, PartIn } from "../../../lib/group/chat-parts";
 import type { Person } from "../../../lib/group/chat-people";
 import type { Prefs } from "../../../lib/group/chat-prefs";
 import type {
@@ -22,6 +23,11 @@ export type Dialog =
   | { kind: "look" }
   | { kind: "poll" }
   | { kind: "card" }
+  | { kind: "contact" }
+  | { kind: "place" }
+  | { kind: "measure"; from?: Measure }
+  | { kind: "task"; text?: string }
+  | { kind: "ask"; text?: string }
   | { kind: "todo"; text?: string }
   | { kind: "remind"; text?: string }
   | { kind: "note"; list: "notes" | "decisions"; text?: string }
@@ -48,6 +54,7 @@ export type Draft = {
   asset?: string;
   card?: Extract<RoomCommand, { op: "say" }>["card"];
   poll?: Extract<RoomCommand, { op: "say" }>["poll"];
+  part?: PartIn;
 };
 export type Desk = {
   v: View;

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { createServer, request, type Server } from "node:http";
+import { mkdtempSync, rmSync } from "node:fs";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import {
   applyRoom,
@@ -8,6 +11,7 @@ import {
   roomsKey,
   type RoomCommand,
 } from "../lib/group/chat-rooms";
+import { TrialFiles } from "../scripts/trial/files";
 import { StaffGate } from "../scripts/trial/guest";
 import { trialServer } from "../scripts/trial/server";
 import { TrialStore } from "../scripts/trial/store";
@@ -28,6 +32,7 @@ async function world(
   } finally {
     w.server.close();
     w.app.close();
+    rmSync(w.home, { recursive: true });
   }
 }
 async function build() {
@@ -40,9 +45,11 @@ async function build() {
       r.end("<head></head>trang " + q.url);
     }),
     store = new TrialStore(),
+    home = mkdtempSync(join(tmpdir(), "vk-tep-")),
     inner = await listen(app),
     server = trialServer(store, new URL("http://127.0.0.1:" + inner), {
       gate: new StaffGate(code),
+      files: new TrialFiles(home),
     }),
     port = await listen(server);
   store.write("vk.crm.layout.v1", null, JSON.stringify({ x: secretLimit }));
@@ -114,7 +121,7 @@ async function build() {
     until: new Date(Date.now() + 3600000).toISOString(),
     max: 20,
   });
-  return { app, server, store, staff, ask, guest, seen, headers };
+  return { app, server, store, staff, ask, guest, seen, headers, home, port };
 }
 async function enter(w: Awaited<ReturnType<typeof build>>, name: string) {
   const r = await w.guest({ op: "join", token, name }),
@@ -400,4 +407,121 @@ test("Mười người nhắn cùng lúc không mất tin nào", () =>
       ...["a", "b"].map((x) => "khach-" + x),
       ...Array.from({ length: 8 }, (_, n) => "may-" + n),
     ]);
+  }));
+test("Tệp trong chat: khách chỉ mở được tệp của phòng mình, nhân viên phải có mã", () =>
+  world(async (w) => {
+    const base = "http://127.0.0.1:" + w.port,
+      cookie = await enter(w, "Khách Thử"),
+      bytes = { "content-type": "application/octet-stream", origin: base },
+      pass = "vk_nv=" + new StaffGate(code).pass,
+      put = (path: string, headers: Record<string, string>, body = "du lieu") =>
+        fetch(base + path, { method: "POST", headers, body }).then(
+          (r) => r.status,
+        ),
+      open = (file: string, who = cookie) =>
+        fetch(base + "/__sync/guest/file", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            origin: base,
+            cookie: who,
+          },
+          body: JSON.stringify({ token, file }),
+        }),
+      say = (id: string, file: string, internal: boolean) =>
+        w.staff("ql-1", {
+          op: "say",
+          room: "nhom-thu",
+          id,
+          text: "",
+          internal,
+          part: {
+            kind: "files",
+            files: [{ kind: "file", id: file, size: 7, name: "a.pdf" }],
+          },
+        });
+    // Staff side: the code of the trial is needed for both ways.
+    assert.equal(await put("/__sync/file/tep-noi-bo", bytes), 401);
+    assert.equal(
+      await put("/__sync/file/tep-noi-bo", { ...bytes, cookie: pass }),
+      200,
+    );
+    assert.equal(
+      await put("/__sync/file/tep-chung", { ...bytes, cookie: pass }),
+      200,
+    );
+    assert.equal(
+      await put("/__sync/file/tep-la", {
+        ...bytes,
+        origin: "https://example.test",
+        cookie: pass,
+      }),
+      403,
+    );
+    assert.equal(
+      (await fetch(base + "/__sync/file/tep-chung", { headers: { cookie } }))
+        .status,
+      401,
+    );
+    const got = await fetch(base + "/__sync/file/tep-chung", {
+      headers: { cookie: pass },
+    });
+    assert.equal(await got.text(), "du lieu");
+    assert.equal(got.headers.get("content-disposition"), "attachment");
+    assert.equal(got.headers.get("x-content-type-options"), "nosniff");
+    say("t-1", "tep-noi-bo", true);
+    say("t-2", "tep-chung", false);
+    assert.equal((await open("tep-noi-bo")).status, 403);
+    assert.equal(await (await open("tep-chung")).text(), "du lieu");
+    assert.equal(
+      (await open("tep-chung", "vk_guest=" + "x".repeat(32))).status,
+      403,
+    );
+    // The guest sends one back.
+    const mine = {
+      ...bytes,
+      cookie,
+      "x-vk-room": token,
+      "x-vk-file": "tep-khach",
+    };
+    assert.equal(await put("/__sync/guest/file", mine), 200);
+    assert.equal((await open("tep-khach")).status, 403, "chưa gửi vào phòng");
+    const said = await w.guest(
+      {
+        op: "do",
+        token,
+        command: {
+          op: "say",
+          id: "k-1",
+          text: "",
+          internal: false,
+          part: {
+            kind: "files",
+            files: [{ kind: "file", id: "tep-khach", size: 7, name: "b.pdf" }],
+          },
+        },
+      },
+      cookie,
+    );
+    assert.equal(said.json.error, undefined);
+    assert.equal((await open("tep-khach")).status, 200);
+    assert.equal(
+      await put(
+        "/__sync/guest/file",
+        { ...mine, "x-vk-file": "tep-chung" },
+        "de len",
+      ),
+      409,
+    );
+    // Taking the message back deletes the file itself.
+    w.staff("ql-1", { op: "recall", room: "nhom-thu", message: "t-2" });
+    assert.equal((await open("tep-chung")).status, 403);
+    assert.equal(
+      (
+        await fetch(base + "/__sync/file/tep-chung", {
+          headers: { cookie: pass },
+        })
+      ).status,
+      404,
+    );
   }));

@@ -10,8 +10,12 @@ import {
 } from "react";
 import {
   ArrowDown,
+  Camera,
+  CirclePlus,
+  FilePlus2,
   Clock3,
   LogOut,
+  Mic,
   Pin,
   Reply,
   Send,
@@ -21,6 +25,7 @@ import {
 } from "lucide-react";
 import { ThemeButton, useTheme } from "../../crm/Appearance";
 import { stickerOf } from "../../../lib/group/chat-extra";
+import { partText } from "../../../lib/group/chat-parts";
 import { serveGuest, type GuestAnswer } from "../../../lib/group/chat-guest";
 import {
   emojis,
@@ -30,8 +35,11 @@ import {
   type GuestView,
 } from "../../../lib/group/chat-rooms";
 import { usePhone, usePhoneKeyboard } from "../usePhoneKeyboard";
+import { useAttach } from "./Attach";
+import { guestShelf, hereShelf, ShelfContext } from "./files";
 import { Pull } from "./Log";
 import { Avatar, clock, day, PickSticker, Rich, Sticker } from "./parts";
+import { PartView } from "./PartView";
 import { newToken, saveRooms } from "./store";
 import { useTouch } from "./useTouch";
 
@@ -96,6 +104,7 @@ export function Guest({
 }) {
   const app = useRef<HTMLDivElement>(null),
     local = useRef(portable),
+    [shelf, stock] = useState(() => (portable ? hereShelf : guestShelf(token))),
     turn = useRef(0),
     [light, toggle] = useTheme(),
     [view, see] = useState<GuestView>(),
@@ -110,6 +119,7 @@ export function Guest({
         let done = await call(token, ask, local.current);
         if (!done) {
           local.current = true;
+          stock(hereShelf);
           done = here(token, ask);
         }
         // An older answer must not replace a newer one.
@@ -195,7 +205,14 @@ export function Guest({
         </Sheet>
       ) : (
         view?.status === "in" && (
-          <Room view={view} error={error} send={send} clear={() => tell("")} />
+          <ShelfContext.Provider value={shelf}>
+            <Room
+              view={view}
+              error={error}
+              send={send}
+              clear={() => tell("")}
+            />
+          </ShelfContext.Provider>
         )
       )}
     </div>
@@ -271,6 +288,8 @@ function Room({
     [editing, edit] = useState(""),
     [people, open] = useState(false),
     [sticks, stick] = useState(false),
+    [more, unfold] = useState(false),
+    box = useAttach(),
     [busy, hold] = useState(false),
     [low, sink] = useState(true);
   const last = view.messages.at(-1),
@@ -290,8 +309,11 @@ function Room({
   }, [lastId, lastMine, send]);
   async function post(e: FormEvent) {
     e.preventDefault();
-    if (!text.trim() || busy) return;
+    if ((!text.trim() && (editing || !box.list.length)) || busy || box.loading)
+      return;
     hold(true);
+    const files = !editing && box.list.length ? await box.save(box.list) : [];
+    if (!files) return hold(false);
     const ok = await act(
       editing
         ? { op: "edit", message: editing, text }
@@ -301,11 +323,13 @@ function Room({
             text,
             internal: false,
             ...(reply ? { reply: reply.id } : {}),
+            ...(files.length ? { part: { kind: "files", files } } : {}),
           },
     );
     hold(false);
     if (!ok) return;
     write("");
+    if (!editing) box.clear();
     respond(undefined);
     edit("");
     input.current?.focus();
@@ -359,7 +383,7 @@ function Room({
         <div className="cr-pinned">
           <Pin size={14} />
           <span>
-            <strong>{pin.who}</strong> {pin.text || pin.poll?.question}
+            <strong>{pin.who}</strong> {shortOf(pin)}
           </span>
         </div>
       )}
@@ -442,7 +466,8 @@ function Room({
                   "Đang sửa tin của bạn"
                 ) : (
                   <>
-                    Trả lời <strong>{reply?.who}</strong>: {reply?.text}
+                    Trả lời <strong>{reply?.who}</strong>:{" "}
+                    {reply && shortOf(reply)}
                   </>
                 )}
               </span>
@@ -465,12 +490,54 @@ function Room({
               <small>Chạm nhãn dán là gửi ngay.</small>
             </div>
           )}
+          {more && (
+            <div className="vc-pop cr-guest-add">
+              {(
+                [
+                  ["Ảnh", Camera, box.pickPhoto],
+                  ["Tệp từ máy", FilePlus2, box.pickFile],
+                  ["Ghi âm", Mic, box.record],
+                ] as const
+              ).map(([name, Icon, run]) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => {
+                    unfold(false);
+                    run();
+                  }}
+                >
+                  <i className="cr-tile" data-tone="gui">
+                    <Icon size={16} />
+                  </i>
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
+          {box.tray}
           <button
             type="button"
             className="vc-icon vc-more"
+            aria-label={more ? "Đóng gửi tệp" : "Gửi ảnh, tệp, ghi âm"}
+            aria-expanded={more}
+            disabled={!!editing}
+            onClick={() => {
+              stick(false);
+              unfold(!more);
+            }}
+          >
+            <CirclePlus size={22} />
+          </button>
+          <button
+            type="button"
+            className="vc-icon vc-more cr-stick-open"
             aria-label={sticks ? "Đóng nhãn dán" : "Mở nhãn dán"}
             aria-expanded={sticks}
-            onClick={() => stick(!sticks)}
+            onClick={() => {
+              unfold(false);
+              stick(!sticks);
+            }}
           >
             <StickerIcon size={22} />
           </button>
@@ -497,7 +564,9 @@ function Room({
             <button
               className="vc-send"
               aria-label="Gửi"
-              disabled={!text.trim() || busy}
+              disabled={
+                (!text.trim() && !box.list.length) || busy || box.loading
+              }
             >
               <Send size={16} />
               <span>Gửi</span>
@@ -510,6 +579,8 @@ function Room({
     </main>
   );
 }
+const shortOf = (m: GuestMessage) =>
+  m.text || m.poll?.question || (m.part ? partText(m.part) : "");
 function Bubble({
   m,
   names,
@@ -560,7 +631,10 @@ function Bubble({
               (sticker ? " cr-bare" : "")
             }
             onClick={(e) => {
-              if (!m.recalled && !(e.target as Element).closest("a,button"))
+              if (
+                !m.recalled &&
+                !(e.target as Element).closest("a,button,audio,dialog")
+              )
                 toggle();
             }}
             {...touch}
@@ -598,6 +672,11 @@ function Bubble({
                   </button>
                 ))}
               </span>
+            ) : m.part ? (
+              <>
+                <PartView part={m.part} />
+                {!!m.text && <Rich text={m.text} names={names} />}
+              </>
             ) : sticker ? (
               <Sticker text={m.text} />
             ) : (
@@ -635,7 +714,7 @@ function Bubble({
               <Reply size={13} />
               Trả lời
             </button>
-            {m.mine && !m.poll && !sticker && (
+            {m.mine && !m.poll && !m.part && !sticker && (
               <button type="button" onClick={edit}>
                 Sửa
               </button>

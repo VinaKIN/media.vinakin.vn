@@ -9,7 +9,7 @@ import {
 const far = 48,
   longest = 76,
   skip = (e: { target: EventTarget }) =>
-    !!(e.target as Element).closest("a,button,input");
+    !!(e.target as Element).closest("a,button,input,audio,dialog");
 type Hold = {
   x: number;
   y: number;

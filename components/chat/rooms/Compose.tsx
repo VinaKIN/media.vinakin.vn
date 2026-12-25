@@ -2,17 +2,22 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   AlarmClock,
   AtSign,
+  BadgeCheck,
   Camera,
   ChartNoAxesColumn,
   CirclePlus,
   ClipboardList,
+  ContactRound,
+  FilePlus2,
   FileText,
   IdCard,
+  MapPin,
   MessageSquareQuote,
   Mic,
   Paperclip,
   QrCode,
   Pin,
+  Ruler,
   Send,
   Sticker,
   Undo2,
@@ -21,6 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { stickerOf, suggest } from "../../../lib/group/chat-extra";
+import { partText } from "../../../lib/group/chat-parts";
 import { arrange, flipIn, row } from "../../../lib/group/chat-prefs";
 import { allName, emojis, memberName } from "../../../lib/group/chat-rooms";
 import { textOf } from "../../../lib/group/chat-view";
@@ -31,7 +37,10 @@ import { useHub } from "../HubContext";
 import { QuickCommands } from "../HubTools";
 import { useBack } from "../useBack";
 import { usePhone } from "../usePhoneKeyboard";
+import { useAttach } from "./Attach";
 import { useCurrent } from "./context";
+import type { Pending } from "./files";
+import { placesFor } from "./PartForms";
 import { PickSticker } from "./parts";
 import { saveDevice, uid, useDevice } from "./store";
 
@@ -59,8 +68,13 @@ export function Compose() {
     [fresh, put] = useState<string>(),
     text = fresh ?? kept ?? "",
     // What waits for a yes before it goes to people outside.
-    [asking, ask] = useState(""),
-    [sent, keep] = useState<{ id: string; text: string } | null>(null),
+    [asking, ask] = useState<{ text: string } | null>(null),
+    [sent, keep] = useState<{
+      id: string;
+      text: string;
+      files: Pending[];
+    } | null>(null),
+    box = useAttach(),
     [passed, pass] = useState(""),
     [pinning, pinUp] = useState(false),
     // Fixed while the grid is open, so no button moves under the finger.
@@ -113,8 +127,8 @@ export function Compose() {
           ].filter((n) => fold(n).startsWith(fold(word ?? "")));
   async function post(e: FormEvent) {
     e.preventDefault();
-    if (!text.trim() || busy) return;
-    if (hub && text.startsWith("/")) {
+    if ((!text.trim() && !box.list.length) || busy || box.loading) return;
+    if (hub && text.startsWith("/") && !box.list.length) {
       if (hub.run(text)) setText("");
       return;
     }
@@ -124,34 +138,39 @@ export function Compose() {
     if (
       c.split &&
       !internal &&
-      ((attach && !stickerOf(what)) || !agreed.has(slot))
+      (((attach || box.list.length) && !stickerOf(what)) || !agreed.has(slot))
     )
-      return ask(what);
+      return ask({ text: what });
     await deliver(what);
   }
   async function deliver(what: string) {
     // A sticker goes alone: the unsent text, quote and file stay as they are.
     const alone = !!stickerOf(what) && what !== text.trim(),
+      pending = alone ? [] : box.list,
       id = uid();
     if (c.split && !internal) agreed.add(slot);
-    ask("");
+    ask(null);
     hold(true);
+    const files = pending.length ? await box.save(pending) : [];
+    if (!files) return hold(false);
     const ok = await c.say(room.id, {
       id,
       text: what,
       internal,
       ...(c.reply && !alone ? { reply: c.reply.id } : {}),
       ...(attach && !alone ? { asset: attach } : {}),
+      ...(files.length ? { part: { kind: "files", files } } : {}),
     });
     hold(false);
     if (!ok) return;
-    keep({ id, text: what });
+    keep({ id, text: what, files: pending });
     open(null);
     setMore(false);
     if (alone) return;
     setText("");
     c.respond(undefined);
     share("");
+    box.clear();
     input.current?.focus();
   }
   function takeBack() {
@@ -159,9 +178,14 @@ export function Compose() {
     if (
       c.run({ op: "recall", room: room.id, message: sent.id }) &&
       !text.trim() &&
+      !box.list.length &&
       !stickerOf(sent.text)
     ) {
       setText(sent.text);
+      // The old copies are deleted with the message, so these are new files.
+      box.restore(
+        sent.files.map((p) => ({ ...p, file: { ...p.file, id: uid() } })),
+      );
       input.current?.focus();
     }
     keep(null);
@@ -181,13 +205,42 @@ export function Compose() {
   type Do = {
     id: string;
     // Blue sends, green is work, orange is about people, violet is quick help.
-    tone: "gui" | "viec" | "nguoi" | "nhanh";
+    // Red waits for an answer.
+    tone: "gui" | "viec" | "nguoi" | "nhanh" | "do";
     icon: LucideIcon;
     name: string;
     run: () => void;
     on?: boolean;
   };
   const actions: Do[] = [
+    {
+      id: "anh",
+      tone: "gui",
+      icon: Camera,
+      name: "Ảnh",
+      run: box.pickPhoto,
+    },
+    {
+      id: "tep-may",
+      tone: "gui",
+      icon: FilePlus2,
+      name: "Tệp từ máy",
+      run: box.pickFile,
+    },
+    {
+      id: "ghi-am",
+      tone: "gui",
+      icon: Mic,
+      name: "Ghi âm",
+      run: box.record,
+    },
+    {
+      id: "phieu-do",
+      tone: "viec",
+      icon: Ruler,
+      name: "Phiếu đo",
+      run: () => c.show({ kind: "measure" }),
+    },
     {
       id: "nhac-ten",
       tone: "nguoi",
@@ -216,21 +269,21 @@ export function Compose() {
           },
         ]
       : []),
-    ...(hub
+    {
+      id: "danh-thiep",
+      tone: "nguoi",
+      icon: ContactRound,
+      name: "Danh thiếp",
+      run: () => c.show({ kind: "contact" }),
+    },
+    ...(placesFor(c).length
       ? [
           {
-            id: "anh",
+            id: "vi-tri",
             tone: "gui" as const,
-            icon: Camera,
-            name: "Ảnh hiện trường",
-            run: () => hub.open("capture"),
-          },
-          {
-            id: "ghi-am",
-            tone: "gui" as const,
-            icon: Mic,
-            name: "Ghi âm riêng",
-            run: () => hub.open("voice"),
+            icon: MapPin,
+            name: "Vị trí",
+            run: () => c.show({ kind: "place" }),
           },
         ]
       : []),
@@ -261,7 +314,14 @@ export function Compose() {
             tone: "viec" as const,
             icon: ClipboardList,
             name: "Giao việc",
-            run: () => (hub ? hub.task() : c.show({ kind: "todo" })),
+            run: () => c.show({ kind: "task" }),
+          },
+          {
+            id: "xin-duyet",
+            tone: "do" as const,
+            icon: BadgeCheck,
+            name: "Xin duyệt",
+            run: () => c.show({ kind: "ask" }),
           },
           {
             id: "nhac-hen",
@@ -320,6 +380,8 @@ export function Compose() {
       !last.mine &&
       last.id !== passed &&
       !last.message?.recalled &&
+      !last.message?.part &&
+      !box.list.length &&
       !text &&
       !attach &&
       !more &&
@@ -335,6 +397,20 @@ export function Compose() {
         (c.split && !internal ? " cr-to-out" : "")
       }
       onSubmit={post}
+      onPaste={(e) => {
+        const files = [...e.clipboardData.files];
+        if (!files.length) return;
+        e.preventDefault();
+        void box.add(files);
+      }}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault();
+        void box.add([...e.dataTransfer.files]);
+      }}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           open(null);
@@ -345,11 +421,20 @@ export function Compose() {
       {asking && (
         <Modal
           label={project ? "Gửi cho đại lý" : "Gửi cho người ngoài"}
-          close={() => ask("")}
+          close={() => ask(null)}
         >
           <p>{c.outside.join(", ")} sẽ đọc được nội dung này.</p>
-          <p className="cw-preview">{asking}</p>
-          {attach && !stickerOf(asking) && (
+          {asking.text && <p className="cw-preview">{asking.text}</p>}
+          {!!box.list.length && !stickerOf(asking.text) && (
+            <p>
+              Kèm{" "}
+              {partText({
+                kind: "files",
+                files: box.list.map((p) => p.file),
+              })}
+            </p>
+          )}
+          {attach && !stickerOf(asking.text) && (
             <p>
               Tệp đính kèm ·{" "}
               {files.find((f) => f.id === attach)?.kind ?? "Đã khóa"}
@@ -359,17 +444,17 @@ export function Compose() {
             Chỉ hỏi ở tin đầu tiên của phòng này, và mỗi khi có tệp đính kèm.
           </small>
           <div className="cw-actions">
-            <button type="button" onClick={() => ask("")}>
+            <button type="button" onClick={() => ask(null)}>
               Xem lại
             </button>
             <button
               type="button"
               className="vc-send"
-              onClick={() => deliver(asking)}
+              onClick={() => deliver(asking.text)}
               disabled={
                 busy ||
                 (!!attach &&
-                  !stickerOf(asking) &&
+                  !stickerOf(asking.text) &&
                   !files.some((f) => f.id === attach))
               }
             >
@@ -515,6 +600,7 @@ export function Compose() {
           )}
         </div>
       )}
+      {box.tray}
       {attach && (
         <button type="button" className="vc-chip" onClick={() => share("")}>
           <FileText size={14} />
@@ -627,7 +713,7 @@ export function Compose() {
         </div>
         <button
           type="submit"
-          disabled={!text.trim() || busy}
+          disabled={(!text.trim() && !box.list.length) || busy || box.loading}
           className="vc-send"
           aria-label="Gửi"
         >

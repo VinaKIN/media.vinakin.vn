@@ -24,7 +24,7 @@ import {
   stickerText,
   type StickerId,
 } from "../../../lib/group/chat-extra";
-import { useDesk } from "./context";
+import { useDesk, type Desk } from "./context";
 
 const zone = "Asia/Ho_Chi_Minh";
 const dayFormat = new Intl.DateTimeFormat("vi-VN", {
@@ -244,6 +244,25 @@ export function CardView({ card }: { card: Card }) {
         </>
       )}
     </span>
+  );
+}
+
+export const today = () =>
+  new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+// The last row of a form in a dialog.
+export function Bottom({ d, ok, no }: { d: Desk; ok: string; no?: boolean }) {
+  return (
+    <>
+      {d.error && <p role="alert">{d.error}</p>}
+      <div className="cw-actions cr-bottom">
+        <button type="button" onClick={() => d.show(null)}>
+          Hủy
+        </button>
+        <button className="vc-send" disabled={no}>
+          {ok}
+        </button>
+      </div>
+    </>
   );
 }
 

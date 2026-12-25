@@ -2,6 +2,8 @@
 // data equal to the shared copy on the computer.
 (function (start) {
   "use strict";
+  // Tells the chat that photos and files can be kept on the computer.
+  window.vkTrial = true;
   var own = Storage.prototype,
     get = own.getItem,
     put = own.setItem,

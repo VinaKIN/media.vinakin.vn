@@ -49,6 +49,7 @@ import {
   type Item,
 } from "../../../lib/group/chat-view";
 import { stickerOf } from "../../../lib/group/chat-extra";
+import { partLines } from "../../../lib/group/chat-parts";
 import { fold } from "../../../lib/group/chat-work";
 import { qr, qrPath } from "../../../lib/group/qr";
 import { Modal } from "../Agenda";
@@ -62,12 +63,17 @@ import {
 } from "./context";
 import { Look } from "./Look";
 import { Waiting } from "./Panel";
-import { PersonRow, sendOut, useBook, when } from "./parts";
+import {
+  AskForm,
+  ContactForm,
+  MeasureForm,
+  PlacePick,
+  TaskForm,
+} from "./PartForms";
+import { Bottom, PersonRow, sendOut, today, useBook, when } from "./parts";
 import { newToken, saveDevice, uid, useDevice } from "./store";
 
 type Of<K extends Dialog["kind"]> = Extract<Dialog, { kind: K }>;
-const today = () =>
-  new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
 const teams = (list: readonly Person[]) => [
   ...new Map(list.map((p) => [p.team, list.filter((x) => x.team === p.team)])),
 ];
@@ -200,21 +206,6 @@ function NewGroup({ d, it }: { d: Desk; it: Of<"new"> }) {
         no={!name.trim()}
       />
     </form>
-  );
-}
-function Bottom({ d, ok, no }: { d: Desk; ok: string; no?: boolean }) {
-  return (
-    <>
-      {d.error && <p role="alert">{d.error}</p>}
-      <div className="cw-actions cr-bottom">
-        <button type="button" onClick={() => d.show(null)}>
-          Hủy
-        </button>
-        <button className="vc-send" disabled={no}>
-          {ok}
-        </button>
-      </div>
-    </>
   );
 }
 function Direct({ d }: { d: Desk }) {
@@ -1256,6 +1247,13 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
       c.show(null);
     };
   if (m?.recalled) return <p className="vc-empty">Tin đã thu hồi.</p>;
+  const part = m?.part,
+    // The words that leave this message. Photos stay behind their own button.
+    words = part
+      ? part.kind === "files"
+        ? m.text
+        : partLines(part)
+      : textOf(i);
   if (editing)
     return (
       <form
@@ -1300,7 +1298,7 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
           <Reply />
           Trả lời
         </button>
-        {inside && !m?.card && !m?.poll && (
+        {inside && !m?.card && !m?.poll && !part && (
           <button
             data-tone="gui"
             onClick={() => c.show({ kind: "forward", item: i })}
@@ -1310,11 +1308,11 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
           </button>
         )}
         {/* What stays in the company is not handed to other apps. */}
-        {inside && !i.internal && (
+        {inside && !i.internal && !!words && (
           <button
             data-tone="gui"
             onClick={async () => {
-              const told = await sendOut(textOf(i));
+              const told = await sendOut(words);
               if (told) tell(told);
               else c.show(null);
             }}
@@ -1323,18 +1321,20 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
             Chia sẻ
           </button>
         )}
-        <button
-          data-tone="nhanh"
-          onClick={() =>
-            navigator.clipboard
-              .writeText(textOf(i))
-              .then(() => c.show(null))
-              .catch(() => tell("Chưa chép được tin này."))
-          }
-        >
-          <Copy />
-          Chép
-        </button>
+        {!!words && (
+          <button
+            data-tone="nhanh"
+            onClick={() =>
+              navigator.clipboard
+                .writeText(words)
+                .then(() => c.show(null))
+                .catch(() => tell("Chưa chép được tin này."))
+            }
+          >
+            <Copy />
+            Chép
+          </button>
+        )}
         {inside && (
           <>
             <button
@@ -1346,11 +1346,7 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
             </button>
             <button
               data-tone="viec"
-              onClick={() =>
-                hub
-                  ? then(() => hub.task(textOf(i)))()
-                  : c.show({ kind: "todo", text: textOf(i) })
-              }
+              onClick={() => c.show({ kind: "task", text: textOf(i) })}
             >
               <ClipboardList />
               Giao việc
@@ -1379,13 +1375,19 @@ function OneMessage({ c, item: old }: { c: Current; item: Item }) {
             Công trình
           </button>
         )}
-        {i.mine && m && !m.card && !m.poll && !m.from && !stickerOf(i.text) && (
-          <button data-tone="nhanh" onClick={() => edit(true)}>
-            <Pencil />
-            Sửa
-          </button>
-        )}
-        {i.mine && m && (
+        {i.mine &&
+          m &&
+          !m.card &&
+          !m.poll &&
+          !part &&
+          !m.from &&
+          !stickerOf(i.text) && (
+            <button data-tone="nhanh" onClick={() => edit(true)}>
+              <Pencil />
+              Sửa
+            </button>
+          )}
+        {i.mine && m && (part?.kind !== "ask" || part.state === "wait") && (
           <button
             data-tone="do"
             onClick={() => {
@@ -1570,6 +1572,11 @@ const titles: Record<Dialog["kind"], string> = {
   look: "Tùy chỉnh Chat",
   poll: "Tạo bình chọn",
   card: "Gửi thẻ hồ sơ",
+  contact: "Gửi danh thiếp",
+  place: "Gửi vị trí công trình",
+  measure: "Phiếu đo ô cửa",
+  task: "Giao việc có hạn",
+  ask: "Xin duyệt nhanh",
   todo: "Thêm việc cần làm",
   remind: "Nhắc hẹn",
   note: "Ghi chú chung",
@@ -1607,6 +1614,16 @@ export function RoomDialogs() {
         return <PollForm c={c} />;
       case "card":
         return <PickCard c={c} />;
+      case "contact":
+        return <ContactForm c={c} />;
+      case "place":
+        return <PlacePick c={c} />;
+      case "measure":
+        return <MeasureForm c={c} from={it.from} />;
+      case "task":
+        return <TaskForm c={c} text={it.text} />;
+      case "ask":
+        return <AskForm c={c} text={it.text} />;
       case "todo":
         return <Todo c={c} text={it.text} />;
       case "remind":

@@ -120,7 +120,7 @@ export function stage(
 // What waits for one person today, from every room they are in.
 export type Due = {
   key: string;
-  kind: "review" | "guest" | "remind" | "todo" | "task";
+  kind: "review" | "ask" | "guest" | "remind" | "todo" | "task";
   room: string;
   text: string;
   where: string;
@@ -148,6 +148,14 @@ export function dueToday(
         text: "Mẫu đang chờ bạn duyệt",
         late: false,
       });
+    for (const m of room.messages)
+      if (m.part?.kind === "ask" && m.part.to === me && m.part.state === "wait")
+        add({
+          key: m.id,
+          kind: "ask",
+          text: "Chờ bạn duyệt: " + m.part.text,
+          late: false,
+        });
     if (mine.rank === "lead" && room.waiting.length)
       add({
         key: "g-" + room.id,
@@ -194,7 +202,13 @@ export function dueToday(
     });
   }
   const first = (d: Due) =>
-    d.kind === "review" || d.kind === "guest" ? 0 : d.late ? 1 : d.time ? 2 : 3;
+    d.kind === "review" || d.kind === "guest" || d.kind === "ask"
+      ? 0
+      : d.late
+        ? 1
+        : d.time
+          ? 2
+          : 3;
   return out.sort(
     (a, b) => first(a) - first(b) || (a.time ?? "").localeCompare(b.time ?? ""),
   );
