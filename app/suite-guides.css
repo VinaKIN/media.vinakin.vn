@@ -1,0 +1,62 @@
+/* Secondary task headers use the same surfaces and spacing as the sales workspace. */
+.ts .ts-review {flex-wrap:wrap}
+.ts .ts-review .vk-pay-help {margin-left:auto;order:1}
+.ts .ts-review .vk-pay-help ~ button.ts-btn {order:2}
+.ts .vk-payroll .ts-month {background:#fff;color:#173969;color-scheme:light;max-width:100%}
+.ts #vk-pay-help {
+  position:fixed;inset:0;margin:auto;width:min(444px,calc(100vw - 28px));height:fit-content;
+  max-height:88dvh;overflow:auto;border:1px solid var(--line);border-radius:18px;
+  padding:0;background:var(--ts-tile);color:var(--fg);box-shadow:0 24px 70px #05182c52;
+}
+.ts #vk-pay-help::backdrop {background:#07182d66}
+.vk-guide-copy {padding:18px 22px;display:grid;gap:16px;font-size:14px;line-height:1.45}
+.vk-guide-copy p {margin:0}
+.vk-guide-copy b {display:block;margin:0 0 3px}
+.vk-guide-copy button {justify-content:center}
+.ts #vk-pay-help .vk-guide-copy button {background:#1459af;color:white;border:0}
+.ts #vk-pay-help .vk-guide-copy button:hover {background:#0e417e}
+:is(.ts,.vc-app) .vk-guide-cover {
+  position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;
+  padding:18px 46px 18px 20px;min-height:94px;isolation:isolate;
+  background:radial-gradient(ellipse at 82% 30%,#58b2ff48,transparent 45%),linear-gradient(111deg,#0b4087,#1b62b5);
+  color:white;text-align:left;
+}
+.vc-app .cw-welcome .vk-guide-cover {border-radius:15px}
+:is(.ts,.vc-app) .vk-guide-cover:has(.vk-character){padding-right:154px;min-height:148px}
+:is(.ts,.vc-app) .vk-guide-cover small {font-size:12px;font-weight:600;color:#ffe4a9;margin-bottom:6px}
+:is(.ts,.vc-app) .vk-guide-cover h2 {margin:0;color:white;font-size:clamp(21px,2vw,27px);line-height:1.25;letter-spacing:-.4px}
+.vc-app .cw-hero.vk-chat-cover::after {content:none}
+.vc-app .cw-hero.vk-chat-cover {container-type:inline-size}
+.vc-app .vk-chat-cover :is(h2,p) {max-width:67%;overflow-wrap:anywhere}
+.vc-app .vk-chat-cover:not(:has(.vk-character)) :is(h2,p){max-width:90%}
+:is(.ts,.vc-app) :is(.vk-guide-cover,.vk-chat-cover) .vk-character {
+  display:block;position:absolute;inset:50% 31px auto auto;transform:translateY(-50%);
+  width:124px;height:95%;pointer-events:none;
+}
+.vc-app .cw-hero.vk-chat-cover .vk-character {width:26%;height:88%;right:6%;top:47%}
+:is(.ts,.vc-app) :is(.vk-guide-cover,.vk-chat-cover) .vk-character::before {display:none}
+:is(.ts,.vc-app) :is(.vk-guide-cover,.vk-chat-cover) .vk-character img {display:block;object-fit:contain;width:100%;height:100%;filter:drop-shadow(0 6px 6px #071e4659)}
+:is(.ts,.vc-app) :is(.vk-guide-cover,.vk-chat-cover) button.vk-character-toggle {
+  position:absolute;inset:4px 4px auto auto;display:grid;place-items:center;
+  padding:0;min-width:40px;min-height:40px;width:40px;height:40px;border:0;
+  color:#fff;z-index:1;background:#08264828;border-radius:50%;
+}
+:is(.ts,.vc-app) :is(.vk-guide-cover,.vk-chat-cover) button.vk-character-toggle:hover {background:#06204672}
+:is(.ts,.vc-app) :is(.vk-guide-cover,.vk-chat-cover) button.vk-character-toggle:focus-visible {outline:2px solid #ffdf97}
+@container (max-width:560px){
+  .vc-app .cw-hero.vk-chat-cover .vk-character {width:25%;height:56%;right:9%;top:33%}
+  .vc-app .cw-hero.vk-chat-cover h2 {font-size:21px;margin-top:5px}
+}
+@media(max-width:760px){
+  .ts .ts-review .vk-pay-help {margin:0}
+  .ts .ts-review .vk-pay-help,.ts .ts-review .vk-pay-help ~ button.ts-btn {flex:1;justify-content:center;padding:0 6px;white-space:nowrap;font-size:13px}
+  .ts .ts-review .vk-pay-help ~ button:not(.ts-btn) {flex-basis:100%;justify-content:center}
+  .ts .ts-intro.vk-payroll .ts-month {min-width:120px;height:42px;flex-basis:100%}
+  :is(.ts,.vc-app) .vk-guide-cover:has(.vk-character){padding-right:126px;min-height:124px}
+  :is(.ts,.vc-app) .vk-guide-cover .vk-character{width:94px;right:30px}
+  .vc-app .cw-welcome:has(.vk-guide-cover){margin-top:8px}
+}
+@media print{
+  :is(.ts,.vc-app) :is(.vk-guide-cover,.vk-chat-cover) :is(.vk-character,button.vk-character-toggle),
+  .ts #vk-pay-help,.ts .vk-pay-help {display:none}
+}

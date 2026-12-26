@@ -1,0 +1,85 @@
+.ts .wd .wd-banner {
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;
+  gap:20px; padding:clamp(20px,3vw,36px); border-radius:16px; color:#f3f7ff;
+  background:linear-gradient(95deg,#102940 0%,#143259f2 31%,#15365c18 78%),var(--vk-circuit) right center / 60% auto no-repeat,linear-gradient(112deg,#102940,#184176 63%,#185aa4);
+  box-shadow:0 12px 30px -20px #102940a6;
+}
+.ts .wd .wd-banner h1 {color:#fff; margin:9px 0 5px}
+.ts .wd .wd-banner p {color:#e1ecfb}
+.ts .wd .wd-banner button {border-radius:10px;color:#112842;background:#f4d398;font-weight:700;padding:11px 16px}
+.ts .wd .wd-banner button:hover {background:#ffe6b6}
+.ts .wd .wd-kicker {font-size:11px;color:#f4d398;font-weight:700;letter-spacing:1.2px}
+.ts .wd :is(.wd-kicker,.wd-banner button,.wd-role,.wd-qty,.wd-pair,h2,.wd-total,.wd-file,.wd-open,.wd-ticket,.wd-pin) {
+  display:flex; align-items:center; gap:10px;
+}
+.ts .wd button {min-height:42px;line-height:1.35}
+.ts .wd button svg {flex:none}
+.ts .wd .wd-columns {display:grid;grid-template-columns:minmax(230px,0.76fr) minmax(0,2fr);gap:16px;align-items:start}
+.ts .wd .wd-queue {grid-template-columns:minmax(0,2fr) minmax(230px,0.82fr)}
+.ts .wd .wd-profile {display:grid;gap:14px;min-width:0}
+.ts .wd .wd-role {color:var(--soft);font-weight:600;flex-wrap:wrap}
+.ts .wd :is(.wd-role select,.wd-qty input) {
+  background:var(--wf-panel);color:var(--fg);min-height:42px;border:1px solid var(--line);border-radius:9px;padding:6px 12px;max-width:100%
+}
+.ts .wd .ts-tools {margin:0;padding:0;border:0;box-shadow:none;background:none;width:min(100%,370px);max-width:100%}
+.ts .wd .ts-search {width:min(390px,100%);min-width:0;max-width:100%;background:var(--wf-panel)}
+.ts .wd .ts-search input {flex:1;min-width:0;width:100%;background:none}
+.ts .wd .wd-files .ts-tools,.ts .wd .wd-files .ts-search {display:flex;width:100%;min-width:0}
+.ts .wd .wd-files {padding:15px}
+.ts .wd .wd-file-list {display:grid; gap:6px;}
+.ts .wd :is(.wd-file,.wd-total,.wd-open) {width:100%;justify-content:space-between;text-align:left}
+.ts .wd :is(.wd-file,.wd-total) {border-radius:9px;padding:10px 12px;color:var(--fg);font-weight:600}
+.ts .wd :is(.wd-file,.wd-open,.wd-pair) small {display:block;font-weight:400;margin-bottom:3px}
+.ts .wd :is(.wd-file,.wd-total,.wd-pin,.wd-options button):hover {background:var(--ts-hover)}
+.ts .wd :is(.wd-file,.wd-total,.wd-pin,.wd-options button)[aria-pressed=true] {
+  background:color-mix(in srgb,var(--wf-accent) 10%,var(--wf-panel));color:var(--wf-accent);box-shadow:inset 0 0 0 1px var(--wf-accent)
+}
+.ts .wd .wd-sample {border:1px dashed var(--wf-accent);color:var(--wf-accent)}
+.ts .wd .wd-info {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:10px;background:var(--wash);padding:14px;gap:12px}
+.ts .wd .wd-info b {display:block;margin-top:4px}
+.ts .wd .wd-options {display:flex;flex-wrap:wrap;gap:6px}
+.ts .wd .wd-options button {padding:8px 12px;background:var(--wash);border-radius:9px;color:var(--soft);font-weight:600}
+.ts .wd .wd-pair {padding-block:10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ts .wd .wd-pair>div {flex:1 1 140px}
+.ts .wd .wd-pair>svg,.ts .wd h2 svg {color:var(--wf-accent)}
+.ts .wd .wd-source {align-self:flex-start}
+.ts .wd progress {width:100%;accent-color:var(--wf-accent)}
+.ts .wd .wd-history>div {padding:0 12px 14px;border-left:2px solid var(--line)}
+.ts .wd .wd-qty {flex-wrap:wrap}
+.ts .wd .wd-qty input {width:92px}
+.ts .wd .wd-output {padding:16px;border-radius:12px;background:var(--wash);display:grid;gap:10px;line-height:1.5}
+.ts .wd .wd-output ol {padding-left:20px;display:grid;gap:7px}
+.ts .wd .wd-output li::marker {color:var(--wf-accent);font-weight:700}
+.ts .wd .wd-ticket {padding-bottom:10px;border-bottom:1px solid var(--line);gap:4px}
+.ts .wd .wd-ticket:last-child {border:0;padding-bottom:0}
+.ts .wd .wd-open {flex:1;color:var(--soft);padding:4px;align-items:center}
+.ts .wd .wd-open b {display:block;margin-bottom:4px;font-size:15px}
+.ts .wd .wd-open:hover b {text-decoration:underline;color:var(--wf-accent)}
+.ts .wd .wd-open .wf-pill {flex-shrink:0}
+.ts .wd .wd-pin {width:42px;flex:none;justify-content:center;border-radius:10px;color:var(--muted)}
+.ts .wd .wf-metrics button span {display:grid;gap:4px}
+@media(max-width:1140px){
+  .ts .wd .wd-info {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:980px){
+  .ts .wd .wd-columns {grid-template-columns:minmax(0,1fr)}
+  .ts .wd .wd-file-list {display:flex;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x proximity}
+  .ts .wd .wd-file-list .wd-file {flex:0 0 min(85%,240px);scroll-snap-align:start;border:1px solid var(--line)}
+  .ts .wd .wd-file-list .wd-file[aria-pressed=true] {order:-1}
+  .ts .wd .wd-sample {width:100%}
+}
+@media(max-width:640px){
+  .ts .wd .wd-options button {flex:1 1 40%;font-size:13px;padding-inline:6px}
+  .ts .wd .wd-profile .wf-card:first-child .wd-options button {flex-basis:25%}
+  .ts .wd .wd-role,.ts .wd .ts-tools,.ts .wd .ts-search {width:100%}
+  .ts .wd .wd-role select {flex:1}
+  .ts .wd .wd-open {align-items:flex-start;flex-direction:column;gap:6px}
+  .ts .wd .wd-open>span:first-child {width:100%;text-align:left}
+  .ts .wd button {min-height:44px}
+  .ts .wd .wd-banner {gap:12px;background:linear-gradient(112deg,#102940,#184176 63%,#185aa4)}
+  .ts .wd .wd-info {padding:10px;gap:12px}
+  .ts .wd .wf-card {padding:13px}
+  .ts .wd .wd-output {padding:12px}
+  .ts .wd .wf-metrics button {padding:10px;flex-wrap:wrap}
+  .ts .wd .wf-metrics button span {width:100%}
+}

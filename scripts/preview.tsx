@@ -33,6 +33,8 @@ const updated = inject(
     original,
     "crm-picker",
     renderToStaticMarkup(<LauncherMenu marketing portable />) +
+      "<style>" + readFileSync("app/marketing-mascot.css", "utf8") +
+      "\n" + readFileSync("app/calm.css", "utf8").replaceAll("\r\n", "\n") + "</style>" +
       "<script>" + launcher.replace(/<\/script/gi, "<\\/script") + "</script>",
     1,
   ),
@@ -52,7 +54,7 @@ function standalone(entry: string, title: string, styles: string[]) {
     legalComments: "inline",
     define: { "process.env.NODE_ENV": '"production"' },
   }).outputFiles[0].text;
-  const css = styles
+  const css = [...styles, "app/calm.css"]
     .map((file) => readFileSync(file, "utf8"))
     .join("\n")
     .replace('@import "../assets/crm/navigation.css";', "")
@@ -83,6 +85,7 @@ const chat = standalone("scripts/chat.tsx", "VINAKIN CHAT", [
   "app/chat-workspace.css",
   "app/chat-hub.css",
   "app/chat-rooms.css",
+  "app/suite-guides.css",
 ]);
 if (original !== updated) writeFileSync("index.html", updated);
 writeFileSync("business.html", html);
@@ -90,7 +93,9 @@ writeFileSync("chat.html", chat);
 writeFileSync("settings.html", standalone("scripts/settings.tsx", "Thiết lập · VinaKIN", [
   ...foundation, ...appearance, "app/settings/center.css",
 ]));
-const hr = standalone("scripts/hr.tsx", "Nhân sự · VinaKIN", [...foundation, ...appearance, "app/hr/hr.css", "app/mascot.css"]).replace(
+const hr = standalone("scripts/hr.tsx", "Nhân sự · VinaKIN", [
+  ...foundation, ...appearance, "app/hr/hr.css", "app/mascot.css",
+]).replace(
   "</head>",
   '<meta name="theme-color" content="#0B2545"><link rel="manifest" href="hr.webmanifest"><link rel="apple-touch-icon" href="assets/logo/hr-192.png"></head>',
 );
@@ -104,7 +109,8 @@ for (const [page, title] of Object.entries({
     page + ".html",
     standalone("scripts/teamspace.tsx", title + " · VinaKIN", [
       ...foundation, "app/workspace.css", ...appearance, "app/teamspace.css",
-      ...(page === "workflow" ? ["app/mascot.css", "app/workflow/flow.css"] : []),
+      "app/mascot.css", "app/suite-guides.css",
+      ...(page === "workflow" ? ["app/workflow/flow.css", "app/workflow/desk.css"] : []),
     ]),
   );
 }

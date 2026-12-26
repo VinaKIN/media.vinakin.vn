@@ -1,0 +1,35 @@
+/* Marketing keeps its own calendar, menus and authentication. */
+.vn-marketing #greetZ[data-vk-cover] {isolation:isolate;position:relative;padding-right:202px;min-height:164px}
+.vn-marketing #greetZ[data-vk-cover] img.gm {position:absolute;right:42px;top:50%;transform:translateY(-50%);width:151px;height:94%;object-fit:contain;pointer-events:none}
+.vn-marketing #greetZ[data-vk-cover] .vk-character-toggle {
+  position:absolute;z-index:1;top:5px;right:5px;min-width:40px;height:40px;
+  display:grid;place-items:center;background:#092c524d;color:white;border:1px solid #ffffff3d;
+  border-radius:50%;cursor:pointer;padding:0
+}
+.vn-marketing #greetZ[data-vk-cover] .vk-character-toggle:focus-visible {outline:2px solid #ffe6ab}
+.vn-marketing #greetZ[data-vk-cover=off] {padding-right:54px;min-height:0}
+.vn-marketing #greetZ[data-vk-cover=off] img.gm {display:none}
+.vn-marketing #greetZ[data-vk-cover] .demo {display:inline-block;max-width:100%;vertical-align:middle}
+html[data-theme="dark"] .vn-marketing #greetZ[data-vk-cover] {
+  background:radial-gradient(ellipse at 82% 35%,#488add4a,transparent 48%),linear-gradient(112deg,#0c2548,#194574);
+}
+html[data-theme="dark"] .vn-marketing #greetZ[data-vk-cover] :is(h2,p) {color:#f2f7ff}
+html[data-theme="dark"] .vn-marketing #greetZ[data-vk-cover] small {color:#ffe5ab}
+/* Retain the original advisor button, badge, shortcuts and click handler. */
+body:has(.vn-marketing #greetZ[data-vk-cover]) #advFab {
+  display:grid;place-items:center;width:43px;height:43px;right:18px;bottom:20px;
+  border-radius:50%;background:#114887;color:white;border:1px solid #ffffff66;
+  box-shadow:0 3px 12px #102d5038;transform:none;animation:none;
+}
+body:has(.vn-marketing #greetZ[data-vk-cover]) #advFab img {display:none}
+body:has(.vn-marketing #greetZ[data-vk-cover]) #advFab::before {
+  content:"✦";font-size:23px;color:#ffe3a1;line-height:1;
+}
+body:has(.vn-marketing #greetZ[data-vk-cover]) #advFab .advdot {right:1px;top:1px}
+body:has(.vn-marketing #greetZ[data-vk-cover]) #advFab:focus-visible {outline:3px solid #edb25a}
+@media(max-width:760px){
+  body:has(.vn-marketing #greetZ[data-vk-cover]) #advFab {bottom:calc(69px + env(safe-area-inset-bottom,0px));right:11px}
+  .vn-marketing #greetZ[data-vk-cover=on]{padding-right:122px;min-height:130px}
+  .vn-marketing #greetZ[data-vk-cover] img.gm{right:30px;width:93px;height:89%;max-height:123px}
+}
+@media print{.vn-marketing #greetZ[data-vk-cover] :is(img.gm,button.vk-character-toggle){display:none}}

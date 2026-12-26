@@ -21,6 +21,7 @@ import { Context, type Desk, Empty, Locked, matchesText } from "./shared";
 import { Goals, GoalPanel } from "./Goals";
 import { Orders, OrderPanel } from "./Orders";
 import { Automation, Studio } from "./Automation";
+import { ProjectDesk } from "./ProjectDesk";
 
 const key = "vk.workflow.local.1";
 function Cycle({
@@ -65,11 +66,12 @@ const section = {
   automation: ["Tự động hóa", "Thiết kế luồng", "Chi tiết luồng", Zap],
 } as const;
 export function FlowDesk({
+  portable,
   b,
   v,
   today,
   nav,
-}: Pick<Desk, "b" | "v" | "today" | "nav">) {
+}: Pick<Desk, "b" | "v" | "today" | "nav"> & {portable: boolean}) {
   const [data, set] = useState<Lab | null>(null),
     [error, warn] = useState(""),
     [dirty, mark] = useState(false),
@@ -113,7 +115,6 @@ export function FlowDesk({
     manager = v.role === "manager",
     admin = manager || v.role === "director",
     locked = s.closed.includes(v.period);
-  const [name, add, details, Icon] = section[v.tab as keyof typeof section];
   const show = (view: string) => {
     mark(false);
     warn("");
@@ -171,6 +172,9 @@ export function FlowDesk({
       roles[id as keyof typeof roles] ??
       id,
   };
+  if (v.tab === "desk" || v.tab === "projects")
+    return <Context.Provider value={value}><ProjectDesk key={v.tab} portable={portable} /></Context.Provider>;
+  const [name, add, details, Icon] = section[v.tab as keyof typeof section];
   const isOrder = s.orders.some((o) => o.id === v.view);
   const isNew = v.view === "new",
     isLock = v.view === "lock";

@@ -1,6 +1,7 @@
 import { Teamspace } from "@/modules/teamspace/public";
 import "../teamspace.css";
 import "./flow.css";
+import "./desk.css";
 
 export const metadata = { title: "Workflow · VinaKIN" };
 export const dynamic = "force-dynamic";

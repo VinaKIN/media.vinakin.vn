@@ -9,6 +9,8 @@ import {
   Search,
   Settings,
   WalletCards,
+  LayoutDashboard,
+  FolderKanban,
   Workflow,
   X,
 } from "lucide-react";
@@ -217,6 +219,16 @@ export function LauncherMenu({
           </section>
         )}
       </section>
+      {previews && !chat && (
+        <section className="vk-desk-links" aria-label="Lối tắt Workflow">
+          <a href={(portable ? "workflow.html" : "/workflow") + "?tab=desk"}>
+            <LayoutDashboard size={16} aria-hidden /> Bàn làm việc
+          </a>
+          <a href={(portable ? "workflow.html" : "/workflow") + "?tab=projects"}>
+            <FolderKanban size={16} aria-hidden /> Hồ sơ công trình
+          </a>
+        </section>
+      )}
       <span className="vk-note" role="status" aria-live="polite"></span>
     </div>
   );

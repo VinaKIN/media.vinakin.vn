@@ -2,6 +2,14 @@
 
 Mở `hr.html` trong thư mục gốc hoặc `/hr` khi chạy Next.js. Bản dùng thử lưu dữ liệu giả trên trình duyệt đang dùng. Bấm ảnh đại diện trên thanh đầu để đổi người dùng mẫu. Tài khoản đầu tiên là Nhân sự. Chưa có đăng nhập nhân viên, dữ liệu dùng chung, gửi thư hoặc chuyển lương thật. Chế độ nội bộ có xác thực không mở bản mẫu.
 
+## Bàn làm việc và hồ sơ công trình
+
+Mở `workflow.html?tab=desk` để xem việc theo vai trò và `workflow.html?tab=projects` để tìm công trình theo mã đơn hoặc báo giá. Bản thử dùng các phiếu và việc đã có trên trình duyệt. Chỉ dữ liệu mẫu. Đổi góc nhìn không thay đổi quyền tài khoản.
+
+Mở `workflow.html?tab=projects&unit=VK-026` bằng vai trò Quản lý để so sánh bốn tình huống trên đơn minh họa. Bản minh họa tách khỏi số liệu kinh doanh. Thay đổi trong mô phỏng không sửa chứng từ, lịch, KPI, chấm công hay lương.
+
+Từ menu ứng dụng, chọn **Bàn làm việc** hoặc **Hồ sơ công trình**. Riêng Chat, mở **Workflow** rồi chọn mục tương ứng. Trên màn hình hẹp, cuộn xuống dưới thông tin công trình để xem **Mô phỏng tác động**. Thử tăng số bộ đổi kích thước từ 2 lên 3 trong đơn mẫu 12 bộ và kiểm tra số bộ còn lại giảm từ 10 xuống 9.
+
 ## Workflow và mục tiêu · Bản thử việc 55 · 26/12/2026
 
 - Vào `workflow.html?tab=goals` hoặc `/workflow?tab=goals`. Màn mục tiêu có cây nhiều cấp, nguồn doanh số theo Q30 và Q47, chỉ tiêu cập nhật thủ công, báo cáo, đánh giá, xếp theo tỷ lệ đạt và khóa kỳ. Điểm kỹ thuật dùng trong lương vẫn ở `?tab=scores`.
@@ -10,12 +18,28 @@ Mở `hr.html` trong thư mục gốc hoặc `/hr` khi chạy Next.js. Bản dù
 - Vào `?tab=automation`, chọn Thư viện mẫu, thay điều kiện, thêm hoặc sắp xếp hành động, ghép nội dung và mô phỏng một sự kiện. Áp dụng chỉ tác động tới sự kiện sau đó trên máy. Lưu nháp giữ bản chạy cũ. Lịch sử có tình huống lỗi mô phỏng để thử lại trên phiên bản gốc, không tạo thêm đơn hoặc tính lại doanh số.
 - Bản thử dùng dữ liệu giả, lưu riêng trong `vk.workflow.local.1`, kiểm tra số phiên bản trước khi ghi. Hạn hiện theo phiếu. Sự kiện phát sinh khi xử lý hồ sơ trong ứng dụng, không có bộ hẹn giờ nền. Các bước duyệt nghiệp vụ đã cố định, kéo thả chỉ dùng cho hành động tự động. Chưa có tải chứng từ thật, đăng nhập, đồng bộ nhiều máy, ghi sổ kho, chuyển lương hoặc kết nối ngoài. Không nhập dữ liệu thật. Chưa đăng web.
 
+## Thử nền xám xanh ở chế độ sáng · 26/12/2026
+
+Mở `hr.html#home` và `business.html#crm-workspace` trên máy. Bảng màu sáng pha 70% màu của bản `9d4d507` với 30% trắng theo sRGB. Đối chiếu nền trang `#E9EDF1`, thẻ nội dung và thanh bên `#F8F9FB`, viền `#DBE2EA`. Chuyển sang nền tối để kiểm tra màu cũ. Thanh đầu, khối giới thiệu và các thẻ chỉ số có màu riêng.
+
+Áp dụng cùng bảng màu trên `people.html`, `workflow.html`, `payroll.html`, `chat.html` và `index.html`. Kiểm tra bảng nhân sự, cột công việc, bảng lương, màn hình chào của Chat và thẻ lịch Marketing. Giữ màu riêng của chỉ số, tin nhắn và trạng thái.
+
+`app/calm.css` chỉ tác động đến màn hình ở chế độ sáng. Chạy `npm run preview:static` để cập nhật bảy ứng dụng, Thiết lập chung và phiên bản bộ nhớ đệm Chấm công.
+
 ## Bản duyệt linh vật theo tác vụ · 26/12/2026
 
 - So sánh `business.html#crm-workspace`, `hr.html#home` và `workflow.html` với dữ liệu mẫu. Ở Chấm công, bấm **Chưa vào** để đối chiếu với danh sách. Ở Workflow, chuyển giữa danh sách và bảng bằng nút trong vùng tiêu đề để giữ từ khóa và bộ lọc.
 - Nút hình mắt ở góc phải ẩn hoặc hiện linh vật. Trình duyệt lưu lựa chọn cục bộ và đồng bộ các tab cùng nguồn. Khi mở từng tệp trực tiếp, trình duyệt có thể lưu riêng từng tệp. Lựa chọn này không cấp thêm quyền hay thay đổi dữ liệu.
 - Ba ảnh ở `assets/mascot2/actions/` dùng tư thế VinaKIN số 10, 13 và 03. Ảnh động dài 2,7 giây, chạy một lần. Dùng WebP khi thiết bị yêu cầu giảm chuyển động hoặc khung xem rộng tối đa 360 px. Chấm công lưu sẵn cả hai định dạng để dùng ngoại tuyến sau lần tải đầu.
 - Đây là ba màn hình thử trên nhánh riêng. Chưa mở rộng sang Marketing, Chat, Thông tin nhân sự và Bảng lương. Hai tệp HTML của Thông tin nhân sự và Bảng lương được sinh lại từ cùng mã với Workflow.
+
+## Bản thử bốn màn hình bổ sung · 26/12/2026
+
+- Mở `people.html`, dùng nút **Tiếp nhận** hoặc **Danh sách** trong vùng tiêu đề để giữ nguyên từ khóa khi chuyển cách xem. Người chỉ được xem hồ sơ cá nhân không có nút chuyển sang bảng tiếp nhận của cả đơn vị.
+- Mở `payroll.html`, chọn **Hướng dẫn**. Linh vật chỉ được tải khi mở hướng dẫn. Đóng bằng **Đã hiểu** hoặc phím Esc. Chế độ ẩn số tiền hoạt động độc lập.
+- Mở `chat.html` tại Trang chủ hoặc Trợ lý AI chưa có câu hỏi. Vào Tin nhắn để kiểm tra cuộc trò chuyện không bị che. Mở `index.html` tại Dashboard để xem lịch nội dung trên phần chào và nút Cố vấn thu gọn.
+- Các tệp `profile`, `payslip`, `message` và `calendar` dùng tư thế VinaKIN số 02, 01, 09 và 07. Nút mắt dùng chung tùy chọn với CRM, Chấm công và Workflow. WebP thay GIF khi người dùng giảm chuyển động hoặc chiều rộng tối đa 360 px.
+- Bản xem trước dùng cùng giao diện trên bảy ứng dụng. Mười tình huống thử nghiệm riêng chỉ lưu trên máy, tách khỏi bốn tình huống mô phỏng trong Hồ sơ công trình.
 
 ## Ghép mã CRM bằng tệp mẫu
 

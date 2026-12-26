@@ -54,6 +54,7 @@ import {
 } from "./Agenda";
 import { RoomPages } from "./RoomPages";
 import { useDesk } from "./rooms/context";
+import { TaskMascot } from "../crm/TaskMascot";
 import { Look } from "./rooms/Look";
 import { when } from "./rooms/parts";
 import { findIn, textOf } from "../../lib/group/chat-view";
@@ -457,7 +458,8 @@ function Assistant({
   request: (s: string) => void;
   reset: () => void;
 }) {
-  const name = useDesk()?.me.name;
+  const desk = useDesk();
+  const name = desk?.me.name;
   const rooms = roomsFor(v, name),
     waiting = rooms.filter((r) => r.review),
     open = items.filter((w) => !w.done),
@@ -527,7 +529,8 @@ function Assistant({
         </div>
         {home ? (
           <>
-            <div className="cw-hero">
+            <div className="cw-hero vk-chat-cover">
+              <TaskMascot action="message" portable={desk?.portable ?? false} />
               <small>VINAKIN · {titles[v.position]}</small>
               <h2>Tổng quan hôm nay</h2>
               <p>
@@ -598,11 +601,12 @@ function Assistant({
           </>
         ) : !questions.length ? (
           <div className="cw-welcome">
-            <h2>Hôm nay bạn cần tra cứu gì?</h2>
-            <p>
-              Chọn câu hỏi hoặc nhập tên công trình. Trợ lý tìm theo từ khóa
-              trong dữ liệu demo bạn được xem.
-            </p>
+            <section className="vk-guide-cover">
+              <small>VinaKIN · Trợ lý</small>
+              <h2>Hôm nay bạn cần tra cứu gì?</h2>
+              <TaskMascot action="message" portable={desk?.portable ?? false} />
+            </section>
+            <p>Chọn câu hỏi hoặc nhập tên công trình. Trợ lý tìm theo từ khóa trong dữ liệu demo bạn được xem.</p>
             <div className="cw-suggestions">
               {[
                 "Công trình nào đang có rủi ro?",

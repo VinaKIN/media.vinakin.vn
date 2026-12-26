@@ -31,6 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const app = bar?.closest(".app");
   if (!app || !bar || !trigger || !title || !tools || !user || !mode || !bell) return;
   app.classList.add("vn-marketing");
+  installCalendarMascot();
   bar.classList.add("vn-head");
   const brand = document.createElement("div");
   brand.className = "vn-brand";
@@ -90,3 +91,43 @@ document.addEventListener("DOMContentLoaded", () => {
   small.addEventListener("change", organize);
   organize();
 });
+
+// The dashboard replaces the contents of greetZ on each refresh.
+// Enhance that one image without changing navigation or the sign-in flow.
+function installCalendarMascot() {
+  const host = document.getElementById("greetZ");
+  if (!host) return;
+  const key = "vk.ui.mascot.hidden.v1";
+  const motion = matchMedia("(prefers-reduced-motion: no-preference) and (min-width: 361px)");
+  let hidden = false;
+  const button = document.createElement("button");
+  button.className = "vk-character-toggle";
+  button.type = "button";
+  function render() {
+    const image = host?.querySelector<HTMLImageElement>("img.gm");
+    if (!host || !image) return;
+    const label = hidden ? "Hiện linh vật VinaKIN" : "Ẩn linh vật VinaKIN";
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12Q12 -5 22 12Q12 29 2 12Z"/><circle cx="12" cy="12" r="3"/>' + (hidden ? "" : '<path d="M3 3L21 21"/>') + '</svg>';
+    host.dataset.vkCover = hidden ? "off" : "on";
+    const file = "assets/mascot2/actions/calendar." + (!hidden && motion.matches ? "gif" : "webp");
+    if (image.getAttribute("src") !== file) image.src = file;
+    image.dataset.action = "calendar";
+    if (!host.contains(button)) host.append(button);
+  }
+  function sync() {
+    try { hidden = localStorage.getItem(key) === "1"; } catch { /* keep the session setting */ }
+    render();
+  }
+  button.addEventListener("click", () => {
+    hidden = !hidden;
+    try { localStorage.setItem(key, hidden ? "1" : "0"); } catch { /* private browsing */ }
+    render();
+  });
+  new MutationObserver(render).observe(host, { childList: true });
+  motion.addEventListener("change", render);
+  window.addEventListener("storage", sync);
+  window.addEventListener("pageshow", sync);
+  sync();
+}

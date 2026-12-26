@@ -373,6 +373,9 @@ export function OrderPanel() {
           {id}　·　{who(o.sale)}
         </small>
         <h2>{o.name}</h2>
+        <button type="button" className="ts-btn" onClick={() => nav({
+          tab: "projects", unit: id, q: "", view: "", metric: "",
+        })}>Hồ sơ công trình <ChevronRight size={16} /></button>
         <div className="ts-between">
           <b>{cash(o.total)}</b>
           <Pill tone={late(o, today) ? "red" : "blue"}>

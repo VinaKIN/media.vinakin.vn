@@ -2,7 +2,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useSetting } from "./Appearance";
 
-export type MascotAction = "sales" | "clock" | "tasks";
+export type MascotAction = "sales" | "clock" | "tasks" | "profile" | "payslip" | "message" | "calendar";
 
 // Store the display preference only. It must never affect role, filters or data.
 export function TaskMascot({ action, portable }: { action: MascotAction; portable: boolean }) {

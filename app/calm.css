@@ -1,0 +1,84 @@
+/* Bảng màu sáng dùng chung. Thanh đầu, KPI, màu trạng thái và bản in giữ màu riêng. */
+@media screen {
+  #vk-picker .vk-desk-links {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--pick-border);
+    padding-top: 8px;
+  }
+  #vk-picker .vk-desk-links a {
+    min-height: 42px;
+    display: flex;
+    flex: 1 1 140px;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    color: var(--pick-active);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 9px;
+    background: var(--pick-selected);
+  }
+  #vk-picker .vk-desk-links a:hover { text-decoration: underline; }
+
+  body:has(.shell.light:is(.hr, .vn-business, .ts), .vc-app.vc-day),
+  html[data-theme="light"][data-lv]:has(.vn-marketing) {
+    --bg-surface-light: #e9edf1;
+  }
+
+  :root .shell.light:is(.hr, .vn-business, .ts),
+  :root .vc-app.vc-day,
+  html[data-theme="light"][data-lv] .vn-marketing {
+    --vk-canvas: var(--bg-surface-light);
+    --vk-card: #f8f9fb;
+    --vk-surface: var(--vk-card);
+    --vk-line: #dbe2ea;
+    background-color: var(--vk-canvas);
+  }
+
+  :root .shell.light:is(.hr, .vn-business, .ts) > aside,
+  .vc-app.vc-day .cw-rail,
+  html[data-theme="light"][data-lv] .vn-marketing .sb {
+    --vk-rail: var(--vk-card);
+    --vk-rail-line: var(--vk-line);
+  }
+
+  :root .shell.light.hr {
+    --cc-card: var(--vk-card);
+    --cc-line: var(--vk-line);
+    --h-field: var(--vk-line);
+  }
+
+  :root .shell.light.vn-business .panel:not(.metric) {
+    border-color: var(--line);
+  }
+
+  :root .shell.light.ts {
+    --ts-tile: var(--vk-card);
+    --ts-head: var(--vk-card);
+  }
+
+  :root .vc-app.vc-day {
+    --cw-panel: var(--vk-card);
+    --cw-raised: var(--vk-card);
+  }
+
+  .vc-app.vc-day :is(.cw-suggestions, .cw-card, .cw-item) {
+    border-color: var(--cw-line);
+  }
+
+  html[data-theme="light"][data-lv] .vn-marketing {
+    --card: var(--vk-card);
+    --line: var(--vk-line);
+    --border-a: var(--vk-line);
+    --lv-bd1: var(--vk-line);
+    --lv-bd2: var(--vk-line);
+  }
+
+  html[data-theme="light"][data-lv] .vn-marketing :is(.card, .post, .alertbar, .stats) {
+    background-color: var(--card);
+    border-color: var(--line);
+  }
+}
