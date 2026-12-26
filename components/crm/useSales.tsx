@@ -218,7 +218,12 @@ function useModel({ role, slug, portable, initial }: Props) {
         throw Error("Không đọc được dữ liệu. Đã khóa ghi để bảo vệ dữ liệu.");
       if (get(customerKey) !== customers)
         throw Error("Hồ sơ khách vừa thay đổi. Vui lòng tải lại.");
-      const next = (Array.isArray(input) ? input : [input]).reduce(
+        const commands = Array.isArray(input) ? input : [input];
+        const version = db.settings?.companyVersion ?? 1;
+        const needsReview = (cmd: Command) => (cmd.action === "send" || cmd.action === "confirm") && version > 1 && db[cmd.id]?.companyVersion !== version;
+        const company = db.settings?.company;
+        if (commands.some(needsReview) && !window.confirm(["Xác nhận mẫu in công ty v" + version + " trước khi phát hành", company?.name,company?.address,company?.taxId,company?.phone,company?.email,company?.bank,company?.footer].filter(Boolean).join("\n"))) return false;
+        const next = commands.map(cmd=>needsReview(cmd)?{...cmd,reviewedVersion:version}:cmd).reduce(
         (prev, cmd) => execute(base, prev, role, cmd, demoNow),
         delta,
       );

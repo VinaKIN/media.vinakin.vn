@@ -7,6 +7,7 @@ const defaults = [
   "business",
   "marketing",
   "chat",
+  "settings",
 ];
 
 export function readPins(value: string | null, allowed: string[]) {

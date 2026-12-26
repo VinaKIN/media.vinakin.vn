@@ -310,6 +310,7 @@ function Shell({
           <span>{names[app]}</span>
         </SuiteBrand>
         <HeaderTools
+          center={portable ? "settings.html" : "/settings"}
           light={light}
           toggle={toggle}
           search={{

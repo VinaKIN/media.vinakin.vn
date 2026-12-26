@@ -68,6 +68,7 @@ type Tools = {
   present?: Action;
   create?: Action;
   settings?: Action;
+  center?: string;
   bell?: ReactNode;
   account?: ReactNode;
   extras?: ReactNode;
@@ -79,6 +80,7 @@ export function HeaderTools({
   present,
   create,
   settings,
+  center,
   bell,
   account,
   extras,
@@ -101,6 +103,7 @@ export function HeaderTools({
         {style === "vn-find" && !menu && <kbd>Ctrl K</kbd>}
       </button>
     );
+  const globalSettings = center ? {label:"Thiết lập hệ thống",run:()=>location.assign(center)} : undefined;
   return (
     <div className="vn-tools">
       {item(search, <Search size={18} />, "vn-find")}
@@ -108,7 +111,14 @@ export function HeaderTools({
       <ThemeButton light={light} toggle={toggle} className="vn-mode" />
       {item(create, <PlusCircle size={19} />)}
       {bell}
-      {item(settings, <Settings size={19} />)}
+      {globalSettings && settings ? <>
+        <button type="button" title="Thiết lập" aria-label="Thiết lập" popoverTarget={id+"-settings"}><Settings size={19}/></button>
+        <div className="vn-panel" popover="auto" id={id+"-settings"} onClick={e=>e.currentTarget.hidePopover()}>
+          <strong>Thiết lập</strong>
+          <button type="button" onClick={settings.run}>{settings.label==="Thiết lập"?"Thiết lập phân hệ":settings.label}</button>
+          <button type="button" onClick={globalSettings.run}>{globalSettings.label}</button>
+        </div>
+      </> : item(settings ?? globalSettings, <Settings size={19} />)}
       <button
         type="button"
         aria-label="Chức năng khác"
@@ -137,6 +147,7 @@ export function HeaderTools({
           </button>
           {item(create, <PlusCircle size={18} />, "", true)}
           {item(settings, <Settings size={18} />, "", true)}
+          {item(globalSettings, <Settings size={18} />, "", true)}
         </div>
         {extras}
       </div>

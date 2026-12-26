@@ -1025,6 +1025,7 @@ function Shell() {
           </button>
         </SuiteBrand>
         <HeaderTools
+          center={present ? undefined : portable ? "settings.html" : "/settings"}
           light={light}
           toggle={toggle}
           search={{ label: "Tìm nhân viên, đơn từ…", run: () => show({ type: "search" }) }}

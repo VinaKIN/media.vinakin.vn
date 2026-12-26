@@ -87,6 +87,9 @@ const chat = standalone("scripts/chat.tsx", "VINAKIN CHAT", [
 if (original !== updated) writeFileSync("index.html", updated);
 writeFileSync("business.html", html);
 writeFileSync("chat.html", chat);
+writeFileSync("settings.html", standalone("scripts/settings.tsx", "Thiết lập · VinaKIN", [
+  ...foundation, ...appearance, "app/settings/center.css",
+]));
 const hr = standalone("scripts/hr.tsx", "Nhân sự · VinaKIN", [...foundation, ...appearance, "app/hr/hr.css", "app/mascot.css"]).replace(
   "</head>",
   '<meta name="theme-color" content="#0B2545"><link rel="manifest" href="hr.webmanifest"><link rel="apple-touch-icon" href="assets/logo/hr-192.png"></head>',

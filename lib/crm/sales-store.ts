@@ -358,6 +358,8 @@ export type Action =
   | "restore"
   | "purge";
 export type Command = {
+  reviewedVersion?: number;
+  bankRequest?: { proposedBy: "finance"; fromVersion: number; target: string; id: number };
   conversion?: Conversion;
   quickSegment?: string;
   action: Action;
@@ -512,6 +514,9 @@ export function execute(
     reason = c.reason?.trim() ?? "",
     a = c.action,
     data = { ...c.data };
+  const printVersion = db.settings?.companyVersion ?? 1;
+  if ((a === "send" || a === "confirm") && printVersion > 1 && before?.companyVersion !== printVersion)
+    ensure(c.reviewedVersion === printVersion, "Hãy xem lại thông tin công ty trước khi phát hành.");
   ensure(
     !Object.hasOwn(Object.prototype, c.id) &&
       /^[\p{L}\d_~-]{1,60}$/u.test(c.id),
@@ -1117,6 +1122,17 @@ export function execute(
       );
     }
     if (kind === "config") {
+      if (data.company && JSON.stringify(data.company) !== JSON.stringify(before?.company)) {
+        if (data.company.bank !== (before?.company?.bank ?? "")) {
+          const request = c.bankRequest;
+          ensure(role === "director" && request?.proposedBy === "finance" &&
+            request.fromVersion === printVersion && request.target === data.company.bank &&
+            Number.isInteger(request.id) && request.id > 0 && /^Tài khoản mẫu [ABC]$/.test(request.target),
+            "Cần phiếu tài khoản mẫu do Kế toán trình và Giám đốc duyệt.");
+        }
+        if (r.originalCompany === undefined) r.originalCompany = before?.company ?? null;
+        r.companyVersion = printVersion + 1;
+      }
       const t = r.limits!;
       ensure(
         t.director === null || t.director >= (t.manager ?? 0),
@@ -1496,6 +1512,8 @@ export function execute(
       sender: undefined,
       creator: role,
       sent: undefined,
+        company: undefined,
+        companyVersion: undefined,
       response: undefined,
       reason: undefined,
       date: day,
@@ -1873,6 +1891,10 @@ export function execute(
       r.reason = reason;
     }
   } else throw Error("Lệnh không hợp lệ.");
+  if ((a === "send" && r.kind === "quote") || (a === "confirm" && r.kind === "order")) {
+    r.company = db.settings.company;
+    r.companyVersion = printVersion;
+  }
   put(r);
   views.set(output, view);
   // Erasing a person also clears what the change log kept about them.

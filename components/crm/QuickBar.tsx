@@ -473,6 +473,7 @@ function SettingsPanel() {
   return (
     <>
       <Title id="vk-settings">Cài đặt</Title>
+      {m.portable && <Entry title="Thiết lập hệ thống" info="Doanh nghiệp, phân quyền và chạy thử quy định" href="settings.html" />}
       <Entry
         title="Mở trang Thiết lập"
         info={

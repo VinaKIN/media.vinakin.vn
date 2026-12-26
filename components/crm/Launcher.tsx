@@ -7,6 +7,7 @@ import {
   MessagesSquare,
   Pin,
   Search,
+  Settings,
   WalletCards,
   Workflow,
   X,
@@ -46,14 +47,16 @@ export function LauncherMenu({
   light = false,
   chat = false,
   hr = false,
+  center = false,
   suite,
-  previews = portable || hr || !!suite,
+  previews = portable || hr || !!suite || center,
 }: {
   marketing?: boolean;
   portable?: boolean;
   light?: boolean;
   chat?: boolean;
   hr?: boolean;
+  center?: boolean;
   suite?: "people" | "workflow" | "payroll";
   previews?: boolean;
 }) {
@@ -72,7 +75,7 @@ export function LauncherMenu({
       info: "Khách hàng và doanh số",
       Icon: BriefcaseBusiness,
       href: portable ? "business.html" : "/crm/workspace",
-      current: !marketing && !chat && !hr && !suite,
+      current: !marketing && !chat && !hr && !suite && !center,
     },
     {
       id: "chat",
@@ -210,6 +213,7 @@ export function LauncherMenu({
           >
             <p>Nhân sự &amp; công việc</p>
             {extra.map((app) => item(app, true))}
+            {item({ id: "settings", label: "Thiết lập", info: "Quản trị hệ thống", Icon: Settings, href: portable ? "settings.html" : "/settings", current: center }, true)}
           </section>
         )}
       </section>

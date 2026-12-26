@@ -68,7 +68,7 @@ export function Company() {
           onSave={(f) => {
             const company = {
               ...Object.fromEntries(
-                companyFields.map(([k]) => [k, read(f, k)]),
+                companyFields.map(([k]) => [k, k === "bank" ? c?.bank ?? "" : read(f, k)]),
               ),
               logo: f.has("logo"),
             } as unknown as NonNullable<Row["company"]>;
@@ -83,7 +83,8 @@ export function Company() {
         >
           <p>Đây là trang công khai. Chỉ nhập thông tin mẫu khi dùng thử.</p>
           <div className="sx-fields">
-            {companyFields.map(([k, label]) => (
+            <a href={m.portable?"settings.html#company":"/settings#company"}>Tài khoản nhận tiền · Kế toán trình, Giám đốc duyệt</a>
+            {companyFields.filter(([k])=>k!=="bank").map(([k, label]) => (
               <Field
                 key={k}
                 name={k}

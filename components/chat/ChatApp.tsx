@@ -88,6 +88,7 @@ export default function ChatApp({
           <h1>VINAKIN CHAT</h1>
         </SuiteBrand>
         <HeaderTools
+          center={live ? undefined : portable ? "settings.html" : "/settings"}
           light={light}
           toggle={toggleTheme}
           search={

@@ -34,9 +34,7 @@ function SampleLogo() {
     </svg>
   );
 }
-export function Letterhead() {
-  const m = useSales(),
-    c = m.db.settings?.company;
+export function Letterhead({company:c}:{company?: Row["company"]}) {
   return (
     <div className={"pr-head" + (c?.logo ? " marked" : "")}>
       {c?.logo && <SampleLogo />}
@@ -71,7 +69,9 @@ export function Paper({
     look = view ?? printOf(m.db.settings, kind),
     on = (column: string) => !look.hide.includes(column),
     client = m.db[r.customer ?? ""],
-    company = m.db.settings?.company,
+    issued = (r.kind === "quote" && !!r.sent) || (r.kind === "order" && (r.reservation !== undefined || ["Đã xác nhận","Đã giao"].includes(r.status))),
+    config = m.db.settings,
+    company = !issued ? config?.company : r.companyVersion ? r.company : config?.originalCompany === undefined ? config?.company : config.originalCompany ?? undefined,
     x = totals(r.lines ?? [], r.discount),
     quote = kind === "quoteShort" || kind === "quoteFull",
     full = kind === "quoteFull",
@@ -159,7 +159,8 @@ export function Paper({
     taxId = r.taxId || client?.taxId;
   return (
     <section className="sx-document sx-paper">
-      <Letterhead />
+      <Letterhead company={company} />
+      <small>Mẫu công ty v{issued ? r.companyVersion ?? 1 : config?.companyVersion ?? 1}</small>
       <h3>
         {quote ? "Báo giá" : printNames[kind]} {r.id}
       </h3>
@@ -220,7 +221,7 @@ export function Paper({
           <p>
             Tài khoản nhận:{" "}
             {company?.bank ||
-              "Chưa khai báo. Giám đốc nhập ở Thiết lập › Công ty."}
+              "Chưa khai báo trong phiên bản này."}
             <br />
             Nội dung chuyển khoản: {r.id}
           </p>

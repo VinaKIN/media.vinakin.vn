@@ -285,6 +285,10 @@ const importRun = z.object({
   words: money.optional(),
 });
 export type ImportRun = z.infer<typeof importRun>;
+const stationery = z.object({
+  name: text, address: text, taxId: text, phone: text, email: text,
+  bank: text, footer: text, logo: z.boolean().optional(),
+});
 export const entity = z.strictObject({
   kind: z.enum(kinds),
   id: text.min(1),
@@ -508,18 +512,10 @@ export const entity = z.strictObject({
   intake: intake.optional(),
   tiers: tiers.optional(),
   lists: z.partialRecord(z.enum(listKeys), pickList).optional(),
-  company: z
-    .object({
-      name: text,
-      address: text,
-      taxId: text,
-      phone: text,
-      email: text,
-      bank: text,
-      footer: text,
-      logo: z.boolean().optional(),
-    })
-    .optional(),
+  company: stationery.optional(),
+  // Preserve the letterhead of documents issued before versioning began.
+  originalCompany: stationery.nullable().optional(),
+  companyVersion: money.optional(),
   imports: z.array(importRun).max(30).optional(),
   phone2: text.optional(),
   // The day the goods of a confirmed order stop being held without question.

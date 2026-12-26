@@ -64,16 +64,26 @@ document.addEventListener("DOMContentLoaded", () => {
   panel.innerHTML = "<strong>Chức năng khác</strong>";
   more.popoverTargetElement = panel;
   user.before(more);
+  const gear = document.createElement("button");
+  gear.type = "button";
+  gear.title = "Thiết lập hệ thống";
+  gear.setAttribute("aria-label", gear.title);
+  const destination = new URL("settings.html", document.baseURI);
+  gear.onclick = () => location.assign(destination);
   tools.append(panel);
   const small = matchMedia("(max-width: 760px)");
   function organize() {
     if (small.matches) {
+      gear.textContent = gear.title;
+      panel.append(gear);
       panel.append(mode!);
       if (help) panel.append(help);
     } else {
       panel.hidePopover();
       bell!.before(mode!);
       if (help) more.before(help);
+      gear.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 2h4l.7 2.6 2.2 1.2 2.6-.6 2 3.5-1.9 2v2.6l1.9 2-2 3.5-2.6-.6-2.2 1.2L14 22h-4l-.7-2.6-2.2-1.2-2.6.6-2-3.5 1.9-2v-2.6l-1.9-2 2-3.5 2.6.6 2.2-1.2Z"/><circle cx="12" cy="12" r="3.4"/></svg>';
+      more.before(gear);
     }
   }
   panel.addEventListener("click", () => panel.hidePopover());
