@@ -10,7 +10,7 @@ import {
   segmentMinutes,
   visibleSites,
 } from "./logic/projects";
-import { direct, period, stamp, workday } from "./logic/calendar";
+import { attendance, direct, period, stamp, workday } from "./logic/calendar";
 import { Panel, Drawer, Grid, Empty, field, useHr, uid, num, OrgSelect } from "./ui";
 
 const hours = (m: number) => num(m / 60) + " h";
@@ -20,8 +20,7 @@ export function Resources() {
   const max = Math.max(1, ...totals.flatMap((t) => [t.planned, t.used]));
   const groups = Object.entries(organs)
     .flatMap(([org, label]) => {
-      const list = rows.filter((r) => r.p.org === org && r.scheduled > r.leave);
-      const present = list.filter((r) => r.arrive);
+      const { required: list, inside: present } = attendance(rows.filter((r) => r.p.org === org));
       const onTime = present.filter((r) => !r.late);
       return list.length
         ? [
@@ -109,11 +108,70 @@ export function Resources() {
   );
 }
 
+function SiteLink({ site }: { site: string }) {
+  const { db, save, busy } = useHr();
+  const link = db.siteLinks?.findLast((x) => x.site === site);
+  const [customer, cust] = useState(link?.customer ?? ""),
+    [order, setOrder] = useState(link?.order ?? ""),
+    [deal, setDeal] = useState(link?.deal ?? ""),
+    [checked, tick] = useState(false);
+  return (
+    <details>
+      <summary>Đối chiếu mã với CRM</summary>
+      <div className="h-fields">
+        <label>
+          Mã khách
+          <input
+            value={customer}
+            onChange={(e) => {
+              cust(e.target.value);
+              tick(false);
+            }}
+          />
+        </label>
+        <label>
+          Mã cơ hội
+          <input
+            value={deal}
+            onChange={(e) => {
+              setDeal(e.target.value);
+              tick(false);
+            }}
+          />
+        </label>
+        <label>
+          Mã đơn hàng
+          <input
+            value={order}
+            placeholder="ĐH-1201"
+            onChange={(e) => {
+              setOrder(e.target.value);
+              tick(false);
+            }}
+          />
+        </label>
+      </div>
+      <label>
+        <input type="checkbox" checked={checked} onChange={(e) => tick(e.target.checked)} /> Đã đối chiếu các
+        mã trên hồ sơ CRM
+      </label>
+      <button
+        type="button"
+        disabled={!checked || busy}
+        onClick={() =>
+          save({ action: "siteLink", site, customer, order, deal, checked }, "Đã ghi phiên bản tham chiếu.")
+        }
+      >
+        Ghi mã đối chiếu
+      </button>
+    </details>
+  );
+}
 export function ProjectHub() {
   const { db, me, overlay, show, hr, role, rows, save, staff, selected, today, from, to, label, portable } =
     useHr();
-  const crm = (page: "customers" | "orders", value: string) => {
-    if (!value || !/^[a-z0-9_-]{1,90}$/i.test(value)) return value || "—";
+  const crm = (page: "customers" | "orders" | "deals", value: string) => {
+    if (!value || !/^[a-zđ0-9_-]{1,90}$/i.test(value)) return value || "—";
     const href = (portable ? "business.html#crm-" : "/crm/") + page + "?view=" + encodeURIComponent(value);
     return (
       <a className="h-link" href={href} title="Mở theo mã hồ sơ CRM">
@@ -126,6 +184,7 @@ export function ProjectHub() {
   const totals = projectTotals(db, rows);
   const [mode, pick] = useState("Danh mục"),
     [id, choose] = useState(overlay?.id ?? "");
+  const linked = db.siteLinks?.findLast((x) => x.site === id);
   const point = sites.find((p) => p.id === id),
     data = totals.find((t) => t.site.id === id);
   const options = [
@@ -239,10 +298,16 @@ export function ProjectHub() {
                 {point.address} · QR {point.qr} · {stamp(point.from)} – {stamp(point.to)}
               </span>
               <span>
-                {point.item} · Khách {crm("customers", point.customer)} · Đơn {crm("orders", point.order)} · Phụ
-                trách {point.contact || "—"}
+                {point.item} · Khách {crm("customers", linked?.customer ?? point.customer)} · Đơn{" "}
+                {crm("orders", linked?.order ?? point.order)} · Cơ hội {crm("deals", linked?.deal ?? "")} ·
+                Phụ trách {point.contact || "—"}
               </span>
-              <small>Liên kết dùng mã hồ sơ CRM trên cùng trình duyệt. Mã minh họa có thể chưa có hồ sơ.</small>
+              <small>
+                {linked
+                  ? "Mã đã được Nhân sự đối chiếu."
+                  : "Mã minh họa chưa xác minh. Chưa xuất nhân công cho đơn này."}
+              </small>
+              {hr && <SiteLink key={id} site={id} />}
               <button type="button" onClick={() => pick("Phân bổ")}>
                 Mở lịch và nhật ký công việc
               </button>
@@ -304,7 +369,9 @@ export function ProjectHub() {
               <div className="h-note" key={k}>
                 {k} ·{" "}
                 <b>
-                  {hours(logs.filter((s) => s.activity === k).reduce((total, s) => total + segmentMinutes(s), 0))}
+                  {hours(
+                    logs.filter((s) => s.activity === k).reduce((total, s) => total + segmentMinutes(s), 0),
+                  )}
                 </b>
               </div>
             ))}
@@ -503,7 +570,12 @@ export function Journal() {
         {hours(Math.abs(a.left))}
       </div>
       {a.list.map((s) => (
-        <button type="button" key={s.id} className="h-line" onClick={() => show({ type: "journal", id: s.id })}>
+        <button
+          type="button"
+          key={s.id}
+          className="h-line"
+          onClick={() => show({ type: "journal", id: s.id })}
+        >
           <ClipboardList size={16} />
           <div>
             <b>
@@ -614,8 +686,8 @@ export function Reconcile() {
         ))}
       </div>
       <p className="h-note">
-        Khác giờ Excel chỉ là tín hiệu kiểm tra. Mở tên nhân viên để xem ngày công. Nhân viên giải trình bằng đơn
-        của mình.
+        Khác giờ Excel chỉ là tín hiệu kiểm tra. Mở tên nhân viên để xem ngày công. Nhân viên giải trình bằng
+        đơn của mình.
       </p>
       <Grid
         heads={["Nhân viên", "Ngày", "Hợp lệ", "Excel", "Phân bổ", "Cần xem", "Xử lý"]}
@@ -647,9 +719,16 @@ export function Reconcile() {
               <button
                 type="button"
                 key="form"
-                onClick={() => show({ type: "form", day: r.d, kind: "CAP_NHAT_CONG" })}
+                onClick={() =>
+                  show({
+                    type: "form",
+                    day: r.d,
+                    kind: "CAP_NHAT_CONG",
+                    tab: compare?.mismatch ? 1 : undefined,
+                  })
+                }
               >
-                Giải trình
+                {compare?.mismatch ? "Lập đơn từ chênh lệch" : "Giải trình"}
               </button>
             ) : role === "hr" ? (
               "Chờ nhân viên"

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { X, Inbox } from "lucide-react";
 import { organs, kinds, type Kind, type Command, type Employee, type Org } from "./types";
+import { grants, usable } from "./logic/access";
 import { roleOf, visible, workday, range, endMonth, period, vietnam } from "./logic/calendar";
 import { fold } from "./logic/import";
 import { persist, type Snapshot } from "./storage";
@@ -25,6 +26,7 @@ export const screens = {
   requests: "Đơn từ",
   approval: "Phê duyệt",
   leaves: "Tổng hợp ngày nghỉ",
+  otYear: "Tổng hợp làm thêm",
   plan: "Kế hoạch nghỉ phép",
   reports: "Tất cả báo cáo",
   schedule: "Lịch gửi báo cáo",
@@ -65,6 +67,8 @@ export type Overlay = {
     | "menu"
     | "calendar";
   id?: string;
+  tab?: number;
+  unit?: string;
   mode?: "office" | "trip";
   half?: "Sáng" | "Chiều";
   day?: string;
@@ -113,7 +117,17 @@ export function useModel(
   const [route, move] = useState(() => locationState(initial)),
     [term, search] = useState("");
   const [actor, switchActor] = useState(() => sessionStorage.getItem("hr.actor") ?? "VNK03");
-  const [overlay, setOverlay] = useState<Overlay>(),
+  const [overlay, setOverlay] = useState<Overlay | undefined>(() => {
+      const site = new URLSearchParams(location.hash.split("?")[1] ?? "").get("site");
+      if (
+        site &&
+        route.page === "home" &&
+        /^[a-z0-9_-]{1,90}$/i.test(site) &&
+        grants(snapshot.db, actor, "Hồ sơ", "Xem")
+      )
+        return { type: "projects", id: site };
+      return undefined;
+    }),
     [info, notice] = useState(""),
     [busy, saving] = useState(false);
   function show(item?: Overlay) {
@@ -129,7 +143,7 @@ export function useModel(
   const me =
       db.employees.find((p) => p.id === actor && p.active) ?? db.employees.find((p) => p.id === "VNK03")!,
     role = roleOf(me.id);
-  const staff = visible(db, me.id);
+  const staff = usable(db, me.id, today) ? visible(db, me.id) : [];
   const selected = staff.filter(
     (p) =>
       (!filter.org || p.org === filter.org) &&
@@ -146,7 +160,11 @@ export function useModel(
     (f) =>
       (f.status !== "Nháp" || f.employee === me.id) &&
       (selected.some((p) => f.employee === p.id) ||
-        (role === "accountant" && f.steps.includes(role) && !term && !filter.org)) &&
+        (!term &&
+          !filter.org &&
+          (f.flow
+            ? f.flow.some((s) => s.person === me.id && !s.blocked)
+            : role === "accountant" && f.steps.includes(role)))) &&
       (!filter.kind || filter.kind === f.kind) &&
       (!filter.from || (f.to >= from && f.from <= to)) &&
       (!filter.shift || db.employees.some((e) => e.id === f.employee && e.shift === filter.shift)),
@@ -174,13 +192,23 @@ export function useModel(
     if (!replace) window.scrollTo(0, 0);
   }
   function change(id: string) {
-    if (!db.employees.some((p) => p.id === id && p.active)) return;
+    if (!usable(db, id, today)) return;
     sessionStorage.setItem("hr.actor", id);
     switchActor(id);
     search("");
     show(undefined);
     notice("");
-    go(page === "audit" || page === "settings" || page === "devices" || page === "approval" ? "home" : page);
+    if (
+      page === "home" ||
+      page === "punch" ||
+      page === "audit" ||
+      page === "settings" ||
+      page === "devices" ||
+      page === "approval"
+    ) {
+      const mine = roleOf(id) === "employee" || window.matchMedia("(max-width: 767px)").matches;
+      go(mine && !db.system?.hidden.includes("punch") ? "punch" : "home");
+    } else go(page);
   }
   function fail(error: unknown) {
     notice(
@@ -302,7 +330,7 @@ export function useHr() {
 }
 export const uid = () => crypto.randomUUID();
 export const money = (n: number) => n.toLocaleString("vi-VN") + " ₫";
-export const num = (n: number) => n.toLocaleString("vi-VN", { maximumFractionDigits: 4 });
+export { sampleNumber as num } from "./system-options";
 export function Avatar({ p }: { p: Employee }) {
   return (
     <span className="h-av" data-org={p.org}>
@@ -438,12 +466,14 @@ export function Drawer({
   onSubmit,
   submit,
   wide,
+  changed = false,
 }: {
   title: string;
   children: ReactNode;
   onSubmit?: (d: FormData) => void;
   submit?: string;
   wide?: boolean;
+  changed?: boolean;
 }) {
   const { busy, show, info } = useHr();
   const ref = useRef<HTMLDialogElement>(null);
@@ -455,7 +485,7 @@ export function Drawer({
     return () => el.close();
   }, []);
   function close() {
-    if (dirty && onSubmit) asking(true);
+    if ((dirty || changed) && onSubmit) asking(true);
     else show(undefined);
   }
   function send(e: FormEvent<HTMLFormElement>) {
@@ -516,9 +546,9 @@ export const bounds = (month: string) => ({
   from: month + "-01",
   to: endMonth(month),
 });
-export function OrgSelect({ value }: { value?: Org }) {
+export function OrgSelect({ value, onChange }: { value?: Org; onChange?: (v: string) => void }) {
   return (
-    <select name="org" defaultValue={value}>
+    <select name="org" defaultValue={value} onChange={(e) => onChange?.(e.target.value)}>
       {Object.entries(organs).map(([id, t]) => (
         <option value={id} key={id}>
           {t}

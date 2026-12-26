@@ -1,14 +1,28 @@
 import { useState } from "react";
 import { History, PencilLine } from "lucide-react";
-import { Drawer, Panel, field, useHr, type Page, num } from "./ui";
-import { organs, PolicySchema, type Policy, type Org } from "./types";
+import { Drawer, Panel, useHr, type Page, num } from "./ui";
+import type { Policy, Org } from "./types";
+import { organs } from "./types";
 import { stamp, vietnam } from "./logic/calendar";
-import { changedFields, impact, isRule, policyKeys, sections, type Rule } from "./logic/settings";
+import { changedFields, isRule, policyKeys, sections, type Rule } from "./logic/settings";
+import { ancestors, defaultOptions, defaultPolicy, effective } from "./logic/rules";
+import { impactOf } from "./logic/regulations";
+import type { Options } from "./attendance-options";
+import { initialOvertime, type Overtime } from "./overtime-options";
+import { OvertimeTabs, overtimeChanges } from "./OvertimeTabs";
+import { LeaveTabs, leaveChanges } from "./LeaveTabs";
+import { PunctualityTabs, punctualityChanges } from "./PunctualityTabs";
+import { initialPunctuality, type Punctuality } from "./punctuality-options";
+import { initialLeave, type LeaveOptions } from "./leave-options";
+import { AttendanceTabs } from "./AttendanceTabs";
+import { captions, choices } from "./RuleFields";
 import { actionNames } from "./storage";
+import { RequestRules, requestChanges } from "./RequestRules";
+import { defaultRequests, type RequestOptions } from "./request-options";
 
 const titles: Record<keyof Policy, string> = {
-  standard: "Công chuẩn tháng",
-  annual: "Phép năm cho hồ sơ mới (ngày)",
+  standard: "Công chuẩn nhập tay",
+  annual: "Phép năm mẫu (ngày)",
   longAbsence: "Cảnh báo vắng liên tục (ngày)",
   tolerance: "Dung sai mỗi đầu ca (phút)",
   weekday: "Ngày thường (%)",
@@ -45,7 +59,7 @@ const guide: Record<Rule, { text: string; notes: string[]; pages: [Page, string]
   overtime: {
     text: "Đối chiếu giờ gia công, vận chuyển và lắp đặt ngoài ca.",
     notes: [
-      "Giờ làm thêm tính theo phần giao giữa thời gian được duyệt và cặp mốc Vào/Ra hợp lệ.",
+      "Mặc định tính phần giao giữa đơn được duyệt và mốc hợp lệ. Áp dụng quy định theo ngày và đơn vị.",
       "Tách ngày thường, ngày nghỉ và ngày lễ. Hệ số mẫu dùng trên bảng công. Tiền lương chưa được tính ở đây.",
     ],
     pages: [
@@ -56,8 +70,8 @@ const guide: Record<Rule, { text: string; notes: string[]; pages: [Page, string]
   leave: {
     text: "Theo dõi quỹ phép và bàn giao việc khi vắng mặt.",
     notes: [
-      "Phép năm mẫu chỉ áp dụng khi tạo hồ sơ. Đơn chờ duyệt giữ chỗ trong quỹ phép, chỉ tính công sau khi duyệt đủ cấp.",
-      "Thứ Bảy tính nửa ngày. Nhắc báo trước hai ngày làm việc khi nghỉ phép năm, không lương hoặc kết hôn. Đơn nộp muộn vẫn được tiếp nhận.",
+      "Phép đã cộng, đã dùng, đang giữ và còn lại được đối chiếu theo năm. Đơn chỉ tính công khi đã duyệt đủ cấp và đủ quy định.",
+      "Lịch riêng và ngày lễ đã xác nhận áp dụng theo ngày hiệu lực. Hạn báo trước tính theo lịch làm việc.",
       "Kết hôn tối đa 3 ngày, con kết hôn tối đa 1 ngày, tính riêng với phép năm. Nghỉ từ một ngày có phân công cần bàn giao.",
     ],
     pages: [
@@ -90,52 +104,164 @@ const guide: Record<Rule, { text: string; notes: string[]; pages: [Page, string]
     ],
   },
 };
-function Example() {
+function Scope({
+  unit,
+  from,
+  change,
+}: {
+  unit: string;
+  from: string;
+  change: (unit: string, from: string) => void;
+}) {
   const { db } = useHr();
-  const [minutes, setMinutes] = useState("15");
   return (
-    <div className="hs-example">
+    <div className="hr-pair">
       <label>
-        Thử số phút trễ hoặc về sớm sau khi trừ thời gian đã duyệt
+        Phạm vi
+        <select value={unit} onChange={(e) => change(e.target.value, from)}>
+          <option value="">Toàn công ty</option>
+          {db.units?.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Ngày hiệu lực *
         <input
-          type="number"
-          min="0"
-          max="1440"
-          step="1"
-          value={minutes}
-          onChange={(e) => setMinutes(e.target.value)}
+          type="date"
+          required
+          min="2000-01-01"
+          max="2100-12-31"
+          value={from}
+          onChange={(e) => {
+            if (e.target.value && e.target.validity.valid) change(unit, e.target.value);
+          }}
         />
       </label>
-      <output>
-        {minutes && Number.isInteger(+minutes) && +minutes >= 0 && +minutes <= 1440
-          ? "Cần đối chiếu " + Math.max(0, +minutes - db.policy.tolerance) + " phút"
-          : "Nhập từ 0 đến 1.440 phút"}
-      </output>
     </div>
   );
 }
+function describe(k: keyof Options, o: Options) {
+  const v = o[k],
+    none = "Chưa đặt";
+  if (typeof v === "boolean") return v ? "Bật" : "Tắt";
+  if (k === "targets") return o.targets.map((t) => t.key + " · " + num(t.days) + " công").join(", ") || none;
+  if (k === "layouts")
+    return (
+      (["detail", "summary"] as const)
+        .flatMap((s) =>
+          o.layouts[s]
+            ? [
+                (s === "detail" ? "Chi tiết" : "Tổng hợp") +
+                  " · " +
+                  o.layouts[s]!.map(
+                    (c) => c.label + (c.visible ? "" : " (ẩn)") + (c.formula ? " = " + c.formula : ""),
+                  ).join(", "),
+              ]
+            : [],
+        )
+        .join(" / ") || "Mặc định"
+    );
+  if (k === "machines")
+    return (
+      o.machines
+        .map((m) =>
+          [
+            m.id,
+            m.name,
+            m.brand,
+            m.site,
+            m.active ? "Đang dùng" : "Ngừng dùng",
+            ...m.codes.map((c) => c.code + " → " + (c.employee || "Chưa ghép")),
+          ].join(" · "),
+        )
+        .join(", ") || none
+    );
+  if (k === "qrCodes")
+    return (
+      o.qrCodes
+        .map((q) => q.site + " · " + q.token + " · " + (q.revoked ? "Thu hồi" : stamp(q.expires)))
+        .join(", ") || none
+    );
+  if (k === "methods")
+    return (
+      Object.entries(o.methods)
+        .map(
+          ([id, g]) =>
+            (({ qr: "QR", document: "Tài liệu", wifi: "Wi-Fi", face: "Khuôn mặt", review: "Quản lý" })[id] ??
+              id) +
+            " · " +
+            ([...g.units, ...g.people].join(", ") || "Tất cả"),
+        )
+        .join(" / ") || none
+    );
+  return choices[k]?.[String(v)] ?? String(v);
+}
+function changes(section: Rule, before: Policy, after: Policy, old?: Options, next?: Options) {
+  const keys: readonly (keyof Policy)[] =
+    section === "attendance" ? [...policyKeys.attendance, "remote"] : policyKeys[section];
+  const lines = changedFields(before, after)
+    .filter((k) => keys.includes(k))
+    .map((k) => titles[k] + " · " + display(before, k) + " → " + display(after, k));
+  if (old && next)
+    for (const k of Object.keys(captions) as (keyof Options)[])
+      if (JSON.stringify(old[k]) !== JSON.stringify(next[k]))
+        lines.push(captions[k] + " · " + describe(k, old) + " → " + describe(k, next));
+  return lines;
+}
 export function RulePage({ section }: { section: Rule }) {
-  const { db, go, hr, show, label } = useHr();
-  const p = db.policy,
+  const { db, go, hr, show, label, today } = useHr();
+  const [unit, setUnit] = useState(""),
+    [from, setFrom] = useState(today),
+    [tab, select] = useState(0);
+  const { current, policy, options, overtime, leave, punctuality, calculation, requests } = effective(
+      db,
+      unit,
+      from,
+    ),
+    edition = current[section];
+  const keys: readonly (keyof Policy)[] = policyKeys[section],
     meta = guide[section];
-  const keys: readonly (keyof Policy)[] = policyKeys[section];
-  const history = (db.policyHistory ?? [])
-    .map((v, i) => ({
-      ...v,
-      number: i + 2,
-      changes: changedFields(v.before, v.after).filter((k) => keys.includes(k)),
-    }))
-    .filter((v) => v.changes.length)
-    .reverse();
-  const last = history[0];
+  const legacy = (db.policyHistory ?? []).flatMap((v, i) => {
+    if (db.regulations?.history.some((r) => r.section === section && r.at === v.at && r.actor === v.actor))
+      return [];
+    const lines = changes(section, v.before, v.after);
+    return lines.length
+      ? [{ number: i + 2, by: actionNames[v.source], at: v.at, actor: v.actor, lines }]
+      : [];
+  });
+  const recent = (db.regulations?.history ?? [])
+    .filter((v) => v.section === section && ancestors(db, unit).includes(v.unit))
+    .map((v) => ({
+      number: v.version,
+      at: v.at,
+      actor: v.actor,
+      by: (db.units?.find((u) => u.id === v.unit)?.name ?? "Toàn công ty") + " · từ " + stamp(v.from),
+      lines: v.inherit
+        ? ["Trở lại kế thừa"]
+        : changes(section, v.priorPolicy, v.policy, v.priorOptions, v.options).concat(
+            overtimeChanges(v.priorOvertime, v.overtime),
+            leaveChanges(v.priorLeave, v.leave),
+            punctualityChanges(v.priorPunctuality, v.punctuality),
+            requestChanges(v.priorRequests, v.requests),
+          ),
+    }));
+  const history = [...legacy, ...recent].sort((a, b) => b.at.localeCompare(a.at) || b.number - a.number);
+  const scope = db.units?.find((u) => u.id === edition?.unit)?.name ?? "Toàn công ty";
   return (
     <div className="h-stack">
       <Panel
         title={sections[section]}
         action={
           hr ? (
-            <button className="h-main" onClick={() => show({ type: "settings", id: section })}>
-              <PencilLine size={15} /> Điều chỉnh
+            <button
+              className="h-main"
+              onClick={() => show({ type: "settings", id: section, unit, day: from, tab })}
+            >
+              <PencilLine size={15} />
+              Điều chỉnh
             </button>
           ) : (
             <small>Chỉ xem</small>
@@ -143,49 +269,64 @@ export function RulePage({ section }: { section: Rule }) {
         }
       >
         <div className="hs-body">
+          <Scope
+            unit={unit}
+            from={from}
+            change={(u, d) => {
+              setUnit(u);
+              setFrom(d);
+            }}
+          />
           <div className="hs-meta">
-            <span>Quy định mẫu · v{last?.number ?? 1}</span>
+            <span>
+              {unit && edition?.unit !== unit ? "Kế thừa" : "Riêng"} · {scope} · v
+              {edition?.version ?? legacy.at(-1)?.number ?? 1}
+            </span>
             <small>
-              {last
-                ? "Áp dụng từ " + stamp(vietnam(last.at)) + " · " + label(last.actor)
-                : "Thiết lập ban đầu"}
+              {edition ? "Từ " + stamp(edition.from) + " · " + label(edition.actor) : "Quy định mẫu"}
             </small>
           </div>
-          <p>{meta.text}</p>
-          <div className="hs-values">
-            {keys.map((k) =>
-              k === "radius" ? (
-                areas.map((a) => (
-                  <div key={a}>
-                    <small>{organs[a]}</small>
-                    <b>{p.radius[a]} m</b>
+          {section === "attendance" ? (
+            <AttendanceTabs {...{ policy, options, unit, from, tab, select }} />
+          ) : section === "overtime" ? (
+            <OvertimeTabs {...{ overtime, policy, tab, select }} />
+          ) : section === "leave" ? (
+            <LeaveTabs {...{ policy, tab, select, from }} o={leave ?? initialLeave(policy.holidays)} />
+          ) : section === "punctuality" ? (
+            <PunctualityTabs
+              {...{ tab, select }}
+              partial={calculation.partialShift}
+              tolerance={policy.tolerance}
+              o={punctuality}
+            />
+          ) : section === "requests" ? (
+            <RequestRules {...{ tab, select, from, unit }} o={requests} remote={policy.remote} />
+          ) : (
+            <>
+              <p>{meta.text}</p>
+              <div className="hs-values">
+                {keys.map((k) => (
+                  <div key={k}>
+                    <small>{titles[k]}</small>
+                    <b>{display(policy, k)}</b>
                   </div>
-                ))
-              ) : (
-                <div key={k} className={typeof p[k] === "boolean" || k === "holidays" ? "hs-full" : ""}>
-                  <small>{titles[k]}</small>
-                  <b>{display(p, k)}</b>
-                </div>
-              ),
-            )}
-          </div>
-          {section === "punctuality" && <Example />}
-          {section === "attendance" && (
-            <button className="hs-go" onClick={() => show({ type: "projects" })}>
-              Kiểm tra bán kính riêng · {db.sites?.length ?? 0} điểm
-            </button>
+                ))}
+              </div>
+            </>
           )}
           {section === "requests" && (
             <button className="hs-go" onClick={() => show({ type: "groups" })}>
               Mở nhóm đề xuất
             </button>
           )}
-          <h4>Tác động tới đâu</h4>
-          <ul>
-            {meta.notes.map((n) => (
-              <li key={n}>{n}</li>
-            ))}
-          </ul>
+          <details>
+            <summary>Tác động tới đâu</summary>
+            <ul>
+              {meta.notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          </details>
           <h4>Đang được dùng ở</h4>
           <div className="h-wrap">
             {meta.pages.map(([k, n]) => (
@@ -198,21 +339,20 @@ export function RulePage({ section }: { section: Rule }) {
       </Panel>
       <details className="h-box hs-history">
         <summary>
-          <History size={16} /> Lịch sử thay đổi ({history.length})
+          <History size={16} />
+          Lịch sử thay đổi ({history.length})
         </summary>
-        {!last && <p>Chưa có thay đổi ở mục này.</p>}
-        {history.map((v) => (
-          <div key={v.number}>
+        {!history.length && <p>Chưa có thay đổi ở mục này.</p>}
+        {history.map((v, i) => (
+          <div key={i}>
             <b>
-              v{v.number} · {label(v.actor)} · {actionNames[v.source]}
+              v{v.number} · {label(v.actor)} · {v.by}
             </b>
             <small>
               {stamp(vietnam(v.at))} · {vietnam(v.at).slice(11)}
             </small>
-            {v.changes.map((k) => (
-              <p key={k}>
-                {titles[k]} · {display(v.before, k)} → {display(v.after, k)}
-              </p>
+            {v.lines.map((line) => (
+              <p key={line}>{line}</p>
             ))}
           </div>
         ))}
@@ -220,135 +360,248 @@ export function RulePage({ section }: { section: Rule }) {
     </div>
   );
 }
+
 export function PolicyEditor() {
-  const { db, overlay, hr, save, notice, today } = useHr();
-  const [base] = useState(db);
-  const [review, check] = useState<Policy>();
-  const section = overlay?.id ?? "";
+  const { overlay, hr, today } = useHr(),
+    section = overlay?.id ?? "";
   if (!hr || !isRule(section)) return <Drawer title="Quy định">Bạn chưa có quyền chỉnh quy định.</Drawer>;
-  const p = base.policy,
-    keys: readonly (keyof Policy)[] = policyKeys[section];
-  const info = review && impact(base, review, today);
-  function submit(d: FormData) {
-    if (base.rev !== db.rev) return notice("Dữ liệu đã đổi. Đóng và mở lại để kiểm tra.");
+  return (
+    <Editor
+      section={section}
+      initial={{ unit: overlay?.unit ?? "", from: overlay?.day ?? today, tab: overlay?.tab ?? 0 }}
+    />
+  );
+}
+function Editor({
+  section,
+  initial,
+}: {
+  section: Rule;
+  initial: { unit: string; from: string; tab: number };
+}) {
+  const { db, notice, save, today } = useHr();
+  const [base] = useState(db);
+  const [unit, setUnit] = useState(initial.unit),
+    [from, setFrom] = useState(initial.from),
+    [tab, select] = useState(initial.tab);
+  const current = effective(base, unit, from);
+  const [policy, setPolicy] = useState(current.policy),
+    [options, setOptions] = useState(current.options);
+  const [overtime, setOvertime] = useState(current.overtime);
+  const [punctuality, setPunctuality] = useState(current.punctuality);
+  const [requests, setRequests] = useState(current.requests);
+  const patchRequests = (next: RequestOptions) => {
+    setRequests(next);
+    mark(true);
+    fail("");
+  };
+  const patchTime = (v: Partial<Punctuality>) => {
+    setPunctuality((o) => ({ ...o, ...v }));
+    mark(true);
+    fail("");
+  };
+  const patchOT = (next: Partial<Overtime>) => {
+    setOvertime({ ...overtime, ...next });
+    mark(true);
+    fail("");
+  };
+  const [leave, setLeave] = useState(() => current.leave ?? initialLeave(current.policy.holidays));
+  const patchLeave = (v: Partial<LeaveOptions>) => {
+    setLeave((o) => ({ ...o, ...v }));
+    mark(true);
+    fail("");
+  };
+  const [dirty, mark] = useState(false),
+    [inherit, reset] = useState(false);
+  const [review, check] = useState<ReturnType<typeof impactOf>>();
+  const [error, fail] = useState("");
+  const edit = (v: Partial<Policy>) => {
+    setPolicy({ ...policy, ...v });
+    mark(true);
+  };
+  const patch = (v: Partial<Options>) => {
+    setOptions({ ...options, ...v });
+    mark(true);
+  };
+  function change(u: string, d: string) {
+    if (dirty && unit !== u && !window.confirm("Đổi phạm vi và bỏ bản đang sửa?")) return;
+    if (unit !== u || !dirty) {
+      const next = effective(base, u, d);
+      setPolicy(next.policy);
+      setLeave(next.leave ?? initialLeave(next.policy.holidays));
+      setOptions(next.options);
+      setOvertime(next.overtime);
+      setPunctuality(next.punctuality);
+      setRequests(next.requests);
+      mark(false);
+      reset(false);
+    }
+    setUnit(u);
+    setFrom(d);
+    fail("");
+  }
+  const lines = changes(
+    section,
+    current.policy,
+    policy,
+    section === "attendance" ? current.options : undefined,
+    options,
+  ).concat(
+    section === "requests"
+      ? requestChanges(current.requests, requests)
+      : section === "punctuality"
+        ? punctualityChanges(current.punctuality, punctuality)
+        : section === "leave"
+          ? leaveChanges(current.leave ?? initialLeave(current.policy.holidays), leave)
+          : section === "overtime"
+            ? overtimeChanges(current.overtime, overtime)
+            : [],
+  );
+  const command = {
+    action: "regulation" as const,
+    section,
+    from,
+    unit,
+    policy,
+    options: section === "attendance" ? options : undefined,
+    overtime: section === "overtime" ? overtime : undefined,
+    leave: section === "leave" ? leave : undefined,
+    punctuality: section === "punctuality" ? punctuality : undefined,
+    requests: section === "requests" ? requests : undefined,
+    inherit,
+  };
+  function submit() {
+    if (base.rev !== db.rev) return notice("Dữ liệu đã đổi. Hãy mở lại quy định.");
     if (review) {
-      void save({ action: "policy", policy: review }, "Đã áp dụng quy định cho kỳ mở.");
+      void save(command, "Đã lưu phiên bản từ " + stamp(from) + ".");
       return;
     }
-    const data: Record<string, unknown> = { ...p };
-    for (const k of keys) {
-      if (k === "radius") data.radius = Object.fromEntries(areas.map((a) => [a, Number(field(d, a))]));
-      else if (k === "holidays")
-        data.holidays = [
-          ...new Set(
-            field(d, k)
-              .split(",")
-              .map((s) => s.trim())
-              .filter(Boolean),
-          ),
-        ].sort();
-      else if (typeof p[k] === "boolean") data[k] = d.has(k);
-      else data[k] = Number(field(d, k));
-    }
-    const parsed = PolicySchema.safeParse(data);
-    if (!parsed.success)
-      return notice("Kiểm tra lại các giá trị và ngày nghỉ theo định dạng năm-tháng-ngày.");
-    if (!changedFields(p, parsed.data).length) return notice("Chưa có thay đổi.");
+    if (!inherit && !lines.length) return fail("Chưa có thay đổi.");
     if (Object.values(db.periods).some((m) => !m.locked))
-      return notice("Có kỳ đang xác nhận. Hoàn tất chốt công trước khi thay đổi.");
-    notice("");
-    check(parsed.data);
+      return fail("Cần hoàn tất kỳ đang xác nhận trước khi đổi quy định.");
+    try {
+      check(impactOf(base, command, today));
+      fail("");
+      notice("");
+    } catch (err) {
+      fail(
+        err instanceof Error && err.name !== "ZodError"
+          ? err.message
+          : "Kiểm tra trường bắt buộc, số liệu và ngày hợp lệ ở các mục.",
+      );
+    }
+  }
+  function restore() {
+    if (
+      !window.confirm(
+        unit ? "Trở lại kế thừa từ ngày đã chọn?" : "Lấy lại mặc định của nhóm này? Chỉ áp dụng sau khi lưu.",
+      )
+    )
+      return;
+    const parent = db.units?.find((u) => u.id === unit)?.parent ?? "";
+    const next = unit
+      ? effective(base, parent, from)
+      : {
+          options: defaultOptions,
+          policy: defaultPolicy,
+          leave: initialLeave(),
+          overtime: initialOvertime(defaultPolicy),
+          punctuality: initialPunctuality(),
+          requests: defaultRequests(),
+        };
+    setOvertime(next.overtime);
+    setPunctuality(next.punctuality);
+    setRequests(next.requests);
+    setOptions(next.options);
+    setLeave(next.leave ?? initialLeave(next.policy.holidays));
+    setPolicy({ ...policy, ...Object.fromEntries(policyKeys[section].map((k) => [k, next.policy[k]])) });
+    reset(!!unit);
+    mark(true);
   }
   return (
-    <Drawer title={sections[section]} submit={review ? "Xác nhận áp dụng" : "Xem tác động"} onSubmit={submit}>
-      <div className="h-note">Chỉ áp dụng cho bản mẫu. Kỳ công đã khóa giữ số liệu cũ.</div>
-      <fieldset className="hs-editor" hidden={!!review} disabled={!!review}>
-        {keys.map((k) =>
-          k === "radius" ? (
-            <div key={k} className="h-stack">
-              <b>Bán kính mặc định theo nơi làm việc</b>
-              {areas.map((a) => (
-                <label key={a}>
-                  {organs[a]} (m)
-                  <input type="number" required name={a} min={1} defaultValue={p.radius[a]} />
-                </label>
-              ))}
-            </div>
-          ) : k === "holidays" ? (
-            <label key={k}>
-              Ngày nghỉ lễ, cách nhau bằng dấu phẩy
-              <input name={k} defaultValue={p.holidays.join(", ")} placeholder="2027-01-01, 2027-04-30" />
-            </label>
-          ) : typeof p[k] === "boolean" ? (
-            <label key={k} className="h-check">
-              <input type="checkbox" defaultChecked={!!p[k]} name={k} />
-              {titles[k]}
-            </label>
-          ) : (
-            <label key={k}>
-              {titles[k]}
-              <input
-                name={k}
-                type="number"
-                required
-                step={k === "annual" || k === "standard" ? 0.5 : 1}
-                min={k === "tolerance" || k === "annual" ? 0 : 1}
-                max={
-                  (
-                    {
-                      annual: 365,
-                      standard: 31,
-                      longAbsence: 31,
-                      tolerance: 180,
-                    } as Partial<Record<keyof Policy, number>>
-                  )[k]
-                }
-                defaultValue={String(p[k])}
-              />
-            </label>
-          ),
-        )}
-      </fieldset>
-      {review && info && (
+    <Drawer
+      wide
+      changed={dirty}
+      title={sections[section]}
+      submit={review ? "Lưu" : "Xem tác động"}
+      onSubmit={submit}
+    >
+      {review ? (
         <div className="h-stack" aria-live="polite">
           <h3>Tác động trước khi lưu</h3>
-          {info.changes.map((k) => (
-            <div className="h-note" key={k}>
-              <b>{titles[k]}</b>
-              <p>
-                {display(p, k)} → {display(review, k)}
-              </p>
-            </div>
+          <div className="h-note">
+            <b>
+              {review.people} nhân viên · {review.days} ngày công chưa khóa
+            </b>
+            <p>
+              {stamp(from)} – {stamp(review.until)} · {review.locked} kỳ đã khóa giữ nguyên.
+            </p>
+          </div>
+          {inherit && <p>Trở về kế thừa quy định cấp trên.</p>}
+          {lines.map((line) => (
+            <p className="hr-diff" key={line}>
+              {line}
+            </p>
           ))}
-          <p>
-            {info.days} ngày công cần đối chiếu của {info.people} người · {info.ot} đơn làm thêm dùng hệ số
-            thay đổi · {info.locked} kỳ đã khóa giữ nguyên.
-          </p>
-          {info.days > 0 && (
-            <details>
-              <summary>Xem ngày cần đối chiếu</summary>
-              {info.affected.map((a) => (
-                <p key={a.employee}>
-                  <b>
-                    {base.employees.find((p) => p.id === a.employee)?.name} · {a.employee}
-                  </b>
-                  {" · "}
-                  {a.dates.map(stamp).join(", ")}
-                </p>
-              ))}
-            </details>
-          )}
-          <p>{guide[section].text} Không sửa mốc đã ghi, số phép đã cấp hoặc quyết định duyệt.</p>
-          <button
-            type="button"
-            onClick={() => {
-              check(undefined);
-              notice("");
-            }}
-          >
+          <details>
+            <summary>Danh sách ngày tính lại</summary>
+            {review.affected.map((a) => (
+              <p key={a.employee}>
+                {base.employees.find((x) => x.id === a.employee)?.name} · {a.dates.map(stamp).join(", ")}
+              </p>
+            ))}
+          </details>
+          <small>Giữ nguyên mốc gốc, quỹ phép đã cấp và các quyết định duyệt.</small>
+          <button type="button" onClick={() => check(undefined)}>
             Chỉnh lại
           </button>
         </div>
+      ) : (
+        <>
+          <Scope unit={unit} from={from} change={change} />
+          <div className="h-wrap">
+            <button type="button" onClick={restore}>
+              Lấy lại mặc định
+            </button>
+            <small>{unit ? "Kế thừa từ cấp trên" : "Quy định mẫu"} · Không đổi kỳ khóa</small>
+          </div>
+          {inherit ? (
+            <div className="h-note">
+              Sẽ kế thừa từ cấp trên.{" "}
+              <button type="button" onClick={() => reset(false)}>
+                Tùy chỉnh riêng
+              </button>
+            </div>
+          ) : section === "attendance" ? (
+            <AttendanceTabs {...{ unit, from, policy, options, patch, edit, tab, select }} />
+          ) : section === "overtime" ? (
+            <OvertimeTabs {...{ overtime, policy, tab, select, edit }} patch={patchOT} />
+          ) : section === "leave" ? (
+            <LeaveTabs {...{ policy, tab, select, from, edit }} o={leave} patch={patchLeave} />
+          ) : section === "punctuality" ? (
+            <PunctualityTabs
+              {...{ tab, select }}
+              partial={current.calculation.partialShift}
+              tolerance={policy.tolerance}
+              o={punctuality}
+              patch={patchTime}
+              common={(tolerance) => edit({ tolerance })}
+            />
+          ) : (
+            <RequestRules
+              {...{ tab, select, unit, from }}
+              o={requests}
+              patch={patchRequests}
+              remote={policy.remote}
+              toggle={(remote) => edit({ remote })}
+            />
+          )}
+          {error && (
+            <p role="alert" className="h-warn">
+              {error}
+            </p>
+          )}
+        </>
       )}
     </Drawer>
   );

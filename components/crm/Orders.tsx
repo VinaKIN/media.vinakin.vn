@@ -1,3 +1,4 @@
+import { ProjectLabor } from "./FieldAvailability";
 import { useSales } from "./useSales";
 import { OrderSupply } from "./web/OrderSupply";
 import {
@@ -274,6 +275,7 @@ function Detail({ row: r }: { row: Row }) {
         <OrderOverview r={r}>
           <Approval r={r} />
           <Credit row={r} />
+          {m.leader && <ProjectLabor order={r.id} />}
           {r.deal && <RecordLink id={r.deal} label={"Cơ hội " + r.deal} />}
           {r.quote && <RecordLink id={r.quote} label={"Báo giá " + r.quote} />}
           <PrintBody r={r} />

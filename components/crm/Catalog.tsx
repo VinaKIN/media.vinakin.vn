@@ -1,4 +1,5 @@
 "use client";
+import { kinds as excelSources } from "../../modules/excel/logic/catalog";
 import { useState, useEffect, Fragment, type ReactNode } from "react";
 import { menu, type ModuleSlug } from "../../config/business-menu.config";
 import {
@@ -20,8 +21,9 @@ import { setDemoRole, useDemoRole } from "./useGroup";
 import { tags } from "../../config/crm-tags.config";
 import { screenState, getTagsByModule } from "../../lib/crm/tag-helpers";
 import { BusinessMenuIcon, MenuLink } from "./BusinessMenuIcon";
-import { ThemeButton, useSetting, useTheme } from "./Appearance";
-import { LauncherButton, LauncherMenu } from "./Launcher";
+import { useSetting, useTheme } from "./Appearance";
+import { SuiteBrand, HeaderPanel, HeaderTools } from "./SuiteHeader";
+import { LauncherMenu } from "./Launcher";
 import { intro, presentationSteps, Progress, Summary } from "./SalesDemo";
 import {
   ChevronLeft,
@@ -34,7 +36,6 @@ import {
   MessagesSquare,
   MousePointerClick,
   PanelLeft,
-  Presentation,
   Search,
   X,
 } from "lucide-react";
@@ -74,7 +75,7 @@ export default function Catalog({
   const [slide, move] = useState<number | null>(null);
   const presenting = slide !== null;
   const active = presenting ? presentationSteps[slide] : slug;
-  const light = !presenting && preference;
+  const light = preference;
   const role = useDemoRole(live);
   const dealer = !live && role === "dealer" && !isExtension(slug);
   const workspace = active === "crm-workspace";
@@ -132,6 +133,7 @@ export default function Catalog({
       className={[
         "shell",
         light ? "light" : "executive",
+        "vn-business",
         sales && kindFor(active) ? "rel-shell" : "",
         mini ? "mini" : "",
         mobile ? "expanded" : "",
@@ -139,6 +141,92 @@ export default function Catalog({
       ].join(" ")}
     >
       <LauncherMenu portable={portable} light={light} previews={!live} />
+      <header className="bar vn-head">
+        <SuiteBrand>
+          <button
+            className="drawer-open vn-nav"
+            aria-label="Mở menu"
+            aria-expanded={mobile}
+            onClick={() => show(true)}
+          >
+            <Menu size={19} />
+          </button>
+          {sales && kindFor(active) ? (
+            <Trail label={current.label} />
+          ) : (
+            <h1>{current.label}</h1>
+          )}
+        </SuiteBrand>
+        <div className="toolbar">
+          {presenting ? (
+            <div className="deck">
+              <button
+                className="round"
+                aria-label="Trang trước"
+                disabled={slide === 0}
+                onClick={() => step(slide - 1)}
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <span aria-live="polite">
+                {slide + 1} / {presentationSteps.length}
+              </span>
+              <button
+                className="round"
+                aria-label="Trang sau"
+                disabled={slide === presentationSteps.length - 1}
+                onClick={() => step(slide + 1)}
+              >
+                <ChevronRight size={18} />
+              </button>
+              <button
+                className="round"
+                aria-label="Thoát trình bày"
+                title="Thoát (Esc)"
+                onClick={() => step(null)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+          ) : sales ? (
+            <QuickBar
+              chat={portable ? "chat.html" : "/crm/chat"}
+              present={role === "director" ? () => step(0) : undefined}
+            />
+          ) : (
+            <HeaderTools
+              light={light}
+              toggle={toggle}
+              present={
+                !live && !dealer && role === "director"
+                  ? { label: "Trình bày", run: () => step(0) }
+                  : undefined
+              }
+              extras={
+                <a href={portable ? "chat.html" : "/crm/chat"}>
+                  <MessagesSquare size={17} />
+                  VINAKIN CHAT
+                </a>
+              }
+              account={
+                !live && role ? (
+                  <HeaderPanel
+                    title="Tài khoản"
+                    account={titles[role]
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  >
+                    <p>{titles[role]}</p>
+                  </HeaderPanel>
+                ) : undefined
+              }
+            />
+          )}
+        </div>
+      </header>
       {mobile && (
         <button
           className="scrim"
@@ -147,11 +235,6 @@ export default function Catalog({
         />
       )}
       <aside>
-        <div className="brand">
-          <span className="brand-logo" />
-          <b>VinaKIN</b>
-          <LauncherButton />
-        </div>
         <nav aria-label="CRM Kinh doanh">
           {menu
             .filter(
@@ -160,7 +243,8 @@ export default function Catalog({
                 ["crm-workspace", "crm-orders", "crm-quotes"].includes(
                   m.slug,
                 ) ||
-                (!!customers && m.slug === "crm-customers") || (!!visits && m.slug === "crm-activities"),
+                (!!customers && m.slug === "crm-customers") ||
+                (!!visits && m.slug === "crm-activities"),
             )
             .map((item) => (
               <Fragment key={item.slug}>
@@ -171,9 +255,12 @@ export default function Catalog({
                   item={item}
                   collapsed={mini && !mobile}
                   path={path}
-                  href={item.slug === "crm-activities" && !live
-                    ? href(item.slug) + (role === "sale" ? "?tour=all" : "?tour=all&vt=track")
-                    : href(item.slug)}
+                  href={
+                    item.slug === "crm-activities" && !live
+                      ? href(item.slug) +
+                        (role === "sale" ? "?tour=all" : "?tour=all&vt=track")
+                      : href(item.slug)
+                  }
                 />
               </Fragment>
             ))}
@@ -210,196 +297,131 @@ export default function Catalog({
         </button>
       </aside>
       <ExcelProvider>
-      <main>
-        <header className="bar">
-          <button
-            className="drawer-open"
-            aria-label="Mở menu"
-            aria-expanded={mobile}
-            onClick={() => show(true)}
-          >
-            <Menu size={19} />
-          </button>
-          {sales && kindFor(active) ? (
-            <Trail label={current.label} />
-          ) : (
-            <h1>{current.label}</h1>
-          )}
-          <div className="toolbar">
-            <LauncherButton />
-            {presenting ? (
-              <div className="deck">
-                <button
-                  className="round"
-                  aria-label="Trang trước"
-                  disabled={slide === 0}
-                  onClick={() => step(slide - 1)}
-                >
-                  <ChevronLeft size={18} />
-                </button>
-                <span aria-live="polite">
-                  {slide + 1} / {presentationSteps.length}
-                </span>
-                <button
-                  className="round"
-                  aria-label="Trang sau"
-                  disabled={slide === presentationSteps.length - 1}
-                  onClick={() => step(slide + 1)}
-                >
-                  <ChevronRight size={18} />
-                </button>
-                <button
-                  className="round"
-                  aria-label="Thoát trình bày"
-                  title="Thoát (Esc)"
-                  onClick={() => step(null)}
-                >
-                  <X size={18} />
-                </button>
+        <main>
+          <div className="sheet">
+            {!live && !presenting && !isExtension(active) && (
+              <div className="vx-toolbar">
+                {sales && <ExcelButton slug={active} />}
+                <div className="sx-role">
+                  <label>
+                    Vai trò{" "}
+                    <select
+                      aria-label="Vai trò"
+                      value={role}
+                      onChange={(e) =>
+                        setDemoRole(
+                          e.target.value as (typeof positions)[number],
+                        )
+                      }
+                    >
+                      {positions.map((p) => (
+                        <option key={p} value={p}>
+                          {titles[p]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
               </div>
-            ) : (
-              <>
-                {!live && !dealer && role === "director" && (
-                  <button
-                    className="play"
-                    title="Trình bày 5 trang"
-                    aria-label="Trình bày 5 trang"
-                    onClick={() => step(0)}
-                  >
-                    <Presentation size={17} />
-                    <span>Trình bày</span>
-                  </button>
-                )}
-                {sales && kindFor(active) && (
-                  <a
-                    className="round rel-chat"
-                    aria-label="Mở nhanh VINAKIN CHAT"
-                    title="VINAKIN CHAT"
-                    href={portable ? "chat.html" : "/crm/chat"}
-                  >
-                    <MessagesSquare size={17} />
+            )}
+            {live && slug === "crm-customers" && customers}
+            {live && slug === "crm-activities" && visits}
+            {live &&
+              !group &&
+              !(slug === "crm-customers" && customers) &&
+              !(slug === "crm-activities" && visits) && (
+                <section className="panel sx">
+                  <h2>Phân hệ chưa kết nối</h2>
+                  <p>Chức năng này chỉ có trong phiên dùng dữ liệu mẫu.</p>
+                  <a className="sx-link" href={href("crm-workspace")}>
+                    Về Bàn làm việc
                   </a>
+                </section>
+              )}
+            {dealer && (
+              <section className="panel">
+                <h2>Cổng đại lý</h2>
+                <p>
+                  Đăng ký công trình và theo dõi đơn của bạn tại Cổng đại lý.
+                </p>
+                <a
+                  className="customer-button primary"
+                  href={href("crm-dealer")}
+                >
+                  Mở Cổng đại lý
+                </a>
+              </section>
+            )}
+            {showLegacy && presenting && hero && (
+              <section className="hero">
+                <Progress />
+                <h2>{hero.title}</h2>
+                <p>{hero.subtitle}</p>
+
+                <svg
+                  className="circuit"
+                  aria-hidden="true"
+                  viewBox="0 0 340 120"
+                >
+                  <path d="M340 20H250L230 40H170M340 60H280L262 78H200L186 92H120M340 100H300L290 110H230" />
+                  <circle cx="170" cy="40" r="3" />
+                  <circle cx="120" cy="92" r="3" />
+                  <circle cx="230" cy="110" r="3" />
+                </svg>
+                <div className="mascot" aria-hidden="true" />
+              </section>
+            )}
+            {showLegacy && !presenting && !isExtension(active) && selected && (
+              <TagDetail
+                key={selected}
+                slug={active}
+                selected={selected}
+                back={href(active)}
+              />
+            )}
+            {showLegacy && !isExtension(active) && (
+              <>
+                {presenting ? (
+                  <Summary slug={active} href={href} />
+                ) : (
+                  <VisitArea>
+                    <SalesPage />
+                  </VisitArea>
                 )}
-                <ThemeButton
-                  className="round theme"
-                  light={light}
-                  toggle={toggle}
-                />
-                {sales && (
-                  <QuickBar chat={portable ? "chat.html" : "/crm/chat"} />
-                )}
+                {!presenting &&
+                  (all ? (
+                    <TagGrid slug={active} href={href(active)} />
+                  ) : (
+                    <details className="tools-list">
+                      <summary>Chức năng liên quan</summary>
+                      <TagGrid slug={active} href={href(active)} />
+                    </details>
+                  ))}
               </>
             )}
+            {group && !dealer && (
+              <GroupWorkspace
+                slug={active}
+                href={href}
+                selected={
+                  view &&
+                  /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(view)
+                    ? view
+                    : undefined
+                }
+                live={live}
+              />
+            )}
+            <footer>
+              VinaKIN · CRM Kinh doanh{" "}
+              <span>
+                {live
+                  ? "VinaKIN Group"
+                  : "Dữ liệu giả định · 18/12/2026 · Đơn vị VND"}
+              </span>
+            </footer>
           </div>
-        </header>
-
-        <div className="sheet">
-          {!live && !presenting && !isExtension(active) && (
-            <div className="vx-toolbar">
-              {sales&&<ExcelButton slug={active}/>}
-              <div className="sx-role">
-              <label>
-                Vai trò{" "}
-                <select
-                  aria-label="Vai trò"
-                  value={role}
-                  onChange={(e) =>
-                    setDemoRole(e.target.value as (typeof positions)[number])
-                  }
-                >
-                  {positions.map((p) => (
-                    <option key={p} value={p}>
-                      {titles[p]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              </div>
-            </div>
-          )}
-          {live && slug === "crm-customers" && customers}
-          {live && slug==="crm-activities" && visits}
-          {live && !group && !(slug === "crm-customers" && customers) && !(slug==="crm-activities"&&visits) && (
-            <section className="panel sx">
-              <h2>Phân hệ chưa kết nối</h2>
-              <p>Chức năng này chỉ có trong phiên dùng dữ liệu mẫu.</p>
-              <a className="sx-link" href={href("crm-workspace")}>
-                Về Bàn làm việc
-              </a>
-            </section>
-          )}
-          {dealer && (
-            <section className="panel">
-              <h2>Cổng đại lý</h2>
-              <p>Đăng ký công trình và theo dõi đơn của bạn tại Cổng đại lý.</p>
-              <a className="customer-button primary" href={href("crm-dealer")}>
-                Mở Cổng đại lý
-              </a>
-            </section>
-          )}
-          {showLegacy && presenting && hero && (
-            <section className="hero">
-              <Progress />
-              <h2>{hero.title}</h2>
-              <p>{hero.subtitle}</p>
-
-              <svg className="circuit" aria-hidden="true" viewBox="0 0 340 120">
-                <path d="M340 20H250L230 40H170M340 60H280L262 78H200L186 92H120M340 100H300L290 110H230" />
-                <circle cx="170" cy="40" r="3" />
-                <circle cx="120" cy="92" r="3" />
-                <circle cx="230" cy="110" r="3" />
-              </svg>
-              <div className="mascot" aria-hidden="true" />
-            </section>
-          )}
-          {showLegacy && !presenting && !isExtension(active) && selected && (
-            <TagDetail
-              key={selected}
-              slug={active}
-              selected={selected}
-              back={href(active)}
-            />
-          )}
-          {showLegacy && !isExtension(active) && (
-            <>
-              {presenting ? (
-                <Summary slug={active} href={href} />
-              ) : (
-                <VisitArea><SalesPage /></VisitArea>
-              )}
-              {!presenting &&
-                (all ? (
-                  <TagGrid slug={active} href={href(active)} />
-                ) : (
-                  <details className="tools-list">
-                    <summary>Chức năng liên quan</summary>
-                    <TagGrid slug={active} href={href(active)} />
-                  </details>
-                ))}
-            </>
-          )}
-          {group && !dealer && (
-            <GroupWorkspace
-              slug={active}
-              href={href}
-              selected={
-                view && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(view)
-                  ? view
-                  : undefined
-              }
-              live={live}
-            />
-          )}
-          <footer>
-            VinaKIN · CRM Kinh doanh{" "}
-            <span>
-              {live
-                ? "VinaKIN Group"
-                : "Dữ liệu giả định · 18/12/2026 · Đơn vị VND"}
-            </span>
-          </footer>
-        </div>
-      </main>
+        </main>
       </ExcelProvider>
     </div>
   );
@@ -434,7 +456,7 @@ const tagGroups = [
 const tagStatus: Record<string, string> = {
   "action-create": "Chọn loại hồ sơ được phép tạo.",
   "action-import":
-    "Nhập tệp .xlsx, .csv cho 8 loại dữ liệu, xem lỗi trước khi lưu và hoàn tác được. Hoặc nhập nhiều trang tính liên kết theo mã.",
+    "Nhập tệp .xlsx, .csv cho " + excelSources.length + " loại dữ liệu, xem lỗi trước khi lưu và hoàn tác được. Hoặc nhập nhiều trang tính liên kết theo mã.",
   "action-from-customer": "Chọn khách để tạo cơ hội, báo giá hoặc đơn mua lại.",
   "action-from-deal":
     "Mở cơ hội để lập báo giá hoặc tạo đơn và trình duyệt.",

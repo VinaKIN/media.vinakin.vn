@@ -61,11 +61,12 @@ test("chat is a standalone inbox with no CRM chrome or business navigation", () 
         portable,
       }),
     );
+    // Q09 · Chưa lưu lựa chọn thì Chat và Kinh doanh cùng dùng nền sáng.
     for (const page of [html, sales]) {
       assert.match(page, /class="vk-theme [^"]+"/);
-      assert.match(page, /aria-label="Bật giao diện sáng"/);
+      assert.match(page, /aria-label="Bật giao diện tối"/);
     }
-    assert.match(html, /class="vc-app vc-dark /);
+    assert.match(html, /class="vc-app vc-day /);
     const withoutLauncher = sales.replace(
       /<div id="vk-picker"[\s\S]*?<\/div>/,
       "",

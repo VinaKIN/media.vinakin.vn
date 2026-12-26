@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync, writeFileSync } from "node:fs";
 import { buildSync } from "esbuild";
+import { themeBoot } from "../components/crm/theme";
 import { createHash } from "node:crypto";
 import { LauncherButton, LauncherMenu } from "../components/crm/Launcher";
 
@@ -57,7 +58,7 @@ function standalone(entry: string, title: string, styles: string[]) {
     .replace('@import "../assets/crm/navigation.css";', "")
     .replaceAll('url("/', 'url("')
     .replaceAll("\r\n", "\n");
-  return `<!doctype html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="icon" type="image/svg+xml" href="assets/logo/vinakin-logo.svg"><link rel="stylesheet" href="assets/crm/navigation.css"><style>${css}</style></head><body><div id="root"></div><script>${js.replace(/<\/script/gi, "<\\/script")}</script></body></html>\n`;
+  return `<!doctype html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><script>${themeBoot}</script><link rel="icon" type="image/svg+xml" href="assets/logo/vinakin-logo.svg"><link rel="stylesheet" href="assets/crm/navigation.css"><style>${css}</style></head><body><div id="root"></div><script>${js.replace(/<\/script/gi, "<\\/script")}</script></body></html>\n`;
 }
 const foundation = [
   "app/style.css",
@@ -102,5 +103,5 @@ for (const [page, title] of Object.entries({
     ]),
   );
 }
-const version = createHash("sha256").update(hr).digest("hex").slice(0,16);
+const version = createHash("sha256").update(hr).update(readFileSync("assets/crm/navigation.css")).digest("hex").slice(0,16);
 writeFileSync("hr-sw.js", readFileSync("scripts/hr-service-worker.js","utf8").replace("__VERSION__",version).replaceAll("\r\n","\n"));

@@ -133,14 +133,14 @@ test("both entry points have the same switch and all 13 routes have a nonempty d
   }
 });
 
-test("sales routes share the workspace theme on the web and offline", () => {
+test("Q09 · các trang Kinh doanh mặc định sáng và cho phép chuyển sang tối trên web và khi mở tệp", () => {
   for (const portable of [false, true]) {
     for (const item of [...menu, ...extensions]) {
       const html = renderToStaticMarkup(
         createElement(Catalog, { slug: item.slug, path: item.route, portable }),
       );
-      assert.match(html, /class="shell executive\b/, item.slug);
-      assert.match(html, /aria-label="Bật giao diện sáng"/, item.slug);
+      assert.match(html, /class="shell light\b/, item.slug);
+      assert.match(html, /aria-label="Bật giao diện tối"/, item.slug);
       if (menu.some((m) => m.slug === item.slug)) {
         assert.match(html, /class="hero"/, item.slug);
         assert.match(html, /class="mascot"/, item.slug);

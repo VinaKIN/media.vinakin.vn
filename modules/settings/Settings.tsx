@@ -1,3 +1,4 @@
+import { AvailabilityPanel } from "../../components/crm/FieldAvailability";
 import { useState, type ComponentType } from "react";
 import { useSales } from "../../components/crm/useSales";
 import { rankTab } from "../../lib/crm/dealers";
@@ -203,6 +204,13 @@ export const groups: { name: string; pages: Page[] }[] = [
         info: "Ai xem, tạo, sửa, duyệt được gì. Chỉ xem.",
         who: "leader",
         body: Roles,
+      },
+      {
+        key: "availability",
+        name: "Hồ sơ nhân viên và chấm công",
+        info: "Ghép mã và đối chiếu lịch vắng, nhân công lắp đặt.",
+        who: "leader",
+        body: AvailabilityPanel,
       },
       {
         key: "handoff",

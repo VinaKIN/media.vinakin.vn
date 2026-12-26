@@ -1,13 +1,18 @@
 "use client";
+import { ReportExplorer } from "./ReportExplorer";
+import { PeriodOverview } from "./PeriodOverview";
+import { AnnualPanel } from "./AnnualPanel";
+import { VacationPanel } from "./VacationPanel";
+import { plannedDays, reminderDue, invitedPlan } from "./logic/vacations";
 import { useEffect, useId, useState } from "react";
-import { useTheme, useSetting, ThemeButton } from "@/components/crm/Appearance";
-import { LauncherButton, LauncherMenu } from "@/components/crm/Launcher";
+import { useTheme, useSetting } from "@/components/crm/Appearance";
+import { SuiteBrand, HeaderTools } from "@/components/crm/SuiteHeader";
+import { LauncherMenu } from "@/components/crm/Launcher";
 import {
   BarChart3,
   Bell,
   BriefcaseBusiness,
   CalendarDays,
-  CheckCheck,
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
@@ -16,7 +21,6 @@ import {
   LayoutDashboard,
   Menu,
   MessagesSquare,
-  Monitor,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -24,6 +28,7 @@ import {
   Search,
   Settings as SettingsIcon,
   Settings2,
+  SlidersHorizontal,
   Tags,
   UserRound,
   UsersRound,
@@ -31,7 +36,9 @@ import {
 } from "lucide-react";
 import { organs, kinds, roles, type Role } from "./types";
 import { persist, type Snapshot } from "./storage";
-import { lateApproval, endMonth, range, roleOf, stamp, workday } from "./logic/calendar";
+import { DeviceList } from "./OperationsPanel";
+import { usable, grants } from "./logic/access";
+import { vietnam, lateApproval, endMonth, range, roleOf, stamp, workday } from "./logic/calendar";
 import { fold } from "./logic/import";
 import {
   Context,
@@ -50,11 +57,15 @@ import { AttendanceInsights } from "./AttendanceInsights";
 import { RequestGroups } from "./RequestGroups";
 import { TeamMap, ViewMap } from "./AttendanceMap";
 import { Home, Metrics } from "./Dashboard";
+import { RoundPanel } from "./RoundPanel";
 import { People, StaffDetail, Shifts, ShiftForm } from "./Employees";
 import { SettingsHub, PersonalSettings } from "./SettingsHub";
 import { PolicyEditor } from "./PolicyEditor";
 import { alertsFor } from "./logic/settings";
-import { Profile, Reports, ScheduleForm, Settings } from "./Reports";
+import { formMessage } from "./Templates";
+import { fillTemplate } from "./template-options";
+import { rulesOn } from "./logic/rules";
+import { Profile, Reports, ScheduleForm } from "./Reports";
 import { ImportWizard3Step } from "./ImportWizard3Step";
 import { ProjectHub, Journal, Reconcile, Resources } from "./Projects";
 import { BatchHistory, ExcelTools } from "./ImportWizard3Step";
@@ -66,7 +77,7 @@ const nav = [
   ["Nhân sự", UsersRound, ["people"]],
   ["Ca làm việc", CalendarDays, ["shifts", "assign", "roster", "registration"]],
   ["Chấm công", Clock3, ["punch", "logs", "detail", "summary"]],
-  ["Quản lý đơn", ClipboardCheck, ["requests", "approval", "leaves", "plan"]],
+  ["Quản lý đơn", ClipboardCheck, ["requests", "approval", "leaves", "otYear", "plan"]],
   ["Báo cáo", BarChart3, ["reports", "schedule"]],
 ] as const;
 const settingsGroup = ["Thiết lập", SettingsIcon, ["settings", "devices", "audit"]] as const;
@@ -77,21 +88,22 @@ const groups: Partial<Record<Page, string>> = {
 };
 const sections = [...nav, settingsGroup];
 const section = (page: Page) => sections.find(([, , pages]) => pages.some((k) => k === page));
-function allowed(page: Page, role: Role) {
+function allowed(page: Page, role: Role, hidden?: string[]) {
+  if (hidden?.includes(page) && page !== "settings") return false;
   if (["settings", "audit", "schedule"].includes(page)) return ["hr", "director"].includes(role);
   if (page === "approval") return role !== "employee";
-  if (page === "devices") return ["hr", "director"].includes(role);
+  if (page === "devices") return ["hr", "director", "manager"].includes(role);
   return true;
 }
 function Navigation({ compact = false, expand }: { compact?: boolean; expand?: () => void }) {
-  const { go, page, role, portable } = useHr();
+  const { go, page, role, portable, db } = useHr();
   const prefix = useId();
   const [openGroup, setOpenGroup] = useState<Page | null>(() => section(page)?.[2][0] ?? null);
   return (
     <>
       <nav className="h-nav" aria-label="Phân hệ">
         {nav.map(([label, Icon, pages]) => {
-          const list = pages.filter((p) => allowed(p, role)),
+          const list = pages.filter((p) => allowed(p, role, db.system?.hidden)),
             active = list.some((p) => p === page);
           if (!list.length) return null;
           const group = pages[0];
@@ -153,22 +165,31 @@ function Navigation({ compact = false, expand }: { compact?: boolean; expand?: (
     </>
   );
 }
-const listTypes = ["requests", "plan", "registration", "approval", "leaves"];
-function FilterBar() {
+const listTypes = ["requests", "plan", "registration", "approval", "leaves", "otYear"];
+function FilterBar({ inline = false }: { inline?: boolean }) {
   const [expanded, expand] = useState(false);
   const { db, page, filter, filterBy, term, search, go, refresh, today } = useHr();
   const opts =
     page === "people"
       ? ["Đang làm", "Đã nghỉ"]
       : listTypes.includes(page)
-        ? ["Nháp", "Chờ duyệt", "Đã duyệt", "Từ chối", "Đã rút", "Quá hạn duyệt"]
+        ? [
+            ...(page === "requests" ? ["Của tôi"] : []),
+            "Nháp",
+            "Chờ duyệt",
+            "Đã duyệt",
+            "Từ chối",
+            "Đã rút",
+            "Quá hạn duyệt",
+          ]
         : page === "logs"
           ? ["Hợp lệ", "Chờ duyệt", "Đã duyệt", "Từ chối", "Ngoài bán kính GPS"]
           : page === "detail"
             ? [
                 "Muộn hoặc sớm",
+                "Đi muộn",
                 "Nghỉ",
-                "Thiếu công",
+                "Thiếu mốc",
                 "Chưa có mốc",
                 "Chờ duyệt",
                 "Đủ mốc",
@@ -177,20 +198,22 @@ function FilterBar() {
                 "Nghỉ cả ca",
               ]
             : [];
-  const dates = !["people", "shifts", "summary", "leaves"].includes(page);
+  const dates = !["people", "shifts", "summary", "leaves", "otYear"].includes(page);
   const chips = Object.entries(filter).filter(([, v]) => !!v);
   return (
     <div className="h-stack h-filters">
-      <button
-        className="h-filter-toggle"
-        aria-expanded={expanded}
-        aria-controls="hr-options"
-        onClick={() => expand(!expanded)}
-      >
-        <Tags size={16} />
-        Bộ lọc{chips.length > 0 && " (" + chips.length + ")"}
-        <ChevronDown size={16} />
-      </button>
+      {!inline && (
+        <button
+          className="h-filter-toggle"
+          aria-expanded={expanded}
+          aria-controls="hr-options"
+          onClick={() => expand(!expanded)}
+        >
+          <Tags size={16} />
+          Bộ lọc{chips.length > 0 && " (" + chips.length + ")"}
+          <ChevronDown size={16} />
+        </button>
+      )}
       <div className="h-wrap h-options" id="hr-options">
         <span className="h-filter-label">
           <Tags size={16} />
@@ -300,12 +323,12 @@ function FilterBar() {
   );
 }
 function Switcher() {
-  const { db, change, me } = useHr();
+  const { db, change, me, overlay, today } = useHr();
   return (
     <Drawer title="Chọn người dùng thử">
       <p>Thử quy trình với hồ sơ giả trên cùng trình duyệt. Việc đổi người không phải đăng nhập thật.</p>
       {db.employees
-        .filter((e) => e.active)
+        .filter((e) => usable(db, e.id, today) && (!overlay?.id || roleOf(e.id) === overlay.id))
         .map((p) => (
           <button
             type="button"
@@ -328,7 +351,7 @@ function Switcher() {
   );
 }
 function SearchView() {
-  const { staff, show, go, role, forms, label } = useHr();
+  const { staff, show, go, role, forms, label, db } = useHr();
   const [q, set] = useState("");
   const test = (x: string) => fold(x).includes(fold(q));
   return (
@@ -342,7 +365,7 @@ function SearchView() {
       />
       <h3>Chức năng</h3>
       {(Object.keys(screens) as Page[])
-        .filter((p) => allowed(p, role) && test(screens[p]))
+        .filter((p) => allowed(p, role, db.system?.hidden) && test(screens[p]))
         .slice(0, 7)
         .map((p) => (
           <button type="button" key={p} onClick={() => go(p)}>
@@ -376,12 +399,61 @@ function SearchView() {
 }
 function Alerts() {
   const { db, time, me, show, go, today } = useHr();
-  const { missed, gaps, waiting, evidence, months, journal, count } = alertsFor(db, me.id, time);
+  const { missed, gaps, waiting, evidence, months, journal, reminders, count, smart, changes } = alertsFor(
+    db,
+    me.id,
+    time,
+  );
   return (
     <Drawer title="Thông báo">
       <button type="button" onClick={() => show({ type: "preferences" })}>
         <Settings2 size={16} /> Nhắc nhở thông minh
       </button>
+      {db.leaveRounds
+        ?.filter(
+          (r) =>
+            r.state === "open" &&
+            r.deadline > vietnam(time) &&
+            invitedPlan(r, me) &&
+            !r.rows.some((x) => x.employee === me.id),
+        )
+        .map((r) => (
+          <button key={r.id} onClick={() => go("plan")}>
+            Chưa đăng ký kế hoạch nghỉ · {r.year}
+          </button>
+        ))}
+      {plannedDays(db, me, today, "9999-12-31")
+        .filter((r) => r.planned && !r.actual && reminderDue(db, me, r.day, today))
+        .map((x) => (
+          <button key={x.day} onClick={() => show({ type: "form", kind: "NGHI_PHEP", day: x.day })}>
+            Sắp nghỉ · {stamp(x.day)} · Lập đơn
+          </button>
+        ))}
+      {changes.map((c) => (
+        <button type="button" key={c.id} onClick={() => go("devices")}>
+          Yêu cầu đổi máy · {c.name}
+        </button>
+      ))}
+      {smart.map((t) => (
+        <button
+          key={t.key}
+          type="button"
+          onClick={() =>
+            t.id
+              ? show({ type: "thread", id: t.id })
+              : t.holiday && me.id === "VNK03"
+                ? go("settings", { status: "leave" })
+                : show({ type: "day", employee: t.person, day: t.day })
+          }
+        >
+          {t.text}
+        </button>
+      ))}
+      {reminders.map((t) => (
+        <button key={t} type="button" onClick={() => go("punch")}>
+          {t}
+        </button>
+      ))}
       {journal.map((j) => (
         <button type="button" key={j.id} onClick={() => show({ type: "journal", day: today })}>
           {j.project} · Bổ sung nhật ký {j.item}
@@ -393,7 +465,7 @@ function Alerts() {
           type="button"
           onClick={() => show({ type: "day", day: today, employee: r.p.id })}
         >
-          {r.p.name} · Đã hết ca, chưa có mốc Ra hợp lệ
+          {r.p.name} · {db.templates?.messages.missing ?? "Đã hết ca, chưa có mốc Ra hợp lệ"}
         </button>
       ))}
       {gaps.map((j) => (
@@ -404,18 +476,40 @@ function Alerts() {
       {count === 0 && <Empty>Chưa có thông báo.</Empty>}
       {months.map((m) => (
         <button type="button" key={m} onClick={() => go("summary", bounds(m))}>
-          Xác nhận bảng công · {m}
+          {db.templates?.messages.confirm
+            ? fillTemplate(db.templates.messages.confirm, { ky_cong: m })
+            : "Xác nhận bảng công · " + m}
         </button>
       ))}
-      {waiting.map((f) => (
-        <button type="button" key={f.id} onClick={() => show({ type: "thread", id: f.id })}>
-          {lateApproval(f, time) ? "Quá 24 giờ · " : ""}
-          {kinds[f.kind]} · {f.status} · {stamp(f.from)}
-        </button>
-      ))}
+      {waiting.map((f) =>
+        f.peer === me.id && f.exchange && !f.exchange.acceptedAt ? (
+          <button key={f.id} type="button" onClick={() => go("requests")}>
+            Lời mời đổi ca · {stamp(f.from)}
+          </button>
+        ) : (
+          <button type="button" key={f.id} onClick={() => show({ type: "thread", id: f.id })}>
+            {f.recall?.state === "pending"
+              ? "Chờ duyệt thu hồi · "
+              : f.filedBy && f.employee === me.id
+                ? "Đơn lập hộ · "
+                : lateApproval(f, time)
+                  ? "Quá hạn · "
+                  : ""}
+            {(["Đã duyệt", "Chờ duyệt", "Từ chối"].includes(f.status) && formMessage(f, db.templates)) ||
+              [kinds[f.kind], f.status, stamp(f.from)].join(" · ")}
+          </button>
+        ),
+      )}
       {evidence.map((v) => (
         <button type="button" key={v.id} onClick={() => show({ type: "review", id: v.id })}>
-          Mốc cần xem · {stamp(v.day)} {v.time}
+          {db.reviews.find((x) => x.id === v.id)
+            ? db.reviews.find((x) => x.id === v.id)?.accept
+              ? "Đã công nhận"
+              : "Từ chối · Xem để giải trình"
+            : db.proofNotes?.findLast((x) => x.id === v.id)?.request
+              ? "Cần bổ sung"
+              : "Mốc cần xem"}{" "}
+          · {stamp(v.day)} {v.time}
         </button>
       ))}
     </Drawer>
@@ -483,6 +577,8 @@ function Popups({ item }: { item: Overlay }) {
     case "calendar": {
       const p = staff.find((e) => e.id === item.employee);
       const locked = db.periods[month];
+      if (role === "employee" && p && !rulesOn(db, p, today).options.detail)
+        return <Drawer title="Bảng công chi tiết">Đã tắt xem chi tiết cá nhân.</Drawer>;
       if (!p && role === "accountant" && locked?.locked) {
         const row = locked.rows.find((r) => r.id === item.employee);
         return (
@@ -520,11 +616,49 @@ function Popups({ item }: { item: Overlay }) {
   }
 }
 function MainView() {
-  const { page, role } = useHr();
-  if (!allowed(page, role)) return <Empty>Bạn chưa có quyền xem mục này.</Empty>;
+  const { page, role, db, me, today, filter } = useHr();
+  const area = (
+    {
+      punch: "Mốc công",
+      logs: "Mốc công",
+      requests: "Đơn từ",
+      approval: "Đơn từ",
+      leaves: "Đơn từ",
+      otYear: "Đơn từ",
+      plan: "Đơn từ",
+      detail: "Bảng công",
+      summary: "Bảng công",
+      people: "Hồ sơ",
+      shifts: "Danh mục ca",
+      assign: "Phân ca",
+      roster: "Phân ca",
+      registration: "Phân ca",
+      devices: "Thiết bị",
+      audit: "Nhật ký",
+      schedule: "Lịch báo cáo",
+    } as Partial<Record<Page, string>>
+  )[page];
+  if (!allowed(page, role, db.system?.hidden) || (area && !grants(db, me.id, area, "Xem")))
+    return <Empty>Bạn chưa có quyền xem mục này.</Empty>;
+  if (page === "devices" && role === "manager") return <DeviceList />;
+  const { options } = rulesOn(db, me, today);
+  if (
+    role === "employee" &&
+    ((page === "detail" && !options.detail) ||
+      (["roster", "shifts"].includes(page) && !options.roster) ||
+      (page === "registration" && !options.register))
+  )
+    return <Empty>Mục này đang tắt theo quy định của đơn vị.</Empty>;
   switch (page) {
     case "home":
-      return <Home />;
+      if (!grants(db, me.id, "Bảng công", "Xem")) return <Empty>Bạn chưa có quyền xem bảng công.</Empty>;
+      return (
+        <>
+          <Home />
+          <PeriodOverview key={me.id} />
+          <Metrics />
+        </>
+      );
     case "people":
       return <People />;
     case "shifts":
@@ -536,18 +670,34 @@ function MainView() {
       return <Detail />;
     case "summary":
       return <TimesheetSummaryTable />;
-    case "requests":
-    case "approval":
-    case "plan":
     case "registration":
-    case "leaves":
+      return (
+        <>
+          <RoundPanel />
+          <Requests />
+        </>
+      );
+    case "approval":
+    case "requests":
       return <Requests />;
+    case "plan":
+      return <VacationPanel />;
+    case "otYear":
+      return <AnnualPanel />;
+    case "leaves":
+      return (
+        <>
+          <AnnualPanel />
+          <Requests />
+        </>
+      );
     case "reports":
     case "schedule":
       return (
         <>
           {page === "reports" && (
             <>
+              <ReportExplorer key={me.id + ":" + page + ":" + filter.status} />
               <AttendanceInsights />
               <Resources />
             </>
@@ -556,10 +706,9 @@ function MainView() {
         </>
       );
     case "settings":
-      return <SettingsHub palette={<Palette />} />;
     case "devices":
     case "audit":
-      return <Settings />;
+      return <SettingsHub palette={<Palette />} />;
     case "punch":
       return <AttendanceCalendarMobile />;
     case "profile":
@@ -628,20 +777,151 @@ function Palette() {
   );
 }
 const mobile = [
+  ["home", "Tổng quan", LayoutDashboard],
   ["punch", "Chấm công", Clock3],
+  ["calendar", "Lịch công", CalendarDays],
   ["requests", "Đơn từ", FileText],
-  ["approval", "Phê duyệt", CheckCheck],
   ["profile", "Cá nhân", UserRound],
 ] as const;
+function ShiftHeader() {
+  const { page, db, me, go, from, to, filter, role, show, today, leader } = useHr();
+  const id = useId();
+  const [filterOpen, expand] = useState(false);
+  const personal = page === "punch";
+  const calendar = personal && filter.status === "calendar";
+  const desktopTeam = (role === "manager" || role === "hr") && filter.status !== "mine";
+  const canPunch = allowed("punch", role, db.system?.hidden) && grants(db, me.id, "Mốc công", "Xem");
+  const canRequest = allowed("requests", role, db.system?.hidden) && grants(db, me.id, "Đơn từ", "Thêm");
+  const day = personal && !calendar ? today : from;
+  const date = new Intl.DateTimeFormat("vi-VN", {
+    weekday: "long",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(new Date(day));
+  return (
+    <>
+      <div className="cc-heading">
+        <div>
+          <h2>
+            {calendar ? (
+              "Lịch công"
+            ) : personal ? (
+              desktopTeam ? (
+                <>
+                  <span className="vk-desk-head">Theo dõi chấm công</span>
+                  <span className="vk-phone-head">Ca của tôi</span>
+                </>
+              ) : (
+                "Ca của tôi"
+              )
+            ) : page === "home" ? (
+              "Tổng quan chấm công"
+            ) : (
+              "Đối chiếu chấm công"
+            )}
+          </h2>
+          <span>
+            <CalendarDays size={15} />
+            {(personal && !calendar) || from === to ? date : stamp(from) + " – " + stamp(to)}
+          </span>
+        </div>
+        <div className="cc-actions">
+          {!personal && (
+            <button
+              type="button"
+              className="cc-filter"
+              aria-label="Bộ lọc"
+              aria-expanded={filterOpen}
+              aria-controls="cc-conditions"
+              onClick={() => expand(!filterOpen)}
+            >
+              <Tags size={16} />
+              <span>Bộ lọc</span>
+              {Object.values(filter).some(Boolean) && <i aria-label="Đang lọc" />}
+            </button>
+          )}
+          <button type="button" popoverTarget={id}>
+            <SlidersHorizontal size={16} />
+            Công cụ
+            <ChevronDown size={14} />
+          </button>
+          <div
+            popover="auto"
+            id={id}
+            className="cc-tools"
+            aria-label="Công cụ chấm công"
+            onClick={(e) => {
+              if ((e.target as Element).closest("button")) e.currentTarget.hidePopover();
+            }}
+          >
+            {personal && (role === "manager" || role === "hr") && (calendar || filter.status === "mine") && (
+              <button className="vk-desk-head" onClick={() => go("punch")}>
+                <UsersRound size={16} />
+                Đối chiếu theo ca
+              </button>
+            )}
+            {canPunch && <ViewMap />}
+            <ExcelTools />
+            {personal && canPunch && allowed("logs", role, db.system?.hidden) && (
+              <button onClick={() => go("logs")}>
+                <Clock3 size={16} />
+                Lịch sử
+              </button>
+            )}
+            {!personal && canRequest && (
+              <button onClick={() => show({ type: "groups" })}>
+                <Plus size={16} />
+                Tạo đơn
+              </button>
+            )}
+            {page === "home" &&
+              leader &&
+              allowed("detail", role, db.system?.hidden) &&
+              grants(db, me.id, "Bảng công", "Xem") && (
+                <button onClick={() => go("detail", filter)}>
+                  <ClipboardCheck size={16} />
+                  Bảng công chi tiết
+                </button>
+              )}
+            <button onClick={() => show({ type: "roles" })}>
+              <UserRound size={16} />
+              {roles[role]} · Đổi vai trò
+            </button>
+          </div>
+          {personal
+            ? canRequest && (
+                <button className="cc-primary" onClick={() => show({ type: "groups" })}>
+                  <Plus size={17} />
+                  Tạo đơn
+                </button>
+              )
+            : canPunch && (
+                <button className="cc-primary" onClick={() => go("punch", { status: "mine" })}>
+                  <Clock3 size={17} />
+                  Chấm công
+                </button>
+              )}
+        </div>
+      </div>
+      {!personal && (
+        <div id="cc-conditions" hidden={!filterOpen}>
+          <FilterBar inline />
+        </div>
+      )}
+    </>
+  );
+}
 function PageHeader() {
-  const { page, db, me, today, selected, filter, hr, role, forms, go, show, from, to } = useHr();
-  const own = page === "punch" || page === "profile";
+  const { page, db, me, today, selected, filter, hr, role, forms, show, from, to } = useHr();
+  if (page === "home" || page === "detail" || page === "punch") return <ShiftHeader key={page} />;
   const pending = forms.filter((f) => f.status === "Chờ duyệt").length;
   const count = selected.filter((p) => !filter.shift || filter.shift === p.shift).length;
   const dates = from === to ? stamp(from) : stamp(from) + " – " + stamp(to);
   const descriptions: Partial<Record<Page, string>> = {
     people: count + " nhân viên đang làm · " + db.shifts.length + " ca làm việc",
-    home: count + " nhân viên · " + pending + " đơn chờ duyệt",
+
     summary: "Xác nhận, chốt và đối chiếu công theo tháng",
     reports: "Theo dõi ngày công và tình trạng đi làm theo đơn vị",
     schedule: "Quản lý lịch gửi báo cáo mẫu",
@@ -656,17 +936,11 @@ function PageHeader() {
       ? forms.length + " đơn trong phạm vi xem · " + pending + " chờ duyệt"
       : "Kỳ xem · " + dates);
   const Icon = section(page)?.[1] ?? CalendarDays;
-  if (own)
+  if (page === "profile")
     return (
       <div className="h-row h-title">
-        <h2>{page === "punch" ? "Ca hôm nay" : "Hồ sơ của tôi"}</h2>
+        <h2>Hồ sơ của tôi</h2>
         <ExcelTools compact />
-        {page === "punch" && (
-          <button className="h-text" onClick={() => go("logs")}>
-            Lịch sử
-            <ChevronRight size={15} />
-          </button>
-        )}
       </div>
     );
   return (
@@ -674,12 +948,6 @@ function PageHeader() {
       <div className="h-tools">
         {["home", "logs", "detail", "reports"].includes(page) && <ViewMap />}
         <ExcelTools />
-        {page === "home" && (
-          <button onClick={() => show({ type: "groups" })}>
-            <Plus size={16} />
-            Tạo đơn
-          </button>
-        )}
         <span>Vai trò</span>
         <button onClick={() => show({ type: "roles" })} aria-label="Chọn người dùng thử">
           {roles[role]}
@@ -690,17 +958,11 @@ function PageHeader() {
         <div>
           <span className="progress-note">
             <Icon size={15} />
-            {page === "home" ? dates : stamp(today)}
+            {stamp(today)}
           </span>
-          <h2>{page === "home" ? "Tổng quan chấm công" : screens[page]}</h2>
+          <h2>{screens[page]}</h2>
           <p>{summary}</p>
         </div>
-        {page === "home" && (
-          <button className="customer-button primary h-main" onClick={() => go("punch")}>
-            <Clock3 size={16} />
-            Chấm công
-          </button>
-        )}
         {page === "people" && (
           <button
             className="customer-button primary h-main"
@@ -722,11 +984,10 @@ function PageHeader() {
   );
 }
 function Shell() {
-  const { page, db, time, role, go, show, me, portable, present, presenting, overlay, info, notice } =
+  const { page, db, time, role, go, show, me, portable, present, presenting, overlay, info, notice, filter } =
     useHr();
   const [compact, collapse] = useSetting("vk.crm.mini", "1", "0");
-  const [preference, toggle] = useTheme(true);
-  const light = preference && !present;
+  const [light, toggle] = useTheme();
   useEffect(() => {
     function hotkey(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !overlay) {
@@ -744,21 +1005,76 @@ function Shell() {
   return (
     <div
       className={"shell hr " + (light ? "light" : "executive")}
+      data-page={page}
       data-dark={!light}
       data-compact={compact}
       data-present={present}
     >
       <LauncherMenu hr portable={portable} light={light} />
-      <aside className="h-aside">
-        <div className="brand h-brand">
-          {!compact && (
+      <header className="bar h-top vn-head">
+        <SuiteBrand>
+          <h1>
+            {["home", "detail"].includes(page)
+              ? "Chấm công"
+              : page === "people"
+                ? "Danh sách nhân viên"
+                : screens[page]}
+          </h1>
+          <button className="vn-nav" aria-label="Menu" onClick={() => show({ type: "menu" })}>
+            <Menu size={17} />
+          </button>
+        </SuiteBrand>
+        <HeaderTools
+          light={light}
+          toggle={toggle}
+          search={{ label: "Tìm nhân viên, đơn từ…", run: () => show({ type: "search" }) }}
+          present={{ label: present ? "Thoát trình bày" : "Trình bày", run: () => presenting(!present) }}
+          create={
+            !present && allowed("requests", role, db.system?.hidden)
+              ? { label: "Tạo đơn", run: () => show({ type: "groups" }) }
+              : undefined
+          }
+          bell={
+            <button
+              className="vn-bell"
+              aria-label="Thông báo"
+              title="Thông báo"
+              onClick={() => show({ type: "alerts" })}
+            >
+              <Bell size={19} />
+              {count > 0 && <em>{count > 99 ? "99+" : count}</em>}
+            </button>
+          }
+          settings={
+            !present && allowed("settings", role, db.system?.hidden)
+              ? { label: "Mở thiết lập nhân sự", run: () => go("settings") }
+              : undefined
+          }
+          account={
+            <button
+              className="vn-account"
+              title={me.name}
+              aria-label="Chuyển vai trò"
+              onClick={() => show({ type: "roles" })}
+            >
+              <Avatar p={me} />
+            </button>
+          }
+          extras={
             <>
-              <span className="brand-logo" aria-hidden="true" />
-              VinaKIN
+              <a href={portable ? "business.html" : "/crm/workspace"}>
+                <BriefcaseBusiness size={17} />
+                CRM Kinh doanh
+              </a>
+              <a href={portable ? "chat.html" : "/crm/chat"}>
+                <MessagesSquare size={17} />
+                VINAKIN CHAT
+              </a>
             </>
-          )}
-          <LauncherButton />
-        </div>
+          }
+        />
+      </header>
+      <aside className="h-aside">
         <Navigation key={page} compact={compact} expand={collapse} />
         <button
           className="h-collapse"
@@ -776,57 +1092,17 @@ function Shell() {
         </button>
       </aside>
       <div className="h-body">
-        <header className="bar h-top">
-          <button className="h-menu" aria-label="Menu" onClick={() => show({ type: "menu" })}>
-            <Menu size={20} />
-          </button>
-          <div className="h-crumb">
-            <span>Nhân sự</span>
-            <ChevronRight size={14} />
-            <h1>{page === "people" ? "Danh sách nhân viên" : screens[page]}</h1>
-          </div>
-          <button className="h-find" aria-label="Tìm kiếm" onClick={() => show({ type: "search" })}>
-            <Search size={16} />
-            <span>Tìm nhân viên, đơn từ…</span>
-            <kbd>Ctrl K</kbd>
-          </button>
-          <div className="h-launch">
-            <LauncherButton />
-          </div>
-          <button className="h-present" onClick={() => presenting(!present)}>
-            <Monitor size={16} />
-            {present ? "Thoát trình bày" : "Trình bày"}
-          </button>
-          <a className="h-short" title="CRM Kinh doanh" href={portable ? "business.html" : "/crm/workspace"}>
-            <BriefcaseBusiness size={17} />
-          </a>
-          <a className="h-short" title="VINAKIN CHAT" href={portable ? "chat.html" : "/crm/chat"}>
-            <MessagesSquare size={17} />
-          </a>
-          {!present && <ThemeButton light={light} toggle={toggle} className="theme" />}
-          <button className="h-notify" aria-label="Thông báo" onClick={() => show({ type: "alerts" })}>
-            <Bell size={17} />
-            {count > 0 && <i>{count}</i>}
-          </button>
-          {!present && allowed("settings", role) && (
-            <button
-              type="button"
-              className="vk-open-settings"
-              aria-label="Mở thiết lập nhân sự"
-              aria-current={active === settingsGroup ? "location" : undefined}
-              title="Thiết lập nhân sự"
-              onClick={() => go("settings")}
-            >
-              <SettingsIcon size={21} aria-hidden="true" />
-            </button>
-          )}
-          <button className="h-account" aria-label="Chuyển vai trò" onClick={() => show({ type: "roles" })}>
-            <Avatar p={me} />
-          </button>
-        </header>
         <main className="h-mainarea">
-          {allowed(page, role) && <PageHeader />}
-          {showTools && allowed(page, role) && (
+          {me.id !== "VNK03" && !["home", "detail", "punch"].includes(page) && (
+            <div className="h-note h-row">
+              <b>Đang xem thử · {roles[role]}</b>
+              <button type="button" onClick={() => show({ type: "roles" })}>
+                Đổi người xem
+              </button>
+            </div>
+          )}
+          {allowed(page, role, db.system?.hidden) && <PageHeader />}
+          {showTools && page !== "home" && page !== "detail" && allowed(page, role, db.system?.hidden) && (
             <>
               <Metrics />
               <FilterBar key={page} />
@@ -835,7 +1111,7 @@ function Shell() {
           {page !== "settings" && active && active[2].length > 1 && (
             <div className="h-tabs h-switch">
               {active[2]
-                .filter((k) => allowed(k, role))
+                .filter((k) => allowed(k, role, db.system?.hidden))
                 .map((k) => (
                   <button key={k} aria-pressed={k === page} onClick={() => go(k)}>
                     {screens[k]}
@@ -857,12 +1133,22 @@ function Shell() {
         </main>
       </div>
       <nav aria-label="Điều hướng điện thoại" className="h-mobile">
-        {mobile.map(([k, label, Icon]) => (
-          <button key={k} aria-current={page === k ? "page" : undefined} onClick={() => go(k)}>
-            <Icon size={21} />
-            {label}
-          </button>
-        ))}
+        {mobile
+          .filter(([k]) => allowed(k === "calendar" ? "punch" : k, role, db.system?.hidden))
+          .map(([k, label, Icon]) => (
+            <button
+              key={k}
+              aria-current={
+                (page === "punch" && filter.status === "calendar" ? "calendar" : page) === k
+                  ? "page"
+                  : undefined
+              }
+              onClick={() => (k === "calendar" ? go("punch", { status: "calendar" }) : go(k))}
+            >
+              <Icon size={21} />
+              {label}
+            </button>
+          ))}
       </nav>
       {overlay && <Popups key={overlay.type + (overlay.id ?? "")} item={overlay} />}
     </div>
@@ -880,6 +1166,13 @@ function Ready({
   portable: boolean;
 }) {
   const model = useModel(snapshot, set, initial, portable);
+  if (!usable(model.db, sessionStorage.getItem("hr.actor") ?? model.me.id, model.today))
+    return (
+      <div className="h-loading" role="alert">
+        Tài khoản đã tạm khóa hoặc ngừng làm việc.{" "}
+        <button onClick={() => model.change("VNK03")}>Về tài khoản quản trị mẫu</button>
+      </div>
+    );
   return (
     <Context.Provider value={model}>
       <Shell />
@@ -921,7 +1214,16 @@ export default function HrShell({ portable = false, start }: { portable?: boolea
       snapshot={snapshot}
       set={set}
       portable={portable}
-      initial={start ?? (innerWidth < 768 ? "punch" : "home")}
+      initial={
+        start ??
+        (!snapshot.db.system?.hidden.includes("punch") &&
+        (window.matchMedia("(max-width: 767px)").matches ||
+          roleOf(sessionStorage.getItem("hr.actor") ?? "VNK03") === "employee" ||
+          window.matchMedia("(display-mode: standalone)").matches ||
+          (navigator as Navigator & { standalone?: boolean }).standalone)
+          ? "punch"
+          : "home")
+      }
     />
   );
 }

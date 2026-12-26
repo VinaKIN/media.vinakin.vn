@@ -9,7 +9,7 @@ import {
   type Site,
   type Job,
 } from "../types";
-import { chosen, mins, period, roleOf, visible, workday, weekDay, type Day } from "./calendar";
+import { scheduleOn, mins, period, roleOf, visible, workday, type Day } from "./calendar";
 
 export const activities = [
   "Bóc tách bản vẽ",
@@ -79,7 +79,7 @@ export function difference(db: Book, r: Day) {
 export function anomalies(db: Book, r: Day, today: string) {
   const { excess, overlap } = allocation(r, db.segments ?? []);
   const issues = r.items.flatMap((v) => (db.reviews.some((t) => t.id === v.id && t.accept) ? [] : v.issues));
-  const tags = new Set(issues);
+  const tags = new Set([...r.warnings, ...issues]);
   if (r.pending) tags.add("Chờ duyệt");
   if (r.missing) tags.add("Thiếu mốc Vào/Ra");
   if (r.late) tags.add("Đi muộn");
@@ -90,7 +90,7 @@ export function anomalies(db: Book, r: Day, today: string) {
   if (difference(db, r)?.mismatch) tags.add("Lệch Excel");
   if (
     r.depart &&
-    r.depart > (weekDay(r.d) === 6 ? r.shift.sat : r.shift.end) &&
+    r.depart > (scheduleOn(db, r.p, r.d).short ? r.shift.sat : r.shift.end) &&
     !r.forms.some((f) => f.kind === "LAM_THEM" && f.status === "Đã duyệt")
   )
     tags.add("Ngoài ca chưa duyệt");
@@ -180,7 +180,8 @@ export function applyProject(
       "Đã phân công hạng mục này.",
     );
     requireValue(
-      !previous || !db.segments?.some((s) => s.employee === employee && s.project === project && s.day === day),
+      !previous ||
+        !db.segments?.some((s) => s.employee === employee && s.project === project && s.day === day),
       "Đã ghi giờ, giữ nguyên kế hoạch.",
     );
     db.jobs = [...jobs.filter((j) => j.id !== entry.id), entry];
@@ -190,8 +191,12 @@ export function applyProject(
     day <= today && assigned(db, employee, project, day),
     "Chọn công trình đã được phân công và ngày không ở tương lai.",
   );
-  const tasks = db.jobs?.filter((j) => j.employee === employee && j.project === project && j.day === day) ?? [];
-  requireValue(!tasks.length || tasks.some((j) => j.item === entry.item), "Hạng mục chưa có trong phân công.");
+  const tasks =
+    db.jobs?.filter((j) => j.employee === employee && j.project === project && j.day === day) ?? [];
+  requireValue(
+    !tasks.length || tasks.some((j) => j.item === entry.item),
+    "Hạng mục chưa có trong phân công.",
+  );
   const list = (db.segments ??= []);
   const prev = list.find((s) => s.id === entry.id);
   requireValue(
@@ -199,7 +204,7 @@ export function applyProject(
     "Mã phân bổ thuộc ngày hoặc nhân viên khác.",
   );
   const r = workday(db, person, day, today),
-    shift = chosen(db, person, day);
+    { shift, short } = scheduleOn(db, person, day);
   const others = list.filter((s) => s.id !== entry.id);
   const a = allocation(r, [...others, entry]);
   requireValue(!a.overlap, "Trùng giờ đã phân bổ trong ngày.");
@@ -207,12 +212,12 @@ export function applyProject(
     !!r.arrive && !!r.depart && r.arrive <= entry.start && entry.end <= r.depart,
     "Khoảng giờ phải nằm trong cặp Vào/Ra hợp lệ.",
   );
-  const end = weekDay(day) === 6 ? shift.sat : shift.end;
+  const end = short ? shift.sat : shift.end;
   requireValue(
     !a.excess &&
       entry.start >= shift.start &&
       entry.end <= end &&
-      !(entry.start < shift.resume && entry.end > shift.lunch),
+      (shift.breakEnabled === false || !(entry.start < shift.resume && entry.end > shift.lunch)),
     "Vượt giờ hợp lệ hoặc trùng giờ nghỉ trưa. Hãy tách khoảng.",
   );
   db.segments = [...others, entry];

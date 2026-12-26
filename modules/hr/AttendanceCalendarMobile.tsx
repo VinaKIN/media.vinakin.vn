@@ -1,5 +1,10 @@
 import { SiteMap, MapReview, ModePicker, placeFor, ViewMap } from "./AttendanceMap";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { PunchDesk, PunchReceipt, SampleFrame } from "./PunchDesk";
+import { ShiftClock, MyWeek } from "./MyWeek";
+import { punchWindow, containsTime } from "./logic/shift-plans";
+import { deviceId } from "./logic/operations";
+import { canVerifyPunch, maySeeProof } from "./logic/punch-proof";
 import {
   CalendarPlus,
   Camera,
@@ -17,15 +22,15 @@ import {
 import { organs, kinds, type Org, type Punch } from "./types";
 import {
   available,
-  chosen,
-  direct,
   endMonth,
   monthAt,
   period,
   range,
   reviewState,
   stamp,
-  units,
+  punchDay,
+  progressOf,
+  scheduleOn,
   weekDay,
   workday,
   mins,
@@ -33,11 +38,16 @@ import {
 } from "./logic/calendar";
 import { Badge, Drawer, field, num, Tags, uid, useHr } from "./ui";
 import { evidence } from "./logic/commands";
+import { OvertimeParts } from "./OvertimeView";
+import { extraNames } from "./AttendanceTools";
+import { rulesOn } from "./logic/rules";
 import { visibleSites, assigned, activeSite, difference } from "./logic/projects";
 
 export function PunchCard() {
-  const { db, today, me, now, show, pending, refresh } = useHr();
-  const shift = chosen(db, me, today);
+  const { db, today: current, me, now, show, pending, refresh } = useHr();
+  const today = punchDay(db, me, current, now, pending);
+  const plan = scheduleOn(db, me, today);
+  const { shift } = plan;
   const list = [...db.punches, ...pending].filter((v) => v.employee === me.id && v.day === today);
   const [mode, setMode] = useState<boolean>();
   const trip =
@@ -46,53 +56,71 @@ export function PunchCard() {
   const site = trip ? "CT" : shift.site === "KHO" ? "KHO" : "VP";
   const target = placeFor(db, me.id, site, today);
   const ended = list.some((v) => v.kind === "out");
-  const finish = weekDay(today) === 6 ? shift.sat : shift.end;
-  const elapsed = (t: string) =>
-    Math.max(
-      0,
-      mins(t) - mins(shift.start) - Math.max(0, Math.min(mins(t), mins(shift.resume)) - mins(shift.lunch)),
-    );
-  const progress = units(today, db.policy.holidays)
-    ? Math.min(100, Math.round((100 * elapsed(now)) / Math.max(elapsed(finish), 1)))
-    : 0;
+  const progress = progressOf(plan, now, today !== current);
+  const day = workday(db, me, today, current);
+  const frame = punchWindow(shift, plan.short, list.length ? "out" : "in");
+  const status = pending.some((v) => v.day === today)
+    ? "Đang chờ đồng bộ"
+    : list.some((v) => reviewState(db, v) === "Chờ duyệt")
+      ? "Đang chờ xác minh"
+      : ended
+        ? "Đã có hai mốc"
+        : day.leave && day.leave >= day.scheduled
+          ? "Có đơn nghỉ đã duyệt"
+          : !plan.scheduled
+            ? "Ngoài lịch làm việc"
+            : list.length
+              ? "Đã ghi Vào"
+              : frame && !containsTime(frame, now)
+                ? "Ngoài khung chấm"
+                : "Sẵn sàng chấm";
+  const radius = target?.radius ?? plan.policy.radius[site];
   return (
     <>
       <section className="h-clock">
         <div className="h-row">
           <div>
-            <small>
-              {["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"][weekDay(today)]},{" "}
-              {stamp(today)}
+            <small className="cc-caption">
+              {shift.name}
+              {today !== current && " · " + stamp(today)}
             </small>
             <strong>{now}</strong>
+            <small>
+              {!plan.scheduled ? "Ngày nghỉ" : shift.start + " – " + (plan.short ? shift.sat : shift.end)}
+            </small>
           </div>
-          <span
-            title="Thời gian ca đã trôi qua"
-            className="h-emblem hx-progress"
-            style={{
-              background: "conic-gradient(var(--vk-gold) " + progress + "%,#ffffff21 0)",
-            }}
-          >
-            <b>
-              {progress}%<small>ca</small>
-            </b>
-          </span>
+          <ShiftClock now={now} progress={progress} />
         </div>
         <p>
           <MapPin size={15} />
           {target?.name || (trip ? "Chọn điểm khi chấm" : organs[site])}
         </p>
-        <small>
-          {shift.name} ·{" "}
-          {!units(today, db.policy.holidays)
-            ? "Ngày nghỉ"
-            : shift.start + " – " + (weekDay(today) === 6 ? shift.sat : shift.end)}
-        </small>
+        {frame && !ended && (
+          <small>
+            Khung {list.length ? "Ra" : "Vào"} · {frame.join(" – ")}
+            {!containsTime(frame, now) ? " · Ngoài khung" : ""}
+          </small>
+        )}
+        <div className="vk-sensors">
+          <span>
+            <MapPin size={14} />
+            GPS mẫu · {radius} m
+          </span>
+          <span>
+            <Smartphone size={14} />
+            {me.device}
+          </span>
+        </div>
         <div className="h-pair">
           {["in", "out"].map((k) => (
-            <div key={k}>
+            <button
+              type="button"
+              key={k}
+              disabled={!db.punches.some((p) => p.employee === me.id && p.day === today && p.kind === k)}
+              onClick={() => show({ type: "review", id: list.find((p) => p.kind === k)?.id })}
+            >
               {k === "in" ? "VÀO" : "RA"} <b>{list.find((v) => v.kind === k)?.time ?? "--:--"}</b>
-            </div>
+            </button>
           ))}
         </div>
         {ended ? (
@@ -102,7 +130,7 @@ export function PunchCard() {
             <SiteMap
               name={target?.name || (trip ? "Điểm công tác dự kiến" : organs[site])}
               site={site}
-              radius={target?.radius ?? db.policy.radius[site]}
+              radius={target?.radius ?? plan.policy.radius[site]}
             />
             <ModePicker trip={trip} change={setMode} />
           </>
@@ -134,7 +162,7 @@ export function PunchCard() {
             </>
           )}
         </button>
-        <small>GPS, QR và ảnh mô phỏng · Không dùng cảm biến thật</small>
+        <small>{status} · GPS, QR và ảnh mô phỏng</small>
       </section>
       {pending.length > 0 && (
         <div className="h-note">
@@ -145,7 +173,23 @@ export function PunchCard() {
     </>
   );
 }
+function watchWidth(notify: () => void) {
+  const media = window.matchMedia("(min-width: 1024px)");
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
 export function AttendanceCalendarMobile() {
+  const desktop = useSyncExternalStore(
+    watchWidth,
+    () => window.matchMedia("(min-width: 1024px)").matches,
+    () => false,
+  );
+  const { role, filter, me } = useHr();
+  const desk = desktop && (role === "manager" || role === "hr");
+  if (desk && filter.status !== "mine" && filter.status !== "calendar") return <PunchDesk key={me.id} />;
+  return <MyAttendance calendar={filter.status === "calendar"} />;
+}
+function MyAttendance({ calendar }: { calendar: boolean }) {
   const { db, me, today, month, switchMonth, show, go } = useHr();
   const days = range(month + "-01", endMonth(month)),
     offset = (weekDay(days[0]) + 6) % 7;
@@ -153,106 +197,120 @@ export function AttendanceCalendarMobile() {
     (f) => f.employee === me.id && f.status === "Đã duyệt" && f.kind === "CONG_TAC" && f.to >= today,
   );
   return (
-    <div className="h-two">
+    <div className={"h-two vk-mytime" + (calendar ? " vk-cal-only" : "")}>
       <div className="h-stack">
         <PunchCard key={me.id + today} />
-        <div className="h-quick">
-          <ViewMap />
-          <button onClick={() => show({ type: "groups" })}>Nhóm đề xuất</button>
-        </div>
-        <div className="h-quick">
-          <button onClick={() => show({ type: "form", kind: "DI_TRE" })}>Xin đi trễ</button>
-          <button onClick={() => show({ type: "form", kind: "VE_SOM" })}>Xin về sớm</button>
-        </div>
-        <div className="h-quick">
-          <button onClick={() => show({ type: "journal" })}>Nhật ký và giờ làm</button>
-          <button onClick={() => show({ type: "projects" })}>Công trình của tôi</button>
-        </div>
-        <div className="h-quick">
-          <button onClick={() => show({ type: "form", kind: "NGHI_PHEP" })}>
-            <CalendarPlus size={18} />
-            Đề xuất nghỉ
-          </button>
-          <button onClick={() => show({ type: "form", kind: "CAP_NHAT_CONG" })}>
-            <Clock3 size={18} />
+        <div className="vk-myshortcuts">
+          <button onClick={() => show({ type: "form", kind: "CAP_NHAT_CONG", day: today })}>
             Giải trình công
           </button>
+          {!db.system?.hidden.includes("logs") && (
+            <button onClick={() => go("logs")}>Lịch sử chấm công</button>
+          )}
         </div>
-        <button className="h-line h-box" onClick={() => go("leaves")}>
-          <div>
-            <small>Phép năm còn lại</small>
-            <b>{num(available(db, me))} ngày</b>
+        <div className="h-stack vk-extra">
+          <div className="h-quick">
+            <ViewMap />
+            <button onClick={() => show({ type: "groups" })}>Nhóm đề xuất</button>
           </div>
-          <ChevronRight size={16} />
-        </button>
-        {trips.map((f) => (
-          <button className="h-line h-box" key={f.id} onClick={() => show({ type: "thread", id: f.id })}>
-            Công tác · {stamp(f.from)} · {f.project}
+          <div className="h-quick">
+            <button onClick={() => show({ type: "form", kind: "DI_TRE" })}>Xin đi trễ</button>
+            <button onClick={() => show({ type: "form", kind: "VE_SOM" })}>Xin về sớm</button>
+          </div>
+          <div className="h-quick">
+            <button onClick={() => show({ type: "journal" })}>Nhật ký và giờ làm</button>
+            <button onClick={() => show({ type: "projects" })}>Công trình của tôi</button>
+          </div>
+          <div className="h-quick">
+            <button onClick={() => show({ type: "form", kind: "NGHI_PHEP" })}>
+              <CalendarPlus size={18} />
+              Đề xuất nghỉ
+            </button>
+            <button onClick={() => show({ type: "form", kind: "CAP_NHAT_CONG" })}>
+              <Clock3 size={18} />
+              Giải trình công
+            </button>
+          </div>
+          <button className="h-line h-box" onClick={() => go("leaves")}>
+            <div>
+              <small>Phép năm còn lại</small>
+              <b>{num(available(db, me, today))} ngày</b>
+            </div>
+            <ChevronRight size={16} />
           </button>
-        ))}
+          {trips.map((f) => (
+            <button className="h-line h-box" key={f.id} onClick={() => show({ type: "thread", id: f.id })}>
+              Công tác · {stamp(f.from)} · {f.project}
+            </button>
+          ))}
+        </div>
       </div>
-      <section className="h-box h-pad">
-        <div className="h-row">
-          <h3>Tháng {stamp(month + "-01").slice(3)}</h3>
-          <div className="h-wrap">
-            <button aria-label="Tháng trước" onClick={() => switchMonth(monthAt(month, -1))}>
-              <ChevronLeft size={16} />
-            </button>
-            <button onClick={() => switchMonth(period(today))}>Hôm nay</button>
-            <button aria-label="Tháng sau" onClick={() => switchMonth(monthAt(month, 1))}>
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        </div>
-        <div className="h-calendar">
-          {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((k) => (
-            <small key={k}>{k}</small>
-          ))}
-          {Array.from({ length: offset }, (_, i) => (
-            <span key={i} />
-          ))}
-          {days.map((d) => {
-            const r = workday(db, me, d, today);
-            return (
-              <button
-                key={d}
-                aria-label={stamp(d) + " · " + r.status}
-                aria-current={d === today ? "date" : undefined}
-                data-state={
-                  r.pending || r.missing || r.late || r.early
-                    ? "alert"
-                    : r.leave
-                      ? "leave"
-                      : !r.scheduled
-                        ? "off"
-                        : r.depart
-                          ? "good"
-                          : r.arrive
-                            ? "in"
-                            : ""
-                }
-                onClick={() => show({ type: "day", employee: me.id, day: d })}
-              >
-                <b>{+d.slice(-2)}</b>
-                <span>{r.arrive || (!r.scheduled ? "Nghỉ" : r.leave ? "Phép" : "")}</span>
-                <span>{r.depart || (r.missing || r.pending ? "Xem" : "")}</span>
+      {!calendar && <MyWeek />}
+      {calendar && (
+        <section className="h-box h-pad">
+          <div className="h-row">
+            <h3>Tháng {stamp(month + "-01").slice(3)}</h3>
+            <div className="h-wrap">
+              <button aria-label="Tháng trước" onClick={() => switchMonth(monthAt(month, -1))}>
+                <ChevronLeft size={16} />
               </button>
-            );
-          })}
-        </div>
-        <div className="h-wrap h-key">
-          <span>VÀO</span>
-          <span>RA</span>
-          <span>Cần xem</span>
-        </div>
-        <p>Chọn một ngày để xem mốc và gửi giải trình.</p>
-      </section>
+              <button onClick={() => switchMonth(period(today))}>Hôm nay</button>
+              <button aria-label="Tháng sau" onClick={() => switchMonth(monthAt(month, 1))}>
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+          <div className="h-calendar">
+            {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((k) => (
+              <small key={k}>{k}</small>
+            ))}
+            {Array.from({ length: offset }, (_, i) => (
+              <span key={i} />
+            ))}
+            {days.map((d) => {
+              const r = workday(db, me, d, today);
+              return (
+                <button
+                  key={d}
+                  aria-label={stamp(d) + " · " + r.status}
+                  aria-current={d === today ? "date" : undefined}
+                  data-state={
+                    r.pending || r.missing || r.late || r.early
+                      ? "alert"
+                      : r.leave
+                        ? "leave"
+                        : !r.scheduled
+                          ? "off"
+                          : r.depart
+                            ? "good"
+                            : r.arrive
+                              ? "in"
+                              : ""
+                  }
+                  onClick={() => show({ type: "day", employee: me.id, day: d })}
+                >
+                  <b>{+d.slice(-2)}</b>
+                  <span>{r.arrive || (!r.scheduled ? "Nghỉ" : r.leave ? "Phép" : "")}</span>
+                  <span>{r.depart || (r.missing || r.pending ? "Xem" : "")}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="h-wrap h-key">
+            <span>VÀO</span>
+            <span>RA</span>
+            <span>Cần xem</span>
+          </div>
+          <p>Chọn một ngày để xem mốc và gửi giải trình.</p>
+        </section>
+      )}
     </div>
   );
 }
 export function PunchForm() {
-  const { me, today, db, now, save, pending, notice, overlay } = useHr();
-  const shift = chosen(db, me, today),
+  const { me, today: current, db, now, save, pending, notice, overlay, show } = useHr();
+  const today = punchDay(db, me, current, now, pending);
+  const { shift, policy, options } = scheduleOn(db, me, today),
     arrived = [...db.punches, ...pending].find(
       (v) => v.employee === me.id && v.day === today && v.kind === "in",
     );
@@ -265,28 +323,51 @@ export function PunchForm() {
   const sites = visibleSites(db, me.id).filter((s) => s.site === site);
   const [point, selectPoint] = useState(placeFor(db, me.id, site, today)?.id ?? "");
   const selected = sites.find((p) => p.id === point);
-  const unplanned = trip && (!selected || !activeSite(selected, today) || !assigned(db, me.id, point, today));
-  const radius = selected?.radius ?? db.policy.radius[site];
+  const qrCode = options.qrCodes.find((q) => q.site === point),
+    token = qrCode?.token ?? selected?.qr ?? site;
+  const [tablet, setTablet] = useState(false);
+  const [entryTime, changeTime] = useState("");
+  const approved = db.forms.filter(
+    (f) =>
+      f.employee === me.id &&
+      f.kind === "CONG_TAC" &&
+      f.status === "Đã duyệt" &&
+      f.from <= today &&
+      f.to >= today,
+  );
+  const tripApproved = approved.some((f) => f.project === point);
+  const unplanned =
+    trip &&
+    !tripApproved &&
+    (!selected || !activeSite(selected, today) || !assigned(db, me.id, point, today));
+  const radius = selected?.radius ?? policy.radius[site];
   const distance = test === "far" ? radius + 75 : Math.min(24, Math.floor(radius / 2)),
-    accuracy = test === "weak" ? db.policy.accuracy + 30 : 8;
+    accuracy = test === "weak" ? policy.accuracy + 30 : 8;
   const offline = !navigator.onLine || test === "offline",
     qr = method !== "GPS";
-  const time = arrived && now <= arrived.time ? clock(Math.min(mins(arrived.time) + 1, 1439)) : now;
+  const time =
+    today === current && arrived && now <= arrived.time ? clock(Math.min(mins(arrived.time) + 1, 1439)) : now;
   return (
     <Drawer
       title={arrived ? "Ghi nhận RA" : "Ghi nhận VÀO"}
       submit={offline ? "Lưu chờ gửi" : "Xác nhận " + (arrived ? "RA" : "VÀO")}
       onSubmit={(d) => {
-        if (qr && (!scan || (method === "QR động" && Date.now() - scan >= 60000)))
+        const captured = new Date();
+        if (qr && (!scan || (method === "QR động" && captured.getTime() - scan >= 60000)))
           return notice("Mã chưa quét hoặc đã hết hạn. Hãy quét lại mã mẫu.");
         if (!photo && test !== "noPhoto") return notice("Chụp ảnh mẫu trước khi xác nhận.");
+        if (unplanned) return notice("Chọn đơn công tác đã duyệt hoặc điểm được phân công.");
         const v: Punch = {
           id: uid(),
           employee: me.id,
+          device: deviceId(db, me) || "CHUA-DANG-KY",
           kind: arrived ? "out" : "in",
           day: today,
           time: field(d, "time"),
           method,
+          channel: tablet ? "tablet" : window.matchMedia("(max-width: 767px)").matches ? "phone" : "web",
+          qrToken: qr ? token : undefined,
+          proof: (["wifi", "face", "document"] as const).filter((k) => d.has(k)),
           site,
           photo,
           distance,
@@ -294,11 +375,13 @@ export function PunchForm() {
           mode: trip ? "trip" : "office",
           explanation: field(d, "explanation"),
           issues: [],
-          created: new Date().toISOString(),
+          created: captured.toISOString(),
           offline,
           project: field(d, "project"),
         };
         const issues = evidence(db, v);
+        if (issues.length && !v.explanation?.trim())
+          return notice("Nhập ghi chú để quản lý kiểm tra · " + issues.join(", "));
         void save(
           { action: "punch", punch: v },
           offline
@@ -306,7 +389,9 @@ export function PunchForm() {
             : issues.length
               ? "Đã ghi, chờ quản lý xem · " + issues.join(", ")
               : "Đã ghi " + (arrived ? "RA " : "VÀO ") + v.time,
-        );
+        ).then((next) => {
+          if (next?.punches.some((i) => i.id === v.id)) show({ type: "review", id: v.id });
+        });
       }}
     >
       <SiteMap
@@ -318,11 +403,7 @@ export function PunchForm() {
       <div className="h-row">
         <Badge
           text={
-            distance > radius
-              ? "Ngoài bán kính"
-              : accuracy > db.policy.accuracy
-                ? "GPS yếu"
-                : "Trong vùng mẫu"
+            distance > radius ? "Ngoài bán kính" : accuracy > policy.accuracy ? "GPS yếu" : "Trong vùng mẫu"
           }
         />
         <button
@@ -337,123 +418,16 @@ export function PunchForm() {
         </button>
       </div>
       <small>GPS và ảnh mô phỏng · Chỉ ghi mốc khi xác nhận.</small>
-      <div className="h-fields">
-        <label>
-          Địa điểm
-          <select
-            value={site}
-            onChange={(e) => {
-              choose(e.target.value as Org);
-              selectPoint(placeFor(db, me.id, e.target.value as Org, today)?.id ?? "");
-              snap(false);
-              read(0);
-            }}
-          >
-            {Object.entries(organs)
-              .filter(([k]) => (trip ? k === "CT" : k !== "CT"))
-              .map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label>
-          Giờ mô phỏng
-          <input type="time" name="time" defaultValue={time} required />
-        </label>
-      </div>
-      {(site === "CT" || sites.length > 0) && (
-        <label>
-          Mã điểm hoặc công trình
-          <input
-            name="project"
-            list="hr-points"
-            value={point}
-            onChange={(e) => {
-              selectPoint(e.target.value.trim().toUpperCase());
-              snap(false);
-              read(0);
-            }}
-            required={site === "CT"}
-          />
-          <datalist id="hr-points">
-            {sites.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </datalist>
-          {selected && (
-            <small>
-              {selected.name} · {selected.radius} m ·{" "}
-              {activeSite(selected, today) && assigned(db, me.id, point, today)
-                ? "Đã phân công"
-                : "Cần xác minh"}
-            </small>
-          )}
-        </label>
-      )}
-      {unplanned && (
-        <label>
-          Công tác phát sinh · Lý do xác minh
-          <textarea
-            name="explanation"
-            placeholder="Điểm đến, công việc và người giao"
-            maxLength={400}
-            required
-          />
-        </label>
-      )}
-      {selected && (
-        <small>
-          {[selected.address, selected.customer, selected.order, selected.item].filter(Boolean).join(" · ")}
-        </small>
-      )}
-      <div className="h-tabs">
-        {(["GPS", "QR tĩnh", "QR động"] as const).map((m) => (
-          <button
-            type="button"
-            key={m}
-            aria-pressed={method === m}
-            onClick={() => {
-              via(m);
-              read(0);
-            }}
-          >
-            {m === "GPS" ? <MapPin size={16} /> : <QrCode size={16} />}
-            {m}
-          </button>
-        ))}
-      </div>
-      {qr && (
-        <button type="button" onClick={() => read(Date.now())}>
-          <QrCode size={20} />
-          {scan ? "Đã quét · " + (selected?.qr ?? site) + " · Quét lại" : "Quét mã mẫu tại điểm"}
-          {method === "QR động" ? " · 60 giây" : ""}
-        </button>
-      )}
-      <label>
-        Tình huống thử
-        <select
-          value={test}
-          onChange={(e) => {
-            simulate(e.target.value);
-            snap(false);
+      {photo && test !== "noPhoto" && <SampleFrame site={site} time={entryTime || time} />}
+      {test !== "noPhoto" ? (
+        <button
+          className="h-drop"
+          type="button"
+          onClick={() => {
+            changeTime(entryTime || time);
+            snap(true);
           }}
         >
-          <option value="ok">Đúng vị trí</option>
-          <option value="far">Ngoài bán kính GPS</option>
-          <option value="weak">GPS yếu</option>
-          <option value="noPhoto">Máy ảnh không khả dụng</option>
-          <option value="offline">Mất mạng</option>
-        </select>
-      </label>
-      <p>
-        <Smartphone size={16} /> {me.device} · Bán kính {radius} m
-      </p>
-      {test !== "noPhoto" ? (
-        <button className="h-drop" type="button" onClick={() => snap(true)}>
           {photo ? (
             <>
               <ShieldCheck size={30} />
@@ -469,6 +443,164 @@ export function PunchForm() {
       ) : (
         <p className="h-warn">Thiếu ảnh. Mốc được chuyển quản lý đối chiếu.</p>
       )}
+      <details className="vk-options" open={trip || undefined}>
+        <summary>
+          {trip ? "Chọn điểm công tác" : "Thay điểm, giờ hoặc tình huống thử"} · {entryTime || time}
+        </summary>
+        <div className="h-stack">
+          {options.tablet && (
+            <label className="h-check">
+              <input type="checkbox" checked={tablet} onChange={(e) => setTablet(e.target.checked)} />
+              Máy tính bảng mẫu tại {options.tabletSite}
+            </label>
+          )}
+          {(["document", "wifi", "face"] as const).map(
+            (k) =>
+              options.methods[k] && (
+                <label key={k} className="h-check">
+                  <input type="checkbox" name={k} />
+                  {extraNames[k]}
+                </label>
+              ),
+          )}
+          <div className="h-fields">
+            <label>
+              Địa điểm
+              <select
+                value={site}
+                onChange={(e) => {
+                  choose(e.target.value as Org);
+                  selectPoint(placeFor(db, me.id, e.target.value as Org, today)?.id ?? "");
+                  snap(false);
+                  read(0);
+                }}
+              >
+                {Object.entries(organs)
+                  .filter(([k]) => (trip ? k === "CT" : k !== "CT"))
+                  .map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              Giờ mô phỏng
+              <input
+                type="time"
+                name="time"
+                value={entryTime || time}
+                onChange={(e) => {
+                  changeTime(e.target.value);
+                  snap(false);
+                }}
+                required
+              />
+            </label>
+          </div>
+          {(site === "CT" || sites.length > 0) && (
+            <label>
+              Mã điểm hoặc công trình
+              <input
+                name="project"
+                list="hr-points"
+                value={point}
+                onChange={(e) => {
+                  selectPoint(e.target.value.trim().toUpperCase());
+                  snap(false);
+                  read(0);
+                }}
+                required={site === "CT"}
+              />
+              <datalist id="hr-points">
+                {approved
+                  .filter((f) => !sites.some((p) => p.id === f.project))
+                  .map((f) => (
+                    <option key={f.id} value={f.project}>
+                      Đơn {f.id}
+                    </option>
+                  ))}
+                {sites.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </datalist>
+              {selected && (
+                <small>
+                  {selected.name} · {selected.radius} m ·{" "}
+                  {activeSite(selected, today) && assigned(db, me.id, point, today)
+                    ? "Đã phân công"
+                    : "Cần xác minh"}
+                </small>
+              )}
+            </label>
+          )}
+          {unplanned && (
+            <div className="h-warn">Chọn mã công trình được phân công hoặc có đơn công tác đã duyệt.</div>
+          )}
+          {tripApproved && <small>Đã có đơn công tác được duyệt</small>}
+          {selected && (
+            <small>
+              {[selected.address, selected.customer, selected.order, selected.item]
+                .filter(Boolean)
+                .join(" · ")}
+            </small>
+          )}
+          <label>
+            Tình huống thử
+            <select
+              value={test}
+              onChange={(e) => {
+                simulate(e.target.value);
+                snap(false);
+              }}
+            >
+              <option value="ok">Đúng vị trí</option>
+              <option value="far">Ngoài bán kính GPS</option>
+              <option value="weak">GPS yếu</option>
+              <option value="noPhoto">Máy ảnh không khả dụng</option>
+              <option value="offline">Mất mạng</option>
+            </select>
+          </label>
+        </div>
+      </details>
+      <div className="h-tabs">
+        {(["GPS", "QR tĩnh", "QR động"] as const).map((m) => (
+          <button
+            type="button"
+            key={m}
+            aria-pressed={method === m}
+            onClick={() => {
+              via(m);
+              snap(false);
+              read(0);
+            }}
+          >
+            {m === "GPS" ? <MapPin size={16} /> : <QrCode size={16} />}
+            {m}
+          </button>
+        ))}
+      </div>
+      {qr && (
+        <button type="button" onClick={() => read(Date.now())}>
+          <QrCode size={20} />
+          {scan ? "Đã quét · " + token + " · Quét lại" : "Quét mã mẫu tại điểm"}
+          {method === "QR động" ? " · 60 giây" : ""}
+        </button>
+      )}
+      <label>
+        Ghi chú khi cần xác minh
+        <textarea
+          name="explanation"
+          rows={2}
+          placeholder="Bắt buộc khi mốc có bất thường hoặc gửi bù"
+          maxLength={400}
+        />
+      </label>
+      <p>
+        <Smartphone size={16} /> {me.device} · Bán kính {radius} m
+      </p>
     </Drawer>
   );
 }
@@ -478,9 +610,16 @@ export function DayDetail() {
   if (!p) return null;
   const d = overlay?.day ?? today,
     r = workday(db, p, d, today);
+  if (me.id === p.id && !rulesOn(db, p, today).options.detail)
+    return <Drawer title="Bảng công chi tiết">Đã tắt xem chi tiết cá nhân.</Drawer>;
   return (
     <Drawer title={stamp(d) + " · " + p.name}>
       <Tags p={p} shift={r.shift.id} />
+      {r.warnings.map((warning) => (
+        <p key={warning} className="h-warn">
+          {warning}
+        </p>
+      ))}
       {difference(db, r) && (
         <div className="h-note">
           Excel · {difference(db, r)?.x.start || "—"} – {difference(db, r)?.x.end || "—"} ·{" "}
@@ -498,8 +637,10 @@ export function DayDetail() {
           {r.minutes} phút · {num(r.credit)} công
         </b>
       </div>
+      <OvertimeParts parts={r.otParts} />
+      {!!r.otMeals && <small>Ăn ca làm thêm · {r.otMeals} suất</small>}
       <p>
-        {r.shift.name} · {r.shift.start} – {weekDay(d) === 6 ? r.shift.sat : r.shift.end}
+        {r.shift.name} · {r.shift.start} – {scheduleOn(db, p, d).short ? r.shift.sat : r.shift.end}
       </p>
       {r.items.map((v) => (
         <button
@@ -549,12 +690,16 @@ export function DayDetail() {
   );
 }
 export function Review() {
-  const { db, overlay, label, save, me, staff, go } = useHr();
+  const { db, overlay, save, me, staff, today, show, busy } = useHr();
+  const [text, setText] = useState("");
   const v = db.punches.find((p) => p.id === overlay?.id),
     p = staff.find((p) => p.id === v?.employee);
   if (!p || !v) return null;
   const review = db.reviews.find((r) => r.id === v.id);
-  const allowed = direct(p, me.id) && !review && v.issues.length > 0;
+  if (!maySeeProof(db, me.id, v, today))
+    return <Drawer title="Phiếu chấm công">Bạn không có quyền xem phiếu này.</Drawer>;
+  const requested = db.proofNotes?.findLast((x) => x.id === v.id)?.request;
+  const allowed = canVerifyPunch(db, me.id, v, today) && !review && v.issues.length > 0;
   return (
     <Drawer
       title="Đối chiếu mốc chấm công"
@@ -571,51 +716,37 @@ export function Review() {
           : undefined
       }
     >
-      <div className="h-row">
-        <h3>{p.name}</h3>
-        <Badge text={reviewState(db, v)} />
-      </div>
-      <p>
-        {stamp(v.day)} · {v.kind === "in" ? "VÀO" : "RA"} {v.time}
-      </p>
-      <MapReview v={v} />
-      {v.explanation && <div className="h-note">Giải trình · {v.explanation}</div>}
-      <p>
-        {v.method} · {organs[v.site]} {v.project} · Cách {v.distance} m · Sai số {v.accuracy} m
-      </p>
-      <p>
-        {v.photo ? "Đã ghi ảnh mẫu" : "Thiếu ảnh"} · {v.offline ? "Ngoại tuyến" : "Trực tuyến"}
-      </p>
-      {v.issues.length > 0 && (
-        <div className="h-warn">
-          {v.issues.join(" · ")}
-          {v.issues.includes("Ngoài bán kính GPS") && (
-            <button
-              type="button"
-              onClick={() =>
-                go("logs", {
-                  from: v.day,
-                  to: v.day,
-                  status: "Ngoài bán kính GPS",
-                })
-              }
-            >
-              Lọc mốc ngoài GPS
-            </button>
-          )}
+      <h3>{p.name}</h3>
+      <PunchReceipt v={v} />
+      {((allowed && !requested) || (requested && v.employee === me.id && !review)) && (
+        <div className="h-stack">
+          <label>
+            {allowed ? "Nội dung cần làm rõ" : "Nội dung giải trình"}
+            <input maxLength={90} value={text} onChange={(e) => setText(e.target.value)} />
+          </label>
+          <button
+            type="button"
+            disabled={!text.trim() || busy}
+            onClick={() => save({ action: "proofNote", id: v.id, text }, "Đã ghi nội dung bổ sung.")}
+          >
+            {allowed ? "Yêu cầu bổ sung" : "Gửi giải trình"}
+          </button>
         </div>
       )}
-      {review && (
-        <p>
-          {label(review.by)} · {review.why}
-        </p>
+      {requested && !review && <small>Đang chờ nhân viên bổ sung. Mốc chưa tính công.</small>}
+      {v.employee === me.id && (
+        <button type="button" onClick={() => show({ type: "form", day: v.day, kind: "CAP_NHAT_CONG" })}>
+          Đề nghị cập nhật công · {stamp(v.day)}
+        </button>
       )}
       {allowed && (
         <>
           <label>
             Quyết định
             <select name="choice">
-              <option value="yes">Công nhận</option>
+              <option value="yes" disabled={!!requested}>
+                Công nhận
+              </option>
               <option value="no">Từ chối</option>
             </select>
           </label>

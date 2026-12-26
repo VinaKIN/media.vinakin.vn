@@ -1,11 +1,20 @@
 import { useRef, useState } from "react";
-import { Download, FileSpreadsheet, FolderKanban, History, Upload, ClipboardList, FileCheck2 } from "lucide-react";
+import {
+  Download,
+  FileSpreadsheet,
+  FolderKanban,
+  History,
+  Upload,
+  ClipboardList,
+  FileCheck2,
+} from "lucide-react";
 import { readSheets, writeXlsx, type Sheet, maxFile } from "@/shared/data/logic/sheet";
 import {
   templates,
   sources,
   fields,
   heading,
+  mandatory,
   sourceKeys,
   defaults,
   permitted,
@@ -29,7 +38,9 @@ function write(name: string, sheets: Sheet[]) {
   }));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
-    new Blob([writeXlsx(safe)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
+    new Blob([writeXlsx(safe)], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }),
   );
   a.download = name + ".xlsx";
   a.click();
@@ -56,12 +67,14 @@ export function ExcelTools({ compact = false }: { compact?: boolean }) {
         <FileSpreadsheet size={16} />
         {compact ? "Excel" : "Nhập Excel"}
       </button>
-      {!compact && ["home", "logs", "summary", "detail", "reports"].includes(page) && role !== "accountant" && (
-        <button onClick={() => show({ type: "reconcile" })}>
-          <FileCheck2 size={16} />
-          Đối chiếu
-        </button>
-      )}
+      {!compact &&
+        ["home", "logs", "summary", "detail", "reports"].includes(page) &&
+        role !== "accountant" && (
+          <button onClick={() => show({ type: "reconcile" })}>
+            <FileCheck2 size={16} />
+            Đối chiếu
+          </button>
+        )}
     </div>
   );
 }
@@ -72,8 +85,8 @@ export function BatchHistory() {
   return (
     <Drawer wide title="Lịch sử nhập Excel">
       <div className="h-note">
-        Hoàn tác trong 7 ngày cho lô gần nhất của bạn nếu chưa phát sinh thay đổi. Giữ nguyên nhật ký và mốc chấm
-        công.
+        Hoàn tác trong 7 ngày cho lô gần nhất của bạn nếu chưa phát sinh thay đổi. Giữ nguyên nhật ký và mốc
+        chấm công.
       </div>
       {confirm && (
         <div className="h-warn h-row">
@@ -118,7 +131,14 @@ export function BatchHistory() {
     </Drawer>
   );
 }
-type Choice = { sheet: Sheet; kind: Source; map: Record<string, number>; enabled: boolean };
+type Choice = {
+  original?: Sheet;
+  header?: number;
+  sheet: Sheet;
+  kind: Source;
+  map: Record<string, number>;
+  enabled: boolean;
+};
 const choice = (sheet: Sheet, kind: Source, enabled = true): Choice => ({
   sheet,
   kind,
@@ -128,7 +148,7 @@ const choice = (sheet: Sheet, kind: Source, enabled = true): Choice => ({
 export function ImportWizard3Step() {
   const { db, me, time, today, role, page, save, notice, show, rows, overlay } = useHr();
   const allowed = sourceKeys.filter((k) => permitted(k, role)),
-    initial = defaults[page];
+    initial = page === "otYear" ? "OT_DAU_KY" : defaults[page];
   const [source, setSource] = useState<Source>(
     allowed.find((s) => s === overlay?.id) ?? (allowed.includes(initial) ? initial : "DOI_CHIEU"),
   );
@@ -156,6 +176,10 @@ export function ImportWizard3Step() {
     } catch {}
     return x;
   }
+  function chooseHeader(original: Sheet, header: number, kind?: Source) {
+    const sheet = expandRoster({ ...original, rows: original.rows.slice(header) });
+    return { ...remember(choice(sheet, kind ?? identify(sheet, source))), original, header };
+  }
   async function load(data: File) {
     read(true);
     setChoices([]);
@@ -167,7 +191,20 @@ export function ImportWizard3Step() {
         (s) => !/^HUONG_DAN$/i.test(s.name) && s.rows.length > 1,
       );
       if (!sheets.length) throw Error("Chưa có dòng dữ liệu dưới tiêu đề.");
-      const items = sheets.map(expandRoster).map((s) => remember(choice(s, identify(s, source))));
+      const items = sheets.map((s) => {
+        let header = 0;
+        try {
+          const saved = JSON.parse(localStorage.getItem("vk.hr.header." + s.name) || "null");
+          if (
+            saved &&
+            saved.index >= 0 &&
+            saved.index < s.rows.length - 1 &&
+            JSON.stringify(saved.labels) === JSON.stringify(s.rows[saved.index])
+          )
+            header = saved.index;
+        } catch {}
+        return chooseHeader(s, header);
+      });
       setChoices(items);
       text("");
     } catch (e) {
@@ -185,7 +222,16 @@ export function ImportWizard3Step() {
   }
   function check() {
     try {
-      const data = { rows: enabled.flatMap((x) => toRows(x.kind, x.sheet.rows, x.map)), version: db.rev, mode };
+      for (const x of enabled) {
+        const missing = mandatory(x.kind).filter((k) => !(x.map[k] >= 0));
+        if (missing.length)
+          throw Error(sources[x.kind] + " · Cần ghép " + missing.map((k) => heading(x.kind, k)).join(", "));
+      }
+      const data = {
+        rows: enabled.flatMap((x) => toRows(x.kind, x.sheet.rows, x.map)),
+        version: db.rev,
+        mode,
+      };
       const output = previewBatch(db, data, { actor: me.id, at: time, op: "preview", rev: db.rev });
       ready(data);
       review(output);
@@ -208,13 +254,20 @@ export function ImportWizard3Step() {
     if (step === 2) return check();
     if (!input || errors.length) return notice("Sửa hết lỗi trước khi ghi. Chưa có dòng nào được nhập.");
     if (!added && !changed) return notice("Không có dữ liệu thay đổi. Không ghi thêm bản sao.");
-    void save({ action: "upload", input }, "Đã nhập Excel · Thêm " + added + " · Sửa " + changed).then((next) => {
-      if (next)
-        for (const x of enabled)
-          try {
-            localStorage.setItem(key(x), JSON.stringify({ header: x.sheet.rows[0], map: x.map }));
-          } catch {}
-    });
+    void save({ action: "upload", input }, "Đã nhập Excel · Thêm " + added + " · Sửa " + changed).then(
+      (next) => {
+        if (next)
+          for (const x of enabled)
+            try {
+              if (x.original)
+                localStorage.setItem(
+                  "vk.hr.header." + x.original.name,
+                  JSON.stringify({ index: x.header, labels: x.original.rows[x.header ?? 0] }),
+                );
+              localStorage.setItem(key(x), JSON.stringify({ header: x.sheet.rows[0], map: x.map }));
+            } catch {}
+      },
+    );
   }
   const edit = (row: Review["row"]) => {
     const at = choices.findIndex(
@@ -237,7 +290,19 @@ export function ImportWizard3Step() {
     <Drawer
       wide
       title="Nhập Excel · Nhân sự"
-      submit={step === 1 ? "Ghép trường" : step === 2 ? "Kiểm tra dữ liệu" : "Xác nhận ghi"}
+      submit={
+        step === 1
+          ? "Ghép trường"
+          : step === 2
+            ? "Kiểm tra dữ liệu"
+            : "Ghi " +
+              added +
+              " mới · " +
+              changed +
+              " sửa · " +
+              (result.length - added - changed - errors.length) +
+              " bỏ qua"
+      }
       onSubmit={submit}
     >
       <div className="hx-steps">
@@ -281,15 +346,17 @@ export function ImportWizard3Step() {
             <button
               type="button"
               onClick={() =>
-                write(source + "_nguon", [{ name: source, rows: exportRecords(source, db, rows, me.id, role) }])
+                write(source + "_nguon", [
+                  { name: source, rows: exportRecords(source, db, rows, me.id, role, today) },
+                ])
               }
             >
               Xuất dữ liệu nguồn
             </button>
           </div>
           <p className="h-note">
-            Chỉ dùng dữ liệu giả. Mỗi lô tối đa 10 MB, 2.000 dòng. Mốc từ Excel dùng để đối chiếu. Xuất bảng công
-            chính thức ở kỳ đã khóa.
+            Chỉ dùng dữ liệu giả. Mỗi lô tối đa 10 MB, 2.000 dòng. Mốc từ Excel dùng để đối chiếu. Xuất bảng
+            công chính thức ở kỳ đã khóa.
           </p>
           <div
             className="h-drop"
@@ -341,7 +408,9 @@ export function ImportWizard3Step() {
               <input
                 type="checkbox"
                 checked={c.enabled}
-                onChange={() => setChoices(choices.map((v, j) => (i === j ? { ...v, enabled: !v.enabled } : v)))}
+                onChange={() =>
+                  setChoices(choices.map((v, j) => (i === j ? { ...v, enabled: !v.enabled } : v)))
+                }
               />
               {c.sheet.name} · {c.sheet.rows.length - 1} dòng → {sources[c.kind]}
               {!allowed.includes(c.kind) && " · Không có quyền"}
@@ -369,7 +438,9 @@ export function ImportWizard3Step() {
               Nhập vào
               <select
                 value={current.kind}
-                onChange={(e) => revise(remember(choice(current.sheet, e.target.value as Source)))}
+                onChange={(e) =>
+                  revise({ ...current, ...remember(choice(current.sheet, e.target.value as Source)) })
+                }
               >
                 {!allowed.includes(current.kind) && <option value={current.kind}>Không có quyền</option>}
                 {options}
@@ -383,18 +454,40 @@ export function ImportWizard3Step() {
                 <option value="update">Chỉ cập nhật</option>
               </select>
             </label>
-            <button type="button" onClick={() => revise(choice(current.sheet, current.kind))}>
+            {current.original && (
+              <label>
+                Dòng tiêu đề
+                <select
+                  value={current.header ?? 0}
+                  onChange={(e) => revise(chooseHeader(current.original!, +e.target.value, current.kind))}
+                >
+                  {current.original.rows
+                    .slice(0, -1)
+                    .slice(0, 100)
+                    .map((row, i) => (
+                      <option key={i} value={i}>
+                        {i + 1} · {row.slice(0, 2).join(" · ").slice(0, 54)}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
+            <button
+              type="button"
+              onClick={() => revise({ ...current, ...choice(current.sheet, current.kind) })}
+            >
               Tự động ghép lại
             </button>
           </div>
           <p className="h-note">
-            Kiểm tra tất cả {enabled.length} trang đã chọn. Giữ mã dạng văn bản. Đơn nhập chỉ lưu nháp của người
-            lập. Ô tùy chọn để trống giữ dữ liệu cũ.
+            Kiểm tra tất cả {enabled.length} trang đã chọn. Giữ mã dạng văn bản. Đơn nhập chỉ lưu nháp của
+            người lập. Ô tùy chọn để trống giữ dữ liệu cũ.
           </p>
           <div className="h-fields">
             {fields(current.kind).map((k) => (
               <label key={k}>
                 {heading(current.kind, k)}
+                {mandatory(current.kind).includes(k) ? " *" : ""}
                 <select
                   value={current.map[k] ?? -1}
                   onChange={(e) => revise({ ...current, map: { ...current.map, [k]: +e.target.value } })}
@@ -406,6 +499,14 @@ export function ImportWizard3Step() {
                     </option>
                   ))}
                 </select>
+                {current.map[k] >= 0 && (
+                  <small>
+                    {current.sheet.rows
+                      .slice(1, 4)
+                      .map((row) => row[current.map[k]] || "—")
+                      .join(" · ")}
+                  </small>
+                )}
               </label>
             ))}
           </div>
@@ -436,8 +537,8 @@ export function ImportWizard3Step() {
       {step === 3 && (
         <>
           <div className="h-wrap">
-            <b>Thêm {added}</b> · Sửa {changed} · Bỏ qua {result.length - added - changed - errors.length} · Lỗi{" "}
-            {errors.length}
+            <b>Thêm {added}</b> · Sửa {changed} · Bỏ qua {result.length - added - changed - errors.length} ·
+            Lỗi {errors.length}
           </div>
           {errors.length > 0 && (
             <div className="h-warn h-row">
@@ -487,8 +588,8 @@ export function ImportWizard3Step() {
             ])}
           />
           <small>
-            Hoàn tác lô mới nhất trong 7 ngày khi chưa có thay đổi tiếp theo. Dữ liệu gốc chấm công, thiết bị và
-            quyền duyệt được giữ nguyên.
+            Hoàn tác lô mới nhất trong 7 ngày khi chưa có thay đổi tiếp theo. Dữ liệu gốc chấm công, thiết bị
+            và quyền duyệt được giữ nguyên.
           </small>
         </>
       )}

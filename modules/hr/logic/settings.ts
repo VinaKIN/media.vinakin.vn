@@ -1,5 +1,12 @@
+import { smartAlerts } from "./smart-alerts";
+import { canManageDevice, waitingChange } from "./operations";
+import { canVerifyPunch } from "./punch-proof";
+import { canReviewRecall } from "./request-rules";
 import { isLeave, type Book, type Policy, type Reminder } from "../types";
 import {
+  rulesOn,
+  mins,
+  shiftWindow,
   canSign,
   lateApproval,
   period,
@@ -26,14 +33,8 @@ export const sections = {
   trash: "Thùng rác",
 } as const;
 export type Section = keyof typeof sections;
-export const policyKeys = {
-  attendance: ["standard", "accuracy", "radius", "outside"],
-  overtime: ["weekday", "rest", "holiday"],
-  leave: ["annual", "longAbsence", "holidays"],
-  punctuality: ["tolerance"],
-  requests: ["remote"],
-} as const satisfies Record<string, readonly (keyof Policy)[]>;
-export type Rule = keyof typeof policyKeys;
+import { policyKeys, type Rule } from "./rules";
+export { policyKeys, type Rule };
 export const isRule = (section: string): section is Rule => Object.hasOwn(policyKeys, section);
 export function changedFields(before: Policy, after: Policy) {
   return (Object.keys(before) as (keyof Policy)[]).filter(
@@ -86,7 +87,10 @@ export function impact(db: Book, next: Policy, today: string) {
     people: keys.size,
     days: [...keys.values()].reduce((s, set) => s + set.size, 0),
     ot,
-    affected: Array.from(keys, ([employee, dates]) => ({ employee, dates: [...dates].sort() })),
+    affected: Array.from(keys, ([employee, dates]) => ({
+      employee,
+      dates: [...dates].sort(),
+    })),
   };
 }
 
@@ -121,16 +125,28 @@ export function alertsFor(db: Book, actor: string, at: string) {
   const waiting = db.forms.filter(
     (f) =>
       ids.has(actor) &&
-      ((role === "hr" && lateApproval(f, at)) ||
+      ((role === "hr" && (lateApproval(f, at) || (f.status === "Chờ duyệt" && f.flow?.[f.step]?.blocked))) ||
         canSign(f, actor, at, db.cover) ||
+        canReviewRecall(f, actor) ||
+        (role === "hr" &&
+          !!db.system &&
+          f.status === "Chờ duyệt" &&
+          staff.some(
+            (p) =>
+              p.id === f.employee &&
+              (!db.system?.alertUnits.length || db.system.alertUnits.includes(p.unit ?? p.org)),
+          )) ||
+        (f.peer === actor && f.exchange && !f.exchange.acceptedAt && f.status === "Chờ duyệt") ||
+        (f.employee === actor && f.filedBy && f.status === "Chờ duyệt") ||
         (enabled("activity") && f.employee === actor && f.status !== "Nháp")),
   );
   const evidence = db.punches.filter(
     (v) =>
       v.issues.length &&
-      reviewState(db, v) === "Chờ duyệt" &&
+      (reviewState(db, v) === "Chờ duyệt" ||
+        (v.employee === actor && db.reviews.some((x) => x.id === v.id && vietnam(x.at).startsWith(today)))) &&
       ids.has(v.employee) &&
-      (role === "manager" || role === "director" || v.employee === actor),
+      (canVerifyPunch(db, actor, v, today) || v.employee === actor),
   );
   const months = Object.keys(db.periods).filter(
     (m) =>
@@ -161,13 +177,61 @@ export function alertsFor(db: Book, actor: string, at: string) {
           ),
       )
     : [];
+  const reminders: string[] = [];
+  const person = staff.find((p) => p.id === actor);
+  if (person) {
+    const { options: opts, punctuality } = rulesOn(db, person, today);
+    const r = workday(db, person, today, today);
+    if (punctuality.notify && enabled("activity") && (r.late || r.early)) {
+      const channel = punctuality.channel === "chat" ? "VINAKIN CHAT · Mô phỏng · " : "";
+      reminders.push(
+        channel +
+          (db.templates?.messages.late ? db.templates.messages.late + " · " : "") +
+          [r.late && "Đi trễ " + r.late + " phút", r.early && "Về sớm " + r.early + " phút"]
+            .filter(Boolean)
+            .join(" · "),
+      );
+    }
+    const { start, end } = shiftWindow(
+      r.shift,
+      weekDay(today) === 6 && (r.shift.saturday ?? "short") === "short",
+    );
+    const minute = mins(now),
+      via = opts.channel === "chat" ? "VINAKIN CHAT · Mô phỏng · " : "";
+    if (opts.remind && enabled("missing") && r.scheduled > r.leave) {
+      if (!r.arrive && minute >= start - opts.before && minute < end)
+        reminders.push(via + "Nhớ chấm Vào · " + r.shift.start);
+      if (r.arrive && !r.depart && minute >= end + opts.after)
+        reminders.push(via + "Nhớ chấm Ra · " + r.shift.name);
+    }
+    if (
+      opts.notifyShift &&
+      enabled("activity") &&
+      ["manual", "registration", "exchange", "roster"].includes(r.source)
+    )
+      reminders.push("Ca hôm nay · " + r.shift.name + " · " + r.shift.start);
+  }
+  const smart = smartAlerts(db, actor, at),
+    changes = staff.filter((p) => waitingChange(db, p.id) && canManageDevice(db, actor, p, today));
   return {
+    smart,
+    changes,
+    reminders,
     missed,
     gaps,
     waiting,
     evidence,
     months,
     journal,
-    count: missed.length + gaps.length + waiting.length + evidence.length + months.length + journal.length,
+    count:
+      smart.length +
+      changes.length +
+      reminders.length +
+      missed.length +
+      gaps.length +
+      waiting.length +
+      evidence.length +
+      months.length +
+      journal.length,
   };
 }

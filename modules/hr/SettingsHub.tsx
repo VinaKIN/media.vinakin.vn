@@ -1,3 +1,4 @@
+import { CrmAvailability } from "./CrmAvailability";
 import { useState, type ReactNode } from "react";
 import {
   ArrowLeft,
@@ -19,7 +20,13 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import { Avatar, Drawer, Empty, Panel, useHr } from "./ui";
+import { Avatar, Drawer, Empty, Grid, Panel, useHr } from "./ui";
+import { SystemEditor } from "./SystemEditor";
+import { ArchivePanel } from "./ArchivePanel";
+import { TrialBackup, ConnectPanel } from "./OperationsPanel";
+import { AccountEditor, ProfileEditor } from "./AccessPanel";
+import { accessFor, scopeText } from "./logic/access";
+import { actions, matrix, scopes } from "./logic/role-matrix";
 import { organs, kinds, roles, reminderOptions, type Role, type Reminder } from "./types";
 import { stamp, roleOf, vietnam } from "./logic/calendar";
 import { sections, isRule, type Section } from "./logic/settings";
@@ -27,6 +34,8 @@ import { fold } from "./logic/import";
 import { permitted, sourceKeys, sources, type Source } from "./logic/workbook";
 import { downloadTemplate } from "./ImportWizard3Step";
 import { RulePage } from "./PolicyEditor";
+import { TemplateCenter } from "./Templates";
+import { Settings } from "./Reports";
 
 const icons: Record<Section, LucideIcon> = {
   attendance: Fingerprint,
@@ -61,7 +70,8 @@ const synonyms: Partial<Record<Section, string>> = {
   trash: "khôi phục nháp",
 };
 export function SettingsHub({ palette }: { palette: ReactNode }) {
-  const { filter, go, me, db, hr } = useHr();
+  const { filter, page, go, me, db, hr } = useHr();
+  const subpage = page === "devices" || page === "audit";
   const [q, search] = useState("");
   const active = Object.hasOwn(sections, filter.status) ? (filter.status as Section) : undefined;
   const groups = clusters
@@ -77,7 +87,7 @@ export function SettingsHub({ palette }: { palette: ReactNode }) {
     go("settings", { status: k });
   };
   return (
-    <div className="hs-hub" data-detail={!!active}>
+    <div className="hs-hub" data-detail={!!active || subpage}>
       <nav className="h-box hs-nav" aria-label="Danh mục thiết lập">
         <label>
           <Search size={16} />
@@ -96,7 +106,11 @@ export function SettingsHub({ palette }: { palette: ReactNode }) {
             {keys.map((k) => {
               const Icon = icons[k];
               return (
-                <button key={k} aria-current={selected === k ? "page" : undefined} onClick={() => open(k)}>
+                <button
+                  key={k}
+                  aria-current={!subpage && selected === k ? "page" : undefined}
+                  onClick={() => open(k)}
+                >
                   <Icon size={17} />
                   <span>{sections[k]}</span>
                   {k === "trash" && count > 0 ? <b>{count}</b> : <ChevronRight size={14} />}
@@ -110,12 +124,18 @@ export function SettingsHub({ palette }: { palette: ReactNode }) {
         <button className="hs-back" onClick={() => go("settings")}>
           <ArrowLeft size={16} /> Tất cả thiết lập
         </button>
-        {isRule(selected) ? (
+        {subpage ? (
+          <Settings />
+        ) : isRule(selected) ? (
           <RulePage section={selected} />
         ) : (
           <Panel title={sections[selected]}>
             <div className="hs-body">
-              {selected === "templates" && <Templates />}
+              {selected === "templates" && (
+                <TemplateCenter>
+                  <Templates />
+                </TemplateCenter>
+              )}
               {selected === "users" && <Users />}
               {selected === "roles" && <Roles />}
               {selected === "connections" && <Connections />}
@@ -175,7 +195,7 @@ function Templates() {
   );
 }
 function Users() {
-  const { db, staff, hr, go, show } = useHr();
+  const { db, staff, hr, go, show, today } = useHr();
   const [term, set] = useState(""),
     [org, choose] = useState("");
   const people = (hr ? db.employees : staff).filter(
@@ -185,6 +205,7 @@ function Users() {
   );
   return (
     <>
+      {hr && <AccountEditor />}
       <p>Hồ sơ dùng chung với phân ca, phân công công trình và đăng ký máy.</p>
       <div className="h-wrap">
         {hr && (
@@ -221,7 +242,19 @@ function Users() {
               {p.name} · {p.id}
             </b>
             <small>
-              {roles[roleOf(p.id)]} · {p.title} · {p.active ? p.device : "Đã nghỉ"}
+              {organs[p.org]} · {roles[roleOf(p.id)]} · {scopeText[accessFor(db, p.id).scope]}
+            </small>
+            <small>
+              {p.device} ·{" "}
+              {accessFor(db, p.id).locked
+                ? "Tạm khóa"
+                : p.active && (!p.left || p.left > today)
+                  ? "Đang hoạt động"
+                  : "Đã nghỉ"}{" "}
+              · Lần thao tác gần nhất{" "}
+              {db.log.findLast((x) => x.actor_id === p.id)?.created_at
+                ? vietnam(db.log.findLast((x) => x.actor_id === p.id)!.created_at)
+                : "chưa ghi nhận"}
             </small>
           </div>
           <ChevronRight size={16} />
@@ -240,28 +273,48 @@ const descriptions: Record<Role, string> = {
   director: "Duyệt theo cấp, kiểm tra thiết bị và xuất bảng công đã khóa.",
 };
 function Roles() {
-  const { staff, show } = useHr();
+  const { staff, show, role } = useHr();
+  const [view, pick] = useState<Role>(role);
+  const example = staff.find((p) => roleOf(p.id) === view);
   return (
     <>
-      <p>Quyền sử dụng theo vai trò hiện có. Người lập không được duyệt đơn của mình.</p>
-      {(Object.keys(roles) as Role[]).map((r) => (
-        <div className="hs-line" key={r}>
-          <div>
-            <b>{roles[r]}</b>
-            <p>{descriptions[r]}</p>
-          </div>
-          <strong>{staff.filter((p) => roleOf(p.id) === r).length} người</strong>
-        </div>
-      ))}
-      <button onClick={() => show({ type: "roles" })}>
-        Thử bằng vai trò khác <ArrowRight size={15} />
+      <label>
+        Vai trò gốc
+        <select value={view} onChange={(e) => pick(e.target.value as Role)}>
+          {(Object.keys(roles) as Role[]).map((k) => (
+            <option key={k} value={k}>
+              {roles[k]} · {staff.filter((p) => roleOf(p.id) === k).length} người
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="h-note">
+        <b>{scopes[view]}</b> · {descriptions[view]}
+      </div>
+      <Grid
+        heads={["Chức năng", ...actions]}
+        rows={Object.entries(matrix(view)).map(([title, rights]) => [
+          title,
+          ...actions.map((a) => (rights.includes(a) ? "Có" : "—")),
+        ])}
+      />
+      <small>
+        Quyền duyệt chỉ dùng ở bước được phân công và không được tự duyệt. Chỉ xóa mềm nháp cá nhân chưa gửi.
+        Bảng công đã khóa không được mở lại.
+      </small>
+      {role === "hr" && <ProfileEditor key={view} base={view} />}
+      <button disabled={!example} onClick={() => show({ type: "roles", id: view })}>
+        Xem như vai trò này <ArrowRight size={15} />
       </button>
     </>
   );
 }
 function Connections() {
   const { portable, show, db, role } = useHr();
-  const links = (db.sites ?? []).filter((s) => s.customer || s.order);
+  const links = (db.sites ?? []).filter((s) => {
+    const l = db.siteLinks?.findLast((x) => x.site === s.id);
+    return l && (l.order || l.customer || l.deal);
+  });
   const data: [string, string, Source][] = [
     ["Dữ liệu nhân viên", "Đối chiếu hồ sơ, tổ đội và mã chấm công.", "NHAN_VIEN"],
     ["Phân công lắp đặt", "Nối mã nhân viên với điểm và hạng mục.", "PHAN_CONG"],
@@ -270,11 +323,14 @@ function Connections() {
   return (
     <>
       <p>Dữ liệu mẫu trên máy. Chưa kết nối máy chủ nhân sự, máy chấm công hoặc MISA.</p>
+      <ConnectPanel />
+      <CrmAvailability />
       <div className="hs-line">
         <div>
           <b>Công trình và CRM Kinh doanh</b>
           <p>
-            {links.length}/{db.sites?.length ?? 0} điểm có mã khách hoặc mã đơn. Chỉ tham chiếu theo mã.
+            {links.length}/{db.sites?.length ?? 0} điểm đã đối chiếu mã. Chỉ xuất tổng nhân công của điểm có
+            mã đơn được xác minh.
           </p>
         </div>
         <button onClick={() => show({ type: "projects" })}>Xem điểm</button>
@@ -316,7 +372,7 @@ function System({ palette }: { palette: ReactNode }) {
         </div>
         <div>
           <small>Phiên bản quy định</small>
-          <b>v{(db.policyHistory?.length ?? 0) + 1}</b>
+          <b>v{(db.policyHistory?.length ?? 0) + (db.regulations?.history.length ?? 0) + 1}</b>
         </div>
         <div>
           <small>Kỳ công đã khóa</small>
@@ -327,6 +383,9 @@ function System({ palette }: { palette: ReactNode }) {
           <b>{pending.length}</b>
         </div>
       </div>
+      <SystemEditor />
+      <TrialBackup />
+      <p>Gửi email theo đơn vị · Chưa kết nối. Không lưu mật khẩu trên thiết bị.</p>
       <p>Bản thử lưu trong trình duyệt. Chỉ dùng hồ sơ mẫu. Mốc chờ đồng bộ sẽ chuyển quản lý kiểm tra.</p>
       <div className="h-wrap">
         <button onClick={() => void refresh()}>Làm mới dữ liệu</button>
@@ -345,6 +404,7 @@ function Reminders() {
       <p>
         Thông báo tại chuông của {me.name}. Nhắc duyệt đơn, xác nhận công và mốc cần kiểm tra luôn được giữ.
       </p>
+      <SystemEditor alerts />
       {(Object.keys(reminderOptions) as Reminder[]).map((key) => {
         const on = !db.muted?.[me.id]?.includes(key);
         return (
@@ -387,10 +447,9 @@ function Bin() {
   const bin = (db.bin ?? []).filter((x) => x.form.employee === me.id);
   return (
     <>
-      <p>
-        Chỉ chứa nháp chưa gửi của bạn. Không xóa đơn đã gửi, đơn được yêu cầu bổ sung, mốc công hoặc hồ sơ.
-      </p>
-      <h4>Chờ khôi phục · {bin.length}</h4>
+      <p>Không xóa đơn đã gửi, đơn được yêu cầu bổ sung, mốc công hoặc hồ sơ.</p>
+      <ArchivePanel />
+      <h4>Nháp cá nhân chờ khôi phục · {bin.length}</h4>
       {!bin.length && <Empty>Thùng rác trống.</Empty>}
       {bin.map(({ form: f, at }) => (
         <div className="hs-line" key={f.id}>

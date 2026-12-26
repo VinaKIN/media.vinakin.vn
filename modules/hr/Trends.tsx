@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { dateAt, range, stamp, weekDay, workday } from "./logic/calendar";
-import { isLeave } from "./types";
+import { attendance, dateAt, range, stamp, weekDay, workday } from "./logic/calendar";
+import { plannedDays } from "./logic/vacations";
 import { Grid, Panel, useHr } from "./ui";
 
 export function Count({ value }: { value: number }) {
@@ -49,7 +49,7 @@ export function useTrend() {
       staff.length,
       n(all.filter((r) => r.late || r.early)),
       n(all.filter((r) => r.leave)),
-      forms.filter((f) => isLeave(f.kind)).length,
+      staff.flatMap((p) => plannedDays(db, p, days[0], days[days.length - 1])).length,
       forms.length,
     ];
   };
@@ -59,14 +59,12 @@ export function useTrend() {
     const values = daily.map((v) => v[index]),
       top = Math.max(1, ...values);
     const diff = value - previous[index];
-    const canCompare = previous[0] > 0 && (index < 3 || !!filter.from);
+    const canCompare = previous[index] > 0 && (index < 3 || !!filter.from);
     const label = canCompare
       ? diff === 0
         ? "Bằng kỳ trước"
         : (diff > 0 ? "+" : "") + diff + " so kỳ trước"
-      : index > 2
-        ? "Theo ngày đơn"
-        : "7 ngày";
+      : "Chưa có kỳ so sánh";
     return (
       <span className="hx-spark" title={"7 ngày đến " + stamp(to) + " · " + values.join(" / ")}>
         <small>{label}</small>
@@ -97,8 +95,8 @@ export function TrendPanel() {
     const list = selected
       .map((p) => workday(db, p, d, today))
       .filter((r) => r.scheduled && (!filter.shift || r.shift.id === filter.shift));
-    const n = list.filter((r) => r.scheduled > r.leave && (r.fix || r.items.some((v) => v.kind === "in"))).length;
-    return { d, n, total: list.length, pct: list.length ? Math.round((n / list.length) * 100) : null };
+    const stats = attendance(list);
+    return { d, n: stats.count, total: stats.total, pct: stats.percent };
   });
   const selectedDay = values.find((v) => v.d === point) ?? values[values.length - 1];
   const show = (d: string) => go("detail", { org: filter.org, shift: filter.shift, from: d, to: d });
@@ -108,7 +106,8 @@ export function TrendPanel() {
     .reduce<string[][]>(
       (groups, v, i) => {
         if (v.pct === null) groups.push([]);
-        else groups[groups.length - 1].push([(i * 100) / Math.max(1, values.length - 1), 100 - v.pct].join(","));
+        else
+          groups[groups.length - 1].push([(i * 100) / Math.max(1, values.length - 1), 100 - v.pct].join(","));
         return groups;
       },
       [[]],

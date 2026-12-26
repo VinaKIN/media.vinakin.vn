@@ -1,3 +1,4 @@
+import { AvailabilityWarning } from "../FieldAvailability";
 import { useState } from "react";
 import { useSales } from "../useSales";
 import { Dialog, Field, ListField, options, read } from "../SalesUI";
@@ -399,6 +400,7 @@ export function ActivityForm({ r }: { r?: Row }) {
             <label>
               {f.label}
               <select
+                aria-label={f.label}
                 value={owner}
                 disabled={!m.leader}
                 onChange={(e) => assign(e.target.value)}
@@ -407,6 +409,7 @@ export function ActivityForm({ r }: { r?: Row }) {
                   <option key={n}>{n}</option>
                 ))}
               </select>
+              {m.leader && <AvailabilityWarning owner={owner} date={date} />}
             </label>
           ),
           deal: (f) => (

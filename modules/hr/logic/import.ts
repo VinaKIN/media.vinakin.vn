@@ -1,3 +1,4 @@
+import { effective } from "./rules";
 import { EmployeeSchema, organs, type Employee, type Book, type Org } from "../types";
 export const columns = {
   id: "Mã nhân viên",
@@ -62,24 +63,32 @@ export function validateRows(db: Book, data: string[][], map: Record<Column, num
     const shift = get("shift").toUpperCase(),
       status = fold(get("active"));
     const error = (s: string) => errors.push("Dòng " + (i + 2) + " · " + s);
+    const rules = effective(db, org ?? "", today);
     const value = EmployeeSchema.safeParse({
+      ...old,
       id,
       code,
       name: get("name"),
       org,
       shift,
       title: get("title"),
-      balance: get("balance") ? Number(get("balance").replace(",", ".")) : (old?.balance ?? db.policy.annual),
+      balance: get("balance")
+        ? Number(get("balance").replace(",", "."))
+        : (old?.balance ?? (rules.leave?.enabled ? 0 : rules.policy.annual)),
       active: status ? status === "dang lam" : (old?.active ?? true),
       joined: old?.joined ?? today,
       device: old?.device ?? "Chưa đăng ký",
     });
     if (!value.success)
-      error("Kiểm tra " + value.error.issues.map((v) => columns[v.path[0] as Column] ?? "dữ liệu").join(", "));
+      error(
+        "Kiểm tra " + value.error.issues.map((v) => columns[v.path[0] as Column] ?? "dữ liệu").join(", "),
+      );
     if (ids.has(id)) error("Trùng mã nhân viên.");
-    if (codes.has(code) || db.employees.some((e) => e.code === code && e.id !== id)) error("Trùng mã chấm công.");
+    if (codes.has(code) || db.employees.some((e) => e.code === code && e.id !== id))
+      error("Trùng mã chấm công.");
     if (!db.shifts.some((s) => s.id === shift)) error("Mã ca chưa có.");
-    if (status && !["dang lam", "da nghi"].includes(status)) error("Trạng thái cần là Đang làm hoặc Đã nghỉ.");
+    if (status && !["dang lam", "da nghi"].includes(status))
+      error("Trạng thái cần là Đang làm hoặc Đã nghỉ.");
     if (value.success) records.push(value.data);
     codes.add(code);
     ids.add(id);

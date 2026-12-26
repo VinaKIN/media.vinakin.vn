@@ -1,4 +1,9 @@
+import { initialLeave } from "../leave-options";
+import { columnsFor } from "./columns";
+import { effective } from "./rules";
+import { readHolidays, holidayHeaders } from "./holiday-import";
 import { z } from "zod";
+import { matchCode } from "./regulations";
 import {
   EmployeeSchema,
   ShiftSchema,
@@ -15,6 +20,7 @@ import {
   type ImportRow,
 } from "../types";
 import { fold, validateRows, columnsList } from "./import";
+import { canImport, usable } from "./access";
 import { range, roleOf, visible, vietnam, period } from "./calendar";
 import { permitted, sourceKeys, heading, type Source } from "./workbook";
 import { requireValue as need } from "./projects";
@@ -34,6 +40,8 @@ const collections = [
   "teams",
   "segments",
   "comparisons",
+  "priorOT",
+  "regulations",
   "schedules",
   "forms",
   "assign",
@@ -59,10 +67,12 @@ export function checkInput(input: ImportInput, db: Book, ctx: Meta) {
     ["both", "create", "update"].includes(input.mode) && input.rows.length && input.rows.length <= 2000,
     "Mỗi lần nhập từ 1 đến 2.000 dòng.",
   );
-  need(db.employees.some((e) => e.active && e.id === ctx.actor));
+  need(usable(db, ctx.actor, vietnam(ctx.at).slice(0, 10)));
   for (const row of input.rows)
     need(
-      sourceKeys.includes(row.sheet as Source) && permitted(row.sheet as Source, roleOf(ctx.actor)),
+      sourceKeys.includes(row.sheet as Source) &&
+        permitted(row.sheet as Source, roleOf(ctx.actor)) &&
+        canImport(db, ctx.actor, row.sheet),
       "Không có quyền nhập trang " + (sourceKeys.includes(row.sheet as Source) ? row.sheet : "này") + ".",
     );
 }
@@ -84,10 +94,12 @@ export function planRows(db: Book, input: ImportInput, ctx: Meta, apply: Apply) 
       return value;
     };
     const code = (key: string) => read(key, true).toUpperCase();
-    const byCode =
+    const matches =
       (s === "CHAM_CONG" || s === "DOI_CHIEU") && v.code
-        ? visible(db, actor).find((p) => p.code === v.code.toUpperCase())
-        : undefined;
+        ? visible(db, actor).filter((p) => matchCode(db, p, v.code.toUpperCase(), read("day")))
+        : [];
+    need(matches.length < 2, "Mã chấm công ghép với nhiều nhân viên. Kiểm tra lại mã.");
+    const byCode = matches[0];
     const id = read("id").toUpperCase(),
       employee = read("employee").toUpperCase() || byCode?.id || "",
       day = read("day"),
@@ -258,7 +270,108 @@ export function planRows(db: Book, input: ImportInput, ctx: Meta, apply: Apply) 
       );
       return;
     }
+    if (["COT_CONG", "NGAY_LE", "LOAI_NGHI"].includes(s)) {
+      need(roleOf(actor) === "hr", "Cần quyền Nhân sự.");
+      const config = effective(db, "", today);
+      const base = { action: "regulation" as const, unit: "", from: today, policy: config.policy };
+      if (s === "COT_CONG") {
+        const sheet = read("sheet", true);
+        need(sheet === "summary" || sheet === "detail", "Loại bảng detail hoặc summary.");
+        unique(s + sheet + code("id"));
+        need(/^X\d+$/.test(id), "Cột tùy chỉnh cần mã X1, X2…");
+        const options = structuredClone(config.options),
+          cols = options.layouts[sheet] ?? columnsFor(sheet);
+        const old = cols.find((c) => c.id === id),
+          next = {
+            id,
+            label: read("label", true),
+            formula: read("formula", true),
+            visible: old?.visible ?? true,
+          };
+        options.layouts[sheet] = old ? cols.map((c) => (c.id === id ? next : c)) : [...cols, next];
+        ok(old, next, () => apply({ ...base, section: "attendance", options }));
+        return;
+      }
+      const leave = structuredClone(config.leave ?? initialLeave(config.policy.holidays));
+      if (s === "NGAY_LE") {
+        const from = read("from", true),
+          title = read("title"),
+          to = read("to", true);
+        unique(s + from + title);
+        const old = leave.holidays.find((h) => h.from === from && h.title === title);
+        const same =
+          old &&
+          old.name === read("holidayName") &&
+          old.to === to &&
+          old.substitute === read("substitute") &&
+          old.note === read("note");
+        if (same) {
+          ok(old, old, () => {});
+          return;
+        }
+        need(!old?.confirmed, "Ngày lễ đã xác nhận, cần xử lý trong quy định nghỉ.");
+        for (const day of range(from, to)) assertOpen(day);
+        if (v.substitute) assertOpen(v.substitute);
+        const rest = leave.holidays.filter((h) => h !== old);
+        const next = readHolidays(
+          [holidayHeaders, [read("holidayName", true), from, to, read("substitute"), title, read("note")]],
+          +from.slice(0, 4),
+          rest,
+          db.employees.map((p) => p.title),
+        )[0];
+        leave.holidays = [...rest, next];
+        ok(old, next, () => apply({ ...base, section: "leave", leave }), "Chờ Nhân sự xác nhận ngày lễ.");
+        return;
+      }
+      const kind = lookup(kinds, read("kind", true));
+      unique(s + kind);
+      const old = leave.types.find((t) => t.code === kind);
+      need(old, "Kiểm tra loại nghỉ.");
+      const next = { ...old, name: read("leaveName", true), pay: v.pay ? decimal(v.pay) : old.pay };
+      leave.types = leave.types.map((t) => (t.code === kind ? next : t));
+      ok(
+        old,
+        next,
+        () => apply({ ...base, section: "leave", leave }),
+        "Áp dụng theo phiên bản quy định từ hôm nay.",
+      );
+      return;
+    }
     const p = getPerson();
+    if (s === "SO_DU_PHEP") {
+      const year = +read("year", true),
+        delta = decimal(read("balance", true)),
+        note = read("reason", true);
+      unique("balance:" + employee + year);
+      const old = db.ledger?.find(
+        (x) => x.employee === employee && x.year === year && x.origin === "initial",
+      );
+      need(
+        !old || (old.delta === delta && old.note === note),
+        "Đã có số đầu kỳ. Điều chỉnh bằng bút toán riêng.",
+      );
+      ok(old, old ?? { delta, note }, () =>
+        apply({ action: "leaveCredit", year, employee, delta, note, initial: true }),
+      );
+      return;
+    }
+    if (s === "OT_DAU_KY") {
+      const month = read("month", true),
+        minutes = Math.round(decimal(read("hours", true)) * 60),
+        note = read("reason", true);
+      unique(s + employee + month);
+      const old = db.priorOT?.find((x) => x.employee === employee && x.month === month);
+      need(!old || (old.minutes === minutes && old.note === note), "Không ghi đè giờ đã nhập.");
+      ok(old, old ?? { minutes, note }, () => apply({ action: "openingOT", month, employee, minutes, note }));
+      return;
+    }
+    if (s === "MA_CHAM") {
+      unique("code:" + code("code"));
+      unique("nv:" + employee);
+      const next = EmployeeSchema.parse({ ...p, code: code("code") });
+      ok(p, next, () => apply({ action: "employees", rows: [next] }));
+      return;
+    }
     if (s === "THIET_BI") {
       unique("device:" + employee);
       review.push({
@@ -382,10 +495,19 @@ export function planRows(db: Book, input: ImportInput, ctx: Meta, apply: Apply) 
       dates = range(from, to);
     need(dates.length, "Kiểm tra khoảng ngày.");
     dates.forEach(assertOpen);
-    const kind =
-      s === "CONG_TAC" ? "CONG_TAC" : s === "LAM_THEM" ? "LAM_THEM" : lookup(kinds, v.kind || "NGHI_PHEP");
+    const kind = ["CAP_NHAT_CONG", "DOI_CA", "TU_XA"].includes(s)
+      ? s
+      : s === "CONG_TAC"
+        ? "CONG_TAC"
+        : s === "LAM_THEM"
+          ? "LAM_THEM"
+          : lookup(kinds, v.kind || "NGHI_PHEP");
     if (kind === "CONG_TAC") need(project, "Cần mã công trình.");
-    if (["LAM_THEM", "CAP_NHAT_CONG", "DI_MUON_VE_SOM", "DI_TRE", "VE_SOM"].includes(kind))
+    if (s === "TRE_SOM") need(["DI_TRE", "VE_SOM"].includes(kind), "Chọn DI_TRE hoặc VE_SOM.");
+    if (kind === "CAP_NHAT_CONG") need(from === to && (v.start || v.end), "Nhập giờ Vào hoặc Ra cần sửa.");
+    if (kind === "LAM_THEM")
+      need(from === to && v.start && v.end && v.start !== v.end, "Kiểm tra giờ bắt đầu và kết thúc.");
+    if (["DI_MUON_VE_SOM", "DI_TRE", "VE_SOM"].includes(kind))
       need(from === to && v.start && v.end && v.start < v.end, "Kiểm tra khoảng giờ.");
     if (kind === "DOI_CA" || kind === "DANG_KY")
       need(
@@ -399,6 +521,7 @@ export function planRows(db: Book, input: ImportInput, ctx: Meta, apply: Apply) 
       from,
       to,
       reason: read("reason", true),
+      peer: kind === "DOI_CA" ? v.peer || undefined : undefined,
       handover: v.handover || undefined,
       tasks: v.tasks || undefined,
       days: 0,
@@ -436,7 +559,10 @@ export function finishBatch(before: Book, db: Book, review: Review[], ctx: Meta)
   need(!error, error?.info);
   if (!review.some((r) => r.type === "Thêm" || r.type === "Sửa")) return before;
   const changed = collections.filter((k) => !equal(before[k], db[k]));
-  const undo = JSON.stringify(Object.fromEntries(changed.map((k) => [k, before[k] ?? null])));
+  const undo = JSON.stringify({
+    ...Object.fromEntries(changed.map((k) => [k, before[k] ?? null])),
+    initialCount: (db.ledger?.length ?? 0) - (before.ledger?.length ?? 0),
+  });
   const counts = sourceKeys.flatMap((k) => {
     const items = review.filter((r) => r.row.sheet === k);
     return items.length
@@ -479,6 +605,14 @@ export function undoBatch(db: Book, id: string, ctx: Meta) {
       if (data[k] === null) delete db[k];
       else Object.assign(db, { [k]: data[k] });
     }
+  if (data.initialCount > 0) {
+    const ledger = db.ledger ?? [];
+    const opening = ledger
+      .filter((x) => x.at === batch.at && x.by === batch.actor && x.origin === "initial")
+      .slice(-data.initialCount);
+    need(opening.length === data.initialCount, "Không thể hoàn tác số đầu kỳ.");
+    db.ledger = ledger.filter((x) => !opening.includes(x));
+  }
   batch.undone = true;
   batch.undo = "";
 }

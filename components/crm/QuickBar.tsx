@@ -27,6 +27,7 @@ import {
   PanelLeft,
   PanelsTopLeft,
   Phone,
+  Presentation,
   Search,
   Settings,
   ShoppingCart,
@@ -41,7 +42,7 @@ import { settingsTab } from "../../modules/settings/Settings";
 import { StockLookup } from "./StockLookup";
 import { NoticeList, useNotices } from "./Notices";
 import { setDemoRole } from "./useGroup";
-import { useSetting, useTheme } from "./Appearance";
+import { ThemeButton, useSetting, useTheme } from "./Appearance";
 import { positions, titles } from "../../lib/group/model";
 import { reps } from "../../lib/crm/presentation";
 import type { Row } from "../../lib/crm/sales-model";
@@ -584,7 +585,14 @@ function AccountPanel() {
 function initials(role: keyof typeof titles) {
   return { director: "GĐ", manager: "QL", sale: "HA", dealer: "ĐL" }[role];
 }
-export function QuickBar({ chat }: { chat: string }) {
+export function QuickBar({
+  chat,
+  present,
+}: {
+  chat: string;
+  present?: () => void;
+}) {
+  const [light, toggle] = useTheme();
   const m = useSales();
   const due = reminders(m.db, m.today, 0),
     todo = due.late.length + due.today.length,
@@ -652,6 +660,18 @@ export function QuickBar({ chat }: { chat: string }) {
         <span>Tìm khách, đơn, hàng hóa</span>
         <kbd aria-hidden>Ctrl K</kbd>
       </button>
+      {present && (
+        <button
+          className="play"
+          title="Trình bày 5 trang"
+          aria-label="Trình bày 5 trang"
+          onClick={present}
+        >
+          <Presentation size={17} />
+          <span>Trình bày</span>
+        </button>
+      )}
+      <ThemeButton className="round theme" light={light} toggle={toggle} />
       <a
         className="round qb-3"
         href={advisor}
@@ -681,11 +701,6 @@ export function QuickBar({ chat }: { chat: string }) {
         title="Chức năng khác"
       >
         <Ellipsis size={17} aria-hidden />
-        {news.count > 0 && (
-          <em className="qb-sum" aria-hidden>
-            {badge(news.count)}
-          </em>
-        )}
       </button>
       <button
         type="button"
@@ -728,33 +743,57 @@ export function QuickBar({ chat }: { chat: string }) {
       <Panel id={more} label="Chức năng khác">
         <Title id={more}>Chức năng khác</Title>
         <div className="qb-over">
-          {[
-            ...tools,
-            {
-              id: "vk-account",
-              label: "Tài khoản",
-              icon: Contact,
-              level: 2,
-              count: 0,
-            },
-          ].map(({ id, label, icon: Icon, level, count }) => (
+          <div className="vn-small-tools">
             <button
-              key={id}
-              type="button"
-              className={"qb-entry qb-in-" + level}
+              className="qb-entry"
               onClick={() => {
-                // Close first so that focus returns to a visible button later.
                 hide(more);
-                document.getElementById(id)?.showPopover();
+                document.getElementById("vk-search")?.showPopover();
               }}
             >
-              <Icon size={17} aria-hidden />
-              <span>
-                <b>{label}</b>
-              </span>
-              {!!count && <em>{badge(count)}</em>}
+              Tìm kiếm
             </button>
-          ))}
+            {present && (
+              <button
+                className="qb-entry"
+                onClick={() => {
+                  hide(more);
+                  present();
+                }}
+              >
+                Trình bày
+              </button>
+            )}
+            <button
+              className="qb-entry"
+              onClick={() => {
+                hide(more);
+                toggle();
+              }}
+            >
+              {light ? "Bật giao diện tối" : "Bật giao diện sáng"}
+            </button>
+          </div>
+          {tools
+            .filter((tool) => tool.id !== "vk-notifications")
+            .map(({ id, label, icon: Icon, level, count }) => (
+              <button
+                key={id}
+                type="button"
+                className={"qb-entry qb-in-" + level}
+                onClick={() => {
+                  // Close first so that focus returns to a visible button later.
+                  hide(more);
+                  document.getElementById(id)?.showPopover();
+                }}
+              >
+                <Icon size={17} aria-hidden />
+                <span>
+                  <b>{label}</b>
+                </span>
+                {!!count && <em>{badge(count)}</em>}
+              </button>
+            ))}
           <div className="qb-in-3">
             <Entry icon={Sparkles} title="Gợi ý bán hàng" href={advisor} />
           </div>

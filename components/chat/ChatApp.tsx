@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
-import { ChevronDown, CircleAlert, RefreshCw, Search } from "lucide-react";
-import { ThemeButton, useTheme } from "../crm/Appearance";
-import { LauncherButton, LauncherMenu } from "../crm/Launcher";
+import { CircleAlert, RefreshCw, MessagesSquare } from "lucide-react";
+import { useTheme } from "../crm/Appearance";
+import { HeaderPanel, HeaderTools, SuiteBrand } from "../crm/SuiteHeader";
+import { LauncherMenu } from "../crm/Launcher";
 import { useGroup } from "../crm/useGroup";
 import { positions, titles } from "../../lib/group/model";
 import { meOf, person, personas } from "../../lib/group/chat-people";
@@ -56,6 +57,7 @@ export default function ChatApp({
   const chosen = useSyncExternalStore(subscribe, saved, () => null),
     me = v && meOf(v.position, chosen),
     device = useDevice();
+  const [inboxTarget, setInboxTarget] = useState<HTMLSpanElement | null>(null);
   const [searching, setSearch] = useState(false);
   const start = selected ? (showDetails && !live ? "details" : "room") : "auto";
   const [pane, show] = useState<"auto" | "list" | "room" | "details">(start);
@@ -81,72 +83,94 @@ export default function ChatApp({
       }
     >
       <LauncherMenu chat portable={portable} light={light} previews={!live} />
-      <header className="vc-top">
-        <div className="vc-brand">
-          <span className="vc-logo" aria-hidden />
-          <h1>
-            VINAKIN <span>CHAT</span>
-          </h1>
-          <LauncherButton />
-        </div>
-        {!live && v && (
-          <button
-            className="cw-search"
-            aria-label="Tìm kiếm trong Chat"
-            onClick={() => setSearch(true)}
-          >
-            <Search size={15} />
-            <span>Tìm tin nhắn, công việc, tài liệu…</span>
-            <kbd>Ctrl K</kbd>
-          </button>
-        )}
-        <div className="vc-controls">
-          {!live && <span className="vc-demo">Bản demo</span>}
-          {live && (
-            <button
-              className="vc-icon"
-              aria-label="Tải lại tin nhắn"
-              onClick={refresh}
-            >
-              <RefreshCw size={17} />
-            </button>
-          )}
-          <ThemeButton className="vc-icon" light={light} toggle={toggleTheme} />
-          {v &&
-            me &&
-            (live ? (
-              <strong>{titles[v.position]}</strong>
-            ) : (
-              <label className="vc-role">
-                <select
-                  aria-label="Vai trò demo trong Chat"
-                  disabled={busy}
-                  value={me.id}
-                  onChange={(e) => {
-                    const next = person(e.target.value);
-                    if (!next?.role) return;
-                    try {
-                      sessionStorage.setItem(personKey, next.id);
-                    } catch {}
-                    switchRole(next.role);
-                    setSearch(false);
-                    show(start);
-                  }}
-                >
-                  {positions.map((r) => (
-                    <optgroup key={r} label={titles[r]}>
-                      {personas(r).map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
+      <header className="vc-top vn-head">
+        <SuiteBrand>
+          <h1>VINAKIN CHAT</h1>
+        </SuiteBrand>
+        <HeaderTools
+          light={light}
+          toggle={toggleTheme}
+          search={
+            !live && v
+              ? {
+                  label: "Tìm tin nhắn, công việc, tài liệu…",
+                  run: () => setSearch(true),
+                }
+              : undefined
+          }
+          bell={
+            !live && v && me ? (
+              <span className="vn-chat-alert" ref={setInboxTarget} />
+            ) : undefined
+          }
+          extras={
+            <>
+              {live && (
+                <button type="button" onClick={refresh}>
+                  <RefreshCw size={17} />
+                  Tải lại tin nhắn
+                </button>
+              )}
+              <a href={portable ? "business.html" : "/crm/workspace"}>
+                <MessagesSquare size={17} />
+                CRM Kinh doanh
+              </a>
+            </>
+          }
+          account={
+            v && me ? (
+              <HeaderPanel
+                title="Tài khoản"
+                account={
+                  live
+                    ? ""
+                    : me.name
+                        .split(" ")
+                        .slice(-2)
+                        .map((x) => x[0])
+                        .join("")
+                        .toUpperCase()
+                }
+              >
+                {live ? (
+                  <strong>{titles[v.position]}</strong>
+                ) : (
+                  <label>
+                    Vai trò · Bản demo
+                    <select
+                      aria-label="Vai trò demo trong Chat"
+                      disabled={busy}
+                      value={me.id}
+                      onChange={(e) => {
+                        const next = person(e.target.value);
+                        if (!next?.role) return;
+                        try {
+                          sessionStorage.setItem(personKey, next.id);
+                        } catch {}
+                        e.currentTarget
+                          .closest<HTMLElement>("[popover]")
+                          ?.hidePopover();
+                        switchRole(next.role);
+                        setSearch(false);
+                        show(start);
+                      }}
+                    >
+                      {positions.map((r) => (
+                        <optgroup key={r} label={titles[r]}>
+                          {personas(r).map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name}
+                            </option>
+                          ))}
+                        </optgroup>
                       ))}
-                    </optgroup>
-                  ))}
-                </select>
-                <ChevronDown size={14} />
-              </label>
-            ))}
-        </div>
+                    </select>
+                  </label>
+                )}
+              </HeaderPanel>
+            ) : undefined
+          }
+        />
       </header>
       {error && (
         <div className="vc-alert" role="alert">
@@ -169,6 +193,7 @@ export default function ChatApp({
         />
       ) : (
         <Desk
+          inboxTarget={inboxTarget}
           key={me.id}
           base={v}
           me={me}

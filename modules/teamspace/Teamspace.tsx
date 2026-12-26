@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   BriefcaseBusiness,
   CalendarCheck,
-  ChevronDown,
   ContactRound,
   Eye,
   EyeOff,
@@ -16,12 +15,12 @@ import {
   Plus,
   Settings2,
   Target,
-  UserRound,
   WalletCards,
   Workflow,
 } from "lucide-react";
-import { LauncherButton, LauncherMenu } from "../../components/crm/Launcher";
-import { ThemeButton, useTheme } from "../../components/crm/Appearance";
+import { SuiteBrand, HeaderPanel, HeaderTools } from "../../components/crm/SuiteHeader";
+import { LauncherMenu } from "../../components/crm/Launcher";
+import { useTheme } from "../../components/crm/Appearance";
 import { Add, Drawer, Importer, SettingsForm, type Context } from "./Forms";
 import { Detail, Review } from "./Details";
 import { Workspace, visible, type View, type Nav } from "./Workspace";
@@ -112,6 +111,24 @@ function Shell({
   update: (b: Book) => void;
 }) {
   const [light, toggle] = useTheme();
+  useEffect(() => {
+    function find(e: KeyboardEvent) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k" &&
+        !document.querySelector("dialog[open]")
+      ) {
+        const trigger =
+          document.querySelector<HTMLButtonElement>(".ts .vn-find");
+        if (trigger) {
+          e.preventDefault();
+          trigger.click();
+        }
+      }
+    }
+    document.addEventListener("keydown", find);
+    return () => document.removeEventListener("keydown", find);
+  }, []);
   const [today] = useState(() => dayAt(Date.now()));
   const url = useSyncExternalStore(
     subscribe,
@@ -252,54 +269,121 @@ function Shell({
     dirty: () => mark(true),
   };
   const Icon = icons[app];
+  const notices = people
+    ? b.staff.filter((p) => ids.includes(p.id) && p.phase < 2).length
+    : work
+      ? b.tasks.filter(
+          (t) =>
+            ids.includes(t.id) && t.stage < 3 && t.due < today && !t.cancel,
+        ).length
+      : 0;
+  const find = () => {
+    const focus = () => {
+      const input = document.querySelector<HTMLInputElement>(
+        ".ts-tools input[type=search]",
+      );
+      if (!input) return false;
+      input.focus();
+      input.select();
+      return true;
+    };
+    if (!focus()) {
+      nav({ tab: "list", metric: "" });
+      requestAnimationFrame(focus);
+    }
+  };
   return (
     <div className={"shell ts" + (light ? " light" : "")}>
       <LauncherMenu suite={app} portable={portable} light={light} />
-      <header className="ts-head">
-        <LauncherButton />
-        <a className="ts-brand" href={link(app)}>
-          <i className="ts-logo" role="img" aria-label="VinaKIN" />
-          <b aria-hidden="true">VinaKIN</b>
+      <header className="ts-head vn-head">
+        <SuiteBrand href={link(app)}>
           <span>{names[app]}</span>
-        </a>
-        <div className="ts-end">
-          <ThemeButton light={light} toggle={toggle} className="ts-btn" />
-          {editor && (
-            <button
-              className="ts-btn"
-              aria-label="Thiết lập"
-              title="Thiết lập"
-              onClick={() => open("settings")}
-            >
-              <Settings2 size={19} />
-            </button>
-          )}
-          <label className="ts-role" title={roles[role]}>
-            <UserRound size={17} />
-            <select
-              aria-label="Vai trò"
-              value={role}
-              onChange={(e) => {
-                mask(true);
-                nav({
-                  role: e.target.value,
-                  tab: "",
-                  view: "",
-                  q: "",
-                  metric: "",
-                  unit: "",
-                });
-              }}
-            >
-              {Object.entries(roles).map(([k, s]) => (
-                <option key={k} value={k}>
-                  {s}
-                </option>
+        </SuiteBrand>
+        <HeaderTools
+          light={light}
+          toggle={toggle}
+          search={{
+            label: work
+              ? "Tìm việc, báo giá, người nhận…"
+              : "Tìm tên hoặc mã nhân viên…",
+            run: find,
+          }}
+          create={
+            canAdd ? { label: primary[app], run: () => open("new") } : undefined
+          }
+          bell={
+            <HeaderPanel title="Thông báo" count={notices}>
+              <p>
+                {people
+                  ? notices + " người đang tiếp nhận"
+                  : work
+                    ? notices + " việc quá hạn"
+                    : period + " · " + (closed ? "Kỳ đã chốt" : "Kỳ đang tính")}
+              </p>
+            </HeaderPanel>
+          }
+          settings={
+            editor
+              ? { label: "Thiết lập", run: () => open("settings") }
+              : undefined
+          }
+          extras={
+            <>
+              {tabs.map((t) => (
+                <button
+                  type="button"
+                  key={t.id}
+                  onClick={() =>
+                    nav({ tab: t.id, q: "", metric: "", unit: "" })
+                  }
+                >
+                  <t.Icon size={17} />
+                  {t.title}
+                </button>
               ))}
-            </select>
-            <ChevronDown size={14} />
-          </label>
-        </div>
+            </>
+          }
+          account={
+            <HeaderPanel
+              title="Tài khoản"
+              account={roles[role]
+                .split(" · ")[0]
+                .split(" ")
+                .slice(-2)
+                .map((x) => x[0])
+                .join("")
+                .toUpperCase()}
+            >
+              <label>
+                Vai trò
+                <select
+                  aria-label="Vai trò"
+                  value={role}
+                  onChange={(e) => {
+                    e.currentTarget
+                      .closest<HTMLElement>("[popover]")
+                      ?.hidePopover();
+                    mask(true);
+                    nav({
+                      role: e.target.value,
+                      tab: "",
+                      view: "",
+                      q: "",
+                      metric: "",
+                      unit: "",
+                    });
+                  }}
+                >
+                  {Object.entries(roles).map(([k, s]) => (
+                    <option key={k} value={k}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </HeaderPanel>
+          }
+        />
       </header>
       <aside className="ts-side">
         <div className="ts-app">

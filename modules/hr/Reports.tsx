@@ -1,7 +1,9 @@
+import { library, nextReport, reportPeriod } from "./logic/reporting";
+import { vietnam } from "./logic/schedule";
 import { ChevronRight, Plus } from "lucide-react";
-import { organs, roles, type Org, type Schedule } from "./types";
-import { available, stamp, vietnam, type Day } from "./logic/calendar";
-import { actionNames } from "./storage";
+import { kinds, organs, roles, type Kind, type Org, type Schedule } from "./types";
+import { rulesOn, available, needsAttendance, present, stamp, type Day } from "./logic/calendar";
+import { DeviceList, ChangeMachine, AuditTable } from "./OperationsPanel";
 import { field, useHr, Panel, Grid, Person, Badge, Drawer, uid, num, Avatar } from "./ui";
 export const reports = [
   "Chưa chấm công",
@@ -10,7 +12,7 @@ export const reports = [
   "Vắng dài ngày không đơn",
   "Theo phòng ban",
 ];
-export function longAbsence(rows: Day[], limit: number) {
+export function longAbsence(rows: Day[], limit: number | ((day: Day) => number)) {
   let n = 0;
   const marked: Day[] = [];
   for (const r of rows) {
@@ -21,14 +23,16 @@ export function longAbsence(rows: Day[], limit: number) {
       !r.forms.some((f) => f.status === "Đã duyệt" || f.status === "Chờ duyệt")
     ) {
       n++;
-      if (n >= limit) marked.push(r);
+      if (n >= (typeof limit === "number" ? limit : limit(r))) marked.push(r);
     } else n = 0;
   }
   return marked;
 }
 export function Reports() {
-  const { page, db, hr, role, rows, selected, show, save, filter, filterBy, go } = useHr();
-  const report = reports.includes(filter.status) ? filter.status : reports[4],
+  const { page, db, hr, role, rows, selected, show, save, filter, filterBy, go, time, today } = useHr();
+  const shown = reports.filter((r) => !db.system?.hiddenReports.includes(r));
+  if (!shown.length && page === "reports") return <p>Nhân sự đã ẩn các báo cáo.</p>;
+  const report = shown.includes(filter.status) ? filter.status : (shown.at(-1) ?? reports[4]),
     i = reports.indexOf(report);
   const groups = (Object.keys(organs) as Org[])
     .map((k) => ({ k, items: rows.filter((r) => r.p.org === k) }))
@@ -38,11 +42,11 @@ export function Reports() {
       ? selected.flatMap((p) =>
           longAbsence(
             rows.filter((r) => r.p.id === p.id),
-            db.policy.longAbsence,
+            (r) => rulesOn(db, p, r.d).policy.longAbsence,
           ),
         )
       : rows.filter((r) =>
-          i === 0 ? !r.items.length && r.scheduled > r.leave : i === 1 ? r.late || r.early : r.leave,
+          i === 0 ? needsAttendance(r) && !present(r) : i === 1 ? r.late || r.early : r.leave,
         );
   if (page === "schedule")
     return (
@@ -61,12 +65,38 @@ export function Reports() {
           <p className="h-note">Lịch chỉ lưu tại bản xem thử. Chưa gửi báo cáo ra ngoài.</p>
         </div>
         <Grid
-          heads={["Báo cáo", "Tần suất", "Giờ", "Người nhận", "Lịch mẫu"]}
+          heads={["Báo cáo", "Tần suất", "Giờ", "Người nhận", "Lần kế tiếp", "Xem thử", "Lịch mẫu"]}
           rows={db.schedules.map((r) => [
-            r.report,
+            [r.title, r.report, r.format].filter(Boolean).join(" · "),
             r.frequency,
             r.time,
-            roles[r.recipient],
+            (r.recipients ?? [r.recipient]).map((x) => roles[x]).join(", "),
+            nextReport(r, vietnam(time)).replace("T", " ") || "—",
+            <details key={"preview" + r.id}>
+              <summary>Lịch sử xem · {r.previews?.length ?? 0}</summary>
+              {r.previews?.map((t) => (
+                <p key={t}>{vietnam(t).replace("T", " ")}</p>
+              ))}
+              <button
+                type="button"
+                onClick={async () => {
+                  const [from, to] = reportPeriod(r.window, today);
+                  if (
+                    await save(
+                      {
+                        action: "schedule",
+                        schedule: { ...r, previews: [time, ...(r.previews ?? [])].slice(0, 50) },
+                      },
+                      "Đã ghi lần xem thử. Chưa gửi ra ngoài.",
+                      true,
+                    )
+                  )
+                    go("reports", { from, to, status: r.report });
+                }}
+              >
+                Xem thử
+              </button>
+            </details>,
             <button
               key={r.id}
               onClick={() =>
@@ -87,7 +117,7 @@ export function Reports() {
       title={report}
       action={
         <select aria-label="Báo cáo" value={report} onChange={(e) => filterBy({ status: e.target.value })}>
-          {reports.map((s) => (
+          {shown.map((s) => (
             <option key={s}>{s}</option>
           ))}
         </select>
@@ -105,7 +135,7 @@ export function Reports() {
               {organs[k]}
             </button>,
             new Set(items.map((x) => x.p.id)).size,
-            num(items.reduce((n, r) => n + r.credit, 0)),
+            num(items.reduce((n, r) => n + r.worked + r.paid, 0)),
             items.filter((r) => r.late || r.early).length,
             num(items.reduce((n, r) => n + r.leave, 0)),
             items.filter((r) => r.missing).length,
@@ -113,9 +143,7 @@ export function Reports() {
         />
       ) : (
         <>
-          {i === 3 && (
-            <p className="h-pad">Từ {db.policy.longAbsence} ngày làm việc liên tiếp trong khoảng đang xem.</p>
-          )}
+          {i === 3 && <p className="h-pad">Theo số ngày vắng liên tiếp quy định tại từng đơn vị.</p>}
           <Grid
             heads={["Nhân viên", "Ngày", "Ca", "Muộn / Sớm", "Nghỉ", "Trạng thái"]}
             rows={matched.map((r) => [
@@ -137,7 +165,7 @@ export function Reports() {
   );
 }
 export function ScheduleForm() {
-  const { save } = useHr();
+  const { save, db } = useHr();
   return (
     <Drawer
       title="Lập lịch báo cáo mẫu"
@@ -146,6 +174,11 @@ export function ScheduleForm() {
           action: "schedule",
           schedule: {
             id: uid(),
+            title: field(d, "title"),
+            onDay: +field(d, "onDay"),
+            format: field(d, "format") as Schedule["format"],
+            window: field(d, "window") as Schedule["window"],
+            recipients: d.has("both") ? ["hr", "director"] : [field(d, "recipient") as "hr" | "director"],
             report: field(d, "report"),
             frequency: field(d, "frequency") as Schedule["frequency"],
             time: field(d, "time"),
@@ -156,11 +189,39 @@ export function ScheduleForm() {
       }
     >
       <label>
+        Tên lịch
+        <input name="title" required />
+      </label>
+      <label>
+        Kỳ dữ liệu
+        <select name="window">
+          <option value="yesterday">Hôm qua</option>
+          <option value="week">Tuần trước</option>
+          <option value="month">Tháng trước</option>
+        </select>
+      </label>
+      <label>
+        Định dạng
+        <select name="format">
+          <option>Excel</option>
+          <option>A4</option>
+        </select>
+      </label>
+      <label>
+        Ngày trong tuần (1 là thứ Hai) hoặc ngày trong tháng
+        <input name="onDay" type="number" min={1} max={31} required defaultValue={1} />
+      </label>
+      <label>
+        <input type="checkbox" name="both" /> Chọn cả Nhân sự và Giám đốc
+      </label>
+      <label>
         Báo cáo
         <select name="report">
-          {reports.map((t) => (
-            <option key={t}>{t}</option>
-          ))}
+          {[...reports, ...library.map((x) => x[1])]
+            .filter((t) => !db.system?.hiddenReports.includes(t))
+            .map((t) => (
+              <option key={t}>{t}</option>
+            ))}
         </select>
       </label>
       <label>
@@ -187,70 +248,9 @@ export function ScheduleForm() {
   );
 }
 export function Settings() {
-  const { db, page, selected, hr, role, save, me } = useHr();
-  if (page === "devices")
-    return (
-      <Panel title="Đăng ký một máy cho mỗi người">
-        <Grid
-          heads={["Hồ sơ", "Trạng thái", "Xử lý"]}
-          rows={selected.map((p) => [
-            <Person p={p} key={p.id} />,
-            <Badge key={p.id} text={p.device} />,
-            p.id === me.id ? (
-              p.device === "Chưa đăng ký" ? (
-                <button
-                  key={p.id}
-                  onClick={() =>
-                    void save({
-                      action: "device",
-                      employee: p.id,
-                      op: "register",
-                    })
-                  }
-                >
-                  Đăng ký máy mẫu
-                </button>
-              ) : (
-                "Máy của tôi"
-              )
-            ) : (hr || role === "director") && p.device !== "Chưa đăng ký" ? (
-              <button
-                key={p.id}
-                onClick={() =>
-                  void save({
-                    action: "device",
-                    employee: p.id,
-                    op: p.device === "Chờ duyệt" ? "approve" : "revoke",
-                  })
-                }
-              >
-                {p.device === "Chờ duyệt" ? "Duyệt máy" : "Thu hồi máy mẫu"}
-              </button>
-            ) : (
-              "—"
-            ),
-          ])}
-        />
-      </Panel>
-    );
-  if (page === "audit")
-    return (
-      <Panel title={"Nhật ký chỉ thêm · " + db.log.length}>
-        <Grid
-          heads={["Giờ Việt Nam", "Người thao tác", "Hành động", "Đối tượng", "Mã đối chiếu"]}
-          rows={db.log
-            .slice()
-            .reverse()
-            .map((e) => [
-              stamp(vietnam(e.created_at)) + " " + vietnam(e.created_at).slice(11),
-              e.actor_id,
-              actionNames[e.action as keyof typeof actionNames] ?? "Thay đổi",
-              e.entity_id.slice(0, 12),
-              e.payload_hash.slice(0, 12),
-            ])}
-        />
-      </Panel>
-    );
+  const { page } = useHr();
+  if (page === "devices") return <DeviceList />;
+  if (page === "audit") return <AuditTable />;
   return null;
 }
 export function Profile() {
@@ -268,9 +268,13 @@ export function Profile() {
           </div>
         </div>
         <p>
-          {organs[me.org]} · {me.shift} · Còn {num(available(db, me))} ngày phép
+          {organs[me.org]} · {me.shift} · Còn {num(available(db, me, today))} ngày phép
         </p>
         <p>Máy mẫu · {me.device}</p>
+        {me.device === "Đã đăng ký" && <ChangeMachine p={me} />}
+        {(role === "manager" || role === "director") && (
+          <button onClick={() => go("devices")}>Duyệt đổi máy</button>
+        )}
         {me.device === "Chưa đăng ký" && (
           <button onClick={() => void save({ action: "device", op: "register", employee: me.id })}>
             Đăng ký máy
@@ -290,7 +294,11 @@ export function Profile() {
                 void save(
                   {
                     action: "cover",
-                    period: { from: field(d, "from"), to: field(d, "to") },
+                    period: {
+                      from: field(d, "from"),
+                      to: field(d, "to"),
+                      kinds: d.getAll("kinds").map(String),
+                    },
                   },
                   "Đã lưu thời hạn ủy quyền.",
                 );
@@ -313,6 +321,22 @@ export function Profile() {
                 Đến ngày
                 <input required type="date" name="to" min={today} defaultValue={today} />
               </label>
+              <details>
+                <summary>Loại đơn ủy quyền · để trống áp dụng tất cả</summary>
+                {(Object.keys(kinds) as Kind[])
+                  .filter((k) => k !== "DI_MUON_VE_SOM")
+                  .map((k) => (
+                    <label key={k} className="h-check">
+                      <input
+                        type="checkbox"
+                        name="kinds"
+                        value={k}
+                        defaultChecked={db.cover?.kinds?.includes(k)}
+                      />
+                      {kinds[k]}
+                    </label>
+                  ))}
+              </details>
               <button className="h-main" type="submit">
                 Ủy quyền cho Giám đốc
               </button>

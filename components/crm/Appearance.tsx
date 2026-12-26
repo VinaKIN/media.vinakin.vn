@@ -1,5 +1,6 @@
 "use client";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { themeKey, themeName } from "./theme";
 import { Moon, Sun } from "lucide-react";
 
 function subscribe(notify: () => void) {
@@ -24,7 +25,11 @@ export function useSetting(
     () => {
       try {
         const saved = localStorage.getItem(name);
-        return saved === null ? defaultOn : saved === on;
+        return name === themeKey
+          ? themeName(saved) === "light"
+          : saved === null
+            ? defaultOn
+            : saved === on;
       } catch {
         return defaultOn;
       }
@@ -46,8 +51,18 @@ export function useSetting(
   ] as const;
 }
 
-export function useTheme(defaultLight = false) {
-  return useSetting("vk-cc-theme", "light", "dark", defaultLight);
+export function useTheme() {
+  const state = useSetting(themeKey, "light", "dark", true);
+  const light = state[0];
+  useEffect(() => {
+    const root = document.documentElement;
+    delete root.dataset.vkFirst;
+    const color = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
+    if (color) color.content = light ? "#ffffff" : "#0b2545";
+  }, [light]);
+  return state;
 }
 
 export function ThemeButton({

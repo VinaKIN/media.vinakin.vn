@@ -1,4 +1,6 @@
 import { BookSchema, type Book, type Employee, type Form, type Shift, type Org } from "../types";
+import { migrateBook } from "./ledger";
+import { defaultPolicy } from "./rules";
 import { chosen, clock, dateAt, duration, mins, monthAt, period, range, units, weekDay } from "./calendar";
 const shifts: Shift[] = [
   {
@@ -67,20 +69,7 @@ export function sample(today: string): Book {
     punches: [],
     reviews: [],
     forms: [],
-    policy: {
-      radius: { VP: 150, KHO: 150, CT: 150 },
-      accuracy: 60,
-      standard: 26,
-      annual: 12,
-      tolerance: 0,
-      weekday: 150,
-      rest: 200,
-      holiday: 300,
-      remote: true,
-      outside: true,
-      longAbsence: 3,
-      holidays: [],
-    },
+    policy: structuredClone(defaultPolicy),
     periods: {},
     schedules: [],
     log: [],
@@ -130,7 +119,8 @@ export function sample(today: string): Book {
         late = (i === 5 || i === 6) && (now || +d.slice(-2) % 6 === 0);
       for (const kind of ["in", "out"] as const) {
         if (kind === "out" && (miss || (now && [4, 5, 6].includes(i)))) continue;
-        const time = kind === "in" ? clock(mins(s.start) + (late ? 13 : -4)) : weekDay(d) === 6 ? s.sat : s.end;
+        const time =
+          kind === "in" ? clock(mins(s.start) + (late ? 13 : -4)) : weekDay(d) === 6 ? s.sat : s.end;
         const far = now && i === 7 && kind === "in";
         db.punches.push({
           id: "CC-" + db.punches.length,
@@ -141,6 +131,8 @@ export function sample(today: string): Book {
           site: p.org,
           method: "GPS",
           photo: true,
+          device: "VK-APP-" + p.code,
+          channel: "phone",
           distance: far ? 215 : 25 + i * 3,
           accuracy: 9,
           issues: far ? ["Ngoài bán kính GPS"] : [],
@@ -192,5 +184,5 @@ export function sample(today: string): Book {
         });
     }
   }
-  return BookSchema.parse(db);
+  return migrateBook(BookSchema.parse(db), today);
 }

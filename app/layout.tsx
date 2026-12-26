@@ -1,3 +1,4 @@
+import { themeBoot } from "../components/crm/theme";
 import "./style.css";
 import "./group.css";
 import "./sales.css";
@@ -16,7 +17,8 @@ export const metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi">
+    <html lang="vi" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeBoot }} /></head>
       <body>{children}</body>
     </html>
   );

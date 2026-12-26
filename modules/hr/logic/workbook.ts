@@ -1,6 +1,8 @@
+import { initialLeave } from "../leave-options";
 import { dayFromSerial, type Sheet } from "../../../shared/data/logic/sheet";
 import { columns, fold, mapping } from "./import";
 import { clock, dateAt, type Day } from "./calendar";
+import { effective } from "./rules";
 import type { ImportRow, Role, Book } from "../types";
 
 export const sources = {
@@ -19,11 +21,32 @@ export const sources = {
   LICH_BAO_CAO: "Lịch báo cáo",
   QUY_DINH: "Quy định mẫu",
   THIET_BI: "Kiểm tra thiết bị",
+  SO_DU_PHEP: "Số dư phép đầu kỳ",
+  OT_DAU_KY: "Giờ làm thêm đầu kỳ",
+  NGAY_LE: "Ngày lễ",
+  LOAI_NGHI: "Loại nghỉ",
+  TRE_SOM: "Đi trễ hoặc về sớm",
+  CAP_NHAT_CONG: "Đơn cập nhật công",
+  DOI_CA: "Đổi ca",
+  TU_XA: "Làm từ xa",
+  COT_CONG: "Cột tùy chỉnh bảng công",
+  MA_CHAM: "Mã chấm công",
 };
 export type Source = keyof typeof sources;
 export const sourceKeys = Object.keys(sources) as Source[];
 export const titles: Record<string, string> = {
   ...columns,
+  year: "Năm",
+  month: "Tháng (yyyy-mm)",
+  hours: "Số giờ",
+  substitute: "Ngày nghỉ bù",
+  holidayName: "Tên ngày lễ",
+  leaveName: "Tên loại nghỉ",
+  pay: "Tỷ lệ hưởng (%)",
+  peer: "Mã đồng nghiệp",
+  sheet: "Loại bảng",
+  formula: "Biểu thức",
+  label: "Tiêu đề cột",
   employee: "Mã nhân viên",
   day: "Ngày",
   start: "Giờ bắt đầu",
@@ -95,7 +118,47 @@ const definitions: Record<Source, string> = {
   QUY_DINH:
     "holiday tolerance annual standard accuracy vpRadius khoRadius ctRadius weekday rest holidayRate longAbsence remote outside",
   THIET_BI: "employee device",
+  SO_DU_PHEP: "employee year balance reason",
+  OT_DAU_KY: "employee month hours reason",
+  NGAY_LE: "holidayName from to substitute title note",
+  LOAI_NGHI: "kind leaveName pay",
+  TRE_SOM: request + " kind start end",
+  CAP_NHAT_CONG: request + " start end",
+  DOI_CA: request + " shift peer",
+  TU_XA: request + " half project tasks",
+  COT_CONG: "sheet id label formula",
+  MA_CHAM: "employee code",
 };
+export const mandatory = (k: Source): string[] =>
+  ({
+    SO_DU_PHEP: "employee year balance reason",
+    OT_DAU_KY: "employee month hours reason",
+    NGAY_LE: "holidayName from to",
+    LOAI_NGHI: "kind leaveName",
+    TRE_SOM: request + " kind start end",
+    CAP_NHAT_CONG: request,
+    DOI_CA: request + " shift",
+    TU_XA: request,
+    COT_CONG: definitions.COT_CONG,
+    MA_CHAM: definitions.MA_CHAM,
+    NHAN_VIEN: "id name code org shift",
+    CA_LAM_VIEC: "id name site start end",
+    PHONG_BAN: "id name org",
+    CONG_TRINH: "id name site from to",
+    PHAN_CA: "employee from shift",
+    PHAN_CONG: "id employee day project item planned",
+    NGHI_PHEP: "employee",
+    CONG_TAC: request + " project",
+    LAM_THEM: request + " start end",
+    PHAN_BO_GIO: "id employee day project item start end",
+    CHAM_CONG: "day",
+    DOI_CHIEU: "day",
+    LICH_BAO_CAO: definitions.LICH_BAO_CAO,
+    QUY_DINH: "",
+    THIET_BI: definitions.THIET_BI,
+  })[k]
+    .split(" ")
+    .filter(Boolean);
 export const fields = (s: Source) => definitions[s].split(" ");
 export function heading(s: Source, k: string) {
   if (s !== "NHAN_VIEN" && k === "id")
@@ -116,7 +179,21 @@ export function heading(s: Source, k: string) {
 }
 export function permitted(s: Source, r: Role) {
   if (r === "hr") return true;
-  if (["NGHI_PHEP", "CONG_TAC", "LAM_THEM", "PHAN_BO_GIO", "CHAM_CONG", "DOI_CHIEU"].includes(s)) return true;
+  if (
+    [
+      "TRE_SOM",
+      "CAP_NHAT_CONG",
+      "DOI_CA",
+      "TU_XA",
+      "NGHI_PHEP",
+      "CONG_TAC",
+      "LAM_THEM",
+      "PHAN_BO_GIO",
+      "CHAM_CONG",
+      "DOI_CHIEU",
+    ].includes(s)
+  )
+    return true;
   return (
     (r === "manager" && ["PHAN_CA", "PHAN_CONG"].includes(s)) ||
     (r === "director" && ["LICH_BAO_CAO", "THIET_BI"].includes(s))
@@ -135,7 +212,7 @@ export const defaults: Record<string, Source> = {
   summary: "DOI_CHIEU",
   requests: "NGHI_PHEP",
   approval: "NGHI_PHEP",
-  leaves: "NGHI_PHEP",
+  leaves: "SO_DU_PHEP",
   plan: "NGHI_PHEP",
   reports: "PHAN_BO_GIO",
   schedule: "LICH_BAO_CAO",
@@ -182,7 +259,7 @@ export function identify(sheet: Sheet, fallback: Source) {
 export function normalizeCell(key: string, value: string) {
   const v = value.trim();
   if (!v) return "";
-  if (["from", "to", "day", "holiday"].includes(key)) {
+  if (["from", "to", "day", "holiday", "substitute"].includes(key)) {
     const local = /^(\d\d?)[/.\-](\d\d?)[/.\-](\d{4})$/.exec(v);
     if (local) return local[3] + "-" + local[2].padStart(2, "0") + "-" + local[1].padStart(2, "0");
     if (/^\d{4,5}(\.\d+)?$/.test(v)) return dayFromSerial(+v, false);
@@ -231,6 +308,16 @@ export function toRows(s: Source, rows: string[][], map: Record<string, number>)
 export function templates(today: string, selected: Source[] = sourceKeys): Sheet[] {
   const tomorrow = dateAt(today, 1);
   const examples: Record<Source, string[]> = {
+    SO_DU_PHEP: [],
+    OT_DAU_KY: [],
+    NGAY_LE: [],
+    LOAI_NGHI: [],
+    TRE_SOM: [],
+    CAP_NHAT_CONG: [],
+    DOI_CA: [],
+    TU_XA: [],
+    COT_CONG: [],
+    MA_CHAM: [],
     NHAN_VIEN: ["NV900", "An Mẫu", "00900", "CT", "Kỹ thuật", "KS01", "12", "Đang làm"],
     CA_LAM_VIEC: ["KS01", "Khảo sát mẫu", "CT", "08:00", "12:00", "13:00", "17:00", "12:00"],
     PHONG_BAN: ["TO01", "Khảo sát mẫu", "CT", "NV900"],
@@ -276,7 +363,10 @@ export function templates(today: string, selected: Source[] = sourceKeys): Sheet
         ["Mã đơn do người lập đặt. Chỉ tạo đơn nháp cho mình. Các mốc Excel chỉ dùng đối chiếu."],
         ["Chế độ thêm và cập nhật giữ nguyên ô trống. Ca đã dùng cần mã mới."],
         ["Phép đầu kỳ dùng mã nhân viên và số phép, để trống mã đơn và thời gian."],
-        ...selected.map((k) => [k, sources[k]]),
+        ["Số dư phép chỉ ghi vào năm chưa có số dư. Giờ cũ theo tháng yyyy-mm. Đơn vị giờ thập phân."],
+        ["Loại bảng detail hoặc summary. Cột mới dùng mã X1, X2. Ngày lễ nhập chờ xác nhận."],
+        ["Đi trễ hoặc về sớm dùng DI_TRE hoặc VE_SOM. Đổi cùng người phải có mã đồng nghiệp."],
+        ...selected.map((k) => [k, sources[k], "Bắt buộc", ...mandatory(k).map((x) => heading(k, x))]),
       ],
     },
     ...selected.map((s) => ({
@@ -288,59 +378,88 @@ export function templates(today: string, selected: Source[] = sourceKeys): Sheet
     })),
   ];
 }
-export function exportRecords(s: Source, db: Book, rows: Day[], me: string, role: Role) {
+export function exportRecords(s: Source, db: Book, rows: Day[], me: string, role: Role, today?: string) {
+  if (s === "QUY_DINH" && today) db = { ...db, policy: effective(db, "", today).policy };
   const staff = new Set(rows.map((r) => r.p.id));
   const scoped = (x: { employee: string; day: string }) =>
     rows.some((r) => r.p.id === x.employee && r.d === x.day);
+  const d = today ?? rows[0]?.d ?? "2026-12-25",
+    config = effective(db, "", d),
+    leave = config.leave ?? initialLeave(config.policy.holidays);
+  const extra: Partial<Record<Source, () => object[]>> = {
+    SO_DU_PHEP: () =>
+      (db.ledger ?? [])
+        .filter((x) => x.origin === "initial" && staff.has(x.employee))
+        .map((x) => ({ ...x, balance: x.delta, reason: x.note })),
+    OT_DAU_KY: () =>
+      (db.priorOT ?? [])
+        .filter((x) => staff.has(x.employee))
+        .map((x) => ({ ...x, hours: x.minutes / 60, reason: x.note })),
+    NGAY_LE: () => leave.holidays.filter((x) => x.from).map((x) => ({ ...x, holidayName: x.name })),
+    LOAI_NGHI: () => leave.types.map((x) => ({ ...x, kind: x.code, leaveName: x.name })),
+    COT_CONG: () =>
+      (["summary", "detail"] as const).flatMap((sheet) =>
+        (config.options.layouts[sheet] ?? []).filter((c) => c.formula).map((c) => ({ ...c, sheet })),
+      ),
+    MA_CHAM: () => db.employees.filter((p) => staff.has(p.id)).map((p) => ({ employee: p.id, code: p.code })),
+  };
   const data: object[] =
-    s === "CA_LAM_VIEC"
-      ? db.shifts
-      : s === "NHAN_VIEN"
-        ? db.employees.filter((p) => staff.has(p.id))
-        : s === "PHONG_BAN"
-          ? (db.teams ?? [])
-          : s === "CONG_TRINH"
-            ? (db.sites ?? [])
-            : s === "PHAN_CA"
-              ? rows.map((r) => ({
-                  employee: r.p.id,
-                  from: r.d,
-                  to: r.d,
-                  shift: r.shift.id,
-                }))
-              : s === "PHAN_CONG"
-                ? (db.jobs ?? []).filter(scoped)
-                : s === "PHAN_BO_GIO"
-                  ? (db.segments ?? []).filter(scoped)
-                  : s === "LICH_BAO_CAO"
-                    ? db.schedules
-                    : s === "QUY_DINH"
-                      ? (db.policy.holidays.length ? db.policy.holidays : [""]).map((day) => ({
-                          ...db.policy,
-                          holiday: day,
-                          holidayRate: db.policy.holiday,
-                          vpRadius: db.policy.radius.VP,
-                          khoRadius: db.policy.radius.KHO,
-                          ctRadius: db.policy.radius.CT,
-                          outside: db.policy.outside ? "Có" : "Không",
-                          remote: db.policy.remote ? "Có" : "Không",
-                        }))
-                      : s === "THIET_BI"
-                        ? db.employees
-                            .filter((p) => staff.has(p.id))
-                            .map((p) => ({ employee: p.id, device: p.device }))
-                        : s === "DOI_CHIEU" || s === "CHAM_CONG"
-                          ? (db.comparisons ?? []).filter(scoped)
-                          : db.forms.filter(
-                              (f) =>
-                                f.employee === me &&
-                                f.status === "Nháp" &&
-                                (s === "LAM_THEM"
-                                  ? f.kind === "LAM_THEM"
-                                  : s === "CONG_TAC"
-                                    ? f.kind === "CONG_TAC"
-                                    : !["LAM_THEM", "CONG_TAC"].includes(f.kind)),
-                            );
+    extra[s]?.() ??
+    (["TRE_SOM", "CAP_NHAT_CONG", "DOI_CA", "TU_XA"].includes(s)
+      ? db.forms.filter(
+          (f) =>
+            f.employee === me &&
+            f.status === "Nháp" &&
+            (s === "TRE_SOM" ? ["DI_TRE", "VE_SOM"].includes(f.kind) : s === f.kind),
+        )
+      : s === "CA_LAM_VIEC"
+        ? db.shifts
+        : s === "NHAN_VIEN"
+          ? db.employees.filter((p) => staff.has(p.id))
+          : s === "PHONG_BAN"
+            ? (db.teams ?? [])
+            : s === "CONG_TRINH"
+              ? (db.sites ?? [])
+              : s === "PHAN_CA"
+                ? rows.map((r) => ({
+                    employee: r.p.id,
+                    from: r.d,
+                    to: r.d,
+                    shift: r.shift.id,
+                  }))
+                : s === "PHAN_CONG"
+                  ? (db.jobs ?? []).filter(scoped)
+                  : s === "PHAN_BO_GIO"
+                    ? (db.segments ?? []).filter(scoped)
+                    : s === "LICH_BAO_CAO"
+                      ? db.schedules
+                      : s === "QUY_DINH"
+                        ? (db.policy.holidays.length ? db.policy.holidays : [""]).map((day) => ({
+                            ...db.policy,
+                            holiday: day,
+                            holidayRate: db.policy.holiday,
+                            vpRadius: db.policy.radius.VP,
+                            khoRadius: db.policy.radius.KHO,
+                            ctRadius: db.policy.radius.CT,
+                            outside: db.policy.outside ? "Có" : "Không",
+                            remote: db.policy.remote ? "Có" : "Không",
+                          }))
+                        : s === "THIET_BI"
+                          ? db.employees
+                              .filter((p) => staff.has(p.id))
+                              .map((p) => ({ employee: p.id, device: p.device }))
+                          : s === "DOI_CHIEU" || s === "CHAM_CONG"
+                            ? (db.comparisons ?? []).filter(scoped)
+                            : db.forms.filter(
+                                (f) =>
+                                  f.employee === me &&
+                                  f.status === "Nháp" &&
+                                  (s === "LAM_THEM"
+                                    ? f.kind === "LAM_THEM"
+                                    : s === "CONG_TAC"
+                                      ? f.kind === "CONG_TAC"
+                                      : !["LAM_THEM", "CONG_TAC"].includes(f.kind)),
+                              ));
   if (!permitted(s, role)) throw Error("Chưa có quyền xuất nguồn này.");
   return [
     fields(s).map((k) => heading(s, k)),

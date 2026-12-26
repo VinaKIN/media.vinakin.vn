@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import { type Kind, kinds } from "./types";
 import { fold } from "./logic/import";
-import { available } from "./logic/calendar";
+import { annualAccount } from "./logic/ledger";
+import { leaveType } from "./logic/leave";
 import { Drawer, num, useHr } from "./ui";
 
 const sections: [string, (Kind | "HALF")[]][] = [
@@ -30,6 +31,7 @@ const sections: [string, (Kind | "HALF")[]][] = [
       "THAI_SAN",
       "RIENG",
       "BU",
+      "BHXH",
     ],
   ],
   ["Giờ làm và chấm công", ["DI_TRE", "VE_SOM", "CAP_NHAT_CONG", "LAM_THEM", "DANG_KY", "DOI_CA"]],
@@ -37,19 +39,24 @@ const sections: [string, (Kind | "HALF")[]][] = [
 ];
 const labels = { ...kinds, HALF: "Nghỉ nửa ngày" };
 export function RequestGroups() {
-  const { db, me, show } = useHr();
+  const { db, me, today, show } = useHr();
   const [q, find] = useState("");
   const mine = db.forms.filter((f) => f.employee === me.id);
-  const held = mine
-    .filter((f) => f.kind === "NGHI_PHEP" && f.status === "Chờ duyệt")
-    .reduce((a, b) => a + b.days, 0);
-  const left = available(db, me);
+  const { opening, earned, used, held, remaining: left, carried, expired } = annualAccount(db, me, today);
+  const rule = (k: string) => leaveType(db, me, today, k === "HALF" ? "NGHI_PHEP" : k);
+  const allowed = (k: string) => {
+    const t = rule(k);
+    return !t || (t.active && (!t.title || t.title === me.title));
+  };
+  const total = opening + earned + carried - expired;
   const recent = Array.from(
-    new Set([...mine].sort((a, b) => b.at.localeCompare(a.at)).map((f) => f.kind)),
+    new Set(
+      [...mine.filter((f) => allowed(f.kind))].sort((a, b) => b.at.localeCompare(a.at)).map((f) => f.kind),
+    ),
   ).slice(0, 3);
   const matches = sections.map(([name, ids]) => ({
     name,
-    ids: ids.filter((id) => fold(labels[id]).includes(fold(q))),
+    ids: ids.filter((id) => allowed(id) && fold(rule(id)?.name ?? labels[id]).includes(fold(q))),
   }));
   return (
     <Drawer title="Nhóm đề xuất">
@@ -66,11 +73,11 @@ export function RequestGroups() {
       <div className="vk-balance">
         <b>Phép năm · {me.name}</b>
         <div>
-          <span>{num(me.balance)} tổng</span>
-          <span>{num(me.balance - left - held)} đã dùng</span>
+          <span>{num(earned)} đã cộng</span>
+          <span>{num(used)} đã dùng</span>
           <span>{num(held)} đang giữ</span>
         </div>
-        <progress value={Math.max(0, left)} max={me.balance || 1} />
+        <progress value={Math.max(0, left)} max={Math.max(1, total)} />
         <b>Còn {num(left)} ngày</b>
       </div>
       {!q && recent.length > 0 && (
@@ -80,7 +87,7 @@ export function RequestGroups() {
             {recent.map((kind) => (
               <button key={kind} type="button" onClick={() => show({ type: "form", kind })}>
                 <History size={15} />
-                {kinds[kind]}
+                {rule(kind)?.name ?? kinds[kind]}
               </button>
             ))}
           </div>
@@ -112,8 +119,8 @@ export function RequestGroups() {
                     ? "03 ngày · Hưởng nguyên lương"
                     : k === "CON_KET_HON"
                       ? "01 ngày"
-                      : k === "NGHI_PHEP" || k === "NGHI_KHONG_LUONG"
-                        ? "Báo trước 2 ngày làm việc"
+                      : rule(k)?.notice
+                        ? "Báo trước " + rule(k)?.notice + " ngày làm việc"
                         : "";
                 return (
                   <button
@@ -129,7 +136,7 @@ export function RequestGroups() {
                   >
                     <Icon size={18} />
                     <span>
-                      {labels[k]}
+                      {k === "HALF" ? labels[k] : (rule(k)?.name ?? labels[k])}
                       {hint && <small>{hint}</small>}
                     </span>
                     <ChevronRight size={15} />

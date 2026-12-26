@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CalendarRange, ChevronRight } from "lucide-react";
-import { type Day, stamp, dateAt, range, endMonth, workday } from "./logic/calendar";
+import { attendance, type Day, stamp, dateAt, range, endMonth, workday } from "./logic/calendar";
 import { anomalies, projectTotals } from "./logic/projects";
 import { organs } from "./types";
 import { Panel, Grid, Empty, useHr, num } from "./ui";
@@ -20,31 +20,23 @@ type Bar = { title: string; value: number; list: Day[]; hint?: string };
 function buildBars(rows: Day[], view: number, db: Parameters<typeof projectTotals>[0], today: string) {
   const data: Bar[] = [];
   const count = (title: string, list: Day[]) => data.push({ title, list, value: list.length });
-  const scheduled = rows.filter((r) => r.scheduled > r.leave);
-  const withIn = scheduled.filter((r) => r.arrive);
+  const stats = attendance(rows);
   if (view === 0) {
-    count("Có mặt", withIn);
-    count(
-      "Chưa có mốc vào",
-      scheduled.filter((r) => !r.arrive),
-    );
-    count(
-      "Nghỉ đủ ca",
-      rows.filter((r) => r.leave && r.leave === r.scheduled),
-    );
+    count("Có mặt", stats.inside);
+    count("Chưa có Vào hợp lệ", stats.absent);
+    count("Nghỉ đủ ca", stats.leave);
   }
   if (view === 1 || view === 4 || view === 2) {
     const keys = view === 2 ? Object.keys(organs) : Array.from(new Set(rows.map((r) => r.d))).sort();
     for (const k of keys) {
       const match = (r: Day) => (view === 2 ? r.p.org === k : r.d === k);
-      const list = scheduled.filter(match),
-        n = list.filter((r) => r.arrive).length;
+      const { required: list, count: n, percent } = attendance(rows.filter(match));
       data.push({
         title: view === 2 ? organs[k as keyof typeof organs] : stamp(k),
-        value: list.length ? Math.round((n / list.length) * 100) : 0,
+        value: percent ?? 0,
         list,
         hint: list.length
-          ? n + "/" + list.length + " · " + Math.round((n / list.length) * 100) + "%"
+          ? n + "/" + list.length + " · " + percent + "%"
           : "Không có lịch",
       });
     }
@@ -125,8 +117,8 @@ export function AttendanceInsights() {
   const data = buildBars(reports, view, db, today);
   const max = Math.max(1, ...data.map((s) => s.value));
   const detail = data.find((x) => x.title === key);
-  const planned = data[0]?.value + data[1]?.value;
-  const rate = planned ? Math.round((data[0].value * 100) / planned) : 0;
+  const { total: planned, percent, waiting } = attendance(reports);
+  const rate = percent ?? 0;
   return (
     <Panel
       title="Phân tích chấm công"
@@ -160,7 +152,7 @@ export function AttendanceInsights() {
               <b>
                 {data[0].value}/{planned} lượt có mặt theo lịch
               </b>
-              <p>Nghỉ đủ ca được thống kê riêng.</p>
+              <p>Nghỉ đủ ca được thống kê riêng. {waiting.length > 0 && "Vào chờ duyệt · " + waiting.length}</p>
             </div>
           </div>
         )}

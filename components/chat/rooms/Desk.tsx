@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom";
+import { HeaderPanel } from "../../crm/SuiteHeader";
 import {
   useCallback,
   useEffect,
@@ -83,6 +85,7 @@ import {
 
 type Pane = "auto" | "list" | "room" | "details";
 export type DeskProps = {
+  inboxTarget?: HTMLElement|null;
   base: View;
   me: Person;
   busy: boolean;
@@ -452,6 +455,29 @@ export function Desk(props: DeskProps) {
   return (
     <ShelfContext.Provider value={shelf}>
       <DeskContext.Provider value={desk}>
+        {props.inboxTarget &&
+          createPortal(
+            <HeaderPanel title="Thông báo" count={alerts}>
+              {!alerts && <p>Không có tin nhắn chưa đọc.</p>}
+              {entries
+                .filter((e) => !e.quiet && e.unread)
+                .map((e) => (
+                  <button
+                    key={e.room.id}
+                    type="button"
+                    onClick={(event) => {
+                      event.currentTarget
+                        .closest<HTMLElement>("[popover]")
+                        ?.hidePopover();
+                      open(e.room.id);
+                    }}
+                  >
+                    {e.room.name} · {e.unread}
+                  </button>
+                ))}
+            </HeaderPanel>,
+            props.inboxTarget,
+          )}
         <Workspace
           v={v}
           page={page}

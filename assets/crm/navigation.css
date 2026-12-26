@@ -22,6 +22,338 @@
   --vk-edge: var(--vk-gold);
   --vk-selected: #c8a96a1c;
 }
+
+/* Khung đầu của 7 ứng dụng. Các nút nghiệp vụ vẫn do phân hệ quản lý. */
+:root { --vn-height: 64px; }
+html[data-vk-first="dark"] { background:#0b2545; color-scheme:dark; }
+html[data-vk-first="dark"] :is(.shell.light,.vc-day){ visibility:hidden; }
+:root .vn-head {
+  --vn-surface: #0d2849;
+  --vn-side: #153b61;
+  --vn-button: #163151;
+  --vn-border: #355778;
+  --vn-fg: #eff5ff;
+  --vn-muted: #c3d6ef;
+  --vn-hover: #254a71;
+  --vn-avatar: #254f88;
+  --vn-accent: #f4d398;
+  --vn-btn: 40px;
+  font: 500 14px/1.35 var(--vk-font);
+  color-scheme:dark;
+}
+:root :is(.shell.light,.vc-app.vc-day) .vn-head,
+html[data-theme=light] .vn-marketing .vn-head {
+  --vn-surface: #fff;
+  --vn-side: #f6f9ff;
+  --vn-button: #f5f8fe;
+  --vn-border: #dae6f6;
+  --vn-fg: #10294b;
+  --vn-muted: #3c5b80;
+  --vn-hover: #e4efff;
+  --vn-avatar: #deecff;
+  --vn-accent: #155ac0;
+  color-scheme:light;
+}
+:root :is(.shell,.vc-app,.vn-marketing) > .vn-head.vn-head {
+  position:sticky;
+  top:0;
+  z-index:19;
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  min-width:0;
+  height:var(--vn-height);
+  min-height:var(--vn-height);
+  gap:18px;
+  padding:0 18px 0 0;
+  box-sizing:border-box;
+  background:var(--vn-surface);
+  color:var(--vn-fg);
+  border:0;
+  border-bottom:1px solid var(--vn-border);
+  box-shadow:0 5px 18px -14px #001a3c55;
+  backdrop-filter:none;
+}
+:root .vn-business, :root .app.vn-marketing {
+  grid-template-rows:var(--vn-height) minmax(0,1fr);
+}
+.vn-business > .vn-head,.vn-marketing > .vn-head {grid-column:1/-1}
+:root .app.vn-marketing > .sb > .brand { display:none; }
+:root .vn-business:not(.expanded)>aside,:root .shell.hr>.h-aside,html[data-lv] .app.vn-marketing>.sb{
+  top:var(--vn-height);
+  height:calc(100dvh - var(--vn-height));
+  z-index:16;
+}
+:root .shell.ts {grid-template-rows:var(--vn-height) 1fr;}
+:root .shell.ts>.ts-side{top:var(--vn-height);height:calc(100dvh - var(--vn-height))}
+.vn-head .vn-brand, .vn-head .vn-mark, .vn-head .vn-title,
+:root .vn-head .vn-tools, :root .vn-head .toolbar {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-width:0;
+}
+:root .vn-head .vn-brand {
+  padding:0 18px;
+  background:var(--vn-side);
+  border-right:1px solid var(--vn-border);
+  align-self:stretch;
+  flex:none;
+  gap:16px;
+  width:216px;
+  box-sizing:border-box;
+}
+:root .vn-head .vn-mark, :root .vn-head .vn-mark b {
+  font:700 17px/1.2 var(--vk-font);
+  letter-spacing:-.35px;
+  color:var(--vn-fg);
+  text-decoration:none;
+}
+.vn-head .vn-logo{
+  flex:none;
+  display:block;
+  width:34px;
+  height:34px;
+  border-radius:9px;
+  background:white url("../logo/vinakin-logo.svg") center / 24px 24px no-repeat;
+  box-shadow:0 0 0 1px var(--vn-border),0 2px 6px #0001;
+}
+:root .vn-head .vn-brand button.vk-switch {
+  display:inline-flex;
+  flex:none;
+  margin:0;
+  padding:0;
+  align-items:center;
+  justify-content:center;
+  width:42px;
+  height:42px;
+  min-width:42px;
+  min-height:42px;
+  border-radius:12px;
+  border:1px solid var(--vn-border);
+  background:var(--vn-surface);
+  color:var(--vn-accent);
+  box-shadow:none;
+}
+:root .vn-head .vn-title {flex:0 1 auto; gap:3px;}
+:root .vn-head .vn-title :is(h1,span), :root .vn-head .vn-title .rel-trail h1 {
+  font:700 19px/1.22 var(--vk-font);
+  letter-spacing:-.3px;
+  margin:0;
+  max-width:100%;
+  color:var(--vn-fg);
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  flex:0 1 auto;
+  overflow:hidden;
+  min-width:0;
+}
+:root .vn-head .vn-title .rel-trail {max-width:100%;display:flex}
+.vn-head .vn-nav {order:2;flex:none}
+:root .vn-head .vn-tools, :root .vn-head .toolbar {
+  margin-left:auto;
+  justify-content:flex-end;
+  gap:8px;
+  flex:1 0 auto;
+  color:var(--vn-muted);
+}
+:root .vn-head .vn-chat-alert {display:contents}
+:root .vn-head :is(.vn-tools,.vn-chat-alert,.qb,.deck)>:is(button,.round,.vn-account):not(#pubKill),
+:root .vn-head .vn-title .vn-nav {
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  box-sizing:border-box;
+  height:var(--vn-btn);
+  min-height:var(--vn-btn);
+  width:var(--vn-btn);
+  min-width:var(--vn-btn);
+  margin:0;
+  padding:0;
+  gap:8px;
+  background:var(--vn-button);
+  border:1px solid var(--vn-border);
+  border-radius:50%;
+  color:var(--vn-muted);
+  box-shadow:none;
+  font:500 14px/1.15 var(--vk-font);
+  text-decoration:none;
+  cursor:pointer;
+  position:relative;
+  overflow:visible;
+  transition:background .14s ease,border-color .14s ease;
+}
+:root .vn-head :is(.vn-tools,.vn-chat-alert)>:is(button,.vn-account):not(#pubKill) {display:inline-flex}
+:root .vn-head :is(.vn-tools,.qb)>:is(.vn-present,.play,.vn-find,.qb-search):not(#pubKill) {
+  display:flex;
+  width:auto;
+  border-radius:999px;
+  padding:0 14px;
+  white-space:nowrap;
+}
+:root .vn-head :is(.vn-tools,.qb)>:is(.vn-find,.qb-search):not(#pubKill){
+  border-radius:11px;
+  padding:0 11px;
+  width:clamp(188px,calc(100vw - 1080px),360px);
+  text-align:left;
+}
+:root .vn-head :is(.vn-find,.qb-search) span {overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+:root .vn-head kbd{
+  border:1px solid var(--vn-border);
+  border-radius:5px;
+  font:500 12px/1.55 var(--vk-font);
+  padding:0 6px;
+  color:var(--vn-muted);
+}
+:root .vn-head :is(.vn-tools,.qb)>:is(.vn-account,.qb-avatar):not(#pubKill) {
+  display:inline-flex;
+  background:var(--vn-avatar);
+  color:var(--vn-fg);
+  font-weight:700;
+  font-size:13px;
+  border-color:transparent;
+}
+:root .vn-head :is(.vn-tools,.vn-chat-alert,.qb) > :is(button,a) > em {
+  position:absolute;
+  display:grid;
+  place-items:center;
+  top:-5px;
+  right:-4px;
+  min-width:17px;
+  height:17px;
+  padding:0 4px;
+  box-sizing:border-box;
+  background:#cc1437;
+  color:white;
+  font:700 11px/1 var(--vk-font);
+  border-radius:10px;
+  box-shadow:0 0 0 2px var(--vn-surface);
+}
+:root .vn-head :is(button,a,.vn-account):focus-visible {outline:2px solid var(--vn-accent);outline-offset:2px}
+:root .vn-head.vn-head :is(.vn-tools,.vn-chat-alert,.qb,.vn-brand,.deck)>:is(button,a.round,.vn-account):not(#pubKill):hover{
+  background:var(--vn-hover);
+  color:var(--vn-accent);
+  border-color:var(--vn-accent);
+}
+:root .vn-head .vn-panel{
+  position:fixed;
+  inset:calc(var(--vn-height) + 6px) 12px auto auto;
+  margin:0;
+  width:min(310px,calc(100vw - 24px));
+  max-height:calc(100dvh - var(--vn-height) - 24px);
+  overflow:auto;
+  box-sizing:border-box;
+  padding:10px;
+  border-radius:15px;
+  color:var(--vn-fg);
+  background:var(--vn-surface);
+  border:1px solid var(--vn-border);
+  box-shadow:0 14px 44px -12px #00163561;
+  text-align:left;
+  font:500 14px/1.45 var(--vk-font);
+}
+:root .vn-head .vn-panel:not(:popover-open) {display:none}
+:root .vn-head .vn-panel :is(p,strong,label){display:block;color:inherit;padding:8px;margin:0}
+:root .vn-head .vn-panel select{display:block;font:inherit;color:inherit;background:var(--vn-button);width:100%;margin-top:6px;border:1px solid var(--vn-border);border-radius:9px;height:42px}
+:root .vn-head .vn-panel :is(button,a){
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:10px;
+  min-height:44px;
+  padding:8px 12px;
+  width:100%;
+  font:inherit;
+  color:var(--vn-fg);
+  text-decoration:none;
+  background:none;
+  border:0;
+  border-radius:9px;
+  cursor:pointer;
+  box-sizing:border-box;
+}
+:root .vn-head .vn-panel :is(button,a):hover{background:var(--vn-hover)}
+:root .vn-head .vn-small-tools, :root .vn-head .vn-title .vn-nav, :root .vn-marketing .vn-head .vn-tools > .vn-more:not(#pubKill) {display:none}
+:root .vn-marketing .vn-panel button::after{content:attr(title)}
+:root .vn-marketing .vn-head .vn-tools > .vn-more:not(#pubKill){font-size:22px}
+@media(max-width:1390px){
+  :root .vn-head .vn-title .rel-trail > :not(h1){display:none}
+  :root .vn-head kbd {display:none}
+}
+@media(max-width:1150px){
+  :root .shell.ts {grid-template-rows:var(--vn-height) auto 1fr}
+  :root .shell.ts>.ts-side {top:var(--vn-height);height:auto}
+}
+@media(max-width:1050px){
+  :root .vn-head .vn-mark b {display:none}
+  :root .vn-head .vn-brand {width:auto;gap:10px;padding-inline:12px}
+  :root .vn-head :is(.vn-tools,.qb)>:is(.vn-find,.vn-present,.qb-search,.play):not(#pubKill) {
+    width:var(--vn-btn);
+    padding:0;
+    justify-content:center;
+    border-radius:50%;
+  }
+  :root .vn-head :is(.vn-present,.vn-find,.qb-search,.play) :is(span,kbd){display:none}
+}
+@media(max-width:1000px){
+  :root .hr .vn-head .vn-title .vn-nav {display:inline-flex}
+}
+@media(max-width:760px){
+  :root{--vn-height:58px}
+  :root :is(.shell,.vc-app,.vn-marketing) > .vn-head.vn-head {
+    padding:0 8px;
+    gap:9px;
+    --vn-btn:40px;
+  }
+  :root .vn-head .vn-brand {
+    padding:0;
+    gap:7px;
+    border:none;
+    background:transparent;
+  }
+  :root .vn-head .vn-logo{width:30px;height:30px;background-size:22px}
+  :root .vn-head .vn-title :is(h1,span),:root .vn-head .vn-title .rel-trail h1 {
+    font-size:15px;
+    line-height:1.16;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    letter-spacing:-.23px;
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:2;
+  }
+  :root .vn-head .vn-title{flex:1 1 auto;}
+  :root .vn-head .vn-tools,:root .vn-head .toolbar{flex:0 0 auto;gap:4px}
+  :root .vn-head.vn-head .vn-tools>button:not(.vn-more,.vn-bell,.vn-account,#pubKill),
+  :root .vn-head.vn-head .qb>:is(.play,.qb-search,.theme,.qb-1,.qb-2,.qb-3):not([popovertarget="vk-notifications"],.qb-avatar,#pubKill) {display:none}
+  :root .vn-head .vn-tools>button.vn-more:not(#pubKill),:root .vn-marketing .vn-head .vn-tools > .vn-more:not(#pubKill),
+  :root .vn-head .qb > button[popovertarget="vk-notifications"],
+  :root .vn-head .qb > .qb-avatar,
+  :root .vn-business:not(.presenting) .vn-head .vn-nav,
+  :root .vn-head .qb-panel :is(.qb-in-1,.qb-in-2) {display:inline-flex}
+  :root .vn-head .vn-small-tools{display:grid}
+  :root .vn-head .vn-title .vn-nav{width:30px;min-width:30px;height:40px;background:none;border:none}
+  :root .vn-head .vn-title .vn-nav svg{width:16px;height:16px}
+  :root .vn-head .vn-title .rel-trail{flex:1 1 auto}
+  :root .vn-head .deck{display:flex;gap:3px}
+  :root .vn-head .deck button{--vn-btn:34px}
+  :root .vn-business.expanded > aside {top:0}
+  :root .vn-marketing .vn-head:has(#pubKill) .vn-title {display:none}
+  :root .vn-marketing .vn-head #pubKill{white-space:normal;max-width:88px;line-height:1.2}
+}
+@media(max-width:380px) {
+  :root :is(.shell,.vc-app,.vn-marketing) > .vn-head.vn-head{gap:4px;padding:0 4px;--vn-btn:36px}
+  :root .vn-head .vn-brand {gap:4px}
+  :root .vn-head .vn-logo {width:26px;height:26px}
+  :root .vn-head .vn-title :is(h1,span){font-size:14px}
+}
+@media print {
+  :root :is(.shell,.vc-app,.vn-marketing)>.vn-head.vn-head {display:none}
+  :root .vn-business, :root .shell.ts, :root .app.vn-marketing {grid-template-rows:auto}
+}
+@media(prefers-reduced-motion:reduce){
+  :root .vn-head * {transition:none!important}
+}
 html[data-theme="light"],
 .id-page,
 .shell.light,
