@@ -74,160 +74,517 @@ html[data-theme="light"],
   --vk-fill-wait: linear-gradient(135deg, #b34507, #c5520b);
   --vk-fill-late: linear-gradient(135deg, #c01034, #dc1c40);
 }
+/* Application switcher shared by the standalone pages and Next.js. */
 button.vk-switch {
-  box-sizing: border-box;
   display: inline-flex;
-  gap: 4px;
-  justify-content: center;
   align-items: center;
-  width: 58px;
-  flex-shrink: 0;
-  height: 34px;
-  padding: 0;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 42px;
+  height: 42px;
   cursor: pointer;
-  border: 1px solid #bcd4ff63;
-  border-radius: 9px;
-  background: #d5e7ff18;
-  color: #eff6ff;
+  padding: 0;
+  border: 1px solid #d9bd8738;
+  border-radius: 12px;
   margin-left: auto;
-  box-shadow: inset 0 1px #ffffff14;
-  transition: background 0.16s;
+  background: #102942;
+  color: #efd3a3;
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+button.vk-switch span {
+  display: grid;
+  place-items: center;
+}
+body button.vk-switch span svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  color: inherit;
+}
+.hr .h-launch button.vk-switch span svg:only-child {
+  display: block;
 }
 button.vk-switch:hover,
 body:has(#vk-picker:popover-open) button.vk-switch {
-  background: #d5e7ff33;
-  color: #ffe09f;
-  border-color: #f6d58b99;
+  color: #ffdfab;
+  background: #1a3856;
+  box-shadow: inset 0 0 0 1px #ebca8e70;
 }
-button.vk-switch:focus-visible,
-#vk-picker :focus-visible {
-  outline: 2px solid #ffc661;
-  outline-offset: 2px;
-}
-#vk-picker {
-  position: fixed;
-  inset: 60px auto auto 16px;
-  box-sizing: border-box;
-  width: min(282px, calc(100vw - 32px));
-  max-height: calc(100dvh - 112px);
-  overflow: auto;
-  padding: 10px;
-  margin: 0;
-  border-radius: 14px;
-  border: 1px solid #98bbf257;
-  background: linear-gradient(130deg, #183872, #0b1e51);
-  color: #eff4ff;
-  box-shadow: 0 16px 42px #03143766;
-  font: 14px/1.4 var(--vk-font);
-}
-#vk-picker p {
-  padding: 5px 9px 11px;
-  margin: 0;
-  font-weight: 600;
-  font-size: 13px;
-}
-#vk-picker a,
-#vk-picker button {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-align: left;
-  color: inherit;
-  text-decoration: none;
-  background: transparent;
-  font: inherit;
-  padding: 11px 10px;
-  border: none;
-  border-radius: 9px;
-  cursor: pointer;
-  box-sizing: border-box;
-}
-#vk-picker .vk-picker-icon {
-  display: grid;
-  place-items: center;
-  background: #76b4fa30;
-  color: #92d3ff;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-}
-#vk-picker :last-child > .vk-picker-icon {
-  color: var(--vk-gold);
-  background: #f0d79922;
-}
-#vk-picker strong {
-  letter-spacing: 0;
-  display: block;
-  font-size: 14px;
-  color: inherit;
-}
-#vk-picker small {
-  display: block;
-  letter-spacing: 0;
-  font-size: 12px;
-  color: #b4c8ea;
-  margin-top: 2px;
-}
-#vk-picker button > svg {
-  margin-left: auto;
-  color: #f9d892;
-}
-#vk-picker button[aria-current] {
-  background: #98bbf21c;
-}
-#vk-picker a:hover,
-#vk-picker button:hover {
-  background: #98bbf234;
-}
-html[data-theme="light"] button.vk-switch,
-.light button.vk-switch,
-.vc-day button.vk-switch {
-  background: #edf5ff;
-  color: var(--vk-primary);
-  border-color: #bdd6f5;
-}
-html[data-theme="light"] button.vk-switch:hover,
-.light button.vk-switch:hover,
-.vc-day button.vk-switch:hover {
-  background: var(--vk-selected);
-  border-color: var(--vk-primary);
-}
-html[data-theme="light"] #vk-picker,
-#vk-picker.vk-light {
-  color: #192d4c;
-  background: white;
-  border-color: #cbdbf2;
-}
-html[data-theme="light"] #vk-picker small,
-#vk-picker.vk-light small {
-  color: #526c92;
-}
-html[data-theme="light"] #vk-picker :last-child > .vk-picker-icon,
-#vk-picker.vk-light :last-child > .vk-picker-icon {
-  background: #e1edff;
-}
-html[data-theme="light"] #vk-picker svg,
-#vk-picker.vk-light svg {
-  color: #21589d;
+button.vk-switch:focus-visible {
+  outline: 2px solid #cd9741;
+  outline-offset: 3px;
 }
 .top .vk-switch {
   display: none;
 }
+#vk-picker {
+  --pick-text: #142c45;
+  --pick-soft: #53677b;
+  --pick-border: #e5e6e4;
+  --pick-surface: #fffefb;
+  --pick-selected: #eaf1f9;
+  --pick-active: #154f89;
+  color-scheme: light;
+  position: fixed;
+  inset: 65px auto auto 14px;
+  width: min(560px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 91px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 14px;
+  box-sizing: border-box;
+  background: var(--pick-surface);
+  color: var(--pick-text);
+  font: 14px/1.4 var(--vk-font);
+  letter-spacing: normal;
+  text-align: left;
+  border: 1px solid #e2dfd6;
+  border-radius: 19px;
+  margin: 0;
+  padding: 19px 20px 17px;
+  box-shadow:
+    0 22px 58px -17px #06182e50,
+    0 4px 14px #06182e12;
+}
+#vk-picker * {
+  box-sizing: border-box;
+}
+#vk-picker [hidden] {
+  display: none !important;
+}
+#vk-picker :is(a, button, input) {
+  text-decoration: none;
+  color: inherit;
+  box-shadow: none;
+  border: 0;
+  background: none;
+  min-width: 0;
+  width: auto;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  letter-spacing: normal;
+  white-space: normal;
+  text-transform: none;
+}
+#vk-picker :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  border-radius: 10px;
+}
+#vk-picker :is(a, button):hover {
+  background: #f2f5f8;
+}
+#vk-picker :is(a, button, input):focus-visible {
+  outline: 2px solid #225c9b;
+  outline-offset: 1px;
+}
+#vk-picker svg {
+  flex: none;
+  display: block;
+  color: inherit;
+}
+#vk-picker .vk-pick-tools,
+#vk-picker .vk-directory,
+#vk-picker .vk-app-group,
+#vk-picker .vk-favorite {
+  background: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+  box-shadow: none;
+}
+#vk-picker .vk-find-row,
+#vk-picker .vk-find,
+#vk-picker .vk-pin-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#vk-picker .vk-find {
+  background: #f3f5f7;
+  color: var(--pick-soft);
+  border: 1px solid #e1e5e9;
+  padding: 0 12px;
+  height: 44px;
+  border-radius: 11px;
+  min-width: 0;
+  flex: 1;
+}
+#vk-picker .vk-find input {
+  color: var(--pick-text);
+  min-width: 0;
+  flex: 1;
+  height: 36px;
+  width: 100%;
+}
+#vk-picker .vk-find input::placeholder {
+  color: #597086;
+  opacity: 1;
+}
+#vk-picker .vk-close {
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--pick-border);
+  color: var(--pick-soft);
+}
+#vk-picker .vk-pin-title {
+  justify-content: space-between;
+  margin: 12px 0 7px 2px;
+}
+#vk-picker .vk-pin-title b {
+  font-size: 15px;
+  color: var(--pick-text);
+  font-weight: 700;
+}
+#vk-picker .vk-edit {
+  padding: 8px;
+  gap: 5px;
+  color: var(--pick-active);
+  font-weight: 600;
+  font-size: 13px;
+}
+#vk-picker .vk-edit[aria-pressed="true"] {
+  background: var(--pick-selected);
+}
+#vk-picker .vk-pins {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+#vk-picker [data-slot] {
+  display: flex;
+  flex-direction: column;
+  border-radius: 13px;
+  position: relative;
+  min-width: 0;
+}
+#vk-picker .vk-favorite-app {
+  flex: 1;
+  flex-direction: column;
+  position: relative;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 14px 4px 11px;
+  border-radius: 14px;
+  text-align: center;
+  background: color-mix(in srgb, var(--app-tone) 5%, var(--pick-surface));
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#vk-picker .vk-favorite-app:hover {
+  background: color-mix(in srgb, var(--app-tone) 11%, var(--pick-surface));
+}
+#vk-picker [data-app="business"] {
+  --app-tone: #4458b7;
+}
+#vk-picker [data-app="marketing"] {
+  --app-tone: #b53950;
+}
+#vk-picker [data-app="chat"] {
+  --app-tone: #704db6;
+}
+#vk-picker [data-app="hr"] {
+  --app-tone: #c25920;
+}
+#vk-picker [data-app="people"] {
+  --app-tone: #225da6;
+}
+#vk-picker [data-app="workflow"] {
+  --app-tone: #0b7858;
+}
+#vk-picker [data-app="payroll"] {
+  --app-tone: #10767b;
+}
+#vk-picker .vk-app-symbol {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 34px;
+  width: 34px;
+  border-radius: 10px;
+  color: var(--app-tone);
+  background: color-mix(in srgb, var(--app-tone) 10%, var(--pick-surface));
+}
+#vk-picker .vk-favorite-app .vk-app-symbol {
+  height: 45px;
+  width: 45px;
+  border-radius: 14px;
+  color: white;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--app-tone) 72%, white),
+    var(--app-tone) 76%
+  );
+  box-shadow:
+    inset 0 1px 0 #ffffff42,
+    0 6px 12px -6px color-mix(in srgb, var(--app-tone) 65%, transparent);
+}
+#vk-picker .vk-favorite-app .vk-app-symbol svg {
+  width: 24px;
+  height: 24px;
+}
+#vk-picker .vk-app-label {
+  display: block;
+  min-width: 0;
+}
+#vk-picker .vk-app-label :is(b, strong) {
+  display: block;
+  color: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.35;
+}
+#vk-picker .vk-favorite-app .vk-app-label :is(b, strong) {
+  font-size: 12.5px;
+  text-align: center;
+}
+#vk-picker .vk-app-label small {
+  display: block;
+  color: var(--pick-soft);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  margin-top: 1px;
+}
+#vk-picker .vk-here {
+  color: var(--pick-active);
+  margin-left: auto;
+}
+#vk-picker .vk-favorite-app .vk-here,
+#vk-picker .vk-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+#vk-picker .vk-remove {
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  color: #7a3045;
+  font: 18px/1 var(--vk-font);
+  background: #fff;
+  border-radius: 50%;
+}
+#vk-picker .vk-hint,
+#vk-picker .vk-note {
+  display: block;
+  color: var(--pick-soft);
+  font-size: 12px;
+  margin: 10px 2px 0;
+  line-height: 1.5;
+}
+#vk-picker .vk-hint:empty,
+#vk-picker .vk-note:empty {
+  display: none;
+}
+#vk-picker .vk-directory {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  border-top: 1px solid var(--pick-border);
+  padding-top: 15px;
+  margin-top: 18px;
+}
+#vk-picker .vk-directory[data-single="true"] {
+  grid-template-columns: 1fr;
+}
+#vk-picker .vk-app-group p {
+  color: var(--pick-soft);
+  margin: 0 0 7px 8px;
+  padding: 0;
+  letter-spacing: 1px;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+#vk-picker .vk-app {
+  width: 100%;
+  gap: 10px;
+  padding: 7px 8px;
+  min-height: 54px;
+  position: relative;
+}
+#vk-picker .vk-app[aria-current] {
+  background: var(--pick-selected);
+  color: var(--pick-active);
+}
+#vk-picker[data-edit="true"] .vk-favorite-app {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#vk-picker[data-edit="true"] .vk-app .vk-here {
+  display: none;
+}
+#vk-picker[data-edit="true"] .vk-app::after {
+  content: "+";
+  font: 19px/1 var(--vk-font);
+  margin-left: auto;
+  color: var(--pick-active);
+}
+#vk-picker[data-edit="true"] .vk-app[data-pinned="true"]::after {
+  content: "−";
+}
+#vk-picker .vk-move {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin-top: 3px;
+}
+#vk-picker .vk-move button {
+  justify-content: center;
+  min-height: 36px;
+  background: #f1f4f7;
+  font-size: 18px;
+  color: var(--pick-active);
+  border-radius: 8px;
+}
+#vk-picker .vk-move button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#vk-picker[data-drag="true"] .vk-pins {
+  outline: 1px dashed #ac874f;
+  outline-offset: 3px;
+  border-radius: 13px;
+}
+#vk-picker .vk-pins[data-empty="true"] {
+  min-height: 42px;
+  border-radius: 10px;
+  background: #f4f6f8;
+}
+#vk-picker [data-target="true"] {
+  box-shadow: 0 0 0 2px #b38a4c;
+}
 @media (max-width: 760px) {
-  button.vk-switch {
-    width: 40px;
-    height: 40px;
-  }
   .top .vk-switch {
     display: inline-flex;
     order: -1;
     margin: 0 auto 0 0;
   }
-  .top .vk-switch svg + svg {
-    display: none;
+  button.vk-switch {
+    width: 40px;
+    height: 40px;
   }
   #vk-picker {
-    inset: 54px auto auto 10px;
+    inset: 57px auto auto 8px;
+    width: min(540px, calc(100vw - 16px));
+    padding: 15px;
+    max-height: calc(100dvh - 71px);
+  }
+}
+@media (max-width: 540px) {
+  #vk-picker {
+    padding: 13px 11px;
+  }
+  #vk-picker .vk-find input {
+    font-size: 16px;
+  }
+  #vk-picker .vk-pins {
+    gap: 5px;
+  }
+  #vk-picker .vk-favorite-app {
+    padding: 12px 2px 9px;
+    gap: 7px;
+  }
+  #vk-picker .vk-favorite-app .vk-app-symbol {
+    width: 39px;
+    height: 39px;
+    border-radius: 12px;
+  }
+  #vk-picker .vk-favorite-app .vk-app-label :is(strong, b) {
+    font-size: 12px;
+  }
+  #vk-picker .vk-favorite-app .vk-here,
+  #vk-picker .vk-remove {
+    top: 1px;
+    right: 1px;
+    background: var(--pick-surface);
+    border-radius: 50%;
+  }
+  #vk-picker .vk-directory {
+    gap: 6px;
+    padding-top: 13px;
+    margin-top: 15px;
+  }
+  #vk-picker .vk-app-group p {
+    font-size: 10px;
+    margin-left: 4px;
+    letter-spacing: 0.45px;
+  }
+  #vk-picker .vk-app {
+    padding: 6px 4px;
+    gap: 6px;
+    min-height: 52px;
+  }
+  #vk-picker .vk-app-label :is(b, strong) {
+    font-size: 12.5px;
+  }
+  #vk-picker .vk-app-label small {
+    display: none;
+  }
+  #vk-picker [data-app="hr"] .vk-app-label small {
+    display: block;
+    font-size: 11px;
+  }
+  #vk-picker .vk-app .vk-app-symbol {
+    width: 29px;
+    height: 29px;
+  }
+  #vk-picker .vk-close,
+  #vk-picker .vk-move button,
+  #vk-picker .vk-edit {
+    min-height: 44px;
+  }
+  #vk-picker[data-edit="true"] .vk-pins {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #vk-picker[data-edit="true"] .vk-favorite-app {
+    flex-direction: row;
+    gap: 7px;
+    padding: 9px 22px 9px 6px;
+  }
+  #vk-picker[data-edit="true"] .vk-favorite-app .vk-app-symbol {
+    width: 31px;
+    height: 31px;
+    border-radius: 10px;
+  }
+  #vk-picker[data-edit="true"] .vk-favorite-app .vk-app-symbol svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (max-width: 370px) {
+  #vk-picker .vk-app-group p {
+    font-size: 9.5px;
+    letter-spacing: 0;
+  }
+  #vk-picker .vk-app .vk-app-symbol {
+    width: 24px;
+    height: 28px;
+    border-radius: 7px;
+  }
+  #vk-picker .vk-app-label :is(b, strong) {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button.vk-switch {
+    transition: none;
   }
 }

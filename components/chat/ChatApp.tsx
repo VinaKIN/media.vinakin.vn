@@ -80,7 +80,7 @@ export default function ChatApp({
             device.wall)
       }
     >
-      <LauncherMenu chat portable={portable} light={light} />
+      <LauncherMenu chat portable={portable} light={light} previews={!live} />
       <header className="vc-top">
         <div className="vc-brand">
           <span className="vc-logo" aria-hidden />

@@ -18,11 +18,21 @@ function inject(html: string, id: string, content: string, count: number) {
     () => "<!-- " + id + " -->" + content + "<!-- /" + id + " -->",
   );
 }
+// Marketing has no React root. Bind the same interactions inside its picker marker.
+const launcher = buildSync({
+  entryPoints: ["scripts/marketing-launcher.ts"],
+  write: false,
+  bundle: true,
+  minify: true,
+  format: "iife",
+  platform: "browser",
+}).outputFiles[0].text;
 const updated = inject(
   inject(
     original,
     "crm-picker",
-    renderToStaticMarkup(<LauncherMenu marketing portable />),
+    renderToStaticMarkup(<LauncherMenu marketing portable />) +
+      "<script>" + launcher.replace(/<\/script/gi, "<\\/script") + "</script>",
     1,
   ),
   "crm-launcher",

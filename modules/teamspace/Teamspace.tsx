@@ -259,6 +259,7 @@ function Shell({
         <LauncherButton />
         <a className="ts-brand" href={link(app)}>
           <i className="ts-logo" role="img" aria-label="VinaKIN" />
+          <b aria-hidden="true">VinaKIN</b>
           <span>{names[app]}</span>
         </a>
         <div className="ts-end">
@@ -273,7 +274,7 @@ function Shell({
               <Settings2 size={19} />
             </button>
           )}
-          <label className="ts-role">
+          <label className="ts-role" title={roles[role]}>
             <UserRound size={17} />
             <select
               aria-label="Vai trò"

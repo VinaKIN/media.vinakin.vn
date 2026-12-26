@@ -111,24 +111,37 @@
   inset-block-start: 0;
   z-index: 9;
   padding: 0 24px 0 17px;
-  background: var(--ts-head);
-  border-bottom: 1px solid var(--line);
+  background: linear-gradient(110deg, #0b1f35, #102c47);
+  color: #f6f8fb;
+  border-bottom: 1px solid #cfb27d;
+  box-shadow: 0 4px 14px #001b3614;
   gap: 15px;
 }
 .ts .ts-brand {
-  font-size: 17px;
-  font-weight: 700;
-  gap: 16px;
-  white-space: nowrap;
+  min-width: 0;
+  font-size: 19px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.36px;
+  gap: 9px;
+  color: #f8fafc;
+}
+.ts .ts-brand b {
+  color: inherit;
+  font-size: 18px;
+  letter-spacing: -0.65px;
 }
 .ts .ts-logo {
-  height: 34px;
-  width: 42px;
+  flex: none;
+  height: 31px;
+  width: 34px;
+  filter: brightness(1.65);
   background: center / contain no-repeat url("/assets/logo/vinakin-logo.svg");
 }
 .ts .ts-brand span {
-  border-left: 1px solid var(--line);
-  padding-left: 16px;
+  margin-left: 9px;
+  border-left: 1px solid #e3c89077;
+  padding-left: 18px;
 }
 .ts .ts-end {
   margin-left: auto;
@@ -152,6 +165,40 @@
   padding: 0;
   width: 40px;
   box-shadow: none;
+}
+.ts .ts-head .ts-end :is(.ts-btn, .ts-role) {
+  color: #eef3fa;
+  border: 1px solid #d2e0f331;
+  background: #ffffff08;
+  border-radius: 11px;
+}
+.ts .ts-head .ts-end :is(.ts-btn, .ts-role):hover {
+  color: #f3d8a8;
+  background: #ffffff12;
+  border-color: #d9bb8566;
+}
+.ts .ts-role svg:first-child {
+  color: #ecd3a7;
+}
+.shell.ts .ts-head .ts-end .ts-role select {
+  background-color: transparent;
+  color: #f6f8fb;
+  color-scheme: dark;
+}
+.shell.ts .ts-head .ts-end .ts-role:focus-within {
+  outline: 2px solid #efd3a3;
+  outline-offset: 2px;
+}
+.ts .ts-head .ts-role option {
+  background: #102942;
+  color: #f6f8fb;
+}
+.ts .ts-head :focus-visible {
+  outline: 2px solid #e8c88c;
+  outline-offset: 2px;
+}
+.ts #vk-picker {
+  top: 74px;
 }
 .ts :is(.ts-role, .ts-select) select,
 .ts .ts-search input {
@@ -775,10 +822,17 @@ body:has(.ts-drawer[open]) {
 }
 .ts .ts-head button.vk-switch {
   margin: 0;
-  min-height: 40px;
+  width: 42px;
+  height: 42px;
+  background: #f5d79c0c;
+  border: 1px solid #d2b67c55;
+  color: #efd3a3;
 }
-.ts .ts-brand {
-  gap: 14px;
+.ts .ts-head button.vk-switch:hover,
+.ts:has(#vk-picker:popover-open) .ts-head button.vk-switch {
+  background: #ffffff13;
+  border-color: #d2b67c96;
+  box-shadow: none;
 }
 .ts .ts-drawer form {
   margin: 0;
@@ -844,8 +898,15 @@ body:has(.ts-drawer[open]) {
   .ts .ts-board[data-size="3"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .ts .ts-brand span {
+  .ts .ts-brand b {
     display: none;
+  }
+  .ts .ts-brand span {
+    margin-left: 4px;
+    padding-left: 13px;
+  }
+  .ts #vk-picker {
+    top: 69px;
   }
   .ts .ts-side nav button {
     padding: 8px;
@@ -880,7 +941,15 @@ body:has(.ts-drawer[open]) {
     padding: 0 10px;
   }
   .ts .ts-logo {
-    width: 36px;
+    width: 29px;
+  }
+  .ts .ts-brand {
+    font-size: 16px;
+    gap: 7px;
+  }
+  .ts .ts-brand span {
+    margin: 0;
+    padding-left: 9px;
   }
   .ts .ts-role {
     padding: 0 7px;
@@ -1029,9 +1098,57 @@ body:has(.ts-drawer[open]) {
     padding: 12px;
   }
 }
-@media (max-width: 375px) {
-  .ts .ts-brand {
+@media (max-width: 535px) {
+  .ts .ts-head {
+    padding: 0 8px;
+    gap: 9px;
+  }
+  .ts .ts-end {
+    gap: 4px;
+  }
+  .ts .ts-head .ts-end :is(.ts-btn, .ts-role) {
+    width: 41px;
+    min-height: 44px;
+    flex: none;
+    padding: 0;
+    justify-content: center;
+  }
+  .ts .ts-role {
+    position: relative;
+  }
+  .ts .ts-role svg:first-child {
+    display: block;
+  }
+  .ts .ts-role svg:last-child {
     display: none;
+  }
+  .ts .ts-role select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+  .ts .ts-role:focus-within {
+    outline: 2px solid #efd3a3;
+    outline-offset: 1px;
+  }
+  .ts .ts-brand span {
+    border: 0;
+    padding: 0;
+    text-wrap: balance;
+    font-size: 15px;
+  }
+}
+@media (max-width: 375px) {
+  .ts .ts-head {
+    gap: 6px;
+  }
+  .ts .ts-brand {
+    font-size: 14px;
+  }
+  .ts .ts-logo {
+    width: 24px;
   }
   .ts .ts-intro .ts-row .ts-btn {
     flex: 1 1 145px;

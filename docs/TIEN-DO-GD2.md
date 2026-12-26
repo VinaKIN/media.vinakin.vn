@@ -4,7 +4,9 @@ Mở `hr.html` trong thư mục gốc hoặc `/hr` khi chạy Next.js. Bản dù
 
 ## Ba trang dùng thử liên kết với nhau
 
-Từ nút chín ô, trong **Truy cập nhanh · Nhân sự**, chọn **Thông tin nhân sự**, **Workflow** hoặc **Bảng lương**. Các trang tĩnh lần lượt là `people.html`, `workflow.html`, `payroll.html`. Trong Next.js, mở `/people`, `/workflow`, `/payroll`. Chế độ nội bộ có xác thực chưa mở các trang thử.
+Từ nút chín ô, trong **Nhân sự & công việc**, chọn **Thông tin nhân sự**, **Workflow** hoặc **Bảng lương**. Các trang tĩnh lần lượt là `people.html`, `workflow.html`, `payroll.html`. Trong Next.js, mở `/people`, `/workflow`, `/payroll`. Chế độ nội bộ có xác thực chưa mở các trang thử.
+
+Menu chín ô dùng chung có ô tìm kiếm không dấu. Chọn **Chỉnh ghim**, chọn ứng dụng để thêm hoặc bỏ, rồi chọn **Xong**. Có tối đa bốn ô. Kéo thả để đổi thứ tự trên máy tính. Trên điện thoại, kéo trong lúc chỉnh hoặc dùng nút mũi tên. Khi dùng bàn phím, đặt tiêu điểm vào ô đã ghim trong lúc chỉnh và nhấn mũi tên trái hoặc phải. Thứ tự được lưu tại trình duyệt theo địa chỉ trang web, chỉ dùng liên kết đang có sẵn trong menu. Nếu trình duyệt chặn lưu, thay đổi chỉ còn trên trang đang mở.
 
 Để thử liên trang, mở cả ba trên cùng địa chỉ và cùng trình duyệt. Chỉ dùng dữ liệu giả định. Ba trang dùng chung sổ mẫu riêng trên thiết bị, không ghi vào Chấm công hoặc Kinh doanh. Khi mở tệp trực tiếp, trình duyệt có thể tách vùng lưu theo từng tệp. Tải lại trang nếu vừa lưu ở tab khác. Chuyển vai trò ở góc trên là thao tác mô phỏng.
 

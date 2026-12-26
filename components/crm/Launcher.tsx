@@ -1,14 +1,17 @@
 import {
   BriefcaseBusiness,
-  Check,
   CalendarClock,
-  ChevronDown,
+  Check,
+  ContactRound,
   Megaphone,
   MessagesSquare,
-  ContactRound,
-  Workflow,
+  Pin,
+  Search,
   WalletCards,
+  Workflow,
+  X,
 } from "lucide-react";
+import { attachLauncher } from "./launcher-behavior";
 
 export function LauncherButton() {
   return (
@@ -19,28 +22,24 @@ export function LauncherButton() {
       aria-label="Chuyển ứng dụng"
       title="Chuyển ứng dụng"
     >
-      <svg
-        viewBox="0 0 20 20"
-        width="20"
-        height="20"
-        aria-hidden
-        fill="currentColor"
-      >
-        {Array.from({ length: 9 }, (_, i) => (
-          <rect
-            key={i}
-            x={1 + (i % 3) * 7}
-            y={1 + Math.floor(i / 3) * 7}
-            width={4}
-            height={4}
-            rx={1}
-          />
-        ))}
-      </svg>
-      <ChevronDown size={14} aria-hidden />
+      <span aria-hidden="true">
+        <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor">
+          {Array.from({ length: 9 }, (_, i) => (
+            <rect
+              key={i}
+              x={1 + (i % 3) * 7}
+              y={1 + Math.floor(i / 3) * 7}
+              width="4"
+              height="4"
+              rx="1.15"
+            />
+          ))}
+        </svg>
+      </span>
     </button>
   );
 }
+
 export function LauncherMenu({
   marketing = false,
   portable = false,
@@ -58,105 +57,163 @@ export function LauncherMenu({
   suite?: "people" | "workflow" | "payroll";
   previews?: boolean;
 }) {
-  const items = [
+  const main = [
     {
+      id: "marketing",
       label: "CRM Marketing",
-      description: "Nội dung và chiến dịch",
+      info: "Nội dung và chiến dịch",
       Icon: Megaphone,
       href: portable ? "index.html" : "/index.html",
       current: marketing,
     },
     {
+      id: "business",
       label: "CRM Kinh doanh",
-      description: "Khách hàng và doanh số",
+      info: "Khách hàng và doanh số",
       Icon: BriefcaseBusiness,
       href: portable ? "business.html" : "/crm/workspace",
       current: !marketing && !chat && !hr && !suite,
     },
     {
+      id: "chat",
       label: "VINAKIN CHAT",
-      description: "Trao đổi và phê duyệt",
+      info: "Trao đổi và phê duyệt",
       Icon: MessagesSquare,
       href: portable ? "chat.html" : "/crm/chat",
       current: chat,
     },
     {
+      id: "hr",
       label: "Nhân sự",
-      description: "Chấm công và đơn từ",
+      info: "Chấm công và đơn từ",
       Icon: CalendarClock,
       href: portable ? "hr.html" : "/hr",
       current: hr,
     },
   ];
-  const shortcuts = [
-    { page: "people", label: "Thông tin nhân sự", Icon: ContactRound },
-    { page: "workflow", label: "Workflow", Icon: Workflow },
-    { page: "payroll", label: "Bảng lương", Icon: WalletCards },
-  ];
+  const extra = [
+    {
+      id: "people",
+      label: "Thông tin nhân sự",
+      info: "Hồ sơ và tiếp nhận",
+      Icon: ContactRound,
+    },
+    {
+      id: "workflow",
+      label: "Workflow",
+      info: "Nhiệm vụ, mục tiêu và KPI",
+      Icon: Workflow,
+    },
+    {
+      id: "payroll",
+      label: "Bảng lương",
+      info: "Đối soát và phiếu lương",
+      Icon: WalletCards,
+    },
+  ].map((item) => ({
+    ...item,
+    href: portable ? item.id + ".html" : "/" + item.id,
+    current: item.id === suite,
+  }));
+  function item(
+    { id, label, info, Icon, href, current }: (typeof main)[number],
+    shortcut = false,
+  ) {
+    const inside = (
+      <>
+        <span className="vk-app-symbol">
+          <Icon size={19} aria-hidden />
+        </span>
+        <span className="vk-app-label">
+          {shortcut ? <b>{label}</b> : <strong>{label}</strong>}
+          <small>{info}</small>
+        </span>
+        {current && <Check className="vk-here" size={16} aria-hidden />}
+      </>
+    );
+    const attrs = {
+      "data-app": id,
+      "data-name": label,
+      className: "vk-app",
+      draggable: true,
+    };
+    return current ? (
+      <button
+        type="button"
+        key={id}
+        aria-current="true"
+        popoverTarget="vk-picker"
+        popoverTargetAction="hide"
+        {...attrs}
+      >
+        {inside}
+      </button>
+    ) : (
+      <a key={id} href={href} {...attrs}>
+        {inside}
+      </a>
+    );
+  }
   return (
     <div
       id="vk-picker"
       popover="auto"
       className={light ? "vk-light" : ""}
       aria-label="Chọn phân hệ"
+      ref={attachLauncher}
+      data-scope={previews ? "preview" : "main"}
     >
-      <p>VinaKIN Group</p>
-      {items.map(({ label, description, Icon, href, current }) => {
-        const content = (
-          <>
-            <span className="vk-picker-icon">
-              <Icon size={19} aria-hidden />
-            </span>
-            <span>
-              <strong>{label}</strong>
-              <small>{description}</small>
-            </span>
-            {current && <Check size={17} aria-hidden />}
-          </>
-        );
-        return current ? (
+      <section className="vk-pick-tools" aria-label="Tìm và sắp xếp ứng dụng">
+        <span className="vk-find-row">
+          <label className="vk-find">
+            <Search size={18} aria-hidden />
+            <input
+              type="search"
+              placeholder="Tìm ứng dụng"
+              aria-label="Tìm ứng dụng"
+              autoComplete="off"
+              maxLength={80}
+            />
+          </label>
           <button
+            className="vk-close"
             type="button"
-            key={label}
-            aria-current="true"
             popoverTarget="vk-picker"
             popoverTargetAction="hide"
+            aria-label="Đóng menu"
           >
-            {content}
+            <X size={18} aria-hidden />
           </button>
-        ) : (
-          <a key={label} href={href}>
-            {content}
-          </a>
-        );
-      })}
-      {previews && (
-        <div role="group" aria-label="Trang nhân sự">
-          <p>Truy cập nhanh · Nhân sự</p>
-          {shortcuts.map(({ page, label, Icon }) =>
-            page === suite ? (
-              <button
-                key={page}
-                type="button"
-                aria-current="true"
-                popoverTarget="vk-picker"
-                popoverTargetAction="hide"
-              >
-                <span>
-                  <Icon size={16} aria-hidden />
-                </span>
-                {label}
-                <Check size={16} aria-hidden />
-              </button>
-            ) : (
-              <a key={page} href={portable ? page + ".html" : "/" + page}>
-                <Icon size={16} aria-hidden />
-                {label}
-              </a>
-            ),
-          )}
-        </div>
-      )}
+        </span>
+        <section className="vk-favorite" aria-label="Ứng dụng đã ghim">
+          <span className="vk-pin-title">
+            <b>Đã ghim</b>
+            <button type="button" className="vk-edit" aria-pressed="false">
+              <Pin size={15} aria-hidden />
+              <span>Chỉnh ghim</span>
+            </button>
+          </span>
+          <span className="vk-pins"></span>
+          <span className="vk-hint"></span>
+        </section>
+      </section>
+      <section className="vk-directory" aria-label="Danh sách ứng dụng">
+        <section className="vk-app-group" aria-label="Ứng dụng chính">
+          <p>Ứng dụng chính</p>
+          {main.map((app) => item(app))}
+        </section>
+        {previews && (
+          <section
+            className="vk-app-group"
+            role="group"
+            aria-label="Trang nhân sự"
+          >
+            <p>Nhân sự &amp; công việc</p>
+            {extra.map((app) => item(app, true))}
+          </section>
+        )}
+      </section>
+      <span className="vk-note" role="status" aria-live="polite"></span>
     </div>
   );
 }
