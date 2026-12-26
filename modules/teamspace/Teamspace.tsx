@@ -16,6 +16,9 @@ import {
   Settings2,
   Target,
   WalletCards,
+  Boxes,
+  Zap,
+  Gauge,
   Workflow,
 } from "lucide-react";
 import { SuiteBrand, HeaderPanel, HeaderTools } from "../../components/crm/SuiteHeader";
@@ -25,6 +28,7 @@ import { TaskMascot } from "../../components/crm/TaskMascot";
 import { Add, Drawer, Importer, SettingsForm, type Context } from "./Forms";
 import { Detail, Review } from "./Details";
 import { Workspace, visible, type View, type Nav } from "./Workspace";
+import { FlowDesk } from "./flow/FlowDesk";
 import {
   dayAt,
   locked,
@@ -182,12 +186,16 @@ function Shell({
           },
         ]
       : []),
-    ...(work ? [{ id: "goals", title: "Mục tiêu và KPI", Icon: Target }] : []),
+    ...(work ? [{ id: "goals", title: "Mục tiêu và KPI", Icon: Target },
+      { id: "orders", title: "Quy trình đặt hàng", Icon: Boxes },
+      ...(admin ? [{id:"automation",title:"Tự động hóa",Icon:Zap}] : []),
+      { id:"scores",title:"Điểm kỹ thuật",Icon:Gauge }] : []),
   ];
   const tab =
     tabs.find((t) => t.id === params.get("tab")) ??
     tabs[work && role === "manager" ? 1 : 0];
   const view = params.get("view") ?? "";
+  const flow = work && ["goals","orders","automation"].includes(tab.id);
   const metric = ["1", "2", "3"].includes(params.get("metric") ?? "")
     ? params.get("metric")!
     : "";
@@ -289,6 +297,7 @@ function Shell({
       return true;
     };
     if (!focus()) {
+      if(flow){nav({unit:"",metric:""});requestAnimationFrame(focus);return;}
       nav({ tab: "list", metric: "" });
       requestAnimationFrame(focus);
     }
@@ -305,12 +314,12 @@ function Shell({
           toggle={toggle}
           search={{
             label: work
-              ? "Tìm việc, báo giá, người nhận…"
+              ? tab.id==="goals"?"Tìm mục tiêu, người phụ trách…":tab.id==="automation"?"Tìm luồng hoặc mã phiếu…":tab.id==="orders"?"Tìm đơn, mã phiếu, báo giá…":"Tìm việc, báo giá, người nhận…"
               : "Tìm tên hoặc mã nhân viên…",
             run: find,
           }}
           create={
-            canAdd ? { label: primary[app], run: () => open("new") } : undefined
+            flow ? (editor ? {label:tab.id==="goals"?"Tạo mục tiêu":tab.id==="orders"?"Tạo phiếu":"Thiết kế luồng",run:()=>open("new")} : undefined) : canAdd ? { label: primary[app], run: () => open("new") } : undefined
           }
           bell={
             <HeaderPanel title="Thông báo" count={notices}>
@@ -318,13 +327,13 @@ function Shell({
                 {people
                   ? notices + " người đang tiếp nhận"
                   : work
-                    ? notices + " việc quá hạn"
+                    ? notices + " việc báo giá quá hạn"
                     : period + " · " + (closed ? "Kỳ đã chốt" : "Kỳ đang tính")}
               </p>
             </HeaderPanel>
           }
           settings={
-            editor
+            editor && !flow
               ? { label: "Thiết lập", run: () => open("settings") }
               : undefined
           }
@@ -408,7 +417,7 @@ function Shell({
               Đối soát nguồn
             </button>
           )}
-          {editor && (
+          {editor && !flow && (
             <button onClick={() => open("settings")}>
               <Settings2 size={18} />
               Thiết lập
@@ -437,7 +446,8 @@ function Shell({
         </div>
       </aside>
       <main className="ts-content">
-        <div className={work && tab.id !== "goals" ? "ts-intro vk-intro vk-intro-tasks" : "ts-between ts-intro"}>
+        {flow ? <FlowDesk key={role} {...{b,v,nav,today}} /> : <>
+        <div className={work && tab.id !== "scores" ? "ts-intro vk-intro vk-intro-tasks" : "ts-between ts-intro"}>
           <div>
             <div className="ts-crumb">
               <Grid2X2 size={14} /> VinaKIN <span>/</span> {names[app]}
@@ -463,14 +473,14 @@ function Shell({
             </p>
           </div>
           <div className="ts-row">
-            {work && tab.id !== "goals" && (
+            {work && tab.id !== "scores" && (
               <button type="button" className="ts-btn vk-work-switch"
                 onClick={() => nav({tab: tab.id === "list" ? "board" : "list"})}>
                 {tab.id === "list" ? <PanelsTopLeft size={17}/> : <List size={17}/>}
                 {tab.id === "list" ? "Bảng tiến độ" : "Danh sách"}
               </button>
             )}
-            {(payroll || tab.id === "goals") && (
+            {(payroll || tab.id === "scores") && (
               <input
                 className="ts-month"
                 aria-label="Chọn kỳ"
@@ -494,7 +504,7 @@ function Shell({
               </>
             )}
           </div>
-          {work && tab.id !== "goals" && <TaskMascot action="tasks" portable={portable} />}
+          {work && tab.id !== "scores" && <TaskMascot action="tasks" portable={portable} />}
         </div>
         {payroll && (
           <div className="ts-between ts-review">
@@ -525,12 +535,13 @@ function Shell({
           key={role + tab.id + period}
           {...{ app, b, v, nav, today, masked, notice: say }}
         />
+        </>}
         <footer>
           Dữ liệu giả định · Chỉ lưu trên trình duyệt này. Không nhập thông tin
           thật.
         </footer>
       </main>
-      {view && (
+      {view && !flow && (
         <Drawer
           key={view}
           title={title}

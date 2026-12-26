@@ -2,6 +2,14 @@
 
 Mở `hr.html` trong thư mục gốc hoặc `/hr` khi chạy Next.js. Bản dùng thử lưu dữ liệu giả trên trình duyệt đang dùng. Bấm ảnh đại diện trên thanh đầu để đổi người dùng mẫu. Tài khoản đầu tiên là Nhân sự. Chưa có đăng nhập nhân viên, dữ liệu dùng chung, gửi thư hoặc chuyển lương thật. Chế độ nội bộ có xác thực không mở bản mẫu.
 
+## Workflow và mục tiêu · Bản thử việc 55 · 26/12/2026
+
+- Vào `workflow.html?tab=goals` hoặc `/workflow?tab=goals`. Màn mục tiêu có cây nhiều cấp, nguồn doanh số theo Q30 và Q47, chỉ tiêu cập nhật thủ công, báo cáo, đánh giá, xếp theo tỷ lệ đạt và khóa kỳ. Điểm kỹ thuật dùng trong lương vẫn ở `?tab=scores`.
+- Thử **Gợi ý chọn đơn** để tìm nhóm ít đơn nhất có thể bù khoảng thiếu trong các đơn chưa kết thúc có hạn thuộc kỳ. Ưu tiên thay bằng đơn ở bước gần cuối nếu vẫn đạt đích. Đây là kịch bản giả định tất cả đơn được chọn giao đủ và được duyệt. Đường kế hoạch là đường tham chiếu đều theo ngày, không đặt ngưỡng thưởng phạt.
+- Vào `?tab=orders`, chọn thẻ để xem việc con, mã chứng từ, giao từng phần và lịch sử. Ở hồ sơ, Quản lý thử lần lượt các vai. Kinh doanh đề nghị, Kế toán duyệt công nợ và Kho xác nhận xuất theo Q60. Đơn giao đủ mới chờ Quản lý duyệt doanh số. Thử trả hàng ở tháng duyệt trả. Giữ luồng báo giá cũ ở `?tab=board`.
+- Vào `?tab=automation`, chọn Thư viện mẫu, thay điều kiện, thêm hoặc sắp xếp hành động, ghép nội dung và mô phỏng một sự kiện. Áp dụng chỉ tác động tới sự kiện sau đó trên máy. Lưu nháp giữ bản chạy cũ. Lịch sử có tình huống lỗi mô phỏng để thử lại trên phiên bản gốc, không tạo thêm đơn hoặc tính lại doanh số.
+- Bản thử dùng dữ liệu giả, lưu riêng trong `vk.workflow.local.1`, kiểm tra số phiên bản trước khi ghi. Hạn hiện theo phiếu. Sự kiện phát sinh khi xử lý hồ sơ trong ứng dụng, không có bộ hẹn giờ nền. Các bước duyệt nghiệp vụ đã cố định, kéo thả chỉ dùng cho hành động tự động. Chưa có tải chứng từ thật, đăng nhập, đồng bộ nhiều máy, ghi sổ kho, chuyển lương hoặc kết nối ngoài. Không nhập dữ liệu thật. Chưa đăng web.
+
 ## Bản duyệt linh vật theo tác vụ · 26/12/2026
 
 - So sánh `business.html#crm-workspace`, `hr.html#home` và `workflow.html` với dữ liệu mẫu. Ở Chấm công, bấm **Chưa vào** để đối chiếu với danh sách. Ở Workflow, chuyển giữa danh sách và bảng bằng nút trong vùng tiêu đề để giữ từ khóa và bộ lọc.

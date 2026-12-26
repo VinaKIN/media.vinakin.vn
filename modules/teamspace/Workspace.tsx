@@ -241,7 +241,7 @@ export function Workspace({
     CheckCircle2,
   ];
   const columnsBoard = people ? intake : steps;
-  if (tab === "goals") {
+  if (tab === "scores") {
     const members = active.filter(
       (p) =>
         tasks.some((t) => t.tech === p.id) &&

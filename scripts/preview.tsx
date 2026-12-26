@@ -101,7 +101,7 @@ for (const [page, title] of Object.entries({
     page + ".html",
     standalone("scripts/teamspace.tsx", title + " · VinaKIN", [
       ...foundation, "app/workspace.css", ...appearance, "app/teamspace.css",
-      ...(page === "workflow" ? ["app/mascot.css"] : []),
+      ...(page === "workflow" ? ["app/mascot.css", "app/workflow/flow.css"] : []),
     ]),
   );
 }
