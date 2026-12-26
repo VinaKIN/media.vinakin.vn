@@ -138,7 +138,7 @@ export default function Catalog({
         presenting ? "presenting" : "",
       ].join(" ")}
     >
-      <LauncherMenu portable={portable} light={light} />
+      <LauncherMenu portable={portable} light={light} previews={!live} />
       {mobile && (
         <button
           className="scrim"

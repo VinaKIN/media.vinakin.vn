@@ -2,6 +2,19 @@
 
 Mở `hr.html` trong thư mục gốc hoặc `/hr` khi chạy Next.js. Bản dùng thử lưu dữ liệu giả trên trình duyệt đang dùng. Bấm ảnh đại diện trên thanh đầu để đổi người dùng mẫu. Tài khoản đầu tiên là Nhân sự. Chưa có đăng nhập nhân viên, dữ liệu dùng chung, gửi thư hoặc chuyển lương thật. Chế độ nội bộ có xác thực không mở bản mẫu.
 
+## Ba trang dùng thử liên kết với nhau
+
+Từ nút chín ô, trong **Truy cập nhanh · Nhân sự**, chọn **Thông tin nhân sự**, **Workflow** hoặc **Bảng lương**. Các trang tĩnh lần lượt là `people.html`, `workflow.html`, `payroll.html`. Trong Next.js, mở `/people`, `/workflow`, `/payroll`. Chế độ nội bộ có xác thực chưa mở các trang thử.
+
+Để thử liên trang, mở cả ba trên cùng địa chỉ và cùng trình duyệt. Chỉ dùng dữ liệu giả định. Ba trang dùng chung sổ mẫu riêng trên thiết bị, không ghi vào Chấm công hoặc Kinh doanh. Khi mở tệp trực tiếp, trình duyệt có thể tách vùng lưu theo từng tệp. Tải lại trang nếu vừa lưu ở tab khác. Chuyển vai trò ở góc trên là thao tác mô phỏng.
+
+1. Vào **Thông tin nhân sự → Thêm nhân viên**. Nhập mã, họ tên, chức danh, kiểm tra bộ phận, ca và ngày vào làm. Mở hồ sơ vừa lưu, xác minh rồi hoàn tất bàn giao. Có thể kéo thẻ trong **Tiếp nhận** để mở bước kiểm tra. Thiết lập cho phép chọn mặc định và bước bàn giao.
+2. Vào **Workflow → Thêm nhiệm vụ** bằng vai trò Quản lý. Nhập mã báo giá mẫu, chọn kỹ thuật vừa tiếp nhận, kinh doanh, hạn và điểm. Kéo thẻ sang cột kế bên hoặc mở thẻ bằng bàn phím. Nhập diện tích, kiểm tra người nhận và xác nhận lần lượt tới khi hoàn thành. Không gửi báo giá thật.
+3. Tại **Mục tiêu và KPI**, kiểm tra điểm tháng của kỹ thuật. Làm lại vẫn tính điểm gốc một lần. Chuyển sang nhân viên kỹ thuật để đề nghị phát sinh, sau đó chuyển sang Quản lý để duyệt cộng một điểm. Thiết lập cho phép đổi mục tiêu, hạn và số cấp duyệt hủy nhiệm vụ. Không thay đổi trạng thái đơn hàng, kho hoặc tiền.
+4. Trong **Bảng lương**, Kế toán thêm dòng theo người và kỳ, kiểm tra công thức, mở **Đối soát nguồn** để kiểm tra bảy tổng mẫu. KPI lấy từ Workflow, các số còn lại do nhập thử. Khi đủ bảy nguồn, đổi sang Giám đốc và chốt phiếu mẫu. Chuyển sang nhân viên để xem phiếu của chính họ. Phiếu đã chốt giữ nguyên khi đổi hệ số. Đây là mô phỏng, không chuyển tiền hoặc phát hành chứng từ.
+5. **Nhập dữ liệu** trên từng trang cho phép tải mẫu Excel, đọc XLSX, CSV hoặc dán bảng, ghép cột, xem lỗi và xác nhận. Giới hạn 10 MB, 500 dòng. Không lưu lô có lỗi. Một mã hồ sơ, một nhiệm vụ cho mỗi mã báo giá và một dòng lương cho mỗi người trong một kỳ.
+6. **Thiết lập → Bảng lương** dùng công thức mẫu theo thứ tự nhân viên, chức danh, bộ phận. Hiệu suất bằng tỷ lệ lương theo công cộng đơn giá mỗi điểm KPI. Mọi giá trị chỉ dùng để thử. Các nguồn thay đổi cần được kiểm lại trước khi chốt.
+
 ## Thử chấm công và duyệt đơn
 
 1. Bấm nút chín ô **Chuyển ứng dụng → Nhân sự** từ Kinh doanh, Chat hoặc Marketing. Mở **Chấm công**. Trên điện thoại, trang này được chọn khi mở Nhân sự lần đầu. Trên máy tính, nút Chấm công nằm ở Tổng quan.

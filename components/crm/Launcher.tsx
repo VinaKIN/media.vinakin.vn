@@ -5,6 +5,9 @@ import {
   ChevronDown,
   Megaphone,
   MessagesSquare,
+  ContactRound,
+  Workflow,
+  WalletCards,
 } from "lucide-react";
 
 export function LauncherButton() {
@@ -44,12 +47,16 @@ export function LauncherMenu({
   light = false,
   chat = false,
   hr = false,
+  suite,
+  previews = portable || hr || !!suite,
 }: {
   marketing?: boolean;
   portable?: boolean;
   light?: boolean;
   chat?: boolean;
   hr?: boolean;
+  suite?: "people" | "workflow" | "payroll";
+  previews?: boolean;
 }) {
   const items = [
     {
@@ -64,7 +71,7 @@ export function LauncherMenu({
       description: "Khách hàng và doanh số",
       Icon: BriefcaseBusiness,
       href: portable ? "business.html" : "/crm/workspace",
-      current: !marketing && !chat && !hr,
+      current: !marketing && !chat && !hr && !suite,
     },
     {
       label: "VINAKIN CHAT",
@@ -80,6 +87,11 @@ export function LauncherMenu({
       href: portable ? "hr.html" : "/hr",
       current: hr,
     },
+  ];
+  const shortcuts = [
+    { page: "people", label: "Thông tin nhân sự", Icon: ContactRound },
+    { page: "workflow", label: "Workflow", Icon: Workflow },
+    { page: "payroll", label: "Bảng lương", Icon: WalletCards },
   ];
   return (
     <div
@@ -118,6 +130,33 @@ export function LauncherMenu({
           </a>
         );
       })}
+      {previews && (
+        <div role="group" aria-label="Trang nhân sự">
+          <p>Truy cập nhanh · Nhân sự</p>
+          {shortcuts.map(({ page, label, Icon }) =>
+            page === suite ? (
+              <button
+                key={page}
+                type="button"
+                aria-current="true"
+                popoverTarget="vk-picker"
+                popoverTargetAction="hide"
+              >
+                <span>
+                  <Icon size={16} aria-hidden />
+                </span>
+                {label}
+                <Check size={16} aria-hidden />
+              </button>
+            ) : (
+              <a key={page} href={portable ? page + ".html" : "/" + page}>
+                <Icon size={16} aria-hidden />
+                {label}
+              </a>
+            ),
+          )}
+        </div>
+      )}
     </div>
   );
 }

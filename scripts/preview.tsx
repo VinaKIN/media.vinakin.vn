@@ -80,5 +80,17 @@ const hr = standalone("scripts/hr.tsx", "Nhân sự · VinaKIN", [...foundation,
   '<meta name="theme-color" content="#0B2545"><link rel="manifest" href="hr.webmanifest"><link rel="apple-touch-icon" href="assets/logo/hr-192.png"></head>',
 );
 writeFileSync("hr.html", hr);
+for (const [page, title] of Object.entries({
+  people: "Thông tin nhân sự",
+  workflow: "Workflow",
+  payroll: "Bảng lương",
+})) {
+  writeFileSync(
+    page + ".html",
+    standalone("scripts/teamspace.tsx", title + " · VinaKIN", [
+      ...foundation, "app/workspace.css", ...appearance, "app/teamspace.css",
+    ]),
+  );
+}
 const version = createHash("sha256").update(hr).digest("hex").slice(0,16);
 writeFileSync("hr-sw.js", readFileSync("scripts/hr-service-worker.js","utf8").replace("__VERSION__",version).replaceAll("\r\n","\n"));
