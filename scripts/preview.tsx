@@ -76,6 +76,7 @@ const html = standalone("scripts/portable.tsx", "VinaKIN · CRM Kinh doanh", [
   "app/tracking.css",
   "app/today.css",
   "app/excel.css",
+  "app/mascot.css",
 ]);
 const chat = standalone("scripts/chat.tsx", "VINAKIN CHAT", [
   "app/chat.css",
@@ -86,7 +87,7 @@ const chat = standalone("scripts/chat.tsx", "VINAKIN CHAT", [
 if (original !== updated) writeFileSync("index.html", updated);
 writeFileSync("business.html", html);
 writeFileSync("chat.html", chat);
-const hr = standalone("scripts/hr.tsx", "Nhân sự · VinaKIN", [...foundation, ...appearance, "app/hr/hr.css"]).replace(
+const hr = standalone("scripts/hr.tsx", "Nhân sự · VinaKIN", [...foundation, ...appearance, "app/hr/hr.css", "app/mascot.css"]).replace(
   "</head>",
   '<meta name="theme-color" content="#0B2545"><link rel="manifest" href="hr.webmanifest"><link rel="apple-touch-icon" href="assets/logo/hr-192.png"></head>',
 );
@@ -100,6 +101,7 @@ for (const [page, title] of Object.entries({
     page + ".html",
     standalone("scripts/teamspace.tsx", title + " · VinaKIN", [
       ...foundation, "app/workspace.css", ...appearance, "app/teamspace.css",
+      ...(page === "workflow" ? ["app/mascot.css"] : []),
     ]),
   );
 }

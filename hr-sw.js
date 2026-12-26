@@ -1,11 +1,13 @@
 const prefix = "vk-hr-preview-";
-const key = prefix + "3f44be7236019eda";
+const key = prefix + "6e4b281672750c3d";
 const paths = [
   "hr.html",
   "hr.webmanifest",
   "assets/logo/vinakin-logo.svg",
   "assets/mascot2/gif/brand/vk-brand-16.gif",
   "assets/mascot2/brand/vk-brand-16-m.webp",
+  "assets/mascot2/actions/clock.gif",
+  "assets/mascot2/actions/clock.webp",
   "assets/logo/hr-192.png",
   "assets/logo/hr-512.png",
   "assets/crm/navigation.css",

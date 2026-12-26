@@ -1,0 +1,139 @@
+/* Shared CRM header for the three local previews. Keep all task controls usable without artwork. */
+:root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) {
+  --guide-gap: clamp(204px, 23vw, 274px);
+  --guide-ink: #fff;
+  --guide-muted: #dfeeff;
+  --guide-gold: #ffe5ab;
+  --guide-surface: linear-gradient(113deg,#0c2548,#163d6b 78%,#194574);
+  --guide-orbit: #97ceff1f;
+  --guide-edge: #ffffff29;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 310px 180px at 87% 52%, #499dea40, transparent),
+    var(--vk-circuit,none) right 120px center / min(540px,55%) auto no-repeat,
+    var(--guide-surface);
+  color: var(--guide-ink);
+  border-radius: 15px;
+  border: 1px solid var(--guide-edge);
+}
+:root .shell.light :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) {
+  --guide-surface: var(--vk-hero);
+  --guide-orbit: #d2ecff2e;
+  --guide-edge: transparent;
+}
+:root .shell :is(.hero:has(.ws-shortcuts),.vk-intro-tasks) {
+  display: flex;
+  align-items: flex-start;
+  flex-flow: column nowrap;
+  justify-content: center;
+  padding: 20px 58px 20px 24px;
+  gap: 0;
+  min-height: 0;
+  box-shadow: 0 13px 28px -24px #0b438f;
+}
+:root .shell .hero:has(.ws-shortcuts) > .mascot {display:contents;background:none}
+:root .shell .hero:has(.ws-shortcuts) > div:first-child {flex:0 0 auto;max-width:100%}
+:root .shell :is(.hero:has(.ws-shortcuts),.vk-intro-tasks):has(.vk-character) {
+  padding-right: var(--guide-gap);
+  min-height: 194px;
+}
+:root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) :is(.progress-note,.ts-crumb) {
+  display:flex;align-items:center;gap:7px;color:var(--guide-gold);font-size:13px;font-weight:550;
+}
+:root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) .ts-crumb span {color:var(--guide-muted)}
+:root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) :is(h1,h2) {
+  font-size:clamp(25px,2.4vw,34px);line-height:1.18;color:inherit;
+  font-weight:650;letter-spacing:-.55px;margin:6px 0;
+}
+:root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) > div:first-child > p {color:var(--guide-muted);font-size:15px;margin:0;line-height:1.4}
+:root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) :is(.ws-shortcuts,.ts-row) {display:flex;gap:9px;margin-top:15px;flex-wrap:wrap}
+:root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) :is(.ws-shortcuts,.ts-row) button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:8px 14px;border:1px solid #ffffff57;border-radius:10px;
+  color:var(--guide-ink);background:#ffffff10;box-shadow:none;
+  min-height:40px;font-weight:600;font-size:14px;line-height:1.2;height:auto;
+}
+:root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) .ws-shortcuts button:first-child,
+:root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) .ts-row .ts-main {
+  background:var(--guide-gold);border-color:transparent;color:#122f52;
+}
+:root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) :is(.ws-shortcuts,.ts-row) button:hover {color:#092f63;background:white;filter:none}
+:root .shell .vk-character {
+  display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;
+  position:absolute;right:44px;top:50%;transform:translateY(-50%);
+  height:95%;width:calc(var(--guide-gap) - 46px);
+  pointer-events:none;isolation:isolate;
+}
+.vk-character::before {
+  content:"";position:absolute;height:82%;aspect-ratio:1;z-index:-1;
+  border-radius:50%;border:1px solid var(--guide-orbit);
+  background:radial-gradient(circle,#ffffff24,transparent 74%);
+  box-shadow:0 0 0 12px #b4eaff0a,0 0 0 27px #b4eaff08;
+}
+:root .shell .vk-character img {
+  display:block;object-fit:contain;width:100%;height:100%;min-height:0;
+  filter:drop-shadow(0 7px 6px #081f533b);
+}
+:root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) button.vk-character-toggle {
+  position:absolute;z-index:2;right:8px;top:8px;padding:0;
+  width:36px;min-width:36px;min-height:36px;height:36px;
+  display:grid;place-items:center;border-radius:50%;border:1px solid #ffffff30;
+  background:#00173a26;box-shadow:none;color:#e5f2ff;
+}
+:root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) button.vk-character-toggle:hover {background:#0a234b98;color:white}
+:root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) button:focus-visible {outline:3px solid #ffe5ad;outline-offset:2px}
+:root .hr .vk-intro-clock {
+  --guide-gap: 46%;
+  background:radial-gradient(circle at 77% 40%,#54b5f13d,transparent 46%),var(--guide-surface);
+}
+:root .hr .vk-intro-clock .cc-tower {opacity:.34;bottom:25%}
+:root .hr .vk-intro-clock:not(:has(.vk-character)) .cc-tower {opacity:1}
+:root .hr .vk-intro-clock .vk-character {
+  height:68%;width:41%;right:8%;top:35%;
+}
+:root .hr .vk-intro-clock .cc-rate {max-width:53%}
+:root .hr .vk-intro-clock .cc-totals {position:relative}
+@media(max-width:1024px) {
+  :root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) {--guide-gap:196px}
+  :root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) :is(.ws-shortcuts,.ts-row) button {font-size:13px;gap:5px;padding-inline:10px}
+}
+@media(max-width:760px) {
+  :root .shell .vk-intro.vk-intro-tasks {background:var(--guide-surface)}
+  :root .shell :is(.hero:has(.ws-shortcuts),.vk-intro-tasks):has(.vk-character),
+  :root .shell :is(.hero:has(.ws-shortcuts),.vk-intro-tasks) {
+    align-items:stretch;min-height:0;gap:0;padding:15px;
+  }
+  :root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) > div:first-child {min-width:0;flex:0 0 auto}
+  :root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) :is(.ts-crumb,.progress-note) {display:flex;font-size:12px;margin:0 45px 0 0}
+  :root .shell :is(.hero:has(.ws-shortcuts),.vk-intro-tasks) :is(h1,h2),
+  :root .shell:is(.light,.executive):not(.presenting) .hero:has(.ws-shortcuts) h2 {margin:5px 35px 0 0;font-size:clamp(18px,5vw,22px)}
+  :root .shell :is(.hero:has(.ws-shortcuts),.vk-intro-tasks)>div:first-child>p,
+  :root .shell:not(.presenting) .hero:has(.ws-shortcuts)>div:first-child>p {
+    display:block;font-size:13px;margin:4px 0 0;overflow:visible;line-height:1.4;
+  }
+  :root .shell :is(.hero:has(.ws-shortcuts),.vk-intro-tasks):has(.vk-character)>div:first-child :is(.ts-crumb,h1,h2,p,.progress-note),
+  :root .shell:is(.light,.executive):not(.presenting) .hero:has(.ws-shortcuts):has(.vk-character)>div:first-child :is(h2,p) {
+    margin-right:108px;
+  }
+  :root .shell :is(.hero:has(.ws-shortcuts),.vk-intro-tasks) .vk-character {
+    width:86px;height:92px;right:33px;top:6px;transform:none;
+  }
+  :root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) button.vk-character-toggle {height:40px;width:40px;top:4px;right:4px;border:0;background:transparent}
+  :root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) :is(.ws-shortcuts,.ts-row) {margin-top:16px;gap:7px;width:100%}
+  :root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) :is(.ws-shortcuts,.ts-row) button {padding:8px 9px;min-height:42px;flex:1 1 auto}
+  :root .ts .vk-intro-tasks .ts-row .ts-main {flex-basis:100%;order:-1}
+  :root .hr .vk-intro-clock .vk-character {height:57%;top:35%;width:37%;right:10%}
+}
+@media(max-width:420px) {
+  :root .shell :is(.hero:has(.ws-shortcuts),.vk-intro-tasks) :is(h1,h2) {font-size:20px}
+  :root .shell :is(.hero:has(.ws-shortcuts),.vk-intro-tasks):has(.vk-character)>div:first-child :is(.ts-crumb,h1,h2,p,.progress-note),
+  :root .shell:is(.light,.executive):not(.presenting) .hero:has(.ws-shortcuts):has(.vk-character)>div:first-child :is(h2,p) {margin-right:96px}
+  :root .shell :is(.hero:has(.ws-shortcuts),.vk-intro-tasks) .vk-character {width:78px;height:82px;right:31px;top:11px}
+  :root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) .ws-shortcuts button {font-size:12px;padding:7px 6px}
+}
+@media print {
+  :root .shell .sheet:has(> .ws-toolbar) > .hero:has(.ws-shortcuts) {display:none}
+  :root .shell :is(.vk-intro,.hero:where(:has(.ws-shortcuts))) :is(.vk-character,button.vk-character-toggle) {display:none}
+}

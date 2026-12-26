@@ -2,6 +2,13 @@
 
 Mở `hr.html` trong thư mục gốc hoặc `/hr` khi chạy Next.js. Bản dùng thử lưu dữ liệu giả trên trình duyệt đang dùng. Bấm ảnh đại diện trên thanh đầu để đổi người dùng mẫu. Tài khoản đầu tiên là Nhân sự. Chưa có đăng nhập nhân viên, dữ liệu dùng chung, gửi thư hoặc chuyển lương thật. Chế độ nội bộ có xác thực không mở bản mẫu.
 
+## Bản duyệt linh vật theo tác vụ · 26/12/2026
+
+- So sánh `business.html#crm-workspace`, `hr.html#home` và `workflow.html` với dữ liệu mẫu. Ở Chấm công, bấm **Chưa vào** để đối chiếu với danh sách. Ở Workflow, chuyển giữa danh sách và bảng bằng nút trong vùng tiêu đề để giữ từ khóa và bộ lọc.
+- Nút hình mắt ở góc phải ẩn hoặc hiện linh vật. Trình duyệt lưu lựa chọn cục bộ và đồng bộ các tab cùng nguồn. Khi mở từng tệp trực tiếp, trình duyệt có thể lưu riêng từng tệp. Lựa chọn này không cấp thêm quyền hay thay đổi dữ liệu.
+- Ba ảnh ở `assets/mascot2/actions/` dùng tư thế VinaKIN số 10, 13 và 03. Ảnh động dài 2,7 giây, chạy một lần. Dùng WebP khi thiết bị yêu cầu giảm chuyển động hoặc khung xem rộng tối đa 360 px. Chấm công lưu sẵn cả hai định dạng để dùng ngoại tuyến sau lần tải đầu.
+- Đây là ba màn hình thử trên nhánh riêng. Chưa mở rộng sang Marketing, Chat, Thông tin nhân sự và Bảng lương. Hai tệp HTML của Thông tin nhân sự và Bảng lương được sinh lại từ cùng mã với Workflow.
+
 ## Ghép mã CRM bằng tệp mẫu
 
 1. Nhân sự đối chiếu mã với hồ sơ gốc ở Thông tin nhân sự. Nếu cần xem số liệu lắp đặt, mở **Công trình**, kiểm tra và xác nhận liên kết với mã đơn hàng CRM.

@@ -3,6 +3,7 @@ import { attendance } from "./logic/calendar";
 import { grants } from "./logic/access";
 import { useHr } from "./ui";
 import { DayLedger } from "./DayLedger";
+import { TaskMascot } from "@/components/crm/TaskMascot";
 import { filterDay } from "./TimesheetSummaryTable";
 
 function Skyline() {
@@ -49,7 +50,7 @@ function Skyline() {
 }
 
 export function ShiftOverview({ holiday }: { holiday: string }) {
-  const { db, rows, me, go, filter, filterBy, forms, role, from, to } = useHr();
+  const { db, rows, me, go, filter, filterBy, forms, role, from, to, portable } = useHr();
   const stats = attendance(rows);
   const pending = forms.filter((f) => f.status === "Chờ duyệt").length;
   const late = rows.filter((r) => filterDay(r, "Đi muộn")).length;
@@ -72,8 +73,9 @@ export function ShiftOverview({ holiday }: { holiday: string }) {
   return (
     <>
       <div className="cc-overview">
-        <section className="cc-hero" aria-label="Tình hình chấm công">
+        <section className="cc-hero vk-intro vk-intro-clock" aria-label="Tình hình chấm công">
           <Skyline />
+          <TaskMascot action="clock" portable={portable} />
           <button className="cc-rate" onClick={() => open("Có mốc vào")}>
             <span className="cc-caption">Tỷ lệ vào ca</span>
             <strong>

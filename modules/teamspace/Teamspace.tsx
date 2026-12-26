@@ -21,6 +21,7 @@ import {
 import { SuiteBrand, HeaderPanel, HeaderTools } from "../../components/crm/SuiteHeader";
 import { LauncherMenu } from "../../components/crm/Launcher";
 import { useTheme } from "../../components/crm/Appearance";
+import { TaskMascot } from "../../components/crm/TaskMascot";
 import { Add, Drawer, Importer, SettingsForm, type Context } from "./Forms";
 import { Detail, Review } from "./Details";
 import { Workspace, visible, type View, type Nav } from "./Workspace";
@@ -436,7 +437,7 @@ function Shell({
         </div>
       </aside>
       <main className="ts-content">
-        <div className="ts-between ts-intro">
+        <div className={work && tab.id !== "goals" ? "ts-intro vk-intro vk-intro-tasks" : "ts-between ts-intro"}>
           <div>
             <div className="ts-crumb">
               <Grid2X2 size={14} /> VinaKIN <span>/</span> {names[app]}
@@ -453,11 +454,7 @@ function Shell({
                   ? ids.length +
                     " nhiệm vụ · " +
                     b.tasks.filter(
-                      (t) =>
-                        ids.includes(t.id) &&
-                        t.stage < 3 &&
-                        t.due < today &&
-                        !t.cancel,
+                      (t) => ids.includes(t.id) && t.stage < 3 && t.due < today && !t.cancel,
                     ).length +
                     " việc quá hạn"
                   : ids.length +
@@ -466,6 +463,13 @@ function Shell({
             </p>
           </div>
           <div className="ts-row">
+            {work && tab.id !== "goals" && (
+              <button type="button" className="ts-btn vk-work-switch"
+                onClick={() => nav({tab: tab.id === "list" ? "board" : "list"})}>
+                {tab.id === "list" ? <PanelsTopLeft size={17}/> : <List size={17}/>}
+                {tab.id === "list" ? "Bảng tiến độ" : "Danh sách"}
+              </button>
+            )}
             {(payroll || tab.id === "goals") && (
               <input
                 className="ts-month"
@@ -490,6 +494,7 @@ function Shell({
               </>
             )}
           </div>
+          {work && tab.id !== "goals" && <TaskMascot action="tasks" portable={portable} />}
         </div>
         {payroll && (
           <div className="ts-between ts-review">

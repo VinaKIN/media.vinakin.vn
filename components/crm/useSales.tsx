@@ -459,6 +459,7 @@ function useModel({ role, slug, portable, initial }: Props) {
   }
   return {
     role,
+    portable,
     db,
     slug,
     params,

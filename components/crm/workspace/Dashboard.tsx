@@ -28,6 +28,7 @@ import {
 } from "./Boards";
 import { Customize } from "./Customize";
 import { Watching } from "./Watching";
+import { TaskMascot } from "../TaskMascot";
 import { WebBlock } from "../web/WebBlock";
 import { linkTo } from "../../../lib/crm/quick-find";
 import { salesBrands } from "../../../lib/crm/sales-model";
@@ -172,7 +173,9 @@ export function Dashboard() {
             </button>
           </div>
         </div>
-        <div className="mascot" aria-hidden="true" />
+        <div className="mascot">
+          <TaskMascot action="sales" portable={m.portable} />
+        </div>
       </section>
       <div className="ws-toolbar">
         <Fold
