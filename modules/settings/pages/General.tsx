@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CompanyCounts } from "../center/DocumentImpact";
 import { useSales } from "../../../components/crm/useSales";
 import { leadTab } from "../../../lib/crm/after-view";
 import { ensure, num } from "../../../lib/crm/sales-calc";
@@ -82,6 +83,7 @@ export function Company() {
           }}
         >
           <p>Đây là trang công khai. Chỉ nhập thông tin mẫu khi dùng thử.</p>
+          <CompanyCounts />
           <div className="sx-fields">
             <a href={m.portable?"settings.html#company":"/settings#company"}>Tài khoản nhận tiền · Kế toán trình, Giám đốc duyệt</a>
             {companyFields.filter(([k])=>k!=="bank").map(([k, label]) => (

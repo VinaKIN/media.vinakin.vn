@@ -13,6 +13,7 @@ import {
 import { type Line, type Row } from "../../lib/crm/sales-model";
 import {
   printNames,
+  documentVersion,
   printOf,
   type PrintKind,
   type PrintView,
@@ -69,9 +70,7 @@ export function Paper({
     look = view ?? printOf(m.db.settings, kind),
     on = (column: string) => !look.hide.includes(column),
     client = m.db[r.customer ?? ""],
-    issued = (r.kind === "quote" && !!r.sent) || (r.kind === "order" && (r.reservation !== undefined || ["Đã xác nhận","Đã giao"].includes(r.status))),
-    config = m.db.settings,
-    company = !issued ? config?.company : r.companyVersion ? r.company : config?.originalCompany === undefined ? config?.company : config.originalCompany ?? undefined,
+    {company,version} = documentVersion(r, m.db.settings),
     x = totals(r.lines ?? [], r.discount),
     quote = kind === "quoteShort" || kind === "quoteFull",
     full = kind === "quoteFull",
@@ -160,7 +159,7 @@ export function Paper({
   return (
     <section className="sx-document sx-paper">
       <Letterhead company={company} />
-      <small>Mẫu công ty v{issued ? r.companyVersion ?? 1 : config?.companyVersion ?? 1}</small>
+      <small>Mẫu công ty v{version}</small>
       <h3>
         {quote ? "Báo giá" : printNames[kind]} {r.id}
       </h3>

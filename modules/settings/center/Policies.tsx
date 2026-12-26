@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ArrowRight, FlaskConical, Send } from "lucide-react";
 import type { Context } from "../Center";
+import { Comparison, Replay, Source } from "./Verification";
+import { replay, sameResult } from "../logic/impact";
 import {
   actors,
   decide,
@@ -14,30 +16,6 @@ import {
   type Rule,
 } from "../logic/control";
 
-function Comparison({ rows }: { rows: ReturnType<typeof simulate>["rows"] }) {
-  return (
-    <div className="sc-table">
-      <table>
-        <thead>
-          <tr>
-            <th>Tình huống mẫu</th>
-            <th>Trước</th>
-            <th>Sau</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((x) => (
-            <tr key={x.name}>
-              <td>{x.name}</td>
-              <td>{x.old}</td>
-              <td className={x.old !== x.value ? "sc-diff" : ""}>{x.value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 function Economics({ book, actor }: Context) {
   const [brand, select] = useState("A"),
     [unit, measure] = useState("Cây"),
@@ -167,7 +145,13 @@ export function Policies(ctx: Context & { start: Rule }) {
             ? "Cập nhật tài khoản trên mẫu in CRM của trình duyệt này."
             : "Chỉ áp dụng cho mô phỏng tại Thiết lập."}
         </p>
-        <Editor key={key + book.version} {...ctx} field={key} />
+        <Editor
+          key={
+            key + book.version + "-" + (key === "bank" ? ctx.companyVersion : 0)
+          }
+          {...ctx}
+          field={key}
+        />
         {book.requests.some(
           (r) =>
             r.key === key &&
@@ -221,9 +205,15 @@ function Editor({
         companyVersion,
         new Date().toISOString(),
       );
-      change(next, "Đã gửi phiếu #" + next.requests[0].id + " · " + f.label);
-      run(undefined);
-      type("");
+      change(
+        next,
+        "Đã gửi phiếu #" + next.requests[0].id + " · " + f.label,
+        undefined,
+        () => {
+          run(undefined);
+          type("");
+        },
+      );
     } catch (e) {
       warn(
         e instanceof Error && e.name !== "ZodError"
@@ -232,7 +222,8 @@ function Editor({
       );
     }
   }
-  const validInput = valid(field, to) && current !== to && (field!=="bank"||to>0);
+  const validInput =
+    valid(field, to) && current !== to && (field !== "bank" || to > 0);
   return (
     <>
       <div className="sc-fields">
@@ -275,10 +266,12 @@ function Editor({
       {trial && (
         <>
           <Comparison rows={trial.rows} />
-          <p>
-            {trial.rows.filter((r) => r.old !== r.value).length} tình huống thay
-            đổi · {trial.rows.length} tình huống đã kiểm tra
-          </p>
+          <Source
+            field={field}
+            actor={actor}
+            policy={book.config}
+            to={trial.to}
+          />
           {f.owner === actor ? (
             <div className="sc-actions">
               <input
@@ -334,11 +327,15 @@ function Decision({
   const t = book.requests.find((r) => r.id === ticketId)!;
   const stale =
     book.version !== t.version ||
+    !valid(t.key, t.to) ||
+    !replay(book, t) ||
+    (!!t.comparison && !sameResult(t.comparison, replay(book, t))) ||
     (t.key === "bank" && companyVersion !== t.companyVersion);
   const open = t.status === "Chờ duyệt",
     canRestore =
       rules[t.key].owner === actor &&
-    t.status === "Đã duyệt" && (t.key !== "bank" || t.from > 0) &&
+      t.status === "Đã duyệt" &&
+      (t.key !== "bank" || t.from > 0) &&
       book.config[t.key] !== t.from;
   function review(yes: boolean) {
     try {
@@ -376,9 +373,13 @@ function Decision({
       <strong>
         {display(t.key, t.from)} → {display(t.key, t.to)}
       </strong>
-      {open && !stale && valid(t.key, t.to) && book.config[t.key] !== t.to && (
-        <Comparison rows={simulate(book, t.key, t.to).rows} />
+      {open && !stale && (
+        <>
+          <Comparison rows={simulate(book, t.key, t.to).rows} />
+          <Source actor={actor} field={t.key} policy={book.config} to={t.to} />
+        </>
       )}
+      {!open && <Replay book={book} t={t} actor={actor} />}
       {t.note && (
         <p>
           Giám đốc · {t.note} · {new Date(t.decided!).toLocaleString("vi-VN")}

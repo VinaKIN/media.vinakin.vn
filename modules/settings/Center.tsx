@@ -61,6 +61,9 @@ import {
   Assistant,
 } from "./center/Labs";
 import { Catalog } from "./center/Catalog";
+import { DocumentImpact } from "./center/DocumentImpact";
+import { Verification } from "./center/Verification";
+import { reviewScope, scopes } from "./logic/impact";
 
 const sections = [
   ["overview", "Tổng quan hệ thống", LayoutDashboard, "look reminders"],
@@ -168,7 +171,12 @@ function Workspace({
       }
     }
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    const dismiss = () => say("");
+    window.addEventListener("hashchange", dismiss);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("hashchange", dismiss);
+    };
   }, []);
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -191,13 +199,8 @@ function Workspace({
   const pending = book.requests.filter(
     (t) => t.status === "Chờ duyệt" && (director || t.actor === actor),
   );
-  const gaps = Object.entries(book.received).filter(([scope, v]) =>
-    book.requests.some(
-      (t) =>
-        t.status === "Đã duyệt" &&
-        rules[t.key].scope === scope &&
-        t.version >= v,
-    ),
+  const gaps = scopes.filter(
+    (scope) => reviewScope(book, scope, company?.bank).pending,
   );
   const canAudit = director || actor === "admin";
   const links = [
@@ -300,12 +303,14 @@ function Workspace({
         style={{
           background:
             "conic-gradient(#55e7ce " +
-            (100 - gaps.length * 20) +
+            (100 - (gaps.length * 100) / scopes.length) +
             "%,#ffffff33 0)",
         }}
       >
         <div>
-          <b>{5 - gaps.length}/5</b>
+          <b>
+            {scopes.length - gaps.length}/{scopes.length}
+          </b>
           <small>Đúng phiên bản</small>
         </div>
       </div>
@@ -537,6 +542,9 @@ function Workspace({
                     <a className="sc-primary" href={sales("company")}>
                       Hồ sơ công ty và logo <ArrowRight size={16} />
                     </a>
+                    <a className="sc-row" href="#prints/review">
+                      Tác động tới báo giá và đơn hàng <ArrowRight size={16} />
+                    </a>
                   </>
                 )}
               </article>
@@ -577,42 +585,7 @@ function Workspace({
                     {company?.name || "VinaKIN Group"} ·{" "}
                     {company?.address || "Chưa khai báo địa chỉ"}
                   </p>
-                  {(["quote", "order"] as const).map((k) => {
-                    const rows = m.rows(k);
-                    return (
-                      <details key={k}>
-                        <summary>
-                          {k === "quote" ? "Báo giá" : "Đơn hàng"} ·{" "}
-                          {rows.length}
-                        </summary>
-                        {rows.map((r) => (
-                          <a
-                            className="sc-row"
-                            key={r.id}
-                            href={
-                              (m.portable ? "business.html" : "") +
-                              m.href(
-                                k === "quote" ? "crm-quotes" : "crm-orders",
-                                { view: r.id },
-                              )
-                            }
-                          >
-                            <span>
-                              {r.id} · {r.status}
-                              <small>
-                                {r.companyVersion
-                                  ? "Mẫu v" + r.companyVersion
-                                  : r.sent || r.reservation !== undefined
-                                    ? "Mẫu gốc"
-                                    : "Xem lại mẫu hiện hành"}
-                              </small>
-                            </span>
-                            <ChevronRight size={16} />
-                          </a>
-                        ))}
-                      </details>
-                    );
-                  })}
+                  <DocumentImpact initial={ruleKey} />
                   <p>
                     Thông tin công ty được lưu khi gửi báo giá hoặc xác nhận
                     đơn. Bản nháp dùng thông tin hiện hành.
@@ -630,47 +603,7 @@ function Workspace({
           {id === "audit" && (
             <>
               {review}
-              <article>
-                <h2>Đối soát phiên bản mô phỏng</h2>
-                <p>
-                  Phiên bản chung v{book.version} · Kiểm tra những mục bị tác
-                  động sau mỗi lần duyệt.
-                </p>
-                {Object.entries(book.received).map(([scope, v]) => {
-                  const diff = gaps.some(([s]) => s === scope);
-                  return (
-                    <div className="sc-row" key={scope}>
-                      <span>
-                        {scope}
-                        <small>
-                          Đã nhận v{v} ·{" "}
-                          {diff ? "Chờ cập nhật" : "Khớp quy định"}
-                        </small>
-                      </span>
-                      {diff && canAudit ? (
-                        <button
-                          onClick={() =>
-                            change(
-                              {
-                                ...book,
-                                received: {
-                                  ...book.received,
-                                  [scope]: book.version,
-                                },
-                              },
-                              "Đã đối soát " + scope + " v" + book.version,
-                            )
-                          }
-                        >
-                          Đồng bộ mẫu
-                        </button>
-                      ) : (
-                        !diff && <CheckCircle2 size={17} />
-                      )}
-                    </div>
-                  );
-                })}
-              </article>
+              <Verification {...ctx} />
               <article>
                 <h2>Nhật ký trên trình duyệt</h2>
                 <p>

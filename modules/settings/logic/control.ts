@@ -67,7 +67,9 @@ export const display = (k: Rule, n: number) =>
       ? "Cho phép"
       : "Chặn"
     : k === "bank"
-      ? n ? "Tài khoản mẫu " + String.fromCharCode(64 + n) : "Chưa khai báo"
+      ? n
+        ? "Tài khoản mẫu " + String.fromCharCode(64 + n)
+        : "Chưa khai báo"
       : String(n);
 const actor = z.enum(actorsToKeys());
 function actorsToKeys() {
@@ -103,6 +105,17 @@ const ticket = z.object({
   decided: z.string().optional(),
   note: z.string().optional(),
   companyVersion: z.number(),
+  // Lưu bộ so sánh lúc trình. Phiếu cũ vẫn đọc được và được đánh dấu khi dựng lại.
+  comparison: z
+    .array(
+      z.strictObject({
+        name: z.string().max(200),
+        old: z.string().max(200),
+        value: z.string().max(200),
+      }),
+    )
+    .max(32)
+    .optional(),
 });
 export type Ticket = z.infer<typeof ticket>;
 const entry = z.object({
@@ -216,19 +229,25 @@ export function scenario(k: Rule, p: Policy) {
       ],
     ];
   if (k === "kerf")
-    return [5800, 5996, 6000].map((n) => [
-      n + " mm · SG-01",
-      cutting(p, n, false, true)[2].status,
-    ]);
+    return [5800, 5996, 6000].map((n) => {
+      const item = cutting(p, n, false, true)[2];
+      return [
+        n + " mm · SG-01",
+        item.ok ? "Dư " + item.left + " mm" : item.status,
+      ];
+    });
   if (k === "deal")
-    return ["A", "B"].map((b) => [
-      "Dòng " + b + " · Hạng 5%",
-      price(p, b, 100000, 5).amount.toLocaleString("vi-VN") + " đ",
-    ]);
+    return ["A", "B"].map((b) => {
+      const tier = b === "A" ? 5 : 3;
+      return [
+        "Dòng " + b + " · Hạng " + tier + "%",
+        price(p, b, 100000, tier).amount.toLocaleString("vi-VN") + " đ",
+      ];
+    });
   if (k === "bank")
     return [
       ["Chứng từ đã phát hành", "Giữ bản cũ"],
-      ["Chứng từ mới", display(k, p.bank)],
+      ["Đề nghị thanh toán mới", display(k, p.bank)],
       ["Bản nháp", "Yêu cầu xem lại"],
     ];
   return [
@@ -244,6 +263,19 @@ export function simulate(book: Book, key: Rule, to: number) {
   const before = scenario(key, book.config),
     next = { ...book.config, [key]: to };
   const after = scenario(key, next);
+  if (key === "credit" || key === "days") {
+    const edge = Math.min(book.config[key], to) + 1;
+    const row = (p: Policy) =>
+      key === "credit" ? route(p, edge, 0) : route(p, 0, edge);
+    const label =
+      key === "credit"
+        ? "Vượt " + edge + "% · 0 ngày"
+        : "Vượt 0% · " + edge + " ngày";
+    if (!before.some(([name]) => name === label)) {
+      before.push([label, row(book.config)]);
+      after.push([label, row(next)]);
+    }
+  }
   return {
     key,
     to,
@@ -269,6 +301,7 @@ export function propose(
   if (book.requests.some((r) => r.status === "Chờ duyệt" && r.key === key))
     throw Error("Đã có phiếu đang chờ cho quy định này.");
   const row = ticket.parse({
+    comparison: trial.rows,
     id: book.requests.length + 1,
     key,
     from: book.config[key],
@@ -308,7 +341,14 @@ export function decide(
       (r.key === "bank" && r.companyVersion !== companyVersion))
   )
     throw Error("Dữ liệu đã thay đổi. Trả lại phiếu và chạy thử lại.");
-  if (approve) simulate(book, r.key, r.to);
+  if (approve) {
+    const observed = simulate(book, r.key, r.to);
+    if (
+      r.comparison &&
+      JSON.stringify(observed.rows) !== JSON.stringify(r.comparison)
+    )
+      throw Error("Kết quả đã thay đổi. Trả lại phiếu và chạy thử lại.");
+  }
   const version = book.version + Number(approve);
   return ledger.parse({
     ...book,
