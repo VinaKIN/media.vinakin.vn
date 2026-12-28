@@ -57,6 +57,7 @@ export function LauncherMenu({
   center = false,
   suite,
   previews = portable || hr || !!suite || center,
+  showDock = true,
 }: {
   marketing?: boolean;
   home?: boolean;
@@ -67,6 +68,7 @@ export function LauncherMenu({
   center?: boolean;
   suite?: "people" | "workflow" | "payroll";
   previews?: boolean;
+  showDock?: boolean;
 }) {
   const homeHref = portable ? "home.html" : "/home";
   const workflowHref = portable ? "workflow.html" : "/workflow";
@@ -169,7 +171,7 @@ export function LauncherMenu({
   }
   return (
     <>
-    {previews && !chat && !home && !marketing && <PreviewDock portable={portable} light={light} />}
+    {showDock && previews && !chat && !home && !marketing && <PreviewDock portable={portable} light={light} />}
     <div
       id="vk-picker"
       popover="auto"

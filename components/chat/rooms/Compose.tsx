@@ -32,7 +32,7 @@ import {
   reviewRisks,
 } from "../../../modules/hub/logic/guided";
 import { ChatGuide } from "../../../modules/hub/RoomGuide";
-import { agents, type Agent } from "../../../modules/hub/logic/attention";
+import { commands as agents, type Agent } from "../../../modules/hub/logic/attention";
 import { stickerOf, suggest } from "../../../lib/group/chat-extra";
 import { partText } from "../../../lib/group/chat-parts";
 import { arrange, flipIn, row } from "../../../lib/group/chat-prefs";

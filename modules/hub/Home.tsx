@@ -24,6 +24,7 @@ import {
   Workflow,
   X,
   Settings,
+  Plug as NetworkIcon,
   UserRound,
 } from "lucide-react";
 import { LauncherButton, LauncherMenu } from "../../components/crm/Launcher";
@@ -282,6 +283,7 @@ function Screen({
             ))}
           </select>
         </div>
+        {(view==="Cảnh báo"||view==="Vận hành") && <a className="vh-line" href={(portable?"settings.html":"/settings")+"#desk/alerts"}><Bell/>Kiểm tra tiếp nhận, công nợ và giao hàng <ChevronRight/></a>}
         <HomeBoard
           key={view + role + start}
           h={h}
@@ -408,6 +410,8 @@ function Panel({
           <ChevronRight />
         </a>
       )}
+      {panel==="Thiết lập"&&<><a className="vh-line" href={(h.portable?"settings.html":"/settings")+"#desk"}><Settings/>Thiết lập nhanh<ChevronRight/></a>
+      {h.role==="director"&&<a className="vh-line" href={(h.portable?"settings.html":"/settings")+"#links"}><NetworkIcon/>Kết nối đa kênh<ChevronRight/></a>}</>}
       <h3>
         <ShieldCheck /> Bảo mật tài khoản
       </h3>

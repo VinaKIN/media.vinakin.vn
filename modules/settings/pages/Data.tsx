@@ -603,6 +603,7 @@ export function Links() {
   return (
     <>
       <p>
+        <a className="sx-link" href={(m.portable?"settings.html":"/settings")+"#desk"}>Mở Thiết lập nhanh và kết nối đa kênh →</a>{" "}
         Trang này không có ô nhập khóa. Khóa do người quản trị đặt trên máy chủ.
       </p>
       <div className="scroll">

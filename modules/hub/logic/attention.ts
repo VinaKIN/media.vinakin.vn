@@ -115,7 +115,7 @@ export function customerStats(x: Report, client: Row) {
   };
 }
 
-export const assistants = {
+const primary = {
   AI: "Tóm tắt hội thoại",
   KinhDoanh: "Cơ hội và báo giá",
   Marketing: "Nguồn khách",
@@ -128,13 +128,14 @@ export const assistants = {
   CSKH: "Soạn nháp trả lời",
   GiamDoc: "Tổng hợp điều hành",
 };
+// Hai lệnh tắt nghiệp vụ dùng chung bộ xử lý nội bộ của AI và Công nợ.
+export const assistants = {...primary, KeToan:"Đối chiếu khoản thu", QuanTri:"Hướng dẫn kiểm tra quyền"};
 export type Agent = keyof typeof assistants;
-export const agents = Object.keys(assistants).filter((key): key is Agent =>
-  Object.hasOwn(assistants, key),
-);
+export const agents = Object.keys(primary).filter((key):key is keyof typeof primary=>Object.hasOwn(primary,key));
+export const commands = Object.keys(assistants).filter((key):key is Agent=>Object.hasOwn(assistants,key));
 export function findAgent(text: string) {
   for (const word of text.split(/\s+/)) {
-    const agent = agents.find(
+    const agent = commands.find(
       (a) => word.toLowerCase() === "@" + a.toLowerCase(),
     );
     if (agent) return agent;
@@ -179,6 +180,9 @@ export function advise(
               ? "Kiểm tra lịch liên hệ tiếp theo."
               : "Xác định nhu cầu trước khi tạo cơ hội.")
         : absent;
+    case "QuanTri":
+      return "Mở Thiết lập → Kết nối và tích hợp → Phân quyền địa bàn. Kiểm tra từng cặp miền và thương hiệu, ngày hết hạn và danh sách chờ duyệt.";
+    case "KeToan":
     case "CongNo":
       return s
         ? "Còn thu " +

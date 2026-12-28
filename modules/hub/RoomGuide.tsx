@@ -11,7 +11,7 @@ import {
 import {
   assistants,
   advise,
-  agents,
+  commands as agents,
   customerOf,
   type Agent,
 } from "./logic/attention";

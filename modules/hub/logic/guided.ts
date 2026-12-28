@@ -1,5 +1,5 @@
 import { norm } from "../../../lib/crm/relations";
-import { agents, type Agent } from "./attention";
+import { commands as agents, type Agent } from "./attention";
 
 // Preserve everything before the command, including earlier mentions.
 export function assistantCommand(text: string) {
