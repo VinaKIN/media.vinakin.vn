@@ -11,12 +11,12 @@ h2{font-size:18px;letter-spacing:-.24px}
 h3{font-size:15px}
 small,.muted{font-size:12.5px;color:var(--tg)}
 small{display:block}
-button,input,textarea,select{font:inherit;color:inherit;background:white;border:1px solid #cdd8e5;border-radius:9px;min-height:39px;max-width:100%;padding:8px 12px;min-width:0}
-input,select,textarea{width:100%}
+button,input,textarea,select,slot::slotted(input){font:inherit;color:inherit;background:white;border:1px solid #cdd8e5;border-radius:9px;min-height:39px;max-width:100%;padding:8px 12px;min-width:0}
+input,select,textarea,slot::slotted(input){box-sizing:border-box;width:100%}
 button,select,summary{cursor:pointer}
 button{text-align:center;font-weight:600;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.4}
 button:not(:disabled):hover{background:#e8f1ff;color:#0d50a8;border-color:#90b7e5}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #71acf4;outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,slot::slotted(input:focus-visible){outline:3px solid #71acf4;outline-offset:2px}
 button:disabled{opacity:.5;cursor:not-allowed}
 svg{display:block;flex:none}
 input[type=checkbox]{width:17px;height:17px;min-height:0;accent-color:var(--a);margin:0 7px 0 0;vertical-align:middle}
@@ -94,7 +94,7 @@ main{padding:23px 25px 32px;min-width:0}
 .tabs button.on,.onbtn{background:#e2eeff;border-color:#83a9df;color:#104fa4}
 .data{padding:0;overflow:hidden}
 .data .tools{padding:15px 17px}
-.tools input{flex:1;min-width:175px;font-size:13px}
+.tools input,.tools slot::slotted(input){flex:1;min-width:175px;font-size:13px}
 .tools select{width:auto;max-width:210px;font-size:13px}
 .table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
 .table th,.table td{padding:12px 15px;text-align:left;vertical-align:middle;overflow-wrap:anywhere;border-bottom:1px solid #e7ecf2}
@@ -205,7 +205,7 @@ main{padding-top:12px}
 .money{font-size:23px}
 .step span{padding:7px 9px}
 input,textarea,select,label>input:not([type=checkbox]),label>textarea,label>select{font-size:16px}
-.tools input,.tools select{font-size:15px}
+.tools input,.tools slot::slotted(input),.tools select{font-size:15px}
 .tools select{max-width:100%}
 .hero{padding:18px}
 h1{font-size:24px}
@@ -226,7 +226,7 @@ main{padding:12px 10px 22px}
 .table .col-src{display:none}
 .table .rowname{font-size:14px}
 .data .tools{padding:13px;align-items:stretch;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tools input{grid-column:1/-1;min-width:0}
+.tools input,.tools slot::slotted(input){grid-column:1/-1;min-width:0}
 .tools select{width:100%;min-height:44px}
 .stat{padding:11px;align-items:center;gap:8px}
 .stat b{font-size:21px}
@@ -344,7 +344,7 @@ dialog.drawer[open]{display:flex;flex-direction:column}
 #match{flex-wrap:wrap}
 
 .tools{gap:8px}
-.tools input{min-width:210px}
+.tools input,.tools slot::slotted(input){min-width:210px}
 .tools select{max-width:150px}
 .tools button{padding:8px 11px}
 .tools{padding-bottom:9px}
@@ -383,7 +383,7 @@ dialog.drawer[open]{display:flex;flex-direction:column}
 
 @media(max-width:1200px){main{padding:21px}
 .periodhero .row{gap:17px}
-.tools input{flex-basis:240px}
+.tools input,.tools slot::slotted(input){flex-basis:240px}
 .tools select{max-width:190px}
 }
 @media(max-width:850px){.periodhero{padding:18px}
@@ -395,7 +395,7 @@ dialog.drawer[open]{display:flex;flex-direction:column}
 }
 @media(max-width:610px){main{padding:13px 11px 26px}
 .tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.tools input{min-width:0}
+.tools input,.tools slot::slotted(input){min-width:0}
 .tools select{max-width:none}
 .tools button{grid-column:auto}
 .periodhero .gold{width:100%}
@@ -436,7 +436,7 @@ dialog.drawer{border-radius:0}
 @media(max-width:360px){.periodintro{display:block}
 .periodintro .ring{display:none}
 .tools button{padding:6px}
-.tools input{width:100%}
+.tools input,.tools slot::slotted(input){width:100%}
 .step span{flex-basis:80px}
 .listrow>.grow{min-width:80px}
 }
@@ -535,7 +535,7 @@ to{opacity:1;transform:translateY(0)}
 }
 :host-context(.vk-pay-night){--bg:#0d2138;--ink:#ecf3ff;--tg:#b5c9e0;--soft:#142e4a;--line:#37506c;--a:#a6d0ff;--g:#83e1bb;--red:#ffadb7;color-scheme:dark}
 
-:host-context(.vk-pay-night) :is(aside,.card,.paybar,.modalhead,.modalbar,dialog,.stat,.tile,.table td,.table th,select,input,textarea,.step,.step span,.tabs button,button:not(.primary,.gold,.link,.secondary)){background-color:#162e49;color:var(--ink);border-color:var(--line)}
+:host-context(.vk-pay-night) :is(aside,.card,.paybar,.modalhead,.modalbar,dialog,.stat,.tile,.table td,.table th,select,input,textarea,.step,.step span,.tabs button,button:not(.primary,.gold,.link,.secondary)),:host-context(.vk-pay-night) slot::slotted(input){background-color:#162e49;color:var(--ink);border-color:var(--line)}
 
 :host-context(.vk-pay-night) :is(nav button.sel,.table tr:hover td,.table tr.chosen td,.stat.on,.onbtn,.tabs button.on,.tile.onbtn,.selbar.marked,.table tr.recent td){background:#235183!important;color:white}
 

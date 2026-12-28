@@ -26,7 +26,15 @@ export function mountDesk(host, legacy, onRole) {
   const listen = (type, callback) =>
     root.addEventListener(type, callback, { signal: abort.signal });
 
-  const $ = (id) => root.getElementById(id),
+  // Keep the real search field visible to the suite's keyboard and focus handlers.
+  const search = document.createElement("input");
+  search.id = "search";
+  search.type = "search";
+  search.slot = "pay-search";
+  search.placeholder = "Tìm theo tên, mã hoặc công thức…";
+  search.setAttribute("aria-label", "Tìm kiếm");
+  const $ = (id) =>
+      id === "search" ? island.querySelector("#search") : root.getElementById(id),
     E = (x) =>
       String(x ?? "")
         .replaceAll("&", "&amp;")
@@ -253,7 +261,7 @@ export function mountDesk(host, legacy, onRole) {
   function parts() {
     const a = s.rows;
     return `<div class="stack"><div class="dash">${showStat("Trong công ty", a.length, "blue", "box", 0)}${showStat("Cần rà soát", a.filter(issues).length, "amber", "alert", 1)}${showStat("Có công thức", a.filter((x) => x.f).length, "green", "calc", 2)}${showStat("Tự thêm", a.filter((x) => x.source === "Tự thêm").length, "gray", "edit", 3)}</div>
- <div class="card data"><div class="tools"><input aria-label="Tìm kiếm" id="search" type="search" placeholder="Tìm theo tên, mã hoặc công thức…" value="${E(s.q)}"><select id="type" aria-label="Loại">${op(["Tất cả loại", ...types], s.type)}</select><select aria-label="Trạng thái" id="status">${op(["Đang theo dõi", "Ngừng theo dõi", "Mọi trạng thái"], s.status)}</select>${B(ic("tune") + (s.priority ? " Ưu tiên" : " A–Z"), "sort", "iconbtn")}${B("Bộ lọc", "filterPanel", "iconbtn")}${B("Cột", "columns", "iconbtn")}${B("Xuất CSV", "export", "iconbtn")}</div>
+ <div class="card data"><div class="tools"><slot name="pay-search"></slot><select id="type" aria-label="Loại">${op(["Tất cả loại", ...types], s.type)}</select><select aria-label="Trạng thái" id="status">${op(["Đang theo dõi", "Ngừng theo dõi", "Mọi trạng thái"], s.status)}</select>${B(ic("tune") + (s.priority ? " Ưu tiên" : " A–Z"), "sort", "iconbtn")}${B("Bộ lọc", "filterPanel", "iconbtn")}${B("Cột", "columns", "iconbtn")}${B("Xuất CSV", "export", "iconbtn")}</div>
  <div id="results"></div></div><div class="flex muted">Mã và giá trị mẫu · Nhãn cần rà là đề xuất kiểm tra, chưa thay đổi chính sách.</div></div>`;
   }
   function part(id) {
@@ -1918,7 +1926,13 @@ export function mountDesk(host, legacy, onRole) {
       templates,
       audit,
     }[a]();
-    if (a === "parts") list();
+    if (a === "parts") {
+      search.value = s.q;
+      if (!search.parentNode) island.append(search);
+      list();
+    } else {
+      search.remove();
+    }
     if ($("proof")) $("proof").disabled = !!s.stage;
     if ($("scope") && s.scope) {
       $("scope").selectedIndex = s.scope;
