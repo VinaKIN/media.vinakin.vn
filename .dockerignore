@@ -22,6 +22,9 @@
 !scripts/**
 !tests/
 !tests/**
+!intake-worker/worker.ts
+!intake-worker/drain.ts
+!intake-worker/schema.sql
 !db/
 !db/**
 !index.html
