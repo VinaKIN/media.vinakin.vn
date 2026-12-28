@@ -1,4 +1,4 @@
-import { Teamspace } from "@/modules/teamspace/public";
+import { PayrollPreview } from "@/modules/payroll/preview/PayrollPreview";
 import "../teamspace.css";
 
 export const metadata = { title: "Bảng lương · VinaKIN" };
@@ -11,5 +11,5 @@ export default function Page() {
       </p>
     );
   }
-  return <Teamspace app="payroll" />;
+  return <PayrollPreview />;
 }

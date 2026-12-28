@@ -1,0 +1,2130 @@
+{
+  "company": [
+    {
+      "id": "BHXH",
+      "name": "BHXH",
+      "source": "Mặc định",
+      "type": "Bảo hiểm - Công đoàn",
+      "nature": "Khấu trừ",
+      "unit": "Tiền tệ",
+      "f": "=BHXH"
+    },
+    {
+      "id": "BHYT",
+      "name": "BHYT",
+      "source": "Mặc định",
+      "type": "Bảo hiểm - Công đoàn",
+      "nature": "Khấu trừ",
+      "unit": "Tiền tệ",
+      "f": "=BHYT"
+    },
+    {
+      "id": "BHTN",
+      "name": "BHTN",
+      "source": "Mặc định",
+      "type": "Bảo hiểm - Công đoàn",
+      "nature": "Khấu trừ",
+      "unit": "Tiền tệ",
+      "f": "=BHTN"
+    },
+    {
+      "id": "CĐP",
+      "name": "Công đoàn phí",
+      "source": "Mặc định",
+      "type": "Bảo hiểm - Công đoàn",
+      "nature": "Khấu trừ",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "TRUY_THU_BHYT",
+      "name": "Truy thu BHYT",
+      "source": "Mặc định",
+      "type": "Bảo hiểm - Công đoàn",
+      "nature": "Khấu trừ",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "BHXH_CONG_TY_DONG",
+      "name": "BHXH (Công ty đóng)",
+      "source": "Mặc định",
+      "type": "Bảo hiểm - Công đoàn",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": "=BHXH_CONG_TY_DONG"
+    },
+    {
+      "id": "BHYT_CONG_TY_DONG",
+      "name": "BHYT (Công ty đóng)",
+      "source": "Mặc định",
+      "type": "Bảo hiểm - Công đoàn",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": "=BHYT_CONG_TY_DONG"
+    },
+    {
+      "id": "BHTN_CONG_TY_DONG",
+      "name": "BHTN (Công ty đóng)",
+      "source": "Mặc định",
+      "type": "Bảo hiểm - Công đoàn",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": "=BHTN_CONG_TY_DONG"
+    },
+    {
+      "id": "KPCĐ_CONG_TY_DONG",
+      "name": "KPCĐ (Công ty đóng)",
+      "source": "Mặc định",
+      "type": "Bảo hiểm - Công đoàn",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": "=KPCĐ_CONG_TY_DONG"
+    },
+    {
+      "id": "TRUY_THU_BHYT_CONG_TY_DONG",
+      "name": "Truy thu BHYT (Công ty đóng)",
+      "source": "Mặc định",
+      "type": "Bảo hiểm - Công đoàn",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "DIA_DIEM_LAM_VIEC",
+      "name": "Địa điểm làm việc",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Chữ",
+      "f": ""
+    },
+    {
+      "id": "NGAY_BAT_DAU_CHU_KY_CONG",
+      "name": "Ngày bắt đầu chu kỳ công",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Ngày",
+      "f": ""
+    },
+    {
+      "id": "NGAY_KET_THUC_CHU_KY_CONG",
+      "name": "Ngày kết thúc chu kỳ công",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Ngày",
+      "f": ""
+    },
+    {
+      "id": "CONG_NGAY_THUONG_THEO_CA",
+      "name": "Công ngày thường (ca)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "CONG_NGAY_THUONG_THEO_GIO",
+      "name": "Công ngày thường (giờ)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "CONG_NGAY_THUONG_THEO_NGAY",
+      "name": "Công ngày thường (ngày)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "CONG_NGAY_NGHI_THEO_CA",
+      "name": "Công ngày nghỉ (ca)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "CONG_NGAY_NGHI_THEO_GIO",
+      "name": "Công ngày nghỉ (giờ)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "CONG_NGAY_NGHI_THEO_NGAY",
+      "name": "Công ngày nghỉ (ngày)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "CONG_NGAY_LE_THEO_CA",
+      "name": "Công ngày lễ (ca)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "CONG_NGAY_LE_THEO_GIO",
+      "name": "Công ngày lễ (giờ)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "CONG_NGAY_LE_THEO_NGAY",
+      "name": "Công ngày lễ (ngày)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_CA_DI_CONG_TAC",
+      "name": "Số ca đi công tác",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_CA_NGHI_BU",
+      "name": "Số ca nghỉ bù",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_CA_NGHI_LE",
+      "name": "Số ca nghỉ lễ",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_CA_NGHI_PHEP",
+      "name": "Số ca nghỉ phép",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_CA_NGHI_KHONG_LUONG",
+      "name": "Số ca nghỉ không lương",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_CA_NGHI_KHONG_LUONG_CO_DON",
+      "name": "Số ca nghỉ không lương (có đơn)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_CA_NGHI_KHONG_LUONG_KHONG_CO_DON",
+      "name": "Số ca nghỉ không lương (không có đơn)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_DI_CONG_TAC",
+      "name": "Số giờ đi công tác",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_NGHI_BU",
+      "name": "Số giờ nghỉ bù",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_NGHI_LE",
+      "name": "Số giờ nghỉ lễ",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_NGHI_PHEP",
+      "name": "Số giờ nghỉ phép",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_NGHI_KHONG_LUONG",
+      "name": "Số giờ nghỉ không lương",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_NGHI_KHONG_LUONG_CO_DON",
+      "name": "Số giờ nghỉ không lương (có đơn)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_NGHI_KHONG_LUONG_KHONG_CO_DON",
+      "name": "Số giờ nghỉ không lương (không có đơn)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_NGAY_DI_CONG_TAC",
+      "name": "Số ngày đi công tác",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_NGAY_NGHI_BU",
+      "name": "Số ngày nghỉ bù",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_NGAY_NGHI_LE",
+      "name": "Số ngày nghỉ lễ",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_NGAY_NGHI_PHEP",
+      "name": "Số ngày nghỉ phép",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_NGAY_NGHI_KHONG_LUONG",
+      "name": "Số ngày nghỉ không lương",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_NGAY_NGHI_KHONG_LUONG_CO_DON",
+      "name": "Số ngày nghỉ không lương (có đơn)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_NGAY_NGHI_KHONG_LUONG_KHONG_CO_DON",
+      "name": "Số ngày nghỉ không lương (không có đơn)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_CONG_DI_LAM_THUC_TE_THEO_CA",
+      "name": "Tổng công đi làm thực tế (ca)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_CONG_DI_LAM_THUC_TE_THEO_GIO",
+      "name": "Tổng công đi làm thực tế (giờ)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_CONG_DI_LAM_THUC_TE_THEO_NGAY",
+      "name": "Tổng công đi làm thực tế (ngày)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_CONG_CHUAN",
+      "name": "Số công chuẩn",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_CONG_CHUAN_THEO_LICH_SU_LUONG",
+      "name": "Số công chuẩn theo lịch sử lương",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_LAN_CAP_NHAT_CONG",
+      "name": "Số lần cập nhật công",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_LAN_DI_MUON_VE_SOM",
+      "name": "Số lần đi muộn, về sớm",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_PHUT_DI_MUON_VE_SOM",
+      "name": "Số phút đi muộn, về sớm",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_NGAY_PHEP_CHUA_SU_DUNG",
+      "name": "Số ngày phép chưa sử dụng",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "CONG_AN_CA",
+      "name": "Công ăn ca",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_CONG_HUONG_LUONG_CONG_CHUAN_CO_DINH",
+      "name": "Tổng công hưởng lương (công chuẩn cố định theo ngày)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": "=SO_CONG_CHUAN-SO_NGAY_NGHI_KHONG_LUONG"
+    },
+    {
+      "id": "TONG_CONG_HUONG_LUONG_CONG_CHUAN_THEO_THANG",
+      "name": "Tổng công hưởng lương (công chuẩn theo tháng)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_CONG_HUONG_LUONG_THEO_CA",
+      "name": "Tổng công hưởng lương (ca)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_CONG_HUONG_LUONG_THEO_GIO",
+      "name": "Tổng công hưởng lương (giờ)",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_CONG_HUONG_LUONG_CHINH_THUC",
+      "name": "Tổng công hưởng lương - Chính thức",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_CONG_HUONG_LUONG_THU_VIEC",
+      "name": "Tổng công hưởng lương - Thử việc",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_CONG_HUONG_LUONG_HOC_VIEC",
+      "name": "Tổng công hưởng lương - Học việc",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_CONG_HUONG_LUONG_KHAC",
+      "name": "Tổng công hưởng lương - Khác",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_GIO_LAM_THEM_HUONG_LUONG",
+      "name": "Tổng giờ làm thêm hưởng lương",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_GIO_LAM_THEM_HUONG_LUONG_CHINH_THUC",
+      "name": "Tổng giờ làm thêm hưởng lương - Chính thức",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_GIO_LAM_THEM_HUONG_LUONG_THU_VIEC",
+      "name": "Tổng giờ làm thêm hưởng lương - Thử việc",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_GIO_LAM_THEM_HUONG_LUONG_HOC_VIEC",
+      "name": "Tổng giờ làm thêm hưởng lương - Học việc",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_GIO_LAM_THEM_HUONG_LUONG_KHAC",
+      "name": "Tổng giờ làm thêm hưởng lương - Khác",
+      "source": "Mặc định",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "DOANH_SO_MUC_TIEU",
+      "name": "Doanh số mục tiêu",
+      "source": "Mặc định",
+      "type": "Doanh số",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "DOANH_SO_THUC_TE",
+      "name": "Doanh số thực tế",
+      "source": "Mặc định",
+      "type": "Doanh số",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "TY_LE_HOAN_THANH_DOANH_SO",
+      "name": "Tỷ lệ hoàn thành doanh số",
+      "source": "Mặc định",
+      "type": "Doanh số",
+      "nature": "Khác",
+      "unit": "Phần trăm",
+      "f": "=DOANH_SO_THUC_TE/DOANH_SO_MUC_TIEU"
+    },
+    {
+      "id": "TY_LE_HOAN_THANH_KPI",
+      "name": "Tỷ lệ hoàn thành KPI",
+      "source": "Mặc định",
+      "type": "KPI",
+      "nature": "Khác",
+      "unit": "Phần trăm",
+      "f": ""
+    },
+    {
+      "id": "DON_GIA_CONG_DOAN",
+      "name": "Đơn giá công đoạn",
+      "source": "Mặc định",
+      "type": "Sản phẩm",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "HE_SO_SAN_PHAM",
+      "name": "Hệ số sản phẩm",
+      "source": "Mặc định",
+      "type": "Sản phẩm",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_SAN_PHAM_MUC_TIEU",
+      "name": "Số sản phẩm mục tiêu",
+      "source": "Mặc định",
+      "type": "Sản phẩm",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_SAN_PHAM_THUC_TE",
+      "name": "Số sản phẩm thực tế",
+      "source": "Mặc định",
+      "type": "Sản phẩm",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_SAN_PHAM_VUOT_MUC_TIEU",
+      "name": "Số sản phẩm vượt mục tiêu",
+      "source": "Mặc định",
+      "type": "Sản phẩm",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": "=SO_SAN_PHAM_THUC_TE-SO_SAN_PHAM_MUC_TIEU"
+    },
+    {
+      "id": "THOI_GIAN_PHAN_CONG",
+      "name": "Thời gian phân công",
+      "source": "Mặc định",
+      "type": "Sản phẩm",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "THOI_GIAN_THUC_HIEN_CONG_DOAN",
+      "name": "Thời gian thực hiện công đoạn",
+      "source": "Mặc định",
+      "type": "Sản phẩm",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "DON_GIA_SAN_PHAM",
+      "name": "Đơn giá sản phẩm",
+      "source": "Mặc định",
+      "type": "Sản phẩm",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "LUONG_NGAY_CONG_CONG_CHUAN_CO_DINH",
+      "name": "Lương ngày công (công chuẩn cố định)",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": "=(LUONG_CO_BAN*TY_LE_HUONG_LUONG*TONG_CONG_HUONG_LUONG_CONG_CHUAN_CO_DINH)/SO_CONG_CHUAN"
+    },
+    {
+      "id": "LUONG_NGAY_CONG_CONG_CHUAN_THEO_THANG",
+      "name": "Lương ngày công (công chuẩn theo tháng)",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": "=(LUONG_CO_BAN*TY_LE_HUONG_LUONG*TONG_CONG_HUONG_LUONG_CONG_CHUAN_THEO_THANG)/SO_CONG_CHUAN"
+    },
+    {
+      "id": "LUONG_THEO_CA",
+      "name": "Lương theo ca",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "LUONG_THEO_GIO",
+      "name": "Lương theo giờ",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "LUONG_LAM_THEM_GIO",
+      "name": "Lương làm thêm giờ",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "LUONG_DOANH_SO",
+      "name": "Lương doanh số",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "LUONG_KPI",
+      "name": "Lương KPI",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "LUONG_SAN_PHAM",
+      "name": "Lương sản phẩm",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "PHU_CAP_AN_TRUA",
+      "name": "Phụ cấp ăn trưa",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "PHU_CAP_DIEN_THOAI",
+      "name": "Phụ cấp điện thoại",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "PHU_CAP_XANG_XE",
+      "name": "Phụ cấp xăng xe",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "CONG_TAC_PHI",
+      "name": "Công tác phí",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "KHEN_THUONG_NHAN_VIEN",
+      "name": "Khen thưởng nhân viên",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "PHAT_SU_CO",
+      "name": "Phạt sự cố",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Khấu trừ",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "TONG_THU_NHAP",
+      "name": "Tổng thu nhập",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": "=TONG_THU_NHAP"
+    },
+    {
+      "id": "TONG_KHAU_TRU",
+      "name": "Tổng khấu trừ",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": "=TONG_KHAU_TRU"
+    },
+    {
+      "id": "LUONG_KY_NAY",
+      "name": "Lương kỳ này",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": "=TONG_THU_NHAP-TONG_KHAU_TRU"
+    },
+    {
+      "id": "TAM_UNG",
+      "name": "Tạm ứng",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "THUC_LINH",
+      "name": "Thực lĩnh",
+      "source": "Mặc định",
+      "type": "Lương",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": "=LUONG_KY_NAY-TAM_UNG"
+    },
+    {
+      "id": "SO_NGUOI_PHU_THUOC",
+      "name": "Số người phụ thuộc",
+      "source": "Mặc định",
+      "type": "Thuế TNCN",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "GIAM_TRU_GIA_CANH",
+      "name": "Giảm trừ gia cảnh",
+      "source": "Mặc định",
+      "type": "Thuế TNCN",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "THU_NHAP_CHIU_THUE",
+      "name": "Thu nhập chịu thuế",
+      "source": "Mặc định",
+      "type": "Thuế TNCN",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": "=THU_NHAP_CHIU_THUE"
+    },
+    {
+      "id": "THU_NHAP_QUY_DOI",
+      "name": "Thu nhập quy đổi",
+      "source": "Mặc định",
+      "type": "Thuế TNCN",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": "=THU_NHAP_QUY_DOI"
+    },
+    {
+      "id": "THU_NHAP_TINH_THUE",
+      "name": "Thu nhập tính thuế",
+      "source": "Mặc định",
+      "type": "Thuế TNCN",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": "=THU_NHAP_TINH_THUE"
+    },
+    {
+      "id": "THUE_TNCN",
+      "name": "Thuế TNCN",
+      "source": "Mặc định",
+      "type": "Thuế TNCN",
+      "nature": "Khấu trừ",
+      "unit": "Tiền tệ",
+      "f": "=THUE_TNCN"
+    },
+    {
+      "id": "THUE_TNCN_KHAU_TRU_THEM",
+      "name": "Thuế TNCN khấu trừ thêm",
+      "source": "Mặc định",
+      "type": "Thuế TNCN",
+      "nature": "Khấu trừ",
+      "unit": "Tiền tệ",
+      "f": "=THUE_TNCN_KHAU_TRU_THEM"
+    },
+    {
+      "id": "THUE_TNCN_DUOC_HOAN",
+      "name": "Thuế TNCN được hoàn",
+      "source": "Mặc định",
+      "type": "Thuế TNCN",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": "=THUE_TNCN_DUOC_HOAN"
+    },
+    {
+      "id": "BAC",
+      "name": "Bậc",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Chữ",
+      "f": ""
+    },
+    {
+      "id": "CHUC_DANH",
+      "name": "Chức danh",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Chữ",
+      "f": ""
+    },
+    {
+      "id": "MA_VI_TRI_CONG_VIEC",
+      "name": "Mã vị trí công việc",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Chữ",
+      "f": ""
+    },
+    {
+      "id": "KHU_VUC_LAM_VIEC",
+      "name": "Khu vực làm việc",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Chữ",
+      "f": ""
+    },
+    {
+      "id": "GIOI_TINH",
+      "name": "Giới tính",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Chữ",
+      "f": ""
+    },
+    {
+      "id": "QUAN_LY_TRUC_TIEP",
+      "name": "Quản lý trực tiếp",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Chữ",
+      "f": ""
+    },
+    {
+      "id": "TINH_CHAT_LAO_DONG",
+      "name": "Tính chất lao động",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Chữ",
+      "f": ""
+    },
+    {
+      "id": "LOAI_LUONG",
+      "name": "Loại lương",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Chữ",
+      "f": ""
+    },
+    {
+      "id": "THUE_SUAT",
+      "name": "Thuế suất",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Chữ",
+      "f": ""
+    },
+    {
+      "id": "NGAY_SINH",
+      "name": "Ngày sinh",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Ngày",
+      "f": ""
+    },
+    {
+      "id": "NGAY_HOC_VIEC",
+      "name": "Ngày học việc",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Ngày",
+      "f": ""
+    },
+    {
+      "id": "NGAY_THU_VIEC",
+      "name": "Ngày thử việc",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Ngày",
+      "f": ""
+    },
+    {
+      "id": "NGAY_CHINH_THUC",
+      "name": "Ngày chính thức",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Ngày",
+      "f": ""
+    },
+    {
+      "id": "NGAY_NGHI_VIEC",
+      "name": "Ngày nghỉ việc",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Ngày",
+      "f": ""
+    },
+    {
+      "id": "TY_LE_HUONG_LUONG",
+      "name": "Tỷ lệ hưởng lương",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Phần trăm",
+      "f": ""
+    },
+    {
+      "id": "BAC_LUONG",
+      "name": "Bậc lương",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "BAC_PHU_CAP",
+      "name": "Bậc phụ cấp",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "HE_SO_LUONG",
+      "name": "Hệ số lương",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "HE_SO_PHU_CAP",
+      "name": "Hệ số phụ cấp",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_CON_NHO",
+      "name": "Số con nhỏ",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "THAM_NIEN_NAM",
+      "name": "Thâm niên (năm)",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "THAM_NIEN_THANG",
+      "name": "Thâm niên (tháng)",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "THAM_NIEN_NGAY",
+      "name": "Thâm niên (ngày)",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "LUONG_CO_BAN",
+      "name": "Lương cơ bản",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "LUONG_DONG_BH",
+      "name": "Lương đóng BH",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "DON_GIA_TIEN_LUONG",
+      "name": "Đơn giá tiền lương",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "MUC_LUONG_CO_SO",
+      "name": "Mức lương cơ sở",
+      "source": "Mặc định",
+      "type": "Thông tin nhân viên",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "MA_DON_VI_CONG_TAC",
+      "name": "Mã đơn vị công tác",
+      "source": "Mặc định",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Chữ",
+      "f": ""
+    },
+    {
+      "id": "THANG_TINH_LUONG",
+      "name": "Tháng tính lương",
+      "source": "Mặc định",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Ngày",
+      "f": ""
+    },
+    {
+      "id": "TONG_SO_LUONG_NHAN_VIEN_CUA_DON_VI",
+      "name": "Tổng số lượng nhân viên của đơn vị",
+      "source": "Mặc định",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_QUY_LUONG_CHUA_TRU_CAC_KHOAN_KHAU_TRU",
+      "name": "Tổng quỹ lương chưa trừ các khoản khấu trừ",
+      "source": "Mặc định",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": "=TONG_THU_NHAP+BHXH_CONG_TY_DONG+BHYT_CONG_TY_DONG+BHTN_CONG_TY_DONG+KPCĐ_CONG_TY_DONG"
+    },
+    {
+      "id": "TONG_QUY_LUONG_DA_TRU_CAC_KHOAN_KHAU_TRU",
+      "name": "Tổng quỹ lương đã trừ các khoản khấu trừ",
+      "source": "Mặc định",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": "=TONG_QUY_LUONG_CHUA_TRU_CAC_KHOAN_KHAU_TRU-TONG_KHAU_TRU"
+    },
+    {
+      "id": "CONG_DIEU_DONG",
+      "name": "Công điều động",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_LAN_DI_CONG_TAC",
+      "name": "Số lần đi công tác",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_LAN_VI_PHAM_THOI_GIAN_LAM_DON",
+      "name": "Số lần vi phạm thời gian làm đơn",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_LAN_VI_PHAM_THOI_GIAN_LAM_DON_DON_CONG_TAC",
+      "name": "Số lần vi phạm thời gian làm đơn - Đơn công tác",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_LAN_VI_PHAM_THOI_GIAN_LAM_DON_DON_DI_MUON_VE_SOM",
+      "name": "Số lần vi phạm thời gian làm đơn - Đơn đi muộn về sớm",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_LAN_VI_PHAM_THOI_GIAN_LAM_DON_DON_LAM_THEM",
+      "name": "Số lần vi phạm thời gian làm đơn - Đơn làm thêm",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_LAN_VI_PHAM_THOI_GIAN_LAM_DON_DON_LAM_VIEC_TU_XA",
+      "name": "Số lần vi phạm thời gian làm đơn - Đơn làm việc từ xa",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_LAN_VI_PHAM_THOI_GIAN_LAM_DON_DON_XIN_NGHI",
+      "name": "Số lần vi phạm thời gian làm đơn - Đơn xin nghỉ",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_THOI_GIAN_LAM_THEM",
+      "name": "Tổng thời gian làm thêm",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_GIO_LAM_THEM_HUONG_LUONG_THEO_QUY_DINH",
+      "name": "Tổng giờ làm thêm hưởng lương theo quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "TONG_GIO_LAM_THEM_HUONG_LUONG_VUOT_QUY_DINH",
+      "name": "Tổng giờ làm thêm hưởng lương vượt quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_18_00_22_00_NGAY_THUONG",
+      "name": "Số giờ làm thêm hưởng lương 18:00 - 22:00 ngày thường",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_18_00_22_00_NGAY_NGHI",
+      "name": "Số giờ làm thêm hưởng lương 18:00 - 22:00 ngày nghỉ",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_18_00_22_00_NGAY_LE",
+      "name": "Số giờ làm thêm hưởng lương 18:00 - 22:00 ngày lễ",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_22_00_08_00_NGAY_THUONG",
+      "name": "Số giờ làm thêm hưởng lương 22:00 - 08:00 ngày thường",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_22_00_08_00_NGAY_NGHI",
+      "name": "Số giờ làm thêm hưởng lương 22:00 - 08:00 ngày nghỉ",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_22_00_08_00_NGAY_LE",
+      "name": "Số giờ làm thêm hưởng lương 22:00 - 08:00 ngày lễ",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_18_00_22_00_NGAY_LE_NGHI_BU",
+      "name": "Số giờ làm thêm hưởng lương 18:00 - 22:00 ngày lễ nghỉ bù",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_22_00_08_00_NGAY_LE_NGHI_BU",
+      "name": "Số giờ làm thêm hưởng lương 22:00 - 08:00 ngày lễ nghỉ bù",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_THUONG_18_00_22_00_THEO_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày thường 18:00 - 22:00 theo quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_THUONG_18_00_22_00_VUOT_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày thường 18:00 - 22:00 vượt quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_THUONG_22_00_08_00_THEO_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày thường 22:00 - 08:00 theo quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_THUONG_22_00_08_00_VUOT_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày thường 22:00 - 08:00 vượt quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_NGHI_18_00_22_00_THEO_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày nghỉ 18:00 - 22:00 theo quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_NGHI_18_00_22_00_VUOT_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày nghỉ 18:00 - 22:00 vượt quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_NGHI_22_00_08_00_THEO_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày nghỉ 22:00 - 08:00 theo quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_NGHI_22_00_08_00_VUOT_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày nghỉ 22:00 - 08:00 vượt quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_LE_18_00_22_00_THEO_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày lễ 18:00 - 22:00 theo quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_LE_18_00_22_00_VUOT_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày lễ 18:00 - 22:00 vượt quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_LE_22_00_08_00_THEO_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày lễ 22:00 - 08:00 theo quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_LE_22_00_08_00_VUOT_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày lễ 22:00 - 08:00 vượt quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_THUONG_NGHI_BU_NGAY_THUONG_THEO_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày thường nghỉ bù 22:00 - 08:00 theo quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_THUONG_NGHI_BU_NGAY_THUONG_VUOT_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày thường nghỉ bù 22:00 - 08:00 vượt quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_NGHI_NGHI_BU_NGAY_NGHI_THEO_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày nghỉ nghỉ bù 18:00 - 22:00 theo quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_NGHI_NGHI_BU_NGAY_NGHI_VUOT_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày nghỉ nghỉ bù 18:00 - 22:00 vượt quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_LE_NGHI_BU_NGAY_LE_THEO_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày lễ nghỉ bù 18:00 - 22:00 theo quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "SO_GIO_LAM_THEM_HUONG_LUONG_NGAY_LE_NGHI_BU_NGAY_LE_VUOT_QUY_DINH",
+      "name": "Số giờ làm thêm hưởng lương ngày lễ nghỉ bù 22:00 - 08:00 vượt quy định",
+      "source": "Tự thêm",
+      "type": "Chấm công",
+      "nature": "Khác",
+      "unit": "Số",
+      "f": ""
+    },
+    {
+      "id": "CHI_TIEU",
+      "name": "Chỉ tiêu",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Chữ",
+      "f": ""
+    },
+    {
+      "id": "NHOM_D",
+      "name": "Nhóm D",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "NHOM_C",
+      "name": "Nhóm C",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "NHOM_B",
+      "name": "Nhóm B",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "NHOM_A",
+      "name": "Nhóm A",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "HH_B2B_MAU_D",
+      "name": "Hoa hồng B2B Nhóm D (2,4%)",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": "=NHOM_D*0.024"
+    },
+    {
+      "id": "HH_B2B_MAU_C",
+      "name": "Hoa hồng B2B Nhóm C (2,4%)",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": "=NHOM_C*0.024"
+    },
+    {
+      "id": "HOA_HONG_B2C",
+      "name": "Hoa hồng B2C",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "TONG_DOANH_SO",
+      "name": "Tổng Doanh số",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "TI_LE_HOAN_THANH",
+      "name": "Tỉ lệ hoàn thành",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "DIEM_HIEU_SUAT",
+      "name": "Điểm hiệu suất",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "LUONG_BHXH",
+      "name": "Lương BHXH",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "LUONG_CHUC_DANH",
+      "name": "Lương chức danh",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "LUONG_HIEU_SUAT",
+      "name": "Lương hiệu suất",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "PHU_CAP",
+      "name": "Phụ cấp",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "TONG_PHU_CAP",
+      "name": "Tổng phụ cấp",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "CHI_PHI_BAO_HIEM_CUA_CONG_TY",
+      "name": "Chi phí bảo hiểm của công ty",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "CHI_PHI_PHU_CUA_CONG_TY",
+      "name": "Chi phí phụ của công ty",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "CHI_PHI_CUA_CONG_TY",
+      "name": "Chi phí của công ty",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "GIAM_TRU_DI_TRE_VE_SOM__NGUON_CONG_",
+      "name": "Giảm trừ đi trễ/về sớm (nguồn công mẫu)",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khấu trừ",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "GIAM_TRU_KHAC",
+      "name": "Giảm trừ khác",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Khấu trừ",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "TONG_LUONG_CO_BAN",
+      "name": "Tổng lương cơ bản",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "CONG_THU_NHAP_KHAC",
+      "name": "Cộng thu nhập khác",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "TONG_THU_NHAP_KHAC",
+      "name": "Tổng thu nhập khác",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "HOA_HONG_CHUC_VU__KIEM_NHIEM",
+      "name": "Hoa hồng chức vụ/ kiêm nhiệm",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": ""
+    },
+    {
+      "id": "HH_B2B_MAU_B",
+      "name": "Hoa hồng B2B Nhóm B (1,3%)",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": "=NHOM_B*0.013"
+    },
+    {
+      "id": "HH_B2B_MAU_A",
+      "name": "Hoa hồng B2B Nhóm A (1,8%)",
+      "source": "Tự thêm",
+      "type": "Khác",
+      "nature": "Thu nhập",
+      "unit": "Tiền tệ",
+      "f": "=NHOM_A*1.8%"
+    },
+    {
+      "id": "TONG_LUONG",
+      "name": "Tổng lương",
+      "source": "Tự thêm",
+      "type": "Lương",
+      "nature": "Khác",
+      "unit": "Tiền tệ",
+      "f": ""
+    }
+  ],
+  "available": [
+    {
+      "id": "SO_THANG_CO_TREN_BANG_LUONG",
+      "name": "Số tháng có trên bảng lương",
+      "source": "Thư viện",
+      "type": "Khác",
+      "f": "",
+      "nature": "Khác",
+      "unit": "Số"
+    },
+    {
+      "id": "TONG_LUONG_NAM",
+      "name": "Tổng lương năm",
+      "source": "Thư viện",
+      "type": "Lương",
+      "f": "",
+      "nature": "Khác",
+      "unit": "Số"
+    }
+  ],
+  "review": {
+    "HH_B2B_MAU_C": [
+      "Dễ bỏ sót",
+      "Phiếu dòng 20 cộng hoa hồng nhưng danh mục ghi Khác. Nếu chỉ cộng Tính chất = Thu nhập, số này có thể bị bỏ qua.",
+      "Tách doanh số đủ điều kiện và số tiền hoa hồng. Gán khoản chi trả vào tổng đúng một lần sau khi duyệt."
+    ],
+    "HH_B2B_MAU_D": [
+      "Dễ bỏ sót",
+      "Dòng 21 hiện trên phiếu nhưng không thuộc nhóm Thu nhập. Tỷ lệ in trên tên còn có thể khác tỷ lệ theo kỳ.",
+      "Tách tên hiển thị khỏi biểu tỷ lệ có hiệu lực. So với mã đơn đã thu đủ và phần chia của Sale."
+    ],
+    "HOA_HONG_B2C": [
+      "Dễ bỏ sót",
+      "Mã ở nhóm Khác, còn việc cộng vào dòng 27 mới là suy luận trong tài liệu.",
+      "Yêu cầu Kế toán chốt nguồn và cách cộng dòng 22. Không nhập lại số đã lấy từ đơn."
+    ],
+    "CHI_TIEU": [
+      "Sai kiểu nếu tính",
+      "Chỉ tiêu đang là Chữ. Không thể chia doanh số cho một nhãn mô tả.",
+      "Giữ mã cũ để đối chiếu, chọn chỉ tiêu số cùng đơn vị hoặc nguồn mục tiêu. Thiếu hoặc bằng 0 phải báo riêng."
+    ],
+    "TI_LE_HOAN_THANH": [
+      "Sai đơn vị",
+      "Tỷ lệ hoàn thành đang mang kiểu Tiền tệ. Nhân viên có thể thấy số tiền thay vì tỷ lệ.",
+      "Đối chiếu với TY_LE_HOAN_THANH_DOANH_SO. Xác định cách lưu 0,8 và cách hiển thị 80% trước khi chuyển."
+    ],
+    "DIEM_HIEU_SUAT": [
+      "Sai đơn vị",
+      "Điểm hiệu suất mang kiểu Tiền tệ, trong khi Workflow ghi điểm.",
+      "Đề xuất tách số điểm khỏi tiền hiệu suất. Công việc làm lại giữ điểm gốc, phần phát sinh có mã được duyệt."
+    ],
+    "THUC_LINH": [
+      "Lệch tạm ứng",
+      "Dòng 31 của phiếu chưa thể hiện tạm ứng. Trong danh mục, THUC_LINH lại trừ TAM_UNG.",
+      "Dùng cùng một giá trị đã chốt cho bảng, phiếu và chi trả. Chèn dòng giải thích ngoài 31 dòng khi có tạm ứng."
+    ],
+    "TONG_THU_NHAP_KHAC": [
+      "Nguy cơ cộng đôi",
+      "Cả khoản cộng thêm và tổng thu nhập khác đều là Thu nhập.",
+      "Ghi rõ từng dòng là khoản cộng hay tổng phụ. Không cộng cả tổng phụ và các dòng con."
+    ],
+    "PHAT_SU_CO": [
+      "Cần kiểm tra",
+      "Tên khoản gợi ý phạt bằng tiền. Không kích hoạt tự trừ từ sự cố.",
+      "Đưa vào hàng chờ xác minh. Cấm dùng phạt tiền hoặc cắt lương thay kỷ luật. Tách quy trình xử lý sự cố."
+    ],
+    "GIAM_TRU_DI_TRE_VE_SOM__NGUON_CONG_": [
+      "Cần kiểm tra",
+      "Dữ liệu đi trễ cũ có thể vừa làm giảm công, vừa bị trừ thêm. Không tự biến số phút thành tiền phạt.",
+      "Đưa mốc công về giải trình. Chỉ dùng dữ liệu công và chính sách đã xác minh. Giữ mã cũ để tra cứu."
+    ]
+  },
+  "slip": [
+    {
+      "order": 1,
+      "label": "Mã nhân sự",
+      "code": "code",
+      "expression": "Hồ sơ",
+      "mapping": ""
+    },
+    {
+      "order": 2,
+      "label": "Tên nhân sự",
+      "code": "name",
+      "expression": "Hồ sơ",
+      "mapping": ""
+    },
+    {
+      "order": 3,
+      "label": "Tên vị trí",
+      "code": "position_name",
+      "expression": "Hồ sơ",
+      "mapping": ""
+    },
+    {
+      "order": 4,
+      "label": "Chỉ tiêu",
+      "code": "chi_tieu",
+      "expression": "Nhập",
+      "mapping": "CHI_TIEU"
+    },
+    {
+      "order": 5,
+      "label": "Nhóm A",
+      "code": "nhom_a",
+      "expression": "Nhập (doanh số)",
+      "mapping": "NHOM_A"
+    },
+    {
+      "order": 6,
+      "label": "Nhóm B",
+      "code": "nhom_b",
+      "expression": "Nhập (doanh số)",
+      "mapping": "NHOM_B"
+    },
+    {
+      "order": 7,
+      "label": "Nhóm C",
+      "code": "nhom_c",
+      "expression": "Nhập (doanh số)",
+      "mapping": "NHOM_C"
+    },
+    {
+      "order": 8,
+      "label": "Nhóm D",
+      "code": "nhom_d",
+      "expression": "Nhập (doanh số)",
+      "mapping": "NHOM_D"
+    },
+    {
+      "order": 9,
+      "label": "Tổng Doanh số",
+      "code": "tong",
+      "expression": "=nhom_a + nhom_b + nhom_c + nhom_d",
+      "mapping": "TONG_DOANH_SO"
+    },
+    {
+      "order": 10,
+      "label": "Tỉ lệ hoàn thành",
+      "code": "ti_le_hoan_thanh",
+      "expression": "Không hiện công thức",
+      "mapping": "TI_LE_HOAN_THANH"
+    },
+    {
+      "order": 11,
+      "label": "Lương chức danh",
+      "code": "luong_chuc_danh",
+      "expression": "Lương hợp đồng hiện tại",
+      "mapping": "LUONG_CHUC_DANH"
+    },
+    {
+      "order": 12,
+      "label": "Phụ cấp",
+      "code": "phu_cap",
+      "expression": "Nhập",
+      "mapping": "PHU_CAP"
+    },
+    {
+      "order": 13,
+      "label": "Lương hiệu suất",
+      "code": "luong_hieu_suat",
+      "expression": "Nhập",
+      "mapping": "LUONG_HIEU_SUAT"
+    },
+    {
+      "order": 14,
+      "label": "Giảm trừ BHXH",
+      "code": "giam_tru_bhxh",
+      "expression": "Tổng các phần bảo hiểm mẫu",
+      "mapping": "BHXH + BHYT + BHTN"
+    },
+    {
+      "order": 15,
+      "label": "Số công chuẩn",
+      "code": "work_day",
+      "expression": "Chấm công",
+      "mapping": "SO_CONG_CHUAN"
+    },
+    {
+      "order": 16,
+      "label": "Số ngày công",
+      "code": "points",
+      "expression": "Công thực tế trong chu kỳ",
+      "mapping": "TONG_CONG_DI_LAM_THUC_TE_THEO_NGAY"
+    },
+    {
+      "order": 17,
+      "label": "Điểm hiệu suất",
+      "code": "diem_hieu_suat",
+      "expression": "Nhập",
+      "mapping": "DIEM_HIEU_SUAT"
+    },
+    {
+      "order": 18,
+      "label": "Hoa hồng B2B Nhóm A (1,8%)",
+      "code": "hoa_hong_bb_nhom_a",
+      "expression": "Cơ sở mẫu × 1,8%",
+      "mapping": "HH_B2B_MAU_A"
+    },
+    {
+      "order": 19,
+      "label": "Hoa hồng B2B Nhóm B (1,3%)",
+      "code": "hoa_hong_bb_nhom_b",
+      "expression": "Như trên, × 1,3%",
+      "mapping": "HH_B2B_MAU_B"
+    },
+    {
+      "order": 20,
+      "label": "Hoa hồng B2B Nhóm C (2,4%)",
+      "code": "hoa_hong_bb_nhom_c",
+      "expression": "Như trên, × 2,4%",
+      "mapping": "HH_B2B_MAU_C"
+    },
+    {
+      "order": 21,
+      "label": "Hoa hồng B2B Nhóm D (2,4%)",
+      "code": "hoa_hong_bb_nhom_d",
+      "expression": "Như trên, × 2,4%",
+      "mapping": "HH_B2B_MAU_D"
+    },
+    {
+      "order": 22,
+      "label": "Hoa hồng B2C",
+      "code": "hoa_hong_bc",
+      "expression": "Nhập",
+      "mapping": "HOA_HONG_B2C"
+    },
+    {
+      "order": 23,
+      "label": "Hoa hồng chức vụ/ kiêm nhiệm",
+      "code": "hoa_hong_chuc_vu_kiem_nhiem",
+      "expression": "Nhập",
+      "mapping": "HOA_HONG_CHUC_VU__KIEM_NHIEM"
+    },
+    {
+      "order": 24,
+      "label": "Cộng thu nhập khác",
+      "code": "cong_thu_nhap_khac",
+      "expression": "Nhập",
+      "mapping": "CONG_THU_NHAP_KHAC"
+    },
+    {
+      "order": 25,
+      "label": "Giảm trừ khác",
+      "code": "giam_tru_khac",
+      "expression": "Nhập",
+      "mapping": "GIAM_TRU_KHAC"
+    },
+    {
+      "order": 26,
+      "label": "Giảm trừ đi trễ/về sớm (nguồn công mẫu)",
+      "code": "giam_tru_di_tre_ve_som_nguon_cong",
+      "expression": "Tổng khấu trừ trong chu kỳ, từ chấm công",
+      "mapping": "GIAM_TRU_DI_TRE_VE_SOM__NGUON_CONG_"
+    },
+    {
+      "order": 27,
+      "label": "Tổng thu nhập",
+      "code": "tong_thu_nhap",
+      "expression": "Ví dụ cộng các khoản 11–13 và 18–24",
+      "mapping": "TONG_THU_NHAP"
+    },
+    {
+      "order": 28,
+      "label": "Tổng các khoản giảm trừ",
+      "code": "total_extra_deduction",
+      "expression": "=giam_tru_bhxh + giam_tru_khac + giam_tru_di_tre_ve_som_nguon_cong",
+      "mapping": ""
+    },
+    {
+      "order": 29,
+      "label": "Thu nhập trước thuế TNCN",
+      "code": "thu_nhap_truoc_thue_TNCN",
+      "expression": "=tong_thu_nhap - total_extra_deduction",
+      "mapping": ""
+    },
+    {
+      "order": 30,
+      "label": "Giảm trừ thuế TNCN",
+      "code": "giam_tru_thue_thu_nhap_ca_nhan",
+      "expression": "Không hiện công thức",
+      "mapping": "THUE_TNCN"
+    },
+    {
+      "order": 31,
+      "label": "Thu nhập thực nhận",
+      "code": "thu_nhap_thuc_nhan",
+      "expression": "Lương kỳ này trừ tạm ứng một lần",
+      "mapping": "THUC_LINH"
+    }
+  ],
+  "systemMarkers": [
+    "BHXH",
+    "BHYT",
+    "BHTN",
+    "BHXH_CONG_TY_DONG",
+    "BHYT_CONG_TY_DONG",
+    "BHTN_CONG_TY_DONG",
+    "KPCĐ_CONG_TY_DONG",
+    "TONG_THU_NHAP",
+    "TONG_KHAU_TRU",
+    "THU_NHAP_CHIU_THUE",
+    "THU_NHAP_QUY_DOI",
+    "THU_NHAP_TINH_THUE",
+    "THUE_TNCN",
+    "THUE_TNCN_KHAU_TRU_THEM",
+    "THUE_TNCN_DUOC_HOAN"
+  ]
+}

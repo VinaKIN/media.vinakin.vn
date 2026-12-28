@@ -1,0 +1,98 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useTheme } from "../../../components/crm/Appearance";
+import { LauncherMenu } from "../../../components/crm/Launcher";
+import { SuiteBrand, HeaderTools } from "../../../components/crm/SuiteHeader";
+import { Teamspace } from "../../teamspace/public";
+import { mountDesk } from "./desk";
+
+// Preserve old links to a period, staff member, or form, including links from HOME.
+function showTeamspace() {
+  const query = new URLSearchParams(window.location.search);
+  return ["tab", "role", "period", "view", "metric", "q", "unit", "quick"].some(
+    (k) => query.has(k),
+  );
+}
+function subscribe(update: () => void) {
+  window.addEventListener("popstate", update);
+  return () => window.removeEventListener("popstate", update);
+}
+
+export function PayrollPreview({ portable = false }: { portable?: boolean }) {
+  const existing = useSyncExternalStore(subscribe, showTeamspace, () => false);
+  return existing ? (
+    <Teamspace app="payroll" portable={portable} />
+  ) : (
+    <Desk portable={portable} />
+  );
+}
+
+function Desk({ portable }: { portable: boolean }) {
+  const home = portable ? "payroll.html" : "/payroll";
+  const [light, toggle] = useTheme();
+  const [role, setRole] = useState(0);
+  const host = useRef<HTMLDivElement>(null);
+  const controls = useRef<ReturnType<typeof mountDesk> | null>(null);
+  useEffect(() => {
+    if (!host.current) return;
+    const api = mountDesk(host.current, home + "?tab=list", setRole);
+    controls.current = api;
+    return () => {
+      api.dispose();
+      controls.current = null;
+    };
+  }, [home]);
+  return (
+    <div
+      className={"shell ts vk-pay-suite" + (light ? " light" : " vk-pay-night")}
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        height: "100dvh",
+        minHeight: 0,
+        overflow: "hidden",
+      }}
+    >
+      <LauncherMenu suite="payroll" portable={portable} light={light} showDock={false} />
+      <header className="ts-head vn-head" style={{ flexShrink: 0 }}>
+        <SuiteBrand href={home}>
+          <span>Bảng lương</span>
+        </SuiteBrand>
+        <HeaderTools
+          light={light}
+          toggle={toggle}
+          search={
+            role === 0
+              ? {
+                  label: "Tìm thành phần lương…",
+                  run: () => controls.current?.find(),
+                }
+              : undefined
+          }
+          settings={
+            role === 3
+              ? undefined
+              : {
+                  label: "Thiết lập Bảng lương",
+                  run: () => controls.current?.settings(),
+                }
+          }
+          center={portable ? "settings.html" : "/settings"}
+        />
+      </header>
+      <div
+        ref={host}
+        className="vk-pay-surface"
+        style={{
+          minWidth: 0,
+          minHeight: 0,
+          flex: "1 1 auto",
+          overflow: "auto",
+        }}
+      >
+        <div role="status">Đang mở kỳ lương…</div>
+      </div>
+    </div>
+  );
+}
