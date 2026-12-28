@@ -1,5 +1,9 @@
 import { useState } from "react";
 import {
+  ChevronRight,
+  ChevronLeft,
+  ArrowDown,
+  ArrowUp,
   ArrowUpRight,
   FileCheck2,
   FileClock,
@@ -10,6 +14,7 @@ import { useSales } from "../../../components/crm/useSales";
 import { searchApp } from "../../../components/crm/launcher-behavior";
 import { documentImpact, type Footprint } from "../logic/documentImpact";
 
+import { documentPeriod } from "../logic/overview";
 const states = [
   ["review", "Cần xem lại", FileClock],
   ["fixed", "Giữ mẫu đã phát hành", FileCheck2],
@@ -61,28 +66,67 @@ export function DocumentImpact({
   );
   const [state, pick] = useState<Footprint | "all">(
     states.find(([key]) => key === initial)?.[0] ??
-      (count.review ? "review" : "all"),
+      (count.review && !documentPeriod(initial) ? "review" : "all"),
   );
   const [kind, choose] = useState("all"),
     [query, search] = useState(""),
     [ver, select] = useState("all"),
-    [limit, more] = useState(10);
+    [month, period] = useState(documentPeriod(initial)),
+    [sort, orderBy] = useState<"date" | "id">("date"),
+    [desc, direction] = useState(true),
+    [start, page] = useState(0);
+  const months = [...new Set(rows.map((r) => r.date.slice(0, 7)))]
+    .sort()
+    .reverse();
   const versions = [...new Set(rows.map((row) => row.version))].sort(
     (a, b) => b - a,
   );
-  const filtered = rows.filter(
-    (r) =>
-      (state === "all" || state === r.state) &&
-      (kind === "all" || r.kind === kind) &&
-      (ver === "all" || String(r.version) === ver) &&
-      searchApp(r.id + " " + r.status).includes(searchApp(query)),
+  const term = searchApp(query);
+  const filtered = rows
+    .filter(
+      (r) =>
+        (state === "all" || state === r.state) &&
+        (!month || r.date.startsWith(month)) &&
+        (kind === "all" || r.kind === kind) &&
+        (ver === "all" || String(r.version) === ver) &&
+        searchApp(r.id + " " + r.status).includes(term),
+    )
+    .sort(
+      (a, b) =>
+        (desc ? -1 : 1) *
+        a[sort].localeCompare(b[sort], "vi", { numeric: true }),
+    );
+  const offset = Math.min(
+    start,
+    Math.max(0, Math.ceil(filtered.length / 20) - 1) * 20,
   );
+  function sortHead(key: "date" | "id", label: string) {
+    return (
+      <th
+        aria-sort={sort === key ? (desc ? "descending" : "ascending") : "none"}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            orderBy(key);
+            direction(key === sort ? !desc : key === "date");
+            page(0);
+          }}
+        >
+          {label}
+          {sort === key &&
+            (desc ? <ArrowDown size={15} /> : <ArrowUp size={15} />)}
+        </button>
+      </th>
+    );
+  }
   function reset(next: Footprint | "all") {
     pick(next);
+    period("");
     choose("all");
     search("");
     select("all");
-    more(10);
+    page(0);
   }
   return (
     <section
@@ -102,9 +146,8 @@ export function DocumentImpact({
         </p>
       ) : (
         <p>
-          Đổi thông tin công ty sẽ yêu cầu xem lại {byKind.quote} báo giá và{" "}
-          {byKind.order} đơn hàng trước khi phát hành. Chỉ tính hồ sơ trong phạm
-          vi xem.
+          Khi đổi mẫu, cần xem lại {byKind.quote} báo giá và {byKind.order} đơn
+          hàng trong phạm vi xem.
         </p>
       )}
       <div className="sc-impact-totals">
@@ -133,7 +176,7 @@ export function DocumentImpact({
             value={query}
             onChange={(e) => {
               search(e.target.value);
-              more(10);
+              page(0);
             }}
           />
         </label>
@@ -143,7 +186,7 @@ export function DocumentImpact({
             value={kind}
             onChange={(e) => {
               choose(e.target.value);
-              more(10);
+              page(0);
             }}
           >
             <option value="all">Mọi chứng từ</option>
@@ -156,13 +199,28 @@ export function DocumentImpact({
           value={ver}
           onChange={(e) => {
             select(e.target.value);
-            more(10);
+            page(0);
           }}
         >
           <option value="all">Mọi phiên bản</option>
           {versions.map((v) => (
             <option key={v} value={v}>
               Mẫu v{v}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Tháng lập"
+          value={month}
+          onChange={(e) => {
+            period(e.target.value);
+            page(0);
+          }}
+        >
+          <option value="">Mọi tháng</option>
+          {months.map((k) => (
+            <option key={k} value={k}>
+              {k.split("-").reverse().join("/")}
             </option>
           ))}
         </select>
@@ -174,47 +232,94 @@ export function DocumentImpact({
         {filtered.length} / {rows.length} hồ sơ · Mở mã trong tab mới để giữ kết
         quả lọc.
       </small>
-      {filtered.slice(0, limit).map((r) => (
-        <a
-          className="sc-row"
-          key={r.id}
-          target="_blank"
-          rel="noopener"
-          href={
-            (m.portable ? "business.html" : "") +
-            m.href(r.kind === "quote" ? "crm-quotes" : "crm-orders", {
-              view: r.id,
-            })
-          }
-        >
-          <span>
-            {r.id}{" "}
-            <small>
-              {r.kind === "quote" ? "Báo giá" : "Đơn hàng"} · {r.status}
-            </small>
-          </span>
-          <span className={"sc-impact-state " + r.state}>
-            {r.state === "review"
-              ? "Xem lại trước khi " + (r.kind === "quote" ? "gửi" : "xác nhận")
-              : r.state === "fixed"
-                ? "Giữ nguyên khi in lại"
-                : "Đã ngừng hoặc hủy"}
-            <small>Mẫu v{r.version}</small>
-          </span>
-          <ArrowUpRight size={16} />
-        </a>
-      ))}
+      {!!filtered.length && (
+        <div className="sc-ledger">
+          <table aria-label="Chứng từ và mẫu in">
+            <thead>
+              <tr>
+                {sortHead("id", "Mã chứng từ")}
+                {sortHead("date", "Ngày lập")}
+                <th>Trạng thái</th>
+                <th>Mẫu</th>
+                <th>Khi đổi mẫu</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.slice(offset, offset + 20).map((r) => (
+                <tr key={r.id}>
+                  <th scope="row">
+                    <a
+                      className="sc-row"
+                      href={
+                        (m.portable ? "business.html" : "") +
+                        m.href(
+                          r.kind === "quote" ? "crm-quotes" : "crm-orders",
+                          { view: r.id },
+                        )
+                      }
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      <span>
+                        {r.id}
+                        <small>
+                          {r.kind === "quote" ? "Báo giá" : "Đơn hàng"}
+                        </small>
+                      </span>
+                      <ArrowUpRight size={15} />
+                    </a>
+                  </th>
+                  <td>{r.date.split("-").reverse().join("/")}</td>
+                  <td>{r.status}</td>
+                  <td>
+                    <span className="sc-version">v{r.version}</span>
+                  </td>
+                  <td>
+                    <span className={"sc-pill " + r.state}>
+                      {r.state === "review"
+                        ? "Xem lại trước khi " +
+                          (r.kind === "quote" ? "gửi" : "xác nhận")
+                        : r.state === "fixed"
+                          ? "Giữ nguyên khi in lại"
+                          : "Đã ngừng hoặc hủy"}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {filtered.length > 20 && (
+            <div className="sc-pages">
+              <button
+                type="button"
+                disabled={offset === 0}
+                aria-label="Trang trước"
+                onClick={() => page(offset - 20)}
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <span aria-live="polite">
+                {offset + 1}–{Math.min(filtered.length, offset + 20)} /{" "}
+                {filtered.length}
+              </span>
+              <button
+                type="button"
+                aria-label="Trang tiếp"
+                disabled={offset + 20 >= filtered.length}
+                onClick={() => page(offset + 20)}
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       {!filtered.length && (
         <p>
           {rows.length
             ? "Không có chứng từ phù hợp. Bấm Bỏ lọc để xem lại."
             : "Chưa có chứng từ trong phạm vi này."}
         </p>
-      )}
-      {filtered.length > limit && (
-        <button type="button" onClick={() => more(limit + 10)}>
-          Xem thêm {Math.min(10, filtered.length - limit)} hồ sơ
-        </button>
       )}
     </section>
   );

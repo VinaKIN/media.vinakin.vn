@@ -6,6 +6,7 @@ import {
   Megaphone,
   MessagesSquare,
   Pin,
+  Rows3,
   Search,
   Settings,
   WalletCards,
@@ -193,6 +194,10 @@ export function LauncherMenu({
         <section className="vk-favorite" aria-label="Ứng dụng đã ghim">
           <span className="vk-pin-title">
             <b>Đã ghim</b>
+            <button type="button" className="vk-density" aria-pressed="false" title="Bố cục gọn cho các ứng dụng">
+              <Rows3 size={15} aria-hidden />
+              <span>Bố cục gọn</span>
+            </button>
             <button type="button" className="vk-edit" aria-pressed="false">
               <Pin size={15} aria-hidden />
               <span>Chỉnh ghim</span>

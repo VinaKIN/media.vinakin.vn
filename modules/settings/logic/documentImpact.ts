@@ -4,6 +4,7 @@ import { confirmed } from "../../../lib/crm/sales-calc";
 export type Footprint = "review" | "fixed" | "closed";
 export type DocumentUsage = {
   id: string;
+  date: string;
   kind: "order" | "quote";
   status: string;
   version: number;
@@ -52,6 +53,7 @@ export function documentImpact(
     const state: Footprint = closed ? "closed" : fixed ? "fixed" : "review";
     tracked.set(row.id, {
       id: row.id,
+      date: row.date,
       kind: row.kind,
       version,
       status: row.status,

@@ -82,3 +82,78 @@
     border-color: var(--line);
   }
 }
+
+/* Phần xem dữ liệu dùng chung, giữ bố cục riêng khi trình bày và in. */
+@media screen {
+  #vk-picker .vk-pin-title {gap:4px;flex-wrap:wrap}
+  #vk-picker .vk-pin-title b {margin-right:auto}
+  #vk-picker .vk-density {
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    font-size:13px;font-weight:600;background:transparent;color:var(--pick-active);
+    padding:8px;border:1px solid var(--pick-border);min-height:40px;border-radius:10px;
+    cursor:pointer;
+  }
+  #vk-picker .vk-density[aria-pressed="true"] {background:var(--pick-selected);border-color:var(--pick-active)}
+  #vk-picker .vk-density[aria-pressed="true"]::before {content:"✓"}
+  #vk-picker .vk-density[aria-pressed="true"] svg {display:none}
+  #vk-picker .vk-density:hover {background:var(--pick-selected)}
+  .shell, .vc-app, .vn-marketing {--vk-ink-focus:#7ebaff}
+  .shell.light,.vc-app.vc-day,html[data-theme="light"] .vn-marketing {--vk-ink-focus:#185dd0}
+  :is(.shell,.vc-app,.vn-marketing) :is(.sx-rows,.ts-scroll,.h-over,.data-table,.sc-table,.metrics,.wf-metrics,.stats,.card,.cw-card) {
+    font-variant-numeric: tabular-nums;
+  }
+  :is(.shell,.vc-app,.vn-marketing) :is(.sx-rows,.ts-scroll,.h-over,.data-table,.sc-table,.card) table tbody tr:is(:hover,:focus-within)>:first-child{
+    box-shadow:inset 3px 0 var(--vk-ink-focus);
+  }
+  :is(.shell,.vc-app,.vn-marketing) :is(.panel.metric,.cw-item,.ts-btn,.vk-density,.record,.sc-main a):focus-visible{
+    outline:2px solid var(--vk-ink-focus);
+    outline-offset:-2px;
+  }
+  html[data-vk-compact] :is(.shell,.vc-app,.vn-marketing):not([data-present="true"]) :is(.sc-overgrid,.sc-content,.sc-stats,.metrics,.ts-content,.h-mainarea,.wf-metrics,.stats) {
+    gap:10px;
+  }
+  html[data-vk-compact] :is(.shell,.vc-app,.vn-marketing):not([data-present="true"]) :is(.cw-card,.cw-item,.sc-overgrid>article,.h-box>.h-pad,.sc-content>article,.card,.stats) {
+    padding-block:10px;
+  }
+  html[data-vk-compact] .vc-app :is(.cw-card,.cw-item) {margin-bottom:6px}
+  html[data-vk-compact] .shell.sc .sc-stats>a {padding-block:8px}
+  html[data-vk-compact] .shell.sc .sc-volume {min-height:270px}
+  html[data-vk-compact] .shell.sc .sc-atlas {height:180px}
+}
+@media screen and (min-width:901px) {
+  :is(.shell,.vn-marketing):not([data-present="true"]) :is(.sx-rows,.ts-scroll,.h-over,.data-table,.sc-table,.card) table thead th {
+    font-weight:600;
+    letter-spacing:.005em;
+  }
+  html[data-vk-compact] :is(.shell,.vn-marketing):not([data-present="true"]) :is(.sx-rows,.ts-scroll,.h-over,.data-table,.sc-table,.sc-ledger,.card) table :is(th,td) {
+    padding-block:5px;
+    height:42px;
+  }
+  html[data-vk-compact] .shell:not([data-present="true"]) :is(.ts-content,.h-mainarea,.sc-main) {padding-top:14px}
+  html[data-vk-compact] .shell:not([data-present="true"]) .metrics .panel.metric {padding-block:10px;min-height:0}
+  html[data-vk-compact] .shell:not([data-present="true"]) .sc-top {margin-bottom:12px}
+  html[data-vk-compact] .shell:not([data-present="true"]) .sc-nav a {padding-block:8px}
+}
+@media screen and (max-width:420px) {
+  #vk-picker .vk-pin-title :is(.vk-edit,.vk-density){padding:5px;min-height:44px;font-size:12px}
+  #vk-picker .vk-pin-title b {font-size:13px}
+}
+@media screen and (min-width:761px) {
+  :root[data-vk-compact] .shell:not(.presenting,[data-present="true"]) :is(.hero:has(.ws-shortcuts),.vk-intro-tasks) {
+    --guide-gap:170px;
+    padding-block:13px;
+    min-height:0;
+  }
+  :root[data-vk-compact] .shell:not(.presenting,[data-present="true"]) :is(.hero:has(.ws-shortcuts),.vk-intro-tasks) :is(h1,h2) {
+    font-size:22px;
+    margin-block:4px;
+  }
+  :root[data-vk-compact] .shell:not(.presenting,[data-present="true"]) :is(.hero:has(.ws-shortcuts),.vk-intro-tasks) :is(.ws-shortcuts,.ts-row) {margin-top:8px}
+}
+@media screen and (max-width:760px) {
+  :root[data-vk-compact] .shell:not(.presenting,[data-present="true"]) :is(.hero:has(.ws-shortcuts),.vk-intro-tasks) {
+    padding-block:11px;
+  }
+  :root[data-vk-compact] .shell:not(.presenting,[data-present="true"]) :is(.hero:has(.ws-shortcuts),.vk-intro-tasks) :is(.ws-shortcuts,.ts-row) {margin-top:10px}
+  :root[data-vk-compact] .shell:not(.presenting,[data-present="true"]) .metrics .metric {padding-block:8px}
+}

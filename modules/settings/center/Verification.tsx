@@ -245,7 +245,7 @@ export function Verification(ctx: Context) {
   const m = useSales();
   const bank = m.db.settings?.company?.bank;
   return (
-    <article>
+    <article id="sc-audit-versions" tabIndex={-1}>
       <h2>
         <ShieldCheck size={20} />
         Đối soát phiên bản mô phỏng
@@ -303,7 +303,7 @@ function VerifyItem({
     }
   }
   return (
-    <section className="sc-check">
+    <section className="sc-check" id={"sc-audit-" + scope} tabIndex={-1}>
       <div className="sc-row">
         <span>
           {scope}

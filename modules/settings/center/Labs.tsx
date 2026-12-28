@@ -1,3 +1,14 @@
+import { NetworkMap } from "./NetworkMap";
+import { findSite } from "../logic/overview";
+import {
+  BadgePercent,
+  HandCoins,
+  Warehouse as Depot,
+  Truck,
+  ReceiptText,
+  Store,
+  Network,
+} from "lucide-react";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -265,56 +276,80 @@ export function Entitlements({ book, actor }: Context) {
     </article>
   );
 }
-export function Organisation({ portable, actor, change, book }: Context) {
-  const [site, select] = useState("Hà Nội"),
-    [next, to] = useState("NV-02");
+export function Organisation({
+  portable,
+  actor,
+  change,
+  book,
+  siteId,
+}: Context & { siteId?: string }) {
+  const entry = findSite(siteId);
+  const site = entry.name;
+  const [next, to] = useState("NV-02");
   return (
-    <article>
-      <h2>Doanh nghiệp → Showroom → Đội</h2>
-      <div className="sc-actions">
-        {["Hà Nội", "Đà Nẵng", "TP.HCM"].map((s) => (
-          <button key={s} aria-pressed={site === s} onClick={() => select(s)}>
-            {s}
-          </button>
-        ))}
-      </div>
-      <p>
-        {site} · Kinh doanh {site !== "Đà Nẵng" ? "và Kho" : ""}
-      </p>
-      <details open>
-        <summary>Đội kinh doanh · {site}</summary>
-        <p>Quản lý → Sale NV-01, NV-02, NV-03</p>
-        {["manager", "director"].includes(actor) && (
-          <>
-            <label>
-              Bàn giao mẫu từ NV-01 cho
-              <select value={next} onChange={(e) => to(e.target.value)}>
-                <option>NV-02</option>
-                <option>NV-03</option>
-              </select>
-            </label>
-            <p>
-              Chuyển khách, việc và đơn đang mở sau xác nhận. Giữ doanh số lịch
-              sử. Khóa tài khoản khi nghỉ việc.
-            </p>
-            <button
-              onClick={() =>
-                change(
-                  book,
-                  "Đề nghị bàn giao mẫu tại " + site + " · NV-01 → " + next,
-                )
-              }
-            >
-              Ghi đề nghị vào nhật ký
-            </button>
-          </>
-        )}
-      </details>
-      <p>Thông tin nhân sự giữ hồ sơ gốc. Chỉ đối chiếu bằng mã đã xác minh.</p>
-      <a className="sc-primary" href={portable ? "people.html" : "/people"}>
-        Thông tin nhân sự <ArrowRight size={16} />
-      </a>
-    </article>
+    <div className="sc-overgrid">
+      <article>
+        <h2>
+          <Network size={20} /> Cơ cấu tại {site}
+        </h2>
+        <div className="sc-tree">
+          <b>VinaKIN</b>
+          <div>
+            <span>
+              <Store size={18} /> Showroom {site}
+            </span>
+            {entry.warehouse && (
+              <span>
+                <Depot size={18} /> Kho {site}
+              </span>
+            )}
+          </div>
+        </div>
+        <details open>
+          <summary>Đội kinh doanh · {site}</summary>
+          <div className="sc-tree">
+            <b>Quản lý</b>
+            <div>
+              {["NV-01", "NV-02", "NV-03"].map((code) => (
+                <span key={code}>{code}</span>
+              ))}
+            </div>
+          </div>
+          {["manager", "director"].includes(actor) && (
+            <>
+              <label>
+                Bàn giao mẫu từ NV-01 cho
+                <select value={next} onChange={(e) => to(e.target.value)}>
+                  <option>NV-02</option>
+                  <option>NV-03</option>
+                </select>
+              </label>
+              <p>
+                Chuyển khách, việc và đơn đang mở sau xác nhận. Giữ doanh số
+                lịch sử. Khóa tài khoản khi nghỉ việc.
+              </p>
+              <button
+                onClick={() =>
+                  change(
+                    book,
+                    "Đề nghị bàn giao mẫu tại " + site + " · NV-01 → " + next,
+                  )
+                }
+              >
+                Ghi đề nghị vào nhật ký
+              </button>
+            </>
+          )}
+        </details>
+        <p>
+          Thông tin nhân sự giữ hồ sơ gốc. Chỉ đối chiếu bằng mã đã xác minh.
+        </p>
+        <a className="sc-primary" href={portable ? "people.html" : "/people"}>
+          Thông tin nhân sự <ArrowRight size={16} />
+        </a>
+      </article>
+      <NetworkMap selected={entry.id} />
+    </div>
   );
 }
 export function Pipeline({ portable, actor, go }: Context) {
@@ -323,29 +358,43 @@ export function Pipeline({ portable, actor, go }: Context) {
     [hours, set] = useState(21);
   const steps = ["Giá", "Công nợ", "Xuất kho", "Giao đủ", "Thu tiền"];
   const i = steps.indexOf(stage);
-  const person = [
+  const owners = [
     "Quản lý kinh doanh",
     "Kế toán",
     "Kho",
     "Bộ phận giao hàng",
     "Kế toán",
-  ][i];
+  ];
+  const person = owners[i];
   return (
     <>
       <article>
         <h2>Đơn mẫu ĐH-01 · Công trình ĐN</h2>
-        <div className="sc-actions">
-          {steps.map((s) => (
-            <button
-              key={s}
-              aria-pressed={stage === s}
-              onClick={() => select(s)}
-            >
-              {s}
-            </button>
-          ))}
+        <div
+          className="sc-flow"
+          role="group"
+          aria-label="Các bước xử lý đơn hàng"
+        >
+          {steps.map((s, j) => {
+            const Icon = [BadgePercent, ReceiptText, Depot, Truck, HandCoins][
+              j
+            ];
+            return (
+              <button
+                key={s}
+                aria-pressed={stage === s}
+                onClick={() => select(s)}
+              >
+                <Icon size={21} />
+                <span>
+                  {j + 1}. {s}
+                  <small>{owners[j]}</small>
+                </span>
+              </button>
+            );
+          })}
         </div>
-        <p>
+        <p className="sc-tip" aria-live="polite">
           Điều kiện đang kiểm tra ·{" "}
           {
             [

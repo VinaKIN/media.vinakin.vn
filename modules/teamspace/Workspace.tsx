@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
+import { byUnit } from "./logic/distribution";
 import {
+  ChartBar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -104,6 +106,7 @@ export function Workspace({
     [desc, reverse] = useState(false);
   const [picked, select] = useState<string[]>([]);
   const [over, hover] = useState(-1);
+  const [chart, showChart] = useState(false);
   const dragged = useRef<string | null>(null);
   const get = (id: string) => b.staff.find((p) => p.id === id)!;
   const show = (n: number) => (masked ? "••••••" : cash(n));
@@ -205,11 +208,14 @@ export function Workspace({
         : !!selected.find((e) => e.person === row.id)?.advance;
     return row.group === i;
   }
-  const base = rows.filter(
-    (r) =>
-      (!unit || r.org === unit) &&
-      fold([r.id, ...r.cells, r.caption].join(" ")).includes(fold(q)),
+  const term = fold(q);
+  const searched = rows.filter((r) =>
+    fold([r.id, ...r.cells, r.caption].join(" ")).includes(term),
   );
+  const base = searched.filter((r) => !unit || r.org === unit);
+  const comparison = chart
+    ? byUnit(searched.filter((r) => matches(r, Number(metric))))
+    : [];
   const filtered = base.filter((r) => matches(r, Number(metric)));
   if (sort >= 0)
     filtered.sort(
@@ -356,6 +362,17 @@ export function Workspace({
               ))}
             </select>
           </label>
+          <button
+            type="button"
+            className="ts-btn ts-compare"
+            aria-label="Biểu đồ theo bộ phận"
+            aria-expanded={chart}
+            title="Biểu đồ theo bộ phận"
+            onClick={() => showChart(!chart)}
+          >
+            <ChartBar size={17} />
+            <span>Biểu đồ</span>
+          </button>
           {(q || metric || unit) && (
             <button
               className="ts-btn"
@@ -410,6 +427,36 @@ export function Workspace({
             </button>
           )}
         </div>
+        {chart && (
+          <section className="ts-distribution" aria-label="So sánh các bộ phận">
+            <strong>
+              {work ? "Nhiệm vụ" : people ? "Hồ sơ" : "Phiếu lương"} theo bộ
+              phận
+            </strong>
+            <small>
+              Tất cả bộ phận · {tags[Number(metric)]} · Chọn thanh để lọc
+            </small>
+            {comparison.map(({ id, name, count }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={unit === id}
+                onClick={() => filter({ unit: unit === id ? "" : id })}
+              >
+                <span>{name}</span>
+                <i aria-hidden="true">
+                  <i
+                    style={{
+                      width:
+                        (100 * count) / Math.max(1, comparison[0].count) + "%",
+                    }}
+                  />
+                </i>
+                <b>{count}</b>
+              </button>
+            ))}
+          </section>
+        )}
         {!filtered.length ? (
           <div className="ts-empty">
             <Search />

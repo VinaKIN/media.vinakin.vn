@@ -330,3 +330,12 @@ Chọn ngày hẹn, khu vực và nhân viên. Tìm theo tên không dấu hoặ
 Mã nội bộ mặc định tắt. Migration `014_visits.sql` bổ sung cấu trúc mới, không thay đổi chấm công và không cấp quyền cho nhân viên. Chỉ triển khai sau khi chốt thông báo, thời hạn lưu, quyền theo vai trò và quy trình xử lý dữ liệu. Phải cài lịch dọn bằng chứng hết hạn. Chi phí chốt tuyến tạo yêu cầu đối chiếu, không tự chi tiền. Tạo và đối chiếu giao dịch kinh doanh phụ thuộc dữ liệu liên kết CRM có thẩm quyền.
 
 Đã có kiểm thử quy tắc tại `tests/visits.test.ts` và kiểm thử PostgreSQL tại `tests/visits.integration.ts`. Trước vận hành cần thử trên thiết bị thật, bao gồm mất mạng, thu hồi quyền và chụp tại điểm hẹn.
+
+## Giao diện theo dõi và đối chiếu
+
+Trong menu 9 ô, bật **Bố cục gọn** để giảm khoảng cách giữa các bảng, thẻ và thanh công cụ. Tùy chọn dùng chung giữa các ứng dụng trong cùng trình duyệt. Tắt để trở về bố cục chuẩn. Khi trình duyệt chặn lưu, lựa chọn chỉ áp dụng trên trang đang mở.
+
+- Mở Thiết lập → Tổng quan hệ thống. Với vai trò CRM, chọn năm và bấm cột tháng để xem báo giá, đơn hàng theo ngày lập. Tổng cạnh chú giải tính cả năm, kể cả khi màn hình nhỏ chia đồ thị thành hai nửa năm. Thống kê bao gồm chứng từ ngừng hoặc hủy, loại hồ sơ trong thùng rác. Số lượng không thể hiện doanh số.
+- Trong Biểu mẫu và chứng từ, chọn mã hoặc ngày để sắp xếp. Lọc theo loại, tháng và phiên bản rồi mở mã trong tab mới. Thẻ tác động ở đầu bảng tính trên toàn bộ phạm vi được xem. Chọn thẻ để bắt đầu lọc lại theo nhóm đó.
+- Bấm tên mục trong bảng đối soát để đến đúng phiên bản cần kiểm tra. Chọn tên thành phố trên sơ đồ để mở đội tại showroom. Sơ đồ minh họa mạng lưới, không thu vị trí thiết bị.
+- Trong Thông tin nhân sự, danh sách nhiệm vụ và Bảng lương, mở **Biểu đồ theo bộ phận**. Biểu đồ đếm kết quả tìm kiếm theo trạng thái trong phạm vi được phép. Bấm thanh để lọc bảng theo bộ phận, bấm lần nữa để bỏ chọn. Biểu đồ lương chỉ đếm số phiếu.

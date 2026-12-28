@@ -1,5 +1,6 @@
 import { Center } from "@/modules/settings/Center";
 import "./center.css";
+import "./overview.css";
 export const metadata = { title: "Thiết lập · VinaKIN" };
 export const dynamic = "force-dynamic";
 export default function Page() {

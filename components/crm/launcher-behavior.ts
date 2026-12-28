@@ -70,6 +70,36 @@ export function attachLauncher(root: HTMLDivElement | null) {
   const key = "vk.launcher.pins.v1." + picker.dataset.scope;
   const controller = new AbortController();
   const options = { signal: controller.signal };
+  const density = query<HTMLButtonElement>(".vk-density");
+  const densityKey = "vk.ui.compact.v1";
+  const showDensity = (compact: boolean) => {
+    document.documentElement.toggleAttribute("data-vk-compact", compact);
+    density.setAttribute("aria-pressed", String(compact));
+  };
+  let localOnly = false;
+  function restoreDensity() {
+    if (localOnly) return;
+    try {
+      showDensity(localStorage.getItem(densityKey) === "1");
+    } catch {
+      localOnly = true;
+    }
+  }
+  restoreDensity();
+  window.addEventListener("pageshow", restoreDensity, options);
+  window.addEventListener("storage", (e) => {
+    if (e.key === densityKey || e.key === null) restoreDensity();
+  }, options);
+  density.addEventListener("click", () => {
+    const compact = density.getAttribute("aria-pressed") !== "true";
+    showDensity(compact);
+    try {
+      localStorage.setItem(densityKey, compact ? "1" : "0");
+    } catch {
+      localOnly = true;
+    }
+    message.textContent = (compact ? "Đã bật bố cục gọn" : "Đã trở về bố cục chuẩn") + (localOnly ? " trong trang này." : ".");
+  }, options);
   let pins = readPins(null, ids),
     editing = false,
     volatile = false;

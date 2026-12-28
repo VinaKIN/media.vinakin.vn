@@ -91,7 +91,7 @@ if (original !== updated) writeFileSync("index.html", updated);
 writeFileSync("business.html", html);
 writeFileSync("chat.html", chat);
 writeFileSync("settings.html", standalone("scripts/settings.tsx", "Thiết lập · VinaKIN", [
-  ...foundation, ...appearance, "app/settings/center.css",
+  ...foundation, ...appearance, "app/settings/center.css", "app/settings/overview.css",
 ]));
 const hr = standalone("scripts/hr.tsx", "Nhân sự · VinaKIN", [
   ...foundation, ...appearance, "app/hr/hr.css", "app/mascot.css",

@@ -7,14 +7,9 @@ import {
   useRef,
 } from "react";
 import {
-  Activity,
   ArrowRight,
-  BookOpenCheck,
   Boxes,
   Building2,
-  CheckCircle2,
-  ChevronRight,
-  ClipboardCheck,
   CloudCog,
   Database,
   FileText,
@@ -62,6 +57,8 @@ import {
 } from "./center/Labs";
 import { Catalog } from "./center/Catalog";
 import { DocumentImpact } from "./center/DocumentImpact";
+import { Overview } from "./center/Overview";
+import { NetworkMap } from "./center/NetworkMap";
 import { Verification } from "./center/Verification";
 import { reviewScope, scopes } from "./logic/impact";
 
@@ -146,6 +143,7 @@ function Workspace({
     () => "",
   );
   const [tab, ruleKey] = path.split("/");
+  const focusScope = scopes.find((s) => encodeURIComponent(s) === ruleKey);
   const [id, title, Icon, related] =
     sections.find((s) => s[0] === tab) ?? sections[0];
   const data = useMemo(() => {
@@ -180,7 +178,14 @@ function Workspace({
   }, []);
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [path]);
+    if (tab === "audit" && (focusScope || ruleKey === "versions")) {
+      const section = document.getElementById(
+        "sc-audit-" + (focusScope ?? "versions"),
+      );
+      section?.focus({ preventScroll: true });
+      section?.scrollIntoView({ block: "center" });
+    }
+  }, [path, tab, ruleKey, focusScope]);
   const director = actor === "director",
     leader = director || actor === "manager",
     crm = leader || actor === "sale";
@@ -199,9 +204,9 @@ function Workspace({
   const pending = book.requests.filter(
     (t) => t.status === "Chờ duyệt" && (director || t.actor === actor),
   );
-  const gaps = scopes.filter(
-    (scope) => reviewScope(book, scope, company?.bank).pending,
-  );
+  const checks = scopes.map((scope) => reviewScope(book, scope, company?.bank));
+  const gaps = checks.filter((item) => item.pending);
+
   const canAudit = director || actor === "admin";
   const links = [
     ...sections.map(([key, name]) => ({
@@ -286,36 +291,6 @@ function Workspace({
   };
   const ctx = { actor, book, change, go, companyVersion, portable: m.portable };
   const rule = Object.hasOwn(rules, ruleKey) ? (ruleKey as Rule) : undefined;
-  const banner = (
-    <div className="sc-summary">
-      <div>
-        <span className="sc-eyebrow">
-          <Activity size={16} /> TRUNG TÂM ĐIỀU HÀNH
-        </span>
-        <h2>Thiết lập VinaKIN</h2>
-        <p>Thử quy định, xem tác động và trình duyệt thay đổi.</p>
-        <button onClick={() => go("sales", "credit")}>
-          Chạy thử quy định <ArrowRight size={16} />
-        </button>
-      </div>
-      <div
-        className="sc-orbit"
-        style={{
-          background:
-            "conic-gradient(#55e7ce " +
-            (100 - (gaps.length * 100) / scopes.length) +
-            "%,#ffffff33 0)",
-        }}
-      >
-        <div>
-          <b>
-            {scopes.length - gaps.length}/{scopes.length}
-          </b>
-          <small>Đúng phiên bản</small>
-        </div>
-      </div>
-    </div>
-  );
   const nav = sections.map(([key, label, Symbol]) => (
     <a
       key={key}
@@ -424,136 +399,39 @@ function Workspace({
         )}
         <div className="sc-content" key={path}>
           {id === "overview" && (
-            <>
-              {banner}
-              <div className="sc-stats">
-                {(
-                  [
-                    [ClipboardCheck, pending.length, "Phiếu chờ", "audit"],
-                    [Layers3, "v" + book.version, "Quy định mẫu", "sales"],
-                    [Database, book.catalog.length, "Mã danh mục", "catalog"],
-                    [ShieldCheck, gaps.length, "Cần đối soát", "audit"],
-                  ] as const
-                ).map(([Symbol, v, label, target]) => (
-                  <button key={label} onClick={() => go(target)}>
-                    <Symbol size={22} />
-                    <span>
-                      <b>{v}</b>
-                      {label}
-                    </span>
-                    <ChevronRight size={16} />
-                  </button>
-                ))}
-              </div>
-              <div className="sc-grid">
-                <article>
-                  <h2>Kiểm tra nhanh</h2>
-                  {(
-                    [
-                      [
-                        Boxes,
-                        "Cắt nhôm và hẹn giao",
-                        "So chiều dài liền, hao hụt và lịch xe",
-                        "catalog",
-                      ],
-                      [
-                        UsersRound,
-                        "Kiểm tra quyền",
-                        "Xem ai được xuất dữ liệu theo đội",
-                        "roles",
-                      ],
-                      [
-                        BookOpenCheck,
-                        "Kiểm tra công nợ",
-                        "Xem cấp duyệt trước khi xuất hàng",
-                        "sales",
-                      ],
-                      [
-                        Database,
-                        "Kiểm duyệt Excel",
-                        "Ghép cột, phát hiện trùng và xác nhận",
-                        "data",
-                      ],
-                    ] as const
-                  ).map(([Symbol, name, desc, target]) => (
-                    <button
-                      key={target}
-                      className="sc-row"
-                      onClick={() => go(target)}
-                    >
-                      <Symbol size={20} />
-                      <span>
-                        {name}
-                        <small>{desc}</small>
-                      </span>
-                      <ChevronRight size={16} />
-                    </button>
-                  ))}
-                </article>
-                <article>
-                  <h2>Phê duyệt của tôi</h2>
-                  {pending.length ? (
-                    pending.slice(0, 4).map((t) => (
-                      <button
-                        className="sc-row"
-                        key={t.id}
-                        onClick={() => go("audit")}
-                      >
-                        <ClipboardCheck size={20} />
-                        <span>
-                          {rules[t.key].label}
-                          <small>
-                            #{t.id} · {actors[t.actor]} · Chờ duyệt
-                          </small>
-                        </span>
-                        <ChevronRight size={16} />
-                      </button>
-                    ))
-                  ) : (
-                    <p className="sc-ok">
-                      <CheckCircle2 size={18} /> Không có phiếu chờ trong phạm
-                      vi xem.
-                    </p>
-                  )}
-                  <h3>Thử tình huống đầu tiên</h3>
-                  <p>
-                    Chọn vai Kế toán, chạy thử hạn mức và gửi phiếu. Đổi sang
-                    Giám đốc để xem khác biệt và quyết định.
-                  </p>
-                  <button className="sc-primary" onClick={() => go("audit")}>
-                    Mở sổ phê duyệt <ArrowRight size={16} />
-                  </button>
-                </article>
-              </div>
-            </>
+            <Overview book={book} pending={pending} checks={checks} crm={crm} />
           )}
           {id === "company" && (
             <>
-              <article>
-                <h2>{(crm && company?.name) || "VinaKIN Group"}</h2>
-                <p>3 showroom · Hà Nội, Đà Nẵng, TP.HCM</p>
-                <p>2 kho · Hà Nội và TP.HCM</p>
-                {director && (
-                  <>
-                    <p>
-                      {company?.address || "Chưa có địa chỉ mẫu"} · Mẫu in v
-                      {companyVersion}
-                    </p>
-                    <a className="sc-primary" href={sales("company")}>
-                      Hồ sơ công ty và logo <ArrowRight size={16} />
-                    </a>
-                    <a className="sc-row" href="#prints/review">
-                      Tác động tới báo giá và đơn hàng <ArrowRight size={16} />
-                    </a>
-                  </>
-                )}
-              </article>
+              <div className="sc-overgrid">
+                <article>
+                  <h2>{(crm && company?.name) || "VinaKIN Group"}</h2>
+                  <p>3 showroom · Hà Nội, Đà Nẵng, TP.HCM</p>
+                  <p>2 kho · Hà Nội và TP.HCM</p>
+                  {director && (
+                    <>
+                      <p>
+                        {company?.address || "Chưa có địa chỉ mẫu"} · Mẫu in v
+                        {companyVersion}
+                      </p>
+                      <a className="sc-primary" href={sales("company")}>
+                        Hồ sơ công ty và logo <ArrowRight size={16} />
+                      </a>
+                      <a className="sc-row" href="#prints/review">
+                        Tác động tới báo giá và đơn hàng{" "}
+                        <ArrowRight size={16} />
+                      </a>
+                    </>
+                  )}
+                </article>
+                <NetworkMap />
+              </div>
               {["finance", "director"].includes(actor) && (
                 <Policies {...ctx} start="bank" />
               )}
             </>
           )}
-          {id === "org" && <Organisation {...ctx} />}
+          {id === "org" && <Organisation {...ctx} siteId={ruleKey} />}
           {id === "roles" && (
             <>
               <Entitlements {...ctx} />
