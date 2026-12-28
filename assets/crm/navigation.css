@@ -610,6 +610,19 @@ button.vk-switch:focus-visible {
   color: #597086;
   opacity: 1;
 }
+#vk-picker .vh-home-link {
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--pick-selected);
+  color: var(--pick-active);
+}
+#vk-picker .vh-home-link:hover {
+  background: #dce9f8;
+}
 #vk-picker .vk-close {
   justify-content: center;
   width: 40px;
@@ -795,7 +808,8 @@ button.vk-switch:focus-visible {
   width: 100%;
   gap: 10px;
   padding: 7px 8px;
-  min-height: 54px;
+  /* Giữ nút trang hiện tại cao bằng liên kết, kể cả khi Chat và CRM áp mốc 40px cho nút. */
+  min-height: var(--pick-row-height, 54px) !important;
   position: relative;
 }
 #vk-picker .vk-app[aria-current] {
@@ -873,6 +887,13 @@ button.vk-switch:focus-visible {
   #vk-picker .vk-find input {
     font-size: 16px;
   }
+  #vk-picker .vh-home-link {
+    width: 44px;
+    padding: 0;
+  }
+  #vk-picker .vh-home-link span {
+    display: none;
+  }
   #vk-picker .vk-pins {
     gap: 5px;
   }
@@ -908,7 +929,7 @@ button.vk-switch:focus-visible {
   #vk-picker .vk-app {
     padding: 6px 4px;
     gap: 6px;
-    min-height: 52px;
+    --pick-row-height: 52px;
   }
   #vk-picker .vk-app-label :is(b, strong) {
     font-size: 12.5px;

@@ -3,6 +3,7 @@ import {
   CalendarClock,
   Check,
   ContactRound,
+  House,
   Megaphone,
   MessagesSquare,
   Pin,
@@ -186,6 +187,17 @@ export function LauncherMenu({
               maxLength={80}
             />
           </label>
+          {previews && !home && (
+            <a
+              className="vh-home-link"
+              href={portable ? "home.html" : "/home"}
+              aria-label="VinaKIN HOME · Trang cá nhân"
+              title="VinaKIN HOME · Trang cá nhân"
+            >
+              <House size={17} aria-hidden />
+              <span>HOME</span>
+            </a>
+          )}
           <button
             className="vk-close"
             type="button"
@@ -213,7 +225,6 @@ export function LauncherMenu({
         </section>
       </section>
       <section className="vk-directory" aria-label="Danh sách ứng dụng">
-        {previews && !home && <a className="vh-home-link" href={portable?"home.html":"/home"}>VinaKIN HOME <span>Trang cá nhân →</span></a>}
         <section className="vk-app-group" aria-label="Ứng dụng chính">
           <p>Ứng dụng chính</p>
           {main.map((app) => item(app))}

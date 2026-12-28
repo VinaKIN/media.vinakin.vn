@@ -166,8 +166,7 @@
 .vh textarea::placeholder {
   color: var(--muted);
 }
-.vh :is(button, a, input, select, textarea):focus-visible,
-#vk-picker .vh-home-link:focus-visible {
+.vh :is(button, a, input, select, textarea):focus-visible {
   outline: 3px solid #4686ee;
   outline-offset: -2px;
 }
@@ -240,22 +239,6 @@
 }
 .vh .vh-line small {
   margin-top: 4px;
-}
-#vk-picker a.vh-home-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #115ccb;
-  color: white;
-  font-size: 15px;
-  font-weight: bold;
-  padding: 11px 14px;
-  border-radius: 10px;
-  margin-bottom: 9px;
-}
-#vk-picker .vh-home-link span {
-  font-size: 13px;
-  font-weight: 500;
 }
 body:has(.vh-home) {
   margin: 0;

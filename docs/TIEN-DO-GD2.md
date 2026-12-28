@@ -421,3 +421,8 @@ Việc theo dõi tự sinh dùng ngày duyệt làm hạn minh họa. Ưu tiên 
 - Bổ sung hướng dẫn, tách ô hỏi riêng, giữ bản nháp và chặn lệnh trợ lý chưa gõ xong. Ô trả lời đại lý ghi rõ người nhận. Cảnh báo trước khi xác nhận dựa vào mã, từ khóa và thông tin phiên bản.
 - Tìm hồ sơ từ Chat, xem các giao dịch và dư nợ theo quyền. Bàn giao dùng ghi chú CRM và nhật ký cũ. Có lịch nhắc từ lời hẹn, hàng chờ giữ vị trí và báo cáo cuối ngày mở theo từng nhóm.
 - [Hướng dẫn và giới hạn](HOME-CHAT.md). Kiểm thử bổ sung tại `tests/chat-guided.test.ts` và `tests/browser/chat-guided.test.mjs`. Phạm vi là bản thử cục bộ. Không đổi phân quyền, số liệu gốc, kết nối ngoài hay cơ sở dữ liệu máy chủ.
+
+## Menu chín ô · 28/12/2026
+
+- Mở menu từ Thông tin nhân sự. Bốn ô ghim nằm trên hai cột **Ứng dụng chính** và **Nhân sự & công việc**. Hai lối tắt Workflow ở cuối menu. Dòng đang chọn có dấu tích và cao bằng các dòng khác trên điện thoại.
+- Nút hình ngôi nhà nằm cạnh ô tìm kiếm. Trên máy tính, nút có thêm chữ HOME. Trang HOME và các chế độ không có quyền xem bản thử không hiện nút này. Giữ nguyên thiết lập ghim và đường dẫn. Kiểm thử tại `tests/launcher-layout.test.ts`.
