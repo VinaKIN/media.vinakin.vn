@@ -1,3 +1,169 @@
+.tz-layout,
+.tz-areas,
+.tz-branches,
+.tz-numbers,
+.tz-pickers {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  min-width: 0;
+}
+.tz-layout {
+  grid-template-columns: minmax(295px, 32%) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.tz-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tz-map {
+  position: relative;
+  margin: 14px 0;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle, var(--stroke) 0.7px, transparent 0.8px) 0 0/14px
+      14px,
+    var(--sc-grid);
+}
+.tz-map svg {
+  width: 100%;
+  height: 342px;
+  display: block;
+}
+.tz-map rect {
+  cursor: pointer;
+}
+.sc-main .tz-map button {
+  position: absolute;
+  display: block;
+  text-align: left;
+  font-size: 13px;
+  padding: 7px 10px;
+  border-left: 4px solid var(--sc-bar);
+  box-shadow: 0 5px 12px #143b6412;
+}
+.sc-main .tz-map button:nth-of-type(1) {
+  right: 3%;
+  top: 10%;
+}
+.sc-main .tz-map button:nth-of-type(2) {
+  left: 4%;
+  top: 43%;
+  border-left-color: #0ca993;
+}
+.sc-main .tz-map button:nth-of-type(3) {
+  right: 3%;
+  bottom: 7%;
+  border-left-color: #8857dc;
+}
+.tz-map small,
+.tz-areas small {
+  display: block;
+}
+.tz-branches,
+.tz-pickers {
+  margin-block: 16px;
+}
+.sc-main .tz-branches button,
+.sc-main .tz-areas button,
+.tz-areas > div {
+  width: 100%;
+  display: block;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.sc-main .tz-branches button {
+  padding: 12px 14px;
+  border-top: 3px solid var(--sc-bar);
+}
+.sc-main .tz-branches button:nth-child(2) {
+  border-top-color: #0ca993;
+}
+.sc-main .tz-branches button:nth-child(3) {
+  border-top-color: #8857dc;
+}
+.tz-branches span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
+  margin-top: 6px;
+}
+.tz-branches small {
+  margin-left: auto;
+}
+.tz-branches button > small {
+  display: block;
+  margin-top: 6px;
+}
+.tz-numbers {
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--sc-grid);
+  margin-bottom: 8px;
+}
+.tz-numbers b {
+  display: block;
+  font-size: 16px;
+}
+.tz-areas {
+  gap: 9px;
+  grid-template-columns: repeat(auto-fill, minmax(min(165px, 100%), 1fr));
+}
+.sc-main .tz-areas button,
+.tz-areas > div {
+  padding: 11px 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+}
+.sc-main .tz-areas button[data-free="true"] {
+  border-style: dashed;
+}
+.sc-main .tz-areas [data-free="true"] small {
+  color: var(--sc-alert);
+}
+.tz-areas small {
+  margin-top: 3px;
+}
+@media (max-width: 980px) {
+  .tz-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tz-map svg {
+    height: 252px;
+  }
+}
+@media (max-width: 680px) {
+  .tz-areas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tz-branches {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    margin-block: 12px;
+  }
+  .sc-main .tz-branches button {
+    padding: 8px 11px;
+  }
+  .tz-branches button[aria-pressed="false"] :is(span, small) {
+    display: none;
+  }
+  .tz-numbers {
+    gap: 8px;
+    padding: 10px;
+  }
+  .sc-main .tz-areas button,
+  .tz-areas > div {
+    padding: 9px;
+  }
+  .sc-main .tz-map button {
+    font-size: 12px;
+  }
+}
 .sc-impact {
   margin: 16px 0;
   min-width: 0;

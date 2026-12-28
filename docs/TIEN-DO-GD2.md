@@ -347,3 +347,10 @@ Trong menu 9 ô, bật **Bố cục gọn** để giảm khoảng cách giữa c
 - Trong **Người dùng và phân quyền**, Quản trị thêm vai trò mới, chọn vai trò cơ sở rồi đánh dấu từng quyền. Vai trò mới bắt đầu trống. Có thể gán trực tiếp hoặc qua nhóm. Tài khoản quản trị tách khỏi nghiệp vụ. Đổi sang Giám đốc, mở **Chờ duyệt** để kiểm tra và xác nhận quyền cao. Nếu danh mục đã đổi, trả lại phiếu để lập lại. Vào **Quyền theo chức năng** chọn một tài khoản, một vai trò để xem nguồn cấp. Chỉ ghi lượt thử khi bấm **Ghi nhận lần kiểm tra**.
 - **Bảo mật và nhật ký** có lịch sử, phiên bản trước và sau, lượt kiểm tra theo tài khoản và cấu hình giới hạn truy cập mẫu. **Kết nối và tích hợp** lưu thông số email mẫu, không nhận mật khẩu. **Trung tâm dữ liệu** có thùng rác để kiểm tra liên kết trước khi khôi phục.
 - Dữ liệu giả lưu tại trình duyệt. Các vai trò tùy chỉnh, thư và chính sách truy cập chỉ mô phỏng trong Thiết lập. Chưa cấp tài khoản đăng nhập, gửi thư, đổi quyền máy chủ hoặc thay thế quyền của phân hệ khác.
+
+## Phân vùng kinh doanh trong Thiết lập
+
+- Tại `settings.html#org/territories`, Giám đốc chọn Bắc, Trung hoặc Nam trên sơ đồ minh họa, chọn tỉnh/thành rồi giao đầu mối hoặc nhập xã/phường để chia nhỏ. Phân công cấp xã được ưu tiên. Mục Chưa giao giúp rà địa bàn còn trống. Tên xã/phường nhập tay, chưa đối chiếu địa giới.
+- Tại `#roles/regional`, Quản trị chọn tài khoản quản lý mẫu đang hoạt động, đội chi tiết, miền và chỉ số. Giám đốc đối chiếu trước và sau, duyệt rồi chọn Xem thử theo quản lý. Để thu hồi, Quản trị bỏ chọn tất cả chỉ số của miền đó và trình lại. Thay đổi tài khoản hoặc vai trò có thể làm quyền đã duyệt tạm dừng.
+- Tại `#org/projects`, Sale chọn khách của mình, nơi thi công, hạng mục và ngày hẹn. Giám đốc kiểm tra đầu mối và duyệt. Đội đích chỉ nhận thông tin công việc trên phiếu mẫu. Đổi địa bàn không chuyển khách và không chuyển doanh số.
+- Bản thử dùng các đội mẫu của CRM và dữ liệu trên trình duyệt. Chưa có đăng nhập theo tài khoản mẫu, cấp quyền trên máy chủ hoặc chuyển việc thật.

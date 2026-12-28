@@ -209,6 +209,11 @@ function Workspace({
   const gaps = checks.filter((item) => item.pending);
 
   const canAudit = director || actor === "admin";
+  const regionPending = canAudit ? (book.territories?.pending.length ?? 0) : 0;
+  const projectPending = director
+    ? (book.territories?.visits.filter((v) => v.stage === "Chờ duyệt").length ??
+      0)
+    : 0;
   const rightsPending = canAudit ? (book.registry?.pending.length ?? 0) : 0;
   const links = [
     ...sections.map(([key, name]) => ({
@@ -302,7 +307,10 @@ function Workspace({
     >
       <Symbol size={18} />
       {label}
-      {key === "roles" && rightsPending > 0 && <small>{rightsPending}</small>}
+      {key === "roles" && rightsPending + regionPending > 0 && (
+        <small>{rightsPending + regionPending}</small>
+      )}
+      {key === "org" && projectPending > 0 && <small>{projectPending}</small>}
       {key === "audit" && pending.length > 0 && <small>{pending.length}</small>}
     </a>
   ));
@@ -321,11 +329,27 @@ function Workspace({
           bell={
             <HeaderPanel
               title="Thông báo"
-              count={pending.length + gaps.length + rightsPending}
+              count={
+                pending.length +
+                gaps.length +
+                rightsPending +
+                regionPending +
+                projectPending
+              }
             >
               <p>
                 {pending.length} phiếu chờ · {gaps.length} mục cần đối soát
               </p>
+              {regionPending > 0 && (
+                <a href="#roles/regional">
+                  {regionPending} đề nghị quyền xem miền
+                </a>
+              )}
+              {projectPending > 0 && (
+                <a href="#org/projects">
+                  {projectPending} công trình chờ duyệt
+                </a>
+              )}
               {rightsPending > 0 && (
                 <a href="#roles/pending">
                   {rightsPending} phiếu quyền chờ xác nhận

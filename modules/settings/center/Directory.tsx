@@ -29,11 +29,14 @@ import {
   type Registry,
 } from "../logic/registry";
 import { Matrix, RecordForm, differences } from "./RecordForm";
+import { Territories } from "./Territories";
 import { Changes } from "./Editor";
 
 const tabs: Record<string, Record<string, string>> = {
   org: {
     "": "Sơ đồ và địa điểm",
+    territories: "Phân vùng kinh doanh",
+    projects: "Công trình liên miền",
     unit: "Cơ cấu tổ chức",
     staff: "Nhân viên",
     position: "Vị trí công việc",
@@ -41,6 +44,7 @@ const tabs: Record<string, Record<string, string>> = {
   },
   roles: {
     "": "Người dùng",
+    regional: "Quyền xem theo miền",
     role: "Vai trò",
     group: "Nhóm",
     admins: "Quản trị hệ thống",
@@ -80,7 +84,9 @@ const visible = (a: Actor, page: string, key: string) => {
       key === "unit")
   )
     return !key || key === "trial" || admin(a);
-  if (key === "customers" || key === "products")
+  if (key === "regional") return admin(a) || a === "manager";
+  if (key === "projects") return a === "sale" || a === "director";
+  if (key === "territories" || key === "customers" || key === "products")
     return ["sale", "manager", "director"].includes(a);
   if (
     [
@@ -697,6 +703,10 @@ export function Directory({
             href={"#" + page + (k ? "/" + k : "")}
           >
             {title}
+            {k === "regional" &&
+              admin(who) &&
+              !!ctx.book.territories?.pending.length &&
+              " (" + ctx.book.territories.pending.length + ")"}
             {k === "pending" && reg.pending.length > 0
               ? " (" + reg.pending.length + ")"
               : ""}
@@ -710,6 +720,8 @@ export function Directory({
       return <article>Vai trò này không có quyền xem mục đã chọn.</article>;
     if ((!key && (page !== "roles" || !admin(who))) || key === "trial")
       return children;
+    if (["territories", "regional", "projects"].includes(key))
+      return <Territories ctx={ctx} reg={reg} tab={key} />;
     if (key === "pending") return <Pending reg={reg} ctx={ctx} />;
     if (key === "matrix") return <PermissionCheck reg={reg} ctx={ctx} />;
     if (key === "history" || key === "usage")
