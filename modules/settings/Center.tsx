@@ -58,7 +58,8 @@ import {
 import { Catalog } from "./center/Catalog";
 import { DocumentImpact } from "./center/DocumentImpact";
 import { Overview } from "./center/Overview";
-import { NetworkMap } from "./center/NetworkMap";
+import { Directory, directoryLinks } from "./center/Directory";
+import { CompanyProfile } from "./center/CompanyProfile";
 import { Verification } from "./center/Verification";
 import { reviewScope, scopes } from "./logic/impact";
 
@@ -208,17 +209,19 @@ function Workspace({
   const gaps = checks.filter((item) => item.pending);
 
   const canAudit = director || actor === "admin";
+  const rightsPending = canAudit ? (book.registry?.pending.length ?? 0) : 0;
   const links = [
     ...sections.map(([key, name]) => ({
       name,
       href: "#" + key,
       info: "Hệ thống",
     })),
+    ...directoryLinks(actor),
     ...pages.map((p) => ({ name: p.name, href: sales(p.key), info: p.info })),
   ];
-  const results = links.filter((x) =>
-    searchApp(x.name + " " + x.info).includes(searchApp(query)),
-  );
+  const results = links
+    .filter((x) => searchApp(x.name + " " + x.info).includes(searchApp(query)))
+    .filter((x, i, rows) => rows.findIndex((row) => row.href === x.href) === i);
   const go = (key: string, rule?: Rule) => {
     location.hash = key + (rule ? "/" + rule : "");
     say("");
@@ -299,6 +302,7 @@ function Workspace({
     >
       <Symbol size={18} />
       {label}
+      {key === "roles" && rightsPending > 0 && <small>{rightsPending}</small>}
       {key === "audit" && pending.length > 0 && <small>{pending.length}</small>}
     </a>
   ));
@@ -315,10 +319,18 @@ function Workspace({
           toggle={toggle}
           search={{ label: "Tìm thiết lập…", run: open }}
           bell={
-            <HeaderPanel title="Thông báo" count={pending.length + gaps.length}>
+            <HeaderPanel
+              title="Thông báo"
+              count={pending.length + gaps.length + rightsPending}
+            >
               <p>
                 {pending.length} phiếu chờ · {gaps.length} mục cần đối soát
               </p>
+              {rightsPending > 0 && (
+                <a href="#roles/pending">
+                  {rightsPending} phiếu quyền chờ xác nhận
+                </a>
+              )}
               <a href="#audit">Xem nhật ký và phê duyệt</a>
             </HeaderPanel>
           }
@@ -398,129 +410,117 @@ function Workspace({
           </div>
         )}
         <div className="sc-content" key={path}>
-          {id === "overview" && (
-            <Overview book={book} pending={pending} checks={checks} crm={crm} />
-          )}
-          {id === "company" && (
-            <>
-              <div className="sc-overgrid">
-                <article>
-                  <h2>{(crm && company?.name) || "VinaKIN Group"}</h2>
-                  <p>3 showroom · Hà Nội, Đà Nẵng, TP.HCM</p>
-                  <p>2 kho · Hà Nội và TP.HCM</p>
-                  {director && (
-                    <>
-                      <p>
-                        {company?.address || "Chưa có địa chỉ mẫu"} · Mẫu in v
-                        {companyVersion}
-                      </p>
-                      <a className="sc-primary" href={sales("company")}>
-                        Hồ sơ công ty và logo <ArrowRight size={16} />
-                      </a>
-                      <a className="sc-row" href="#prints/review">
-                        Tác động tới báo giá và đơn hàng{" "}
-                        <ArrowRight size={16} />
-                      </a>
-                    </>
-                  )}
-                </article>
-                <NetworkMap />
-              </div>
-              {["finance", "director"].includes(actor) && (
-                <Policies {...ctx} start="bank" />
-              )}
-            </>
-          )}
-          {id === "org" && <Organisation {...ctx} siteId={ruleKey} />}
-          {id === "roles" && (
-            <>
-              <Entitlements {...ctx} />
-              {canAudit && <Policies {...ctx} start="team" />}
-            </>
-          )}
-          {id === "catalog" && (
-            <>
-              <Warehouse {...ctx} />
-              {(actor === "warehouse" || director) && (
-                <Policies {...ctx} start="kerf" />
-              )}
-              <Catalog {...ctx} compact />
-            </>
-          )}
-          {id === "sales" && (
-            <Policies
-              {...ctx}
-              start={rule === "deal" || rule === "days" ? rule : "credit"}
-            />
-          )}
-          {id === "flow" && <Pipeline {...ctx} />}
-          {id === "prints" && (
-            <article>
-              <h2>Mẫu in công ty · v{companyVersion}</h2>
-              {crm ? (
-                <>
-                  <p>
-                    {company?.name || "VinaKIN Group"} ·{" "}
-                    {company?.address || "Chưa khai báo địa chỉ"}
-                  </p>
-                  <DocumentImpact initial={ruleKey} />
-                  <p>
-                    Thông tin công ty được lưu khi gửi báo giá hoặc xác nhận
-                    đơn. Bản nháp dùng thông tin hiện hành.
-                  </p>
-                </>
-              ) : (
-                <p>
-                  Chọn vai trò CRM để đối chiếu chứng từ trong phạm vi được xem.
-                </p>
-              )}
-            </article>
-          )}
-          {id === "data" && <Catalog {...ctx} />}
-          {id === "links" && <Connections {...ctx} />}
-          {id === "audit" && (
-            <>
-              {review}
-              <Verification {...ctx} />
+          <Directory ctx={ctx} page={id} tab={ruleKey}>
+            {id === "overview" && (
+              <Overview
+                book={book}
+                pending={pending}
+                checks={checks}
+                crm={crm}
+              />
+            )}
+            {id === "company" && (
+              <>
+                <CompanyProfile {...ctx} />
+                {["finance", "director"].includes(actor) && (
+                  <Policies {...ctx} start="bank" />
+                )}
+              </>
+            )}
+            {id === "org" && <Organisation {...ctx} siteId={ruleKey} />}
+            {id === "roles" && (
+              <>
+                {(!canAudit || ruleKey === "trial") && (
+                  <Entitlements {...ctx} />
+                )}
+                {canAudit && <Policies {...ctx} start="team" />}
+              </>
+            )}
+            {id === "catalog" && (
+              <>
+                <Warehouse {...ctx} />
+                {(actor === "warehouse" || director) && (
+                  <Policies {...ctx} start="kerf" />
+                )}
+                <Catalog {...ctx} compact />
+              </>
+            )}
+            {id === "sales" && (
+              <Policies
+                {...ctx}
+                start={rule === "deal" || rule === "days" ? rule : "credit"}
+              />
+            )}
+            {id === "flow" && <Pipeline {...ctx} />}
+            {id === "prints" && (
               <article>
-                <h2>Nhật ký trên trình duyệt</h2>
-                <p>
-                  Mỗi lần chỉ dùng một vai trò. Quyền và thiết bị thật giữ
-                  nguyên.
-                </p>
-                {book.journal
-                  .filter((x) => canAudit || x.by === actor)
-                  .map((x, i) => (
-                    <div key={i} className="sc-row">
-                      <span>
-                        {x.text}
-                        <small>
-                          {actors[x.by]} ·{" "}
-                          {new Date(x.at).toLocaleString("vi-VN")}
-                        </small>
-                      </span>
-                    </div>
-                  ))}
+                <h2>Mẫu in công ty · v{companyVersion}</h2>
+                {crm ? (
+                  <>
+                    <p>
+                      {company?.name || "VinaKIN Group"} ·{" "}
+                      {company?.address || "Chưa khai báo địa chỉ"}
+                    </p>
+                    <DocumentImpact initial={ruleKey} />
+                    <p>
+                      Thông tin công ty được lưu khi gửi báo giá hoặc xác nhận
+                      đơn. Bản nháp dùng thông tin hiện hành.
+                    </p>
+                  </>
+                ) : (
+                  <p>
+                    Chọn vai trò CRM để đối chiếu chứng từ trong phạm vi được
+                    xem.
+                  </p>
+                )}
               </article>
-            </>
-          )}
-          {id === "ai" && <Assistant {...ctx} />}
-          {!!relatedPages.length && (
-            <article>
-              <h2>Thiết lập trong CRM</h2>
-              <div className="sc-links">
-                {relatedPages.map((p) => (
-                  <a className="sc-row" key={p.key} href={sales(p.key)}>
-                    <span>
-                      {p.name}
-                      <small>{p.info}</small>
-                    </span>
-                    <ArrowRight size={16} />
-                  </a>
-                ))}
-              </div>
-            </article>
-          )}
+            )}
+            {id === "data" && <Catalog {...ctx} />}
+            {id === "links" && <Connections {...ctx} />}
+            {id === "audit" && (
+              <>
+                {review}
+                <Verification {...ctx} />
+                <article>
+                  <h2>Nhật ký trên trình duyệt</h2>
+                  <p>
+                    Mỗi lần chỉ dùng một vai trò. Quyền và thiết bị thật giữ
+                    nguyên.
+                  </p>
+                  {book.journal
+                    .filter((x) => canAudit || x.by === actor)
+                    .map((x, i) => (
+                      <div key={i} className="sc-row">
+                        <span>
+                          {x.text}
+                          <small>
+                            {actors[x.by]} ·{" "}
+                            {new Date(x.at).toLocaleString("vi-VN")}
+                          </small>
+                        </span>
+                      </div>
+                    ))}
+                </article>
+              </>
+            )}
+            {id === "ai" && <Assistant {...ctx} />}
+            {!!relatedPages.length && (
+              <article>
+                <h2>Thiết lập trong CRM</h2>
+                <div className="sc-links">
+                  {relatedPages.map((p) => (
+                    <a className="sc-row" key={p.key} href={sales(p.key)}>
+                      <span>
+                        {p.name}
+                        <small>{p.info}</small>
+                      </span>
+                      <ArrowRight size={16} />
+                    </a>
+                  ))}
+                </div>
+              </article>
+            )}
+          </Directory>
           <footer>
             Chỉ dùng dữ liệu giả định. Mô phỏng lưu trong trình duyệt. Không
             nhập thông tin thật.

@@ -108,17 +108,21 @@
     font-size: 18px;
   }
   .sc-main .sc-impact-tools {
-    display:grid;
-    grid-template-columns: repeat(2,minmax(0,1fr));
-    gap:8px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
-  .sc-main .sc-impact-tools label { grid-column:1/-1 }
+  .sc-main .sc-impact-tools label {
+    grid-column: 1/-1;
+  }
   .sc-main .sc-impact-tools select {
-    width:100%;
-    min-width:0;
-    padding-inline:6px;
+    width: 100%;
+    min-width: 0;
+    padding-inline: 6px;
   }
-  .sc-main .sc-impact-tools button {width:100%}
+  .sc-main .sc-impact-tools button {
+    width: 100%;
+  }
   .sc-main .sc-impact .sc-row {
     gap: 8px;
     font-size: 13px;
@@ -128,6 +132,461 @@
   }
   .sc-main .sc-impact .sc-row small {
     font-size: 12px;
+  }
+}
+.sc-main .vk-facts > div {
+  display: block;
+  min-width: 0;
+  border-bottom: 0;
+}
+.sc-main .vk-facts dd {
+  text-align: left;
+  margin: 4px 0 0;
+}
+.sc-main .vk-tools a.sc-row {
+  width: auto;
+  display: inline-flex;
+  gap: 8px;
+  justify-content: flex-start;
+  border: 0;
+  padding: 0 6px;
+  color: var(--blue);
+}
+.sc-main .vk-tools a.sc-row svg {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  background: transparent;
+}
+.sc-main .vk-tools .sc-primary svg {
+  flex-shrink: 0;
+}
+.sc-main .vk-tabs a[aria-current] {
+  box-shadow: none;
+  border-radius: 0;
+  background: transparent;
+}
+.sc-main .vk-brand,
+.sc-main .vk-brand h2 {
+  overflow-wrap: anywhere;
+}
+.sc-main .vk-editor label > input[type="checkbox"] {
+  padding: 0;
+}
+@media (max-width: 680px) {
+  .sc-main .vk-facts {
+    gap: 0 10px;
+  }
+  .vk-editor .vk-bottom .vk-tools {
+    gap: 6px;
+  }
+  .sc-main .vk-editor .vk-bottom button {
+    padding: 6px 10px;
+  }
+}
+
+/* Hồ sơ doanh nghiệp, danh mục và phân quyền. */
+.sc-main .vk-tabs,
+.sc-main .vk-bar,
+.sc-main .vk-tools,
+.sc-main .vk-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.sc-main .vk-tabs {
+  gap: 4px 18px;
+  border-bottom: 1px solid var(--stroke);
+  margin: -8px 0 0;
+}
+.sc-main .vk-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 550;
+  padding: 6px 2px;
+  color: var(--shade);
+  border-bottom: 3px solid transparent;
+  text-decoration: none;
+}
+.sc-main .vk-tabs a:is(:hover, [aria-current]) {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.sc-main .vk-bar {
+  justify-content: space-between;
+}
+.sc-main .vk-brand {
+  gap: 16px;
+  flex: 1 1 320px;
+  flex-wrap: nowrap;
+}
+.sc-main .vk-brand h2 {
+  font-size: 21px;
+  margin-bottom: 4px;
+}
+.vk-brand > div:last-child {
+  min-width: 0;
+}
+.sc-main .vk-mark {
+  display: grid;
+  place-items: center;
+  background: white;
+  color: #155dcc;
+  width: 60px;
+  height: 60px;
+  flex: none;
+  border: 1px solid #d3e3fb;
+  border-radius: 16px;
+  box-shadow: 0 5px 18px #1b4d8814;
+}
+.vk-mark img {
+  width: 40px;
+}
+.sc-main .vk-profile {
+  background: linear-gradient(115deg, var(--tint), var(--sheet) 72%);
+  padding: 22px 24px;
+}
+.vk-progress {
+  margin-top: 8px;
+  background: var(--stroke);
+  border-radius: 8px;
+  height: 5px;
+  max-width: 340px;
+}
+.vk-progress i {
+  display: block;
+  border-radius: inherit;
+  height: 100%;
+  background: linear-gradient(90deg, #3372ed, #1ab3a4);
+}
+.vk-grid,
+.vk-inputs,
+.vk-facts,
+.vk-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+.vk-facts {
+  margin: 0;
+  gap: 0 18px;
+}
+.vk-facts div {
+  padding: 12px 0;
+  border-top: 1px solid var(--stroke);
+}
+.vk-facts div:first-child {
+  grid-column: 1/-1;
+}
+.vk-facts dt,
+.sc-main .vk-facts dd small {
+  color: var(--shade);
+  font-size: 13px;
+}
+.vk-facts dd {
+  margin: 5px 0 0;
+  font-size: 15px;
+  font-weight: 550;
+}
+.sc-main .vk-panel > p {
+  font-size: 14px;
+  max-width: 86ch;
+}
+.vk-filter {
+  margin: 14px 0;
+}
+.sc-main .vk-filter input {
+  width: min(100%, 360px);
+}
+.vk-filter small {
+  margin-left: auto;
+}
+.vk-scroll {
+  max-width: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  margin-block: 14px;
+  max-height: 62vh;
+}
+.sc-main .vk-table {
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 400;
+  margin: 0;
+  line-height: 1.45;
+  text-align: left;
+}
+.sc-main .vk-table :is(td, th) {
+  border: 0;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--stroke);
+  padding: 10px 14px;
+  vertical-align: middle;
+  text-align: left;
+  min-width: 120px;
+  max-width: 320px;
+}
+.sc-main .vk-table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 190px;
+  box-shadow: 1px 0 var(--stroke);
+  font-weight: 600;
+}
+.sc-main .vk-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--sc-grid);
+  font-size: 13px;
+  padding-block: 2px;
+  color: var(--shade);
+}
+.sc-main .vk-table thead th:first-child {
+  z-index: 3;
+}
+.sc-main .vk-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.sc-main .vk-table tbody tr:hover > * {
+  background: var(--sc-grid);
+}
+.sc-main .vk-table th :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  white-space: normal;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.sc-main .vk-table thead th button {
+  color: inherit;
+  font-size: 13px;
+}
+.sc-main .vk-table th small {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+.vk-table th svg {
+  flex: none;
+}
+.sc-main .vk-table.vk-matrix :is(td, th):not(:first-child) {
+  min-width: 74px;
+  padding: 0 6px;
+  text-align: center;
+}
+.sc-main .vk-matrix thead th {
+  height: 42px;
+}
+.sc-main .vk-matrix label {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+}
+.sc-main .vk-matrix input[type="checkbox"],
+.sc-main .vk-checks input[type="checkbox"] {
+  margin: 0;
+  min-height: 18px;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.sc-main :is(.vk-checks, .vk-matrix) input:checked:disabled {
+  opacity: 1;
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.sc-main .vk-editor {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  border: 1px solid var(--stroke);
+  border-radius: 18px;
+  box-shadow: 0 30px 80px #0015364f;
+  width: min(860px, 96vw);
+  max-width: none;
+  max-height: 94dvh;
+  padding: 0;
+  background: var(--sheet);
+  color: var(--fg);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.vk-editor::backdrop {
+  background: #051d42a1;
+  backdrop-filter: blur(3px);
+}
+body:has(.vk-editor[open]) {
+  overflow: hidden;
+}
+.sc-main .vk-editor form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  max-height: 93dvh;
+}
+.vk-editor .vk-bar,
+.vk-editor .vk-bottom {
+  flex: none;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--stroke);
+}
+.vk-editor .vk-bottom {
+  border-top: 1px solid var(--stroke);
+  border-bottom: none;
+}
+.vk-bottom .vk-tools {
+  justify-content: flex-end;
+}
+.sc-main .vk-editor .vk-body {
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 22px 22px;
+  overscroll-behavior: contain;
+}
+.vk-editor .vk-body > p {
+  font-size: 14px;
+}
+.sc-main .vk-editor fieldset {
+  margin: 16px 0 0;
+  padding: 16px;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  min-width: 0;
+}
+.sc-main .vk-editor legend {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--blue);
+  padding: 0 6px;
+}
+.sc-main .vk-editor .vk-unbox {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.vk-checks {
+  gap: 4px 14px;
+  max-height: 265px;
+  overflow: auto;
+}
+.sc-main .vk-checks label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--stroke);
+  cursor: pointer;
+}
+.vk-checks small {
+  margin-left: auto;
+}
+.vk-diff {
+  margin: 18px 0;
+}
+.vk-diff > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1fr 16px 1fr;
+  gap: 10px;
+  border-bottom: 1px solid var(--stroke);
+  padding: 12px 0;
+  font-size: 14px;
+}
+.vk-diff span {
+  color: var(--shade);
+}
+.vk-diff div b {
+  color: var(--sc-good);
+}
+@media (max-width: 1120px) {
+  .vk-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .sc-main .vk-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 16px;
+    scrollbar-width: thin;
+  }
+  .sc-main .vk-tabs a {
+    flex: none;
+  }
+  .sc-main .vk-profile {
+    padding: 16px;
+  }
+  .sc-main .vk-brand h2 {
+    font-size: 17px;
+  }
+  .vk-inputs,
+  .vk-checks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sc-main .vk-table th:first-child {
+    min-width: 136px;
+    max-width: 148px;
+  }
+  .sc-main .vk-table :is(td, th) {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .sc-main .vk-editor {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .sc-main .vk-editor form {
+    height: 100%;
+    max-height: 100dvh;
+  }
+  .vk-editor .vk-body {
+    flex: 1;
+  }
+  .vk-editor .vk-bar,
+  .vk-editor .vk-bottom,
+  .sc-main .vk-editor .vk-body {
+    padding: 12px;
+  }
+  .vk-bottom {
+    padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  }
+  .sc-main .vk-editor fieldset {
+    padding: 12px;
+  }
+  .vk-diff > div {
+    grid-template-columns: 1fr 16px 1fr;
+  }
+  .vk-diff strong {
+    grid-column: 1/-1;
+  }
+  .vk-checks label {
+    flex-wrap: wrap;
   }
 }
 .shell.sc {
@@ -426,8 +885,8 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .sc-main .sc-stats > a {
-  display:flex;
-  align-items:center;
+  display: flex;
+  align-items: center;
   width: 100%;
   justify-content: flex-start;
   font-size: 13px;
@@ -593,7 +1052,6 @@
   padding: 12px 0;
 }
 @media (max-width: 1180px) {
-
   .shell.sc {
     grid-template-columns: 245px minmax(0, 1fr);
   }

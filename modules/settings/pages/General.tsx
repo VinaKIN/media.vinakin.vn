@@ -68,6 +68,7 @@ export function Company() {
           onClose={() => show(false)}
           onSave={(f) => {
             const company = {
+              ...c,
               ...Object.fromEntries(
                 companyFields.map(([k]) => [k, k === "bank" ? c?.bank ?? "" : read(f, k)]),
               ),

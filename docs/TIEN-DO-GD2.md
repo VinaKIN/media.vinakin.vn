@@ -339,3 +339,11 @@ Trong menu 9 ô, bật **Bố cục gọn** để giảm khoảng cách giữa c
 - Trong Biểu mẫu và chứng từ, chọn mã hoặc ngày để sắp xếp. Lọc theo loại, tháng và phiên bản rồi mở mã trong tab mới. Thẻ tác động ở đầu bảng tính trên toàn bộ phạm vi được xem. Chọn thẻ để bắt đầu lọc lại theo nhóm đó.
 - Bấm tên mục trong bảng đối soát để đến đúng phiên bản cần kiểm tra. Chọn tên thành phố trên sơ đồ để mở đội tại showroom. Sơ đồ minh họa mạng lưới, không thu vị trí thiết bị.
 - Trong Thông tin nhân sự, danh sách nhiệm vụ và Bảng lương, mở **Biểu đồ theo bộ phận**. Biểu đồ đếm kết quả tìm kiếm theo trạng thái trong phạm vi được phép. Bấm thanh để lọc bảng theo bộ phận, bấm lần nữa để bỏ chọn. Biểu đồ lương chỉ đếm số phiếu.
+
+## Hồ sơ doanh nghiệp và quyền sử dụng trên bản thử
+
+- Vào **Thiết lập → Doanh nghiệp** với vai trò Giám đốc. Bấm **Chỉnh sửa**, chọn **Điền mẫu vào ô trống** nếu cần. Xem các trường thay đổi, số báo giá và đơn hàng bị ảnh hưởng trước khi lưu. Hồ sơ dùng chung với CRM. Chứng từ đã phát hành giữ phiên bản cũ. Tài khoản nhận tiền có quy trình riêng.
+- Trong **Tổ chức và nhân sự**, mở hồ sơ gốc bằng mã. Chọn **Quản trị hệ thống** để khai báo đơn vị, vị trí và người dùng mẫu. Chỉ ghi mã nhân viên có trong Thông tin nhân sự. Chọn Giám đốc để xem hồ sơ gốc, đối chiếu danh sách khách và hàng hóa hoặc thêm nhóm trong **Danh mục dùng chung**. Mã liên kết của nhóm chỉ dùng đối chiếu tại Thiết lập.
+- Trong **Người dùng và phân quyền**, Quản trị thêm vai trò mới, chọn vai trò cơ sở rồi đánh dấu từng quyền. Vai trò mới bắt đầu trống. Có thể gán trực tiếp hoặc qua nhóm. Tài khoản quản trị tách khỏi nghiệp vụ. Đổi sang Giám đốc, mở **Chờ duyệt** để kiểm tra và xác nhận quyền cao. Nếu danh mục đã đổi, trả lại phiếu để lập lại. Vào **Quyền theo chức năng** chọn một tài khoản, một vai trò để xem nguồn cấp. Chỉ ghi lượt thử khi bấm **Ghi nhận lần kiểm tra**.
+- **Bảo mật và nhật ký** có lịch sử, phiên bản trước và sau, lượt kiểm tra theo tài khoản và cấu hình giới hạn truy cập mẫu. **Kết nối và tích hợp** lưu thông số email mẫu, không nhận mật khẩu. **Trung tâm dữ liệu** có thùng rác để kiểm tra liên kết trước khi khôi phục.
+- Dữ liệu giả lưu tại trình duyệt. Các vai trò tùy chỉnh, thư và chính sách truy cập chỉ mô phỏng trong Thiết lập. Chưa cấp tài khoản đăng nhập, gửi thư, đổi quyền máy chủ hoặc thay thế quyền của phân hệ khác.

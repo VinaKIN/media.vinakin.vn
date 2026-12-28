@@ -288,6 +288,11 @@ export type ImportRun = z.infer<typeof importRun>;
 const stationery = z.object({
   name: text, address: text, taxId: text, phone: text, email: text,
   bank: text, footer: text, logo: z.boolean().optional(),
+  profile: z.object({
+    short: text, business: text, founded: text, registration: text,
+    issued: text, place: text, representative: text, title: text,
+    city: text, district: text, ward: text, fax: text, website: text,
+  }).optional(),
 });
 export const entity = z.strictObject({
   kind: z.enum(kinds),
