@@ -1,9 +1,15 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync as writeNormal } from "node:fs";
+import { writeV5 } from "./preview-v5";
 import { buildSync } from "esbuild";
 import { themeBoot } from "../components/crm/theme";
 import { createHash } from "node:crypto";
 import { LauncherButton, LauncherMenu } from "../components/crm/Launcher";
+const previewV5 = process.env.VK_PREVIEW_V5 === "1";
+function writeFileSync(file: string, html: string) {
+  if (!previewV5) writeNormal(file, html);
+  writeV5(file, html);
+}
 
 // Both entry points use the same controls. Only replace delimited fragments in Marketing.
 const original = readFileSync("index.html", "utf8");
@@ -92,7 +98,8 @@ const chat = standalone("scripts/chat.tsx", "VINAKIN CHAT", [
   "app/chat-rooms.css",
   "app/suite-guides.css",
 ]);
-if (original !== updated) writeFileSync("index.html", updated);
+if (previewV5 || original !== updated) writeFileSync("index.html", updated);
+else writeV5("index.html", updated);
 writeFileSync("home.html",standalone("scripts/home.tsx","VinaKIN HOME",[]));
 writeFileSync("business.html", html);
 writeFileSync("chat.html", chat);
