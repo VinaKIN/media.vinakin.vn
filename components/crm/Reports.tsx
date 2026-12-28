@@ -59,6 +59,7 @@ export function Header() {
     slug = m.slug,
     { data, f } = useBoard();
   if (slug === "crm-workspace") return null;
+  if (m.params.full && m.params.view && ["customer","deal"].includes(m.db[m.params.view]?.kind)) return null;
   const page = menu.find((x) => x.slug === slug)!;
   const kind = Object.entries(route).find(([, value]) => value === slug)?.[0];
   const count = Object.values(m.db).filter((x) => x.kind === kind).length;

@@ -1,0 +1,126 @@
+// Giải nghĩa chỉ số và thuật ngữ, không áp đặt ngưỡng hay chính sách bán hàng.
+export const glossary: readonly [string, string][] = [
+  [
+    "Lead",
+    "Khách tiềm năng đã để lại dấu hiệu quan tâm hoặc thông tin liên hệ.",
+  ],
+  ["MQL", "Khách tiềm năng mà Marketing đánh giá đủ điều kiện để bàn giao."],
+  ["SQL", "Khách tiềm năng đã được Kinh doanh xác nhận có nhu cầu phù hợp."],
+  ["CRM", "Hệ thống quản lý quan hệ khách hàng và lịch sử tương tác."],
+  ["B2B", "Giao dịch giữa hai doanh nghiệp."],
+  ["B2C", "Doanh nghiệp bán trực tiếp cho người tiêu dùng."],
+  ["B2B2C", "Doanh nghiệp tiếp cận người dùng cuối qua đối tác như đại lý."],
+  [
+    "Nguồn khách",
+    "Kênh ghi nhận khách, chẳng hạn website, giới thiệu hoặc mạng xã hội.",
+  ],
+  [
+    "Điểm chạm",
+    "Một lần khách tiếp xúc với thương hiệu, từ xem bài đến gọi tư vấn.",
+  ],
+  [
+    "Chân dung khách hàng",
+    "Mô tả nhóm khách theo nhu cầu, bối cảnh và cách ra quyết định.",
+  ],
+  ["Phân khúc", "Nhóm khách có đặc điểm chung cần cách tiếp cận phù hợp."],
+  [
+    "Kiểm tra trùng",
+    "Đối chiếu thông tin để phát hiện hồ sơ có thể thuộc cùng một khách.",
+  ],
+  [
+    "Bàn giao",
+    "Chuyển nhu cầu và thông tin liên hệ cho người tiếp nhận để theo dõi.",
+  ],
+  [
+    "Chăm sóc lại",
+    "Liên hệ lại khi khách đồng ý, theo lịch và nhu cầu đã ghi nhận.",
+  ],
+  ["Cơ hội", "Nhu cầu bán hàng cụ thể có thể theo dõi qua từng bước."],
+  [
+    "Phễu chuyển đổi",
+    "Số khách còn lại ở mỗi bước từ tiếp cận đến kết quả cuối.",
+  ],
+  ["CTA", "Lời kêu gọi hành động, ví dụ đặt lịch xem mẫu."],
+  ["Brief", "Yêu cầu nội dung gồm mục tiêu, đối tượng, thông điệp và đầu ra."],
+  ["Caption", "Phần lời đi kèm ảnh hoặc video khi đăng bài."],
+  ["Hook", "Phần mở đầu thu hút sự chú ý của người xem."],
+  ["Hashtag", "Từ khóa có dấu # giúp nhóm các bài cùng chủ đề."],
+  ["Thumbnail", "Ảnh đại diện xem trước của một video hoặc bài viết."],
+  [
+    "Carousel",
+    "Bài đăng chứa nhiều ảnh hoặc thẻ mà người xem có thể vuốt qua.",
+  ],
+  ["Reels", "Định dạng video ngắn trên Facebook và Instagram."],
+  ["Story", "Nội dung hiển thị trong thời gian giới hạn trên mạng xã hội."],
+  ["Lịch nội dung", "Kế hoạch bài viết theo kênh, chủ đề và thời điểm."],
+  ["Kanban", "Bảng thẻ chia theo trạng thái để theo dõi tiến độ công việc."],
+  [
+    "Checklist",
+    "Danh sách các tiêu chí cần kiểm tra trước khi duyệt hoặc đăng.",
+  ],
+  ["Topic Cluster", "Nhóm bài viết liên kết với nhau quanh một chủ đề chính."],
+  [
+    "SEO",
+    "Tối ưu nội dung và kỹ thuật để trang dễ được tìm thấy qua tìm kiếm tự nhiên.",
+  ],
+  ["Từ khóa", "Cụm từ người dùng có thể nhập vào công cụ tìm kiếm."],
+  [
+    "Landing page",
+    "Trang đích người dùng mở sau khi bấm đường dẫn hoặc quảng cáo.",
+  ],
+  ["Organic", "Lượt tiếp cận tự nhiên, không đến từ phân phối trả phí."],
+  ["Paid media", "Nội dung được phân phối qua các vị trí quảng cáo trả phí."],
+  ["Reach", "Số người hoặc tài khoản khác nhau đã thấy nội dung."],
+  [
+    "Impressions",
+    "Tổng số lần nội dung được hiển thị, có thể lặp lại cùng một người.",
+  ],
+  [
+    "Frequency",
+    "Tần suất trung bình, bằng lượt hiển thị chia cho lượng tiếp cận.",
+  ],
+  ["Engagement", "Các tương tác như bình luận, chia sẻ hoặc bày tỏ cảm xúc."],
+  [
+    "CTR",
+    "Tỷ lệ nhấp, bằng số lượt nhấp chia cho lượt hiển thị, tính theo phần trăm.",
+  ],
+  ["CPC", "Chi phí trung bình cho một lượt nhấp."],
+  ["CPM", "Chi phí cho một nghìn lượt hiển thị quảng cáo."],
+  ["CPL", "Chi phí trung bình để có một khách tiềm năng."],
+  ["CPA", "Chi phí trung bình để có một hành động mục tiêu."],
+  ["CVR", "Tỷ lệ chuyển đổi từ nhóm đầu vào đã chọn sang hành động mục tiêu."],
+  ["ROAS", "Doanh thu quy cho quảng cáo chia cho chi phí quảng cáo."],
+  ["ROI", "Tỷ suất lợi ích ròng so với khoản đầu tư."],
+  ["KPI", "Chỉ số chính dùng để đo mức hoàn thành mục tiêu."],
+  [
+    "UTM",
+    "Tham số gắn vào đường dẫn để biết nguồn, phương tiện và chiến dịch.",
+  ],
+  ["UTM Source", "Nguồn truy cập, chẳng hạn Facebook hoặc Google."],
+  [
+    "UTM Medium",
+    "Loại kênh đưa khách tới trang, chẳng hạn email hoặc quảng cáo.",
+  ],
+  ["UTM Campaign", "Tên chiến dịch trên đường dẫn theo dõi."],
+  [
+    "Pixel",
+    "Đoạn mã ghi nhận sự kiện trên trang theo cấu hình và quyền cho phép.",
+  ],
+  [
+    "Attribution",
+    "Cách phân bổ kết quả cho các nguồn hoặc điểm chạm đã tham gia.",
+  ],
+  ["A/B testing", "So sánh hai phiên bản theo cùng một tiêu chí đánh giá."],
+  ["Fanpage", "Trang đại diện của thương hiệu trên Facebook."],
+  ["Zalo OA", "Tài khoản chính thức của tổ chức trên Zalo."],
+  [
+    "Chatbot",
+    "Chương trình hỗ trợ trả lời hội thoại theo kịch bản hoặc mô hình AI.",
+  ],
+  [
+    "Webhook",
+    "Cơ chế một hệ thống gửi thông báo sự kiện đến địa chỉ nhận đã cấu hình.",
+  ],
+  ["API", "Giao diện để các phần mềm trao đổi dữ liệu theo quy tắc."],
+  ["SLA", "Cam kết mức dịch vụ, chẳng hạn thời hạn phản hồi một yêu cầu."],
+];

@@ -29,6 +29,7 @@ import {
 import { Customize } from "./Customize";
 import { Watching } from "./Watching";
 import { TaskMascot } from "../TaskMascot";
+import { JourneyBoard } from "../JourneyBoard";
 import { WebBlock } from "../web/WebBlock";
 import { linkTo } from "../../../lib/crm/quick-find";
 import { salesBrands } from "../../../lib/crm/sales-model";
@@ -177,6 +178,8 @@ export function Dashboard() {
           <TaskMascot action="sales" portable={m.portable} />
         </div>
       </section>
+      {!m.invalid && <JourneyBoard db={m.db} now={m.now} today={m.today}
+        href={view=>m.href("crm-deals",{view,full:"1"})} />}
       <div className="ws-toolbar">
         <Fold
           label={boards[board].name}

@@ -19,6 +19,14 @@
   display: grid;
   min-width: 0;
 }
+.tag-grid .vx-tag a[aria-current="page"] {
+  border-color: var(--gold);
+}
+.tag-grid .vx-tag a[aria-current="page"] strong {
+  color: var(--gold);
+  font-size: 12px;
+  white-space: nowrap;
+}
 .tag-grid .vx-tag > a {
   padding-bottom: 59px;
 }

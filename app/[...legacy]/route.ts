@@ -14,6 +14,16 @@ export async function GET(
   { params }: { params: Promise<{ legacy: string[] }> },
 ) {
   const path = (await params).legacy.join("/");
+  // Menu tĩnh cũng được dùng khi mở Marketing qua Next. Chỉ ánh xạ
+  // các ứng dụng đã có trang riêng, để chính trang đích kiểm tra quyền.
+  if (["home.html", "people.html", "hr.html", "workflow.html", "payroll.html", "settings.html"].includes(path)) {
+    const tab = path === "workflow.html" ? new URL(request.url).searchParams.get("tab") : null;
+    const target = "/" + path.slice(0, -5);
+    return new Response(null, {
+      status: 307,
+      headers: { Location: tab === "desk" || tab === "projects" ? target + "?tab=" + tab : target },
+    });
+  }
   if (path === "chat.html")
     return new Response(null, {
       status: 307,
@@ -24,8 +34,8 @@ export async function GET(
       status: 307,
       headers: { Location: "/crm/workspace" },
     });
-  if (path === "assets/crm/navigation.css")
-    return new Response(await readFile("assets/crm/navigation.css", "utf8"), {
+  if (path === "assets/crm/navigation.css" || path === "assets/crm/journey.css")
+    return new Response(await readFile(path, "utf8"), {
       headers: { "Content-Type": "text/css; charset=utf-8" },
     });
   const html = path === "index.html";

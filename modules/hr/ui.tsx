@@ -482,6 +482,7 @@ export function Drawer({
   useEffect(() => {
     const el = ref.current!;
     el.showModal();
+    el.querySelector<HTMLInputElement>("input[data-search-focus]")?.focus();
     return () => el.close();
   }, []);
   function close() {

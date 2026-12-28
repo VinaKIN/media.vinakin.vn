@@ -22,6 +22,8 @@ function inject(html: string, id: string, content: string, count: number) {
 // Marketing has no React root. Bind the same interactions inside its picker marker.
 const launcher = buildSync({
   entryPoints: ["scripts/marketing-launcher.ts"],
+  jsx: "automatic",
+  define: { "process.env.NODE_ENV": '"production"' },
   write: false,
   bundle: true,
   minify: true,
@@ -33,7 +35,9 @@ const updated = inject(
     original,
     "crm-picker",
     renderToStaticMarkup(<LauncherMenu marketing portable />) +
-      "<style>" + readFileSync("app/marketing-mascot.css", "utf8") +
+      '<link rel="stylesheet" href="assets/crm/journey.css">' +
+      '<style>' + (readFileSync("app/access.css", "utf8") + readFileSync("app/hub.css","utf8")).replaceAll('url("/', 'url("').replaceAll("\r\n","\n") + '</style>' +
+      "<style>" + readFileSync("app/marketing-mascot.css", "utf8").replaceAll("\r\n", "\n") +
       "\n" + readFileSync("app/calm.css", "utf8").replaceAll("\r\n", "\n") + "</style>" +
       "<script>" + launcher.replace(/<\/script/gi, "<\\/script") + "</script>",
     1,
@@ -54,7 +58,7 @@ function standalone(entry: string, title: string, styles: string[]) {
     legalComments: "inline",
     define: { "process.env.NODE_ENV": '"production"' },
   }).outputFiles[0].text;
-  const css = [...styles, "app/calm.css"]
+  const css = (entry === "scripts/access-preview.tsx" ? styles : [...styles, "app/calm.css", "app/hub.css"])
     .map((file) => readFileSync(file, "utf8"))
     .join("\n")
     .replace('@import "../assets/crm/navigation.css";', "")
@@ -79,6 +83,7 @@ const html = standalone("scripts/portable.tsx", "VinaKIN · CRM Kinh doanh", [
   "app/today.css",
   "app/excel.css",
   "app/mascot.css",
+  "assets/crm/journey.css",
 ]);
 const chat = standalone("scripts/chat.tsx", "VINAKIN CHAT", [
   "app/chat.css",
@@ -88,8 +93,10 @@ const chat = standalone("scripts/chat.tsx", "VINAKIN CHAT", [
   "app/suite-guides.css",
 ]);
 if (original !== updated) writeFileSync("index.html", updated);
+writeFileSync("home.html",standalone("scripts/home.tsx","VinaKIN HOME",[]));
 writeFileSync("business.html", html);
 writeFileSync("chat.html", chat);
+writeFileSync("vinakin-id.html", standalone("scripts/access-preview.tsx", "VinaKIN ID · Đăng nhập", ["app/access.css"]));
 writeFileSync("settings.html", standalone("scripts/settings.tsx", "Thiết lập · VinaKIN", [
   ...foundation, ...appearance, "app/settings/center.css", "app/settings/overview.css",
 ]));

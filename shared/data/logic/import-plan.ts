@@ -18,7 +18,7 @@ import {
   reprice,
   tariff,
 } from "../../../lib/crm/sales-calc";
-import { type Command, execute, nextCode } from "../../../lib/crm/sales-store";
+import { type Command, nextCode, startImportCheck } from "../../../lib/crm/sales-store";
 import { parseCustomer } from "../../../lib/crm/customer-demo";
 import { reps } from "../../../lib/crm/presentation";
 import {
@@ -1079,7 +1079,7 @@ export function* rehearsing(
   now: string,
   size = 100,
 ): Generator<number, { items: PlanItem[]; next: Changes }> {
-  let next = delta;
+  const batch = startImportCheck(base, delta, role, now);
   const checked: PlanItem[] = [];
   for (const item of items) {
     if (checked.length && checked.length % size === 0) yield checked.length;
@@ -1088,7 +1088,7 @@ export function* rehearsing(
       continue;
     }
     try {
-      next = execute(base, next, role, item.command, now);
+      batch.apply(item.command);
       checked.push(item);
     } catch (e) {
       checked.push({
@@ -1102,7 +1102,7 @@ export function* rehearsing(
       });
     }
   }
-  return { items: checked, next };
+  return { items: checked, next: batch.finish() };
 }
 export function rehearse(...args: Parameters<typeof rehearsing>) {
   const work = rehearsing(...args);

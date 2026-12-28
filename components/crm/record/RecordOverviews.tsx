@@ -2,9 +2,10 @@ import { MoreFacts } from "../../../shared/record/RecordFields";
 import { type ReactNode } from "react";
 import { Mark } from "../Mark";
 import { useSales } from "../useSales";
-import { DealFacts, StepBar } from "./DealTabs";
+import { DealFacts } from "./DealTabs";
+import { Journey } from "./Journey";
 import { Facts } from "../SalesUI";
-import { steps, type Row } from "../../../lib/crm/sales-model";
+import { type Row } from "../../../lib/crm/sales-model";
 import {
   cash,
   confirmed,
@@ -287,14 +288,18 @@ export function DealOverview({
   ];
   return (
     <div className="cx-overview">
+      <Journey key={r.id} row={r} />
       <div className="cx-main">
         <section>
           <div className="cx-tiles">
             <Tile label="Giá trị" value={short(f.value)}>
               Gồm VAT
             </Tile>
-            <Tile label="Dự báo" value={f.open ? short(f.forecast) : "—"}>
-              {f.open ? "Xác suất " + f.odds + "%" : "Cơ hội đã đóng"}
+            <Tile
+              label="Xác suất thành công"
+              value={f.open ? f.odds + "%" : "—"}
+            >
+              {f.open ? "Dự báo " + short(f.forecast) : "Cơ hội đã đóng"}
             </Tile>
             <Tile
               label="Ở bước này"
@@ -308,19 +313,20 @@ export function DealOverview({
                   : "Từ " + vi(r.entered ?? r.date)}
             </Tile>
             <Tile
-              label="Hẹn tiếp theo"
-              value={r.next ? vi(r.next) : "Chưa hẹn"}
+              label="Dự kiến chốt"
+              value={r.due ? vi(r.due) : "Chưa nhập"}
               tone={f.late ? "red" : undefined}
             >
-              {f.late ? "Đã quá hẹn" : r.rep || "Chưa giao"}
+              {f.late
+                ? "Đã quá hẹn"
+                : r.next
+                  ? "Hẹn " + vi(r.next)
+                  : r.rep || "Chưa giao"}
             </Tile>
           </div>
         </section>
         <section>
-          <h3>
-            Bước {f.step}/{steps.length} · {steps[f.step - 1]}
-          </h3>
-          <StepBar row={r} />
+          <h3>Việc tiếp theo</h3>
           <div className="cx-next">{action}</div>
           <DealFacts row={r} />
         </section>

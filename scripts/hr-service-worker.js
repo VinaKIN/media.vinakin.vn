@@ -4,6 +4,8 @@ const paths = [
   "hr.html",
   "hr.webmanifest",
   "assets/logo/vinakin-logo.svg",
+  "assets/mascot2/bubble/vk-bub-dung.webp",
+  "assets/mascot2/bubble/vk-bub-vay.webp",
   "assets/mascot2/gif/brand/vk-brand-16.gif",
   "assets/mascot2/brand/vk-brand-16-m.webp",
   "assets/mascot2/actions/clock.gif",

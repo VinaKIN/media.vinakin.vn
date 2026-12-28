@@ -318,3 +318,39 @@ export const outsiders = (r: Room) =>
   hasOutside(r)
     ? r.members.filter((m) => m.outside).map((m) => memberName(r, m.id))
     : [];
+
+export function complete(s: Rooms, v: View): Rooms {
+  const missing = v.projects.filter((p) => !s.rooms.some((r) => r.id === p.id));
+  if (!missing.length) return s;
+  return {
+    rooms: [
+      ...s.rooms,
+      ...missing.map((p): Rooms["rooms"][number] => ({
+        id: p.id,
+        kind: "project",
+        name: p.name.slice(0, 80),
+        at: p.at,
+        members: [
+          { id: "sale-1", rank: "lead" },
+          { id: "gd", rank: "member" },
+          { id: "ql-1", rank: "member" },
+          { id: "dl-1", rank: "member", outside: true },
+        ],
+        waiting: [],
+        blocked: [],
+        invites: [],
+        messages: [],
+        reactions: {},
+        seen: {},
+        pins: [],
+        notes: [],
+        decisions: [],
+        todos: [],
+        reminders: [],
+        onlyLead: false,
+        closed: false,
+        log: [],
+      })),
+    ],
+  };
+}

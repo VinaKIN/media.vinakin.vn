@@ -1,3 +1,6 @@
+import { mountMarketingJourney } from "./marketing-journey";
+import { mountMarketingTools } from "./marketing-tools";
+import { mountMarketingLogin } from "./marketing-login";
 import { attachLauncher } from "../components/crm/launcher-behavior";
 import { themeKey, themeName } from "../components/crm/theme";
 attachLauncher(document.querySelector<HTMLDivElement>("#vk-picker"));
@@ -16,6 +19,8 @@ function syncMode() {
 }
 syncMode();
 document.addEventListener("DOMContentLoaded", () => {
+  mountMarketingLogin();
+  mountMarketingJourney();
   window.addEventListener("pageshow", syncMode);
   window.addEventListener("storage", (e) => {
     if (e.key === themeKey || e.key === null) syncMode();
@@ -54,6 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
   bell.classList.add("vn-bell");
+  bell.setAttribute("aria-label", "Thông báo");
   const more = document.createElement("button"),
     panel = document.createElement("div");
   more.className = "vn-more";
@@ -65,23 +71,23 @@ document.addEventListener("DOMContentLoaded", () => {
   panel.innerHTML = "<strong>Chức năng khác</strong>";
   more.popoverTargetElement = panel;
   user.before(more);
-  const gear = document.createElement("button");
-  gear.type = "button";
+  const gear = document.createElement("a");
+  gear.href = "settings.html";
   gear.title = "Thiết lập hệ thống";
   gear.setAttribute("aria-label", gear.title);
-  const destination = new URL("settings.html", document.baseURI);
-  gear.onclick = () => location.assign(destination);
   tools.append(panel);
+  const find = mountMarketingTools(bar, help ?? null, more);
   const small = matchMedia("(max-width: 760px)");
   function organize() {
+    gear.classList.toggle("round", !small.matches);
+    gear.style.display = small.matches ? "" : "inline-flex";
     if (small.matches) {
       gear.textContent = gear.title;
-      panel.append(gear);
-      panel.append(mode!);
+      panel.append(find, mode!, gear);
       if (help) panel.append(help);
     } else {
       panel.hidePopover();
-      bell!.before(mode!);
+      bell!.before(find, mode!);
       if (help) more.before(help);
       gear.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 2h4l.7 2.6 2.2 1.2 2.6-.6 2 3.5-1.9 2v2.6l1.9 2-2 3.5-2.6-.6-2.2 1.2L14 22h-4l-.7-2.6-2.2-1.2-2.6.6-2-3.5 1.9-2v-2.6l-1.9-2 2-3.5 2.6.6 2.2-1.2Z"/><circle cx="12" cy="12" r="3.4"/></svg>';
       more.before(gear);

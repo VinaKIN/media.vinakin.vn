@@ -32,6 +32,7 @@ import {
   onSide,
   outsiders,
   projectView,
+  complete,
   textOf,
   titleOf,
   unreadBySide,
@@ -538,42 +539,6 @@ export function Desk(props: DeskProps) {
       </DeskContext.Provider>
     </ShelfContext.Provider>
   );
-}
-// Rooms for projects that have none yet, led by the sale in charge.
-function complete(s: Rooms, v: View): Rooms {
-  const missing = v.projects.filter((p) => !s.rooms.some((r) => r.id === p.id));
-  if (!missing.length) return s;
-  return {
-    rooms: [
-      ...s.rooms,
-      ...missing.map((p): Rooms["rooms"][number] => ({
-        id: p.id,
-        kind: "project",
-        name: p.name.slice(0, 80),
-        at: p.at,
-        members: [
-          { id: "sale-1", rank: "lead" },
-          { id: "gd", rank: "member" },
-          { id: "ql-1", rank: "member" },
-          { id: "dl-1", rank: "member", outside: true },
-        ],
-        waiting: [],
-        blocked: [],
-        invites: [],
-        messages: [],
-        reactions: {},
-        seen: {},
-        pins: [],
-        notes: [],
-        decisions: [],
-        todos: [],
-        reminders: [],
-        onlyLead: false,
-        closed: false,
-        log: [],
-      })),
-    ],
-  };
 }
 // A room opens on the inside, unless only the shared side has news.
 function firstSide(e: Entry, me: string): Side {

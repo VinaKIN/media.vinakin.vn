@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChartCard, noData, scale, type Point } from "./Charts";
 import { cash, num, short, sum, vi } from "../../../lib/crm/sales-calc";
 import { calendarSeries, percent } from "../../../lib/crm/workspace-overview";
@@ -52,6 +52,25 @@ function useHighlight() {
 export function Revenue({ f, open }: { f: Figures; open: Open }) {
   const [quarterly, change] = useState(false);
   const data = calendarSeries(f, quarterly);
+  const viewport = useRef<HTMLDivElement>(null);
+  const period = data.findIndex((d) => d.selected);
+  useEffect(() => {
+    const box = viewport.current;
+    if (!box || period < 0) return;
+    // Keep the selected period in view on narrow screens without moving the page.
+    const reveal = () => {
+      const button = box.querySelectorAll("button")[period];
+      if (!button) return;
+      const bounds = box.getBoundingClientRect();
+      const rect = button.getBoundingClientRect();
+      if (rect.left < bounds.left) box.scrollLeft += rect.left - bounds.left;
+      if (rect.right > bounds.right) box.scrollLeft += rect.right - bounds.right;
+    };
+    const resize = new ResizeObserver(reveal);
+    resize.observe(box);
+    reveal();
+    return () => resize.disconnect();
+  }, [period, quarterly]);
   const active = useHighlight();
   const current =
     data.find((d) => d.key === active.key) ??
@@ -139,67 +158,74 @@ export function Revenue({ f, open }: { f: Figures; open: Open }) {
             {num(n / divisor)}
           </span>
         ))}
-        <div className="ws-columns" role="group" aria-label="Doanh số gồm VAT">
-          {data.map((d, i) => (
-            <button
-              key={d.label}
-              type="button"
-              disabled={d.missing}
-              data-current={current === d || undefined}
-              aria-label={describe(d)}
-              title={describe(d)}
-              {...active.events(d.key)}
-              onKeyDown={(e) => {
-                const offset =
-                  e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-                if (!offset) return;
-                e.preventDefault();
-                e.currentTarget.parentElement
-                  ?.querySelectorAll("button")
-                  [i + offset]?.focus();
-              }}
-              onClick={() => open(quarterly ? "quy" : "thang", d.key)}
-            >
-              {d.missing ? (
-                "—"
-              ) : (
-                <i
-                  data-negative={d.value < 0 || undefined}
-                  style={{
-                    bottom: s.at(Math.min(0, d.value)) + "%",
-                    height: Math.abs(s.at(d.value) - s.at(0)) + "%",
-                  }}
-                />
-              )}
-              {!!d.target && <b style={{ bottom: s.at(d.target) + "%" }} />}
-              <span>{quarterly ? "Q" + d.key : d.key}</span>
-            </button>
-          ))}
-          {withGoal && (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-            >
-              {data.map((d, i) => {
-                const previous = data[i - 1]?.target;
-                if (!d.target || !previous) return null;
-                return (
-                  <line
-                    key={d.key}
-                    x1={((i - 0.5) * 100) / data.length}
-                    y1={100 - s.at(previous)}
-                    x2={((i + 0.5) * 100) / data.length}
-                    y2={100 - s.at(d.target)}
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeDasharray="5 4"
-                    vectorEffect="non-scaling-stroke"
+        <div className="ws-axis-scroll" ref={viewport}>
+          <div
+            className="ws-columns"
+            style={{ minWidth: data.length * 40 }}
+            role="group"
+            aria-label="Doanh số gồm VAT"
+          >
+            {data.map((d, i) => (
+              <button
+                key={d.label}
+                type="button"
+                disabled={d.missing}
+                data-current={current === d || undefined}
+                aria-label={describe(d)}
+                title={describe(d)}
+                {...active.events(d.key)}
+                onKeyDown={(e) => {
+                  const offset =
+                    e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+                  if (!offset) return;
+                  e.preventDefault();
+                  e.currentTarget.parentElement
+                    ?.querySelectorAll("button")
+                    [i + offset]?.focus();
+                }}
+                onClick={() => open(quarterly ? "quy" : "thang", d.key)}
+              >
+                {d.missing ? (
+                  "—"
+                ) : (
+                  <i
+                    data-negative={d.value < 0 || undefined}
+                    style={{
+                      bottom: s.at(Math.min(0, d.value)) + "%",
+                      height: Math.abs(s.at(d.value) - s.at(0)) + "%",
+                    }}
                   />
-                );
-              })}
-            </svg>
-          )}
+                )}
+                {!!d.target && <b style={{ bottom: s.at(d.target) + "%" }} />}
+                <span>{quarterly ? "Q" + d.key : d.key}</span>
+              </button>
+            ))}
+            {withGoal && (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+              >
+                {data.map((d, i) => {
+                  const previous = data[i - 1]?.target;
+                  if (!d.target || !previous) return null;
+                  return (
+                    <line
+                      key={d.key}
+                      x1={((i - 0.5) * 100) / data.length}
+                      y1={100 - s.at(previous)}
+                      x2={((i + 0.5) * 100) / data.length}
+                      y2={100 - s.at(d.target)}
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeDasharray="5 4"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  );
+                })}
+              </svg>
+            )}
+          </div>
         </div>
       </div>
       <div className="ws-readout" aria-live="polite">

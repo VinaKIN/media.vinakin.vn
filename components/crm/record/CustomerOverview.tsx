@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Mark } from "../Mark";
+import { Journey, Attention, CustomerVisuals } from "./Journey";
 import { useSales } from "../useSales";
 import { Columns } from "../charts/Charts";
 import { isOpenTask, type Row } from "../../../lib/crm/sales-model";
@@ -60,16 +61,28 @@ export function Tile({
 }
 
 // The four headline figures, shared with the care view.
-export function CustomerTiles({ r }: { r: Row }) {
+export function CustomerTiles({ r, overview }: { r: Row; overview?: boolean }) {
   const m = useSales(),
     f = figuresOf(m.db, r, m.today);
   return (
     <div className="cx-tiles">
-      <Tile label="Số đơn" value={num(f.count)}>
-        {f.count
-          ? "Trung bình " + short(Math.round(f.ordered / f.count)) + "/đơn"
-          : "Chưa có đơn xác nhận"}
-      </Tile>
+      {overview ? (
+        <Tile
+          label="Cơ hội đang mở"
+          value={num(
+            recordsOf(m.db, r, "deal").filter((d) => d.status === "Đang mở")
+              .length,
+          )}
+        >
+          {num(f.count)} đơn đã xác nhận
+        </Tile>
+      ) : (
+        <Tile label="Số đơn" value={num(f.count)}>
+          {f.count
+            ? "Trung bình " + short(Math.round(f.ordered / f.count)) + "/đơn"
+            : "Chưa có đơn xác nhận"}
+        </Tile>
+      )}
       <Tile label="Doanh số đã ghi" value={short(f.sales)}>
         Gồm VAT, đã trừ hàng trả
       </Tile>
@@ -384,6 +397,7 @@ export function Feed({ r, client }: { r: Row; client?: Row }) {
   );
   return (
     <div className="cx-side">
+      {(r.kind === "customer" || r.kind === "deal") && <Attention row={r} />}
       <section>
         <h3>
           <Mark of="Việc sắp tới" />
@@ -472,6 +486,7 @@ export function CustomerOverview({ r }: { r: Row }) {
   );
   return (
     <div className="cx-overview">
+      <Journey key={r.id} row={r} />
       <div className="cx-main">
         <p className="cx-contact">
           {[r.phone, r.email, r.address || r.city, r.rep || "Chưa giao"]
@@ -479,24 +494,31 @@ export function CustomerOverview({ r }: { r: Row }) {
             .join(" · ")}
         </p>
         <DebtWarning r={r} />
-        <CustomerTiles r={r} />
+        <CustomerTiles r={r} overview />
         <Checks r={r} />
         {r.active && (
           <div className="sx-line">
-            {create("crm-deals", "Tạo cơ hội")}
+            {recordsOf(m.db, r, "deal").length > 0 &&
+              create("crm-deals", "Tạo cơ hội")}
             {create("crm-quotes", "Lập báo giá")}
             {create("crm-activities", "Tạo việc")}
           </div>
         )}
-        <section>
-          <h3>
-            <Mark of="Nhịp mua" />
-            Nhịp mua
-          </h3>
-          <Rhythm f={f} />
-        </section>
-        <QuickStats f={f} />
-        <YearSales f={f} />
+        {f.count > 0 && <YearSales f={f} />}
+        <CustomerVisuals customer={r} />
+        {f.count > 0 && (
+          <section>
+            <h3>
+              <Mark of="Nhịp mua" />
+              Nhịp mua
+            </h3>
+            <Rhythm f={f} />
+          </section>
+        )}
+        <details>
+          <summary>Thống kê nhanh và hàng bán theo kỳ</summary>
+          <QuickStats f={f} />
+        </details>
         <RecentOrders r={r} />
       </div>
       <Feed r={r} />

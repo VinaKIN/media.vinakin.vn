@@ -2,6 +2,51 @@
 
 Mở `hr.html` trong thư mục gốc hoặc `/hr` khi chạy Next.js. Bản dùng thử lưu dữ liệu giả trên trình duyệt đang dùng. Bấm ảnh đại diện trên thanh đầu để đổi người dùng mẫu. Tài khoản đầu tiên là Nhân sự. Chưa có đăng nhập nhân viên, dữ liệu dùng chung, gửi thư hoặc chuyển lương thật. Chế độ nội bộ có xác thực không mở bản mẫu.
 
+## VINAKIN CHAT · Hộp thư và xử lý nhanh M1–M8 · 28/12/2026
+
+Mở HOME và chọn linh vật. Bấm avatar để vào đúng phòng. Trên màn hình rộng, hội thoại và danh sách đặt cạnh nhau. Màn hình hẹp dùng nút quay lại. Tab Phân loại kết hợp đối tượng với trạng thái. Nhãn cá nhân trong Hồ sơ dùng chung với Chat đầy đủ. Chế độ ẩn số tin nằm cuối mục Cần xử lý.
+
+- **M1, M2, M7.** Hộp thư, ảnh, tệp, ghi âm, bình chọn, nhắc hẹn, cảm xúc, ghim và thu hồi dùng các lệnh phòng hiện có. Chuyển tiếp văn bản nội bộ giữa nhóm phù hợp. Bấm dấu ba chấm hoặc giữ tin để mở thao tác. Tệp ở kho thiết bị khi mở tĩnh. Trong phòng có khách, chọn Cùng khách và kiểm tra người nhận trước khi xác nhận gửi thử. Bản nháp hai bên tách biệt.
+- **M3.** Gõ @ trong trình soạn nội bộ để chọn đồng nghiệp hoặc trợ lý. 11 từ khóa là các gợi ý theo quy tắc, thuộc hai phạm vi trong Q96. Phản hồi riêng, chỉ chèn nháp khi người dùng chọn. Không có mô hình từ xa, không đọc nội dung tệp, không tự giao việc hay phê duyệt. Khi vai trò Chat không khớp HOME thì khóa tra cứu CRM.
+- **M4, M5.** Tra hồ sơ từ CRM, tạo nhóm liên kết, xem lại doanh số, thanh toán, nợ và lịch từ phòng. Chỉ ghép khách theo liên kết có quyền. Cần xử lý bao gồm tin ngoài đang chờ, nhắc hẹn đến hạn và cảnh báo CRM. Xem tin, tắt tiếng hay nhắn nội bộ đều không giải quyết yêu cầu của khách. Khách web dùng giờ làm việc và hạn hiện có trong CRM. Không tự đặt hạn kênh khác. Ngày của CRM mẫu là 18/12/2026, nhắc hẹn theo đồng hồ thiết bị.
+- **M6, M8.** Gertio và Romadio lấy từ khách tiềm năng hiện có. Facebook, Zalo OA, TikTok và email là các tình huống mẫu riêng của trình duyệt. Zalo cá nhân theo Q93. Chưa mở kết nối, gửi thông báo hay tự chuyển khách từ các kênh mô phỏng. Hai giao diện dùng chung kho phòng và quyền xem giả định. Khi chạy máy chủ thử, kho phòng hỗ trợ so phiên bản, nháp vẫn ở thiết bị. Tệp HTML độc lập không đồng bộ qua mạng. Ghi lịch sử công trình và ghi dữ liệu bổ sung của tin nhắn vẫn là hai lần ghi, có cảnh báo nếu lần sau thất bại. Chưa dùng cho dữ liệu thật.
+
+Kiểm tra bằng `node --import tsx --test tests/chat-quick.test.ts`, `npm run preview:static` và `node --test --test-concurrency=1 tests/browser/chat-heads.test.mjs tests/browser/home.test.mjs tests/browser/chat-quick.test.mjs`. Chrome dùng hồ sơ tạm và chặn mạng. Cần thử micro, máy ảnh, đồng bộ trên các thiết bị thật trước khi mở cho đội ngũ.
+
+## Một linh vật và avatar theo hội thoại · 28/12/2026
+
+- Từ HOME hoặc các trang có chat nhanh, mở trực tiếp từng avatar, thu gọn dãy hoặc bấm linh vật để mở khung tích hợp. Có mục Hồ sơ tra cứu trong phạm vi CRM. Giữ bản nháp riêng của từng nhóm.
+- [Hướng dẫn thao tác, dữ liệu mẫu và kiểm thử](HOME-CHAT.md). Giữ nguyên ứng dụng Chat đầy đủ, các quyết định Q96, Q98, Q133 và chính sách chia sẻ. Không đổi DB, quyền thật hoặc kết nối ngoài.
+
+## HOME và chat nhanh · 26/12/2026
+
+- Bản cục bộ M1–M9.9, mở `home.html` từ VinaKIN ID hoặc menu chín ô. Tận dụng lệnh chứng từ, công trình, lưu hội thoại và nhiệm vụ sẵn có.
+- [Kịch bản duyệt, lệnh kiểm tra và giới hạn](HOME-CHAT.md). Không bật kênh ngoài, không thay đổi dữ liệu máy chủ hay chính sách xác thực.
+
+## VinaKIN ID · 26/12/2026
+
+- Chạy `npm run preview:static` rồi mở `vinakin-id.html`. Có thể mở tệp trực tiếp từ ổ đĩa. Dùng email mẫu đuôi `@example.test` đã điền sẵn. Chọn **Tiếp tục**, **Đăng nhập**, **Xem thư mẫu**, **Điền mã vào biểu mẫu** và **Xác thực**. Có thể tự gõ hoặc dán 6 chữ số. Mã mẫu tồn tại trong bộ nhớ trang, hết hạn sau 5 phút. Sau 30 giây có thể thay bằng mã mới. Các mốc thời gian này chỉ để thử giao diện.
+- Thử **Thử quét mã** và xác nhận trên điện thoại mô phỏng. Trên màn hình hẹp mở **Xem mã QR** trước. QR thử chứa hướng dẫn bằng chữ. Nút Google trong tệp thử trình bày cách chọn tài khoản. Không gửi email, không chuyển thông tin đăng nhập ra ngoài, không tạo phiên. Hai liên kết cuối mở trang dùng dữ liệu giả định.
+- Trên web nội bộ, `/dang-nhap` chỉ mở theo công tắc có sẵn. Q06 giữ đăng nhập Google Workspace và Q129 giữ xác nhận việc nhạy cảm qua ứng dụng xác thực. QR của trang nội bộ chỉ mở trang đăng nhập ở địa chỉ HTTPS đã cấu hình, không chứa phiên hay địa chỉ quay về. Điện thoại đăng nhập riêng. Bản thử không thay thế bước kiểm tra quyền.
+- Khi Marketing yêu cầu đăng nhập, giao diện dùng lại các ô nhập, lệnh đăng nhập, giữ đăng nhập và đăng ký có sẵn. Quên mật khẩu hướng dẫn liên hệ quản trị viên. Khi đăng nhập web nội bộ bật, trang Marketing mô phỏng vẫn bị chặn theo quy tắc cũ.
+- Kiểm tra giao diện bằng `npm run test:buttons` cho điều hướng chung. Quy tắc tách hai bản, trạng thái lỗi và mã mẫu được kiểm tra trong `tests/access-portal.test.ts`. Khi kiểm tra trên Chrome, chỉ dùng hồ sơ thử, không nhập thông tin hoặc mã thật.
+
+## Kiểm tra các nút trên bảy ứng dụng · 26/12/2026
+
+- Tạo trang bằng `npm run preview:static`, sau đó chạy `npm run test:buttons` với Node 24 trở lên và Chrome. Nếu Chrome ở vị trí khác, đặt `CHROME_BIN` đến tệp thực thi. Bộ kiểm tra dùng hồ sơ tạm, mở tệp cục bộ, chặn kết nối HTTP, WebSocket ra ngoài và tải tệp. Thiếu Chrome sẽ báo lỗi. CI chạy sau khi tạo trang.
+- Kiểm tra menu chuyển ứng dụng ở 390, 768, 1280 và 1440 px, tìm kiếm bằng Ctrl K và đóng bằng Esc. Chấm công đặt con trỏ vào ô tìm. Trong Marketing, thử Tab, Enter, phím cách, tìm tên chức năng không dấu và tra thuật ngữ. Chỉ tìm mục menu được hiển thị cho người dùng, không tìm nội dung hồ sơ. Đổi tháng và kiểm tra tên hai nút lịch. Ở điện thoại, mở ba chấm để tìm, đổi giao diện hoặc tra từ điển.
+- Trong Kinh doanh, kiểm tra 34 thẻ ở **Tất cả**. Thẻ của chính trang đang xem mở phần chi tiết để đọc và sao chép mã. Trên màn hình hẹp, trục dọc doanh số đứng yên, có thể cuộn qua các tháng. Nút tháng và nút mở menu có vùng bấm từ 40 px.
+- Nhập khách từ tệp dùng một bản sao riêng cho cả lô, chỉ nhận thay đổi của từng dòng sau khi lệnh thành công. Vẫn kiểm tra quyền, phiên bản dữ liệu và nhật ký. Đối chiếu với lệnh đơn trong `tests/button-regressions.test.ts`.
+- Khi bật đăng nhập web hoặc nhận khách và có địa chỉ cơ sở dữ liệu tương ứng, tiến trình Next.js kiểm tra PostgreSQL lúc khởi động. Cần UTC, Asia/Ho_Chi_Minh, phép đổi ngày đúng và so sánh đúng chữ hoa, thường tiếng Việt. Nếu lỗi, kiểm tra cấu hình dịch vụ trước khi nhận dữ liệu. Phép kiểm chỉ đọc, không cài múi giờ, sửa dữ liệu hay cấp quyền. Chạy `npm run integration` trên PostgreSQL và Redis tạm riêng.
+- Xác minh trên điện thoại thật và môi trường dự kiến triển khai trước khi mở dịch vụ. Kiểm tra phát hành riêng bằng `npm run release:verify`. Không dùng kết quả bấm thẻ thay cho bản đồ 10 màn hình gốc, bằng chứng từng thẻ và phê duyệt vận hành.
+
+## Bản duyệt luồng khách hàng · 26/12/2026
+
+- Bàn làm việc Kinh doanh hiển thị 10 bước và hai kết quả riêng. Marketing hiển thị 7 giai đoạn từ tiếp nhận đến đo hiệu quả. Các con số là ảnh chụp toàn bộ hồ sơ trong phạm vi vai trò đang xem, độc lập với kỳ báo cáo doanh số phía dưới. Bấm một bước để xem danh sách, lọc quá hạn và mở hồ sơ.
+- Thử với `business.html#crm-customers?view=KH-108&full=1`. Chọn cơ hội, đổi giữa Sale, Khách hàng và Marketing. Bấm vào từng mốc để xem thông tin và tài liệu. Chuyển bước vẫn qua biểu mẫu xác nhận hiện có. Biểu đồ và việc cần xử lý của khách bao gồm toàn bộ hồ sơ của khách. Mở chi tiết một cơ hội để xem riêng việc liên quan.
+- Các thanh tiến trình là góc nhìn từ trạng thái, lịch hẹn và chứng từ. Đại lý và chủ nhà có các mốc riêng. Không suy ra đồng ý chuyển đại lý từ việc khách cho phép liên hệ. Bản này chưa thu thập đủ bằng chứng chuyển và phản hồi của đại lý. Chưa có liên kết khách tiềm năng thì hiện trạng thái trống ở tab Marketing.
+- Bản tĩnh sử dụng dữ liệu giả định. Để chia sẻ thay đổi giữa hai trang cần cùng nguồn trong trình duyệt. Khi mở trực tiếp bằng đường dẫn tệp, trình duyệt có thể lưu riêng mỗi trang. Chưa kết nối nguồn khách thật hoặc mở quyền cho tài khoản thật.
+
 ## Bàn làm việc và hồ sơ công trình
 
 Mở `workflow.html?tab=desk` để xem việc theo vai trò và `workflow.html?tab=projects` để tìm công trình theo mã đơn hoặc báo giá. Bản thử dùng các phiếu và việc đã có trên trình duyệt. Chỉ dữ liệu mẫu. Đổi góc nhìn không thay đổi quyền tài khoản.
@@ -370,3 +415,9 @@ Trong menu 9 ô, bật **Bố cục gọn** để giảm khoảng cách giữa c
 ### Giả định cần xem khi duyệt
 
 Việc theo dõi tự sinh dùng ngày duyệt làm hạn minh họa. Ưu tiên riêng lưu theo bảng, vai và trình duyệt. Lịch chỉ tính các việc có hạn. Khi thử từ tệp HTML hoặc từ cổng khác, dùng lại đúng địa chỉ để đọc sổ đã lưu. Bản dùng chung chỉ áp dụng cho phiếu vận hành theo mẫu. Cần thử với người mới và điện thoại thật trước khi chốt khả năng sử dụng.
+
+## VINAKIN CHAT · M9–M16 · 28/12/2026
+
+- Bổ sung hướng dẫn, tách ô hỏi riêng, giữ bản nháp và chặn lệnh trợ lý chưa gõ xong. Ô trả lời đại lý ghi rõ người nhận. Cảnh báo trước khi xác nhận dựa vào mã, từ khóa và thông tin phiên bản.
+- Tìm hồ sơ từ Chat, xem các giao dịch và dư nợ theo quyền. Bàn giao dùng ghi chú CRM và nhật ký cũ. Có lịch nhắc từ lời hẹn, hàng chờ giữ vị trí và báo cáo cuối ngày mở theo từng nhóm.
+- [Hướng dẫn và giới hạn](HOME-CHAT.md). Kiểm thử bổ sung tại `tests/chat-guided.test.ts` và `tests/browser/chat-guided.test.mjs`. Phạm vi là bản thử cục bộ. Không đổi phân quyền, số liệu gốc, kết nối ngoài hay cơ sở dữ liệu máy chủ.

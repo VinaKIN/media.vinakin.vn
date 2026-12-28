@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
   type FormEvent,
 } from "react";
@@ -230,6 +231,11 @@ export function Dialog(
     <DialogContent key={key} {...props} />
   );
 }
+function subscribeSummary(change:()=>void){
+  const media=window.matchMedia("(min-width: 901px)");
+  media.addEventListener("change",change);
+  return ()=>media.removeEventListener("change",change);
+}
 // The drawer and the full page show the same children; only the frame differs.
 function RecordPage({
   title,
@@ -239,6 +245,10 @@ function RecordPage({
   summary,
 }: Parameters<typeof Dialog>[0]) {
   const m = useSales();
+  const collapsible = ["customer", "deal"].includes(m.db[m.params.view]?.kind);
+  const [visible, show] = useState<boolean>();
+  const desktop=useSyncExternalStore(subscribeSummary,()=>window.matchMedia("(min-width: 901px)").matches,()=>true);
+  const summaryOpen = visible ?? desktop;
   return (
     <section className="sx sx-record" aria-label={title}>
       <header className="panel">
@@ -253,10 +263,11 @@ function RecordPage({
           Về danh sách
         </button>
         <h2>{title}</h2>
+        {collapsible && <button type="button" className="vj-collapse" aria-expanded={summaryOpen} onClick={()=>show(!summaryOpen)}>{summaryOpen?"Thu gọn hồ sơ":"Xem hồ sơ"}</button>}
         <div className="sx-line">{bar}</div>
       </header>
-      <div className="sx-record-cols">
-        <aside className="panel sx-stack">
+      <div className="sx-record-cols" data-compact={collapsible&&!summaryOpen||undefined}>
+        <aside className="panel sx-stack" hidden={collapsible&&!summaryOpen}>
           {tools}
           {summary}
         </aside>

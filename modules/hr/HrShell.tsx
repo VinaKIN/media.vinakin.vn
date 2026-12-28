@@ -357,6 +357,7 @@ function SearchView() {
   return (
     <Drawer title="Tìm kiếm">
       <input
+        data-search-focus
         aria-label="Tìm kiếm chung"
         type="search"
         placeholder="Tên, mã nhân viên, chức năng, loại đơn…"

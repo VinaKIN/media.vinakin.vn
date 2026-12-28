@@ -505,6 +505,35 @@ export function execute(
   c: Command,
   now: string,
 ) {
+  return applyCommand(base, delta, role, c, now, false);
+}
+
+// Chỉ phiên nhập sở hữu bản sao này. Không sao chép toàn bộ nhật ký và
+// hàng nghìn dòng đã kiểm tra mỗi khi thử thêm một khách.
+export function startImportCheck(base: DB, initial: Changes, role: Role, now: string) {
+  let current: Changes = { ...initial, rows: { ...initial.rows }, log: [...initial.log] };
+  let finished = false;
+  return {
+    apply(command: Command) {
+      ensure(!finished, "Đã kết thúc kiểm tra tệp.");
+      const stage = command.action === "save" && command.data?.kind === "customer";
+      current = applyCommand(base, current, role, command, now, stage);
+    },
+    finish() {
+      finished = true;
+      return current;
+    },
+  };
+}
+
+function applyCommand(
+  base: DB,
+  delta: Changes,
+  role: Role,
+  c: Command,
+  now: string,
+  stage: boolean,
+) {
   ensure(role !== "dealer", "Đại lý chỉ sử dụng Cổng đại lý.");
   const view = viewOf(base, delta),
     { all, db, codes } = view,
@@ -562,8 +591,8 @@ export function execute(
   if (before?.kind === "deal" && !before.rep)
     ensure(a === "assign", "Hãy nhận cơ hội trước.");
   const output: Changes = {
-    rows: { ...delta.rows },
-    log: [...delta.log],
+    rows: stage ? {} : { ...delta.rows },
+    log: stage ? [] : [...delta.log],
     revision: delta.revision + 1,
   };
   const erased: string[] = [];
@@ -1896,6 +1925,15 @@ export function execute(
     r.companyVersion = printVersion;
   }
   put(r);
+  if (stage) {
+    // Chỉ nhập phần thay đổi khi toàn bộ lệnh đã thành công. Nếu lệnh lỗi,
+    // viewOf đã bỏ bản xem tạm nên lần kế tiếp dựng lại từ dòng hợp lệ.
+    Object.assign(delta.rows, output.rows);
+    for (const event of output.log) delta.log.push(event);
+    delta.revision = output.revision;
+    views.set(delta, view);
+    return delta;
+  }
   views.set(output, view);
   // Erasing a person also clears what the change log kept about them.
   if (erased.length)

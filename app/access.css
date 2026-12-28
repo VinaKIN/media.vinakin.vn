@@ -1,0 +1,804 @@
+/* VinaKIN ID. Scoped for the same screen inside the Marketing overlay. */
+body:has(> #root > .vi-page) {
+  margin: 0;
+}
+@font-face {
+  font-family: ViArimo;
+  src: url("/fonts/arimo/Arimo-wght.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+#loginMod.mb.open.vi-ready {
+  display: block;
+  padding: 0;
+  overflow: auto;
+  background: var(--bg-surface-light, #f7f9fc);
+  backdrop-filter: none;
+}
+#loginMod .vi-legacy {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+}
+.vi-page,
+.vi-page * {
+  box-sizing: border-box;
+}
+.vi-page {
+  --ink: var(--bg-exec-navy, #0b2545);
+  --muted: #536984;
+  --accent: #1259d2;
+  --line: #d7e3f3;
+  --paper: #fff;
+  --veil: #edf5ff;
+  --field: #fff;
+  --warn: #b01032;
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  width: 100%;
+  color: var(--ink);
+  background: #dfedff;
+  font:
+    15px/1.5 ViArimo,
+    var(--vk-font, Arial, sans-serif);
+  letter-spacing: 0;
+  text-align: left;
+  color-scheme: light;
+}
+.vi-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: center bottom / 100% 100% no-repeat
+    url("/assets/welcome/vinakin-city.svg");
+}
+.vi-page[data-tone="night"] {
+  --ink: #f2f7ff;
+  --muted: #b4c8e8;
+  --accent: #88bbff;
+  --line: #345276;
+  --paper: #102b50;
+  --field: #0b2344;
+  --veil: #193965;
+  --warn: #ffacb5;
+  background: #061b38;
+  color-scheme: dark;
+}
+.vi-page[data-tone="night"]::before {
+  opacity: 0.6;
+  filter: saturate(1.45) brightness(0.68) contrast(1.6);
+}
+.vi-page[data-tone="night"] .vi-brand img {
+  background: white;
+  border-radius: 8px;
+  padding: 5px;
+}
+.vi-page[data-tone="night"] footer {
+  color: #fff;
+  text-shadow: 0 1px 5px #06254e;
+}
+.vi-page
+  :is(h1, h2, h3, p, form, button, footer, header, aside, section, label) {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  box-shadow: none;
+  text-shadow: none;
+  font: inherit;
+  letter-spacing: normal;
+  min-width: 0;
+}
+.vi-page :is(button, a) {
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex-shrink: 0;
+  text-decoration: none;
+  line-height: 1.3;
+  transition:
+    background 0.16s,
+    color 0.16s,
+    box-shadow 0.16s;
+}
+.vi-page button:disabled {
+  cursor: default;
+  opacity: 0.62;
+}
+.vi-page button:focus-visible,
+.vi-page a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.vi-page svg {
+  flex-shrink: 0;
+}
+.vi-page .vi-top,
+.vi-page .vi-top > div,
+.vi-page .vi-row,
+.vi-page .vi-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.vi-page .vi-top {
+  padding: 27px clamp(25px, 3.8vw, 88px);
+  gap: 16px;
+}
+.vi-page .vi-top > div {
+  gap: 12px;
+}
+.vi-page .vi-brand {
+  gap: 9px;
+  justify-content: flex-start;
+  font-weight: 700;
+  font-size: 29px;
+  letter-spacing: -1.25px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.vi-page .vi-brand b {
+  font-size: 16px;
+  letter-spacing: 0.3px;
+  color: #fff;
+  background: #145cd4;
+  padding: 5px 6px;
+  border-radius: 7px;
+  margin-left: -3px;
+}
+.vi-page .vi-top .vi-brand {
+  gap: 9px;
+}
+.vi-page .vi-icon,
+.vi-page .vi-help {
+  min-height: 42px;
+  min-width: 42px;
+  border-radius: 50%;
+  color: inherit;
+}
+.vi-page .vi-top button {
+  border: 1px solid #fff9;
+  background: #ffffff7d;
+  box-shadow: 0 4px 14px #2b579413;
+}
+.vi-page .vi-top button:hover {
+  background: #fff;
+  color: #114c98;
+}
+.vi-page .vi-top .vi-help {
+  font-weight: 600;
+  padding: 0 17px;
+  border-radius: 24px;
+  font-size: 14px;
+}
+.vi-page[data-tone="night"] .vi-top button {
+  background: #132d51;
+  border-color: #fff4;
+  color: #f1f6ff;
+}
+.vi-main {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  padding: 14px 28px 30px;
+}
+.vi-card {
+  display: grid;
+  width: min(992px, 100%);
+  grid-template-columns: 1.08fr 1fr;
+  background: var(--paper);
+  padding: 22px;
+  border-radius: 26px;
+  border: 1px solid #fff9;
+  box-shadow:
+    0 28px 95px -25px #27579745,
+    0 8px 24px -10px #325f9538;
+  align-items: stretch;
+}
+.vi-page[data-tone="night"] .vi-card {
+  border-color: #90b4ee42;
+}
+.vi-page .vi-form {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 36px clamp(34px, 4.4vw, 68px) 36px clamp(24px, 3.1vw, 48px);
+  min-width: 0;
+}
+.vi-page h1 {
+  font-size: clamp(27px, 2.4vw, 35px);
+  line-height: 1.18;
+  letter-spacing: -1.15px;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.vi-page h2 {
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.52px;
+  text-wrap: balance;
+}
+.vi-page h3 {
+  font-size: 16px;
+  font-weight: 700;
+  margin-top: 18px;
+}
+.vi-page p {
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.vi-page .vi-intro {
+  margin: 11px 0 28px;
+  font-size: 16px;
+}
+.vi-page .vi-intro :is(strong, b) {
+  color: var(--accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.vi-page .vi-row {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.vi-page label,
+.vi-page .vi-marketing-fields .fl {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.vi-page label,
+.vi-page .vi-marketing-fields .fl {
+  margin: 0 0 7px;
+}
+.vi-page .vi-input,
+.vi-page .vi-marketing-fields .fi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--field);
+  padding: 0 15px;
+  border: 1px solid #a9bfda;
+  border-radius: 11px;
+  min-height: 50px;
+  width: 100%;
+  color: var(--muted);
+  box-shadow: 0 2px 3px #10398105;
+}
+.vi-page .vi-input:focus-within,
+.vi-page .vi-marketing-fields .fi:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 4px #2779fd1b;
+}
+.vi-page .vi-input input,
+.vi-page .vi-marketing-fields .fi {
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  min-width: 0;
+  line-height: 1.35;
+}
+.vi-page .vi-input input {
+  flex: 1;
+  width: 100%;
+  padding: 0;
+  min-height: 46px;
+  background: none;
+  border: 0;
+  outline: 0;
+}
+.vi-page .vi-input .vi-icon {
+  margin-right: -10px;
+}
+.vi-page .vi-input + .vi-row {
+  margin-top: 12px;
+}
+.vi-page .vi-primary,
+.vi-page .vi-secondary,
+.vi-page .id-second,
+.vi-page .vi-marketing-fields .lgb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  border-radius: 11px;
+  font-size: 16px;
+  font-weight: 600;
+  gap: 11px;
+  padding: 11px 15px;
+  text-align: center;
+  margin-top: 16px;
+}
+.vi-page .vi-primary,
+.vi-page .id-second,
+#loginMod .vi-page .vi-marketing-fields .lgb1 {
+  color: white;
+  background: linear-gradient(106deg, #1264ea, #1654d6);
+  box-shadow: 0 9px 18px -9px #1654d68c;
+}
+.vi-page .vi-primary:hover:not(:disabled),
+.vi-page .id-second:hover,
+#loginMod .vi-page .vi-marketing-fields .lgb1:hover {
+  background: #104ac0;
+  box-shadow: 0 10px 22px -9px #1648ba85;
+}
+.vi-page .vi-secondary,
+.vi-page .vi-marketing-fields .lgb2 {
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--ink);
+  margin-top: 0;
+}
+.vi-page .vi-secondary:hover,
+.vi-page .vi-icon:hover,
+.vi-page .vi-marketing-fields .lgb2:hover {
+  background: var(--veil);
+}
+.vi-page .vi-primary + .vi-secondary,
+.vi-page .vi-marketing-fields .lgb2 {
+  margin-top: 12px;
+}
+.vi-page .vi-g {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border-radius: 50%;
+  background: white;
+}
+.vi-page .vi-link,
+.vi-page .vi-marketing-fields .lgfg {
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 42px;
+  gap: 6px;
+  text-decoration: none;
+}
+.vi-page .vi-link:not(:disabled):hover,
+.vi-page .vi-marketing-fields .lgfg:hover {
+  text-decoration: underline;
+}
+.vi-page .vi-row .vi-link {
+  margin: -7px 0 -1px;
+}
+.vi-page .vi-or {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--muted);
+  margin: 20px 0;
+}
+.vi-page .vi-or::before,
+.vi-page .vi-or::after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.vi-page .vi-bottom {
+  font-size: 14px;
+  margin: 22px 0 0;
+  text-align: center;
+}
+.vi-page .vi-phone {
+  /* The CRM sidebar occupies the whole viewport. This aside belongs to the card. */
+  height: auto;
+  z-index: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  text-align: center;
+  border-radius: 18px;
+  padding: 44px 24px 36px;
+  min-height: 492px;
+  background:
+    radial-gradient(ellipse at 50% 54%, #96caff42, transparent 62%), var(--veil);
+}
+.vi-phone::before,
+.vi-phone::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border: 1px solid #7bb2ff38;
+  border-radius: 50%;
+  width: 530px;
+  height: 530px;
+  right: -347px;
+  top: -305px;
+  box-shadow:
+    0 0 0 25px #83aeed0d,
+    0 0 0 50px #8abcf518;
+}
+.vi-phone::after {
+  inset: auto auto -418px -280px;
+}
+.vi-page .vi-phone p {
+  font-size: 15px;
+  margin: 12px auto 0;
+  max-width: 320px;
+}
+.vi-code {
+  width: 202px;
+  height: 202px;
+  border-radius: 15px;
+  background: #fff;
+  position: relative;
+  margin: 32px auto 25px;
+  box-shadow: 0 10px 30px #1552a61f;
+}
+.vi-code::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 20px;
+  border: 3px solid #2a75f6;
+  mask:
+    conic-gradient(at 31px 31px, transparent 75%, #000 0) 0 0/100% 100%,
+    conic-gradient(at calc(100% - 31px) 31px, #000 25%, transparent 0),
+    conic-gradient(
+      at calc(100% - 31px) calc(100% - 31px),
+      transparent 25%,
+      #000 0 50%,
+      transparent 0
+    ),
+    conic-gradient(
+      at 31px calc(100% - 31px),
+      transparent 50%,
+      #000 0 75%,
+      transparent 0
+    );
+}
+.vi-code svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 15px;
+}
+.vi-page .vi-scan {
+  background: var(--paper);
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: 0 3px 9px #3458980a;
+  gap: 9px;
+}
+.vi-page .vi-refresh {
+  color: var(--muted);
+  font-weight: 500;
+  margin-bottom: -14px;
+}
+.vi-page .vi-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 10px;
+}
+.vi-shield {
+  margin: 40px 0;
+  color: var(--accent);
+}
+.vi-page .vi-mobile {
+  display: none;
+}
+.vi-page footer {
+  display: block;
+  padding: 10px 16px 28px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+.vi-page .vi-single {
+  display: block;
+  max-width: 530px;
+  padding: 0;
+}
+.vi-page .vi-single .vi-form {
+  padding: 40px 46px;
+}
+.vi-emblem {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: var(--veil);
+  border-radius: 20px;
+  width: 64px;
+  height: 64px;
+  margin: 0 0 24px;
+}
+.vi-center {
+  text-align: center;
+}
+.vi-center .vi-emblem {
+  margin-inline: auto;
+}
+.vi-page .vi-center .vi-row {
+  margin-top: 20px;
+}
+.vi-page .vi-error,
+.vi-page .vi-marketing-fields #loginErr:not(:empty) {
+  color: var(--warn) !important;
+  font-size: 14px;
+  margin: 10px 0 0;
+  line-height: 1.45;
+}
+.vi-otp {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+}
+.vi-otp span {
+  border: 1px solid #a4bbd7;
+  border-radius: 11px;
+  background: var(--field);
+  font-size: 25px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  height: 60px;
+}
+.vi-otp input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: text;
+  font-size: 20px;
+}
+.vi-otp:focus-within .vi-next {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #1c76e72b;
+}
+.vi-page #vi-status {
+  font-size: 14px;
+  margin: 12px 0 22px;
+}
+.vi-page .vi-dialog {
+  position: fixed;
+  inset: 0;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  width: min(448px, 94vw);
+  padding: 24px 28px 28px;
+  max-height: 92dvh;
+  margin: auto;
+  box-shadow: 0 18px 80px #03132e33;
+  text-align: left;
+  overflow-y: auto;
+}
+.vi-page .vi-dialog::backdrop {
+  background: #071d42a1;
+  backdrop-filter: blur(5px);
+}
+.vi-page .vi-dialog .vi-row {
+  flex-wrap: nowrap;
+  margin: 0 0 15px;
+}
+.vi-page .vi-dialog h2 {
+  font-size: 21px;
+}
+.vi-page .vi-dialog p {
+  margin: 10px 0;
+  font-size: 15px;
+}
+.vi-page .vi-dialog .vi-emblem {
+  margin-bottom: 14px;
+}
+.vi-page .vi-letter {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.vi-page .vi-letter .vi-brand {
+  font-size: 22px;
+}
+.vi-page .vi-letter .vi-brand img {
+  width: 32px;
+  height: auto;
+}
+.vi-ticket {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 10px;
+  margin: 16px 0 6px;
+  background: var(--veil);
+  border-radius: 12px;
+}
+.vi-ticket strong {
+  font-size: 31px;
+  letter-spacing: 6px;
+  color: var(--accent);
+}
+.vi-page .vi-marketing-fields .fg {
+  margin: 0 0 14px;
+}
+.vi-page .vi-marketing-fields .lgpw {
+  position: relative;
+}
+.vi-page .vi-marketing-fields .lgpw .fi {
+  padding-right: 50px;
+}
+.vi-page .vi-marketing-fields .lgeye {
+  display: flex;
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  height: 42px;
+  width: 42px;
+  color: var(--accent);
+}
+.vi-page .vi-marketing-fields .lgrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.vi-page .vi-marketing-fields .lgck {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  cursor: pointer;
+}
+.vi-page .vi-marketing-fields .lgck input {
+  accent-color: var(--accent);
+  width: 17px;
+  height: 17px;
+}
+.vi-page .vi-marketing-fields #loginErr:empty {
+  display: none;
+}
+@media (max-width: 850px) {
+  .vi-page .vi-form {
+    padding: 32px 28px 32px 12px;
+  }
+  .vi-card {
+    grid-template-columns: 1.08fr 1fr;
+    padding: 16px;
+  }
+}
+@media (max-width: 730px) {
+  .vi-page::before {
+    background-size: max(830px, 100%) 100%;
+    background-position: 8% bottom;
+    opacity: 0.75;
+  }
+  .vi-page .vi-top {
+    padding: 18px 18px 12px;
+  }
+  .vi-page .vi-brand {
+    font-size: 23px;
+  }
+  .vi-page .vi-brand img {
+    width: 32px;
+    height: auto;
+  }
+  .vi-page .vi-brand b {
+    font-size: 13px;
+  }
+  .vi-page .vi-top > div {
+    gap: 6px;
+  }
+  .vi-page .vi-top .vi-help {
+    padding: 0 11px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .vi-main {
+    padding: 20px 14px;
+  }
+  .vi-card {
+    display: block;
+    width: min(470px, 100%);
+    border-radius: 21px;
+    padding: 24px 21px 12px;
+  }
+  .vi-page .vi-form {
+    padding: 10px 0 0;
+  }
+  .vi-page .vi-single .vi-form {
+    padding: 28px 20px;
+  }
+  .vi-page .vi-mobile {
+    display: flex;
+    width: 100%;
+    border-top: 1px solid var(--line);
+    padding: 16px 0 5px;
+    margin-top: 10px;
+  }
+  .vi-page .vi-card:has(.vi-shield) .vi-mobile,
+  .vi-page .vi-phone,
+  .vi-page .vi-show-phone .vi-form {
+    display: none;
+  }
+  .vi-page .vi-show-phone .vi-phone {
+    display: flex;
+    padding: 24px 10px;
+    min-height: auto;
+  }
+  .vi-page .vi-show-phone {
+    padding: 12px;
+  }
+  .vi-page .vi-phone h2 {
+    font-size: 21px;
+  }
+  .vi-page .vi-intro {
+    font-size: 15px;
+    margin-bottom: 20px;
+  }
+  .vi-page .vi-dialog {
+    padding: 19px 20px;
+  }
+  .vi-otp {
+    gap: 6px;
+  }
+  .vi-otp span {
+    height: 50px;
+  }
+  .vi-page footer {
+    padding: 8px 14px 18px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 365px) {
+  .vi-page .vi-top .vi-brand {
+    gap: 6px;
+  }
+  .vi-page .vi-top .vi-help {
+    padding: 0 8px;
+  }
+  .vi-page .vi-top {
+    padding: 12px 9px;
+  }
+  .vi-page .vi-brand {
+    font-size: 20px;
+  }
+  .vi-page .vi-brand img {
+    width: 28px;
+  }
+  .vi-page .vi-brand b {
+    font-size: 12px;
+    padding: 4px;
+  }
+  .vi-card {
+    padding-inline: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vi-page :is(button, a) {
+    transition: none;
+  }
+}

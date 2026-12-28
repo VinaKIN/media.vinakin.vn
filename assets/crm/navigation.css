@@ -275,7 +275,53 @@ html[data-theme=light] .vn-marketing .vn-head {
 :root .vn-head .vn-panel :is(button,a):hover{background:var(--vn-hover)}
 :root .vn-head .vn-small-tools, :root .vn-head .vn-title .vn-nav, :root .vn-marketing .vn-head .vn-tools > .vn-more:not(#pubKill) {display:none}
 :root .vn-marketing .vn-panel button::after{content:attr(title)}
+:root .vn-marketing .vn-head .vn-tools .vn-panel > button:not(#pubKill) {
+  width:100% !important;
+  max-width:none;
+  height:auto !important;
+  min-height:44px;
+  flex:none;
+  justify-content:flex-start;
+  white-space:nowrap;
+  box-shadow:none;
+  border-radius:9px;
+}
 :root .vn-marketing .vn-head .vn-tools > .vn-more:not(#pubKill){font-size:22px}
+.vn-marketing .ni:focus-visible,
+.vn-marketing .vk-lookup :focus-visible {outline: 3px solid #4098ff;outline-offset: -3px}
+.vn-marketing .vn-head .vk-lookup {
+  position:fixed;
+  inset:0;
+  width:min(560px,94vw);
+  max-height:85dvh;
+  padding:18px;
+  margin:auto;
+  color:var(--vn-fg);
+  background:var(--vn-surface);
+  border:1px solid var(--vn-border);
+  border-radius:16px;
+  box-shadow:0 22px 72px #04142950;
+  text-align:left;
+}
+.vk-lookup::backdrop {background:#071f4266}
+.vn-marketing .vk-lookup header {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.vn-marketing .vk-lookup h2 {margin:0;font-size:20px;color:inherit}
+.vn-marketing .vk-lookup input {
+  background:var(--vn-side);color:inherit;border-radius:9px;border:1px solid var(--vn-border);
+  width:100%;padding:12px;margin:14px 0 8px;font:inherit;font-size:16px;
+}
+.vn-marketing .vk-lookup p {margin:4px 0 10px;color:var(--vn-muted)}
+.vn-marketing .vk-lookup button {
+  background:var(--vn-button);color:var(--vn-fg);min-width:40px;min-height:40px;
+  padding:10px 12px;text-align:left;cursor:pointer;border:0;border-radius:9px;font:inherit;
+}
+.vn-marketing .vk-lookup header button {text-align:center;font-size:23px;padding:0}
+.vn-marketing .vk-lookup button:hover {background:var(--vn-hover)}
+.vn-marketing .vk-results {display:grid;gap:6px;overflow:auto;max-height:48dvh;overscroll-behavior:contain}
+.vn-marketing .vk-results button {min-height:44px}
+.vn-marketing .vk-results article {padding:12px 4px;border-top:1px solid var(--vn-border);line-height:1.55}
+.vn-marketing .vk-results strong {display:block;color:var(--vn-accent);font-size:16px}
+.vn-marketing .vn-panel .vn-find :is(span,kbd) {display:none}
 @media(max-width:1390px){
   :root .vn-head .vn-title .rel-trail > :not(h1){display:none}
   :root .vn-head kbd {display:none}
@@ -332,7 +378,7 @@ html[data-theme=light] .vn-marketing .vn-head {
   :root .vn-business:not(.presenting) .vn-head .vn-nav,
   :root .vn-head .qb-panel :is(.qb-in-1,.qb-in-2) {display:inline-flex}
   :root .vn-head .vn-small-tools{display:grid}
-  :root .vn-head .vn-title .vn-nav{width:30px;min-width:30px;height:40px;background:none;border:none}
+  :root .vn-head .vn-title .vn-nav{width:40px;min-width:40px;height:40px;background:none;border:none}
   :root .vn-head .vn-title .vn-nav svg{width:16px;height:16px}
   :root .vn-head .vn-title .rel-trail{flex:1 1 auto}
   :root .vn-head .deck{display:flex;gap:3px}
@@ -342,7 +388,7 @@ html[data-theme=light] .vn-marketing .vn-head {
   :root .vn-marketing .vn-head #pubKill{white-space:normal;max-width:88px;line-height:1.2}
 }
 @media(max-width:380px) {
-  :root :is(.shell,.vc-app,.vn-marketing) > .vn-head.vn-head{gap:4px;padding:0 4px;--vn-btn:36px}
+  :root :is(.shell,.vc-app,.vn-marketing) > .vn-head.vn-head{gap:4px;padding:0 4px;--vn-btn:40px}
   :root .vn-head .vn-brand {gap:4px}
   :root .vn-head .vn-logo {width:26px;height:26px}
   :root .vn-head .vn-title :is(h1,span){font-size:14px}

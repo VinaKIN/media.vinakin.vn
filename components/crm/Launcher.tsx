@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { attachLauncher } from "./launcher-behavior";
+import { PreviewDock } from "../../modules/hub/Dock";
 
 export function LauncherButton() {
   return (
@@ -45,6 +46,7 @@ export function LauncherButton() {
 }
 
 export function LauncherMenu({
+  home = false,
   marketing = false,
   portable = false,
   light = false,
@@ -55,6 +57,7 @@ export function LauncherMenu({
   previews = portable || hr || !!suite || center,
 }: {
   marketing?: boolean;
+  home?: boolean;
   portable?: boolean;
   light?: boolean;
   chat?: boolean;
@@ -78,7 +81,7 @@ export function LauncherMenu({
       info: "Khách hàng và doanh số",
       Icon: BriefcaseBusiness,
       href: portable ? "business.html" : "/crm/workspace",
-      current: !marketing && !chat && !hr && !suite && !center,
+      current: !home && !marketing && !chat && !hr && !suite && !center,
     },
     {
       id: "chat",
@@ -161,6 +164,8 @@ export function LauncherMenu({
     );
   }
   return (
+    <>
+    {previews && !chat && !home && !marketing && <PreviewDock portable={portable} light={light} />}
     <div
       id="vk-picker"
       popover="auto"
@@ -208,6 +213,7 @@ export function LauncherMenu({
         </section>
       </section>
       <section className="vk-directory" aria-label="Danh sách ứng dụng">
+        {previews && !home && <a className="vh-home-link" href={portable?"home.html":"/home"}>VinaKIN HOME <span>Trang cá nhân →</span></a>}
         <section className="vk-app-group" aria-label="Ứng dụng chính">
           <p>Ứng dụng chính</p>
           {main.map((app) => item(app))}
@@ -236,5 +242,6 @@ export function LauncherMenu({
       )}
       <span className="vk-note" role="status" aria-live="polite"></span>
     </div>
+    </>
   );
 }

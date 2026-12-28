@@ -25,13 +25,21 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import {
+  promiseIn,
+  assistantCommand,
+  unfinishedCommand,
+  reviewRisks,
+} from "../../../modules/hub/logic/guided";
+import { ChatGuide } from "../../../modules/hub/RoomGuide";
+import { agents, type Agent } from "../../../modules/hub/logic/attention";
 import { stickerOf, suggest } from "../../../lib/group/chat-extra";
 import { partText } from "../../../lib/group/chat-parts";
 import { arrange, flipIn, row } from "../../../lib/group/chat-prefs";
 import { allName, emojis, memberName } from "../../../lib/group/chat-rooms";
 import { textOf } from "../../../lib/group/chat-view";
 import { fold } from "../../../lib/group/chat-work";
-import { can, mediaHead } from "../../../lib/group/model";
+import { can, mediaHead, timeline } from "../../../lib/group/model";
 import { Modal } from "../Agenda";
 import { useHub } from "../HubContext";
 import { QuickCommands } from "../HubTools";
@@ -97,6 +105,7 @@ export function Compose() {
     return () => clearTimeout(timer);
   }, [sent]);
   function setText(next: string) {
+    tell("");
     put(next);
     saveDevice((d) => {
       const drafts = { ...d.drafts, [slot]: next };
@@ -115,7 +124,36 @@ export function Compose() {
           mediaHead(c.v.media, m)?.id === m.id,
       )
     : [];
+  const [hint, tell] = useState("");
+  const [verified, verify] = useState("");
+  const plan = c.v.projects.find(
+    (p) => p.id === room.id || p.id === room.link?.id,
+  );
+  const drawing = plan ? timeline(c.v, plan) : undefined;
+  function warnings(what: string) {
+    return reviewRisks(
+      what,
+      box.list.map((item) =>
+        "name" in item.file ? item.file.name : item.file.kind,
+      ),
+      [room.link?.id ?? ""],
+      drawing?.head?.version,
+      drawing?.obsolete,
+    );
+  }
+  const stamp = JSON.stringify([
+    asking?.text,
+    c.outside,
+    box.list.map((item) => item.file.id),
+    drawing?.head?.id,
+    attach,
+  ]);
+  const [assistant, pickAgent] = useState<{ agent: Agent; query: string }>();
   const word = typed.exec(text)?.[2],
+    options =
+      staff && (word !== undefined || tool === "mention")
+        ? agents.filter((a) => fold(a).startsWith(fold(word ?? "")))
+        : [],
     named =
       word === undefined && tool !== "mention"
         ? []
@@ -128,6 +166,17 @@ export function Compose() {
   async function post(e: FormEvent) {
     e.preventDefault();
     if ((!text.trim() && !box.list.length) || busy || box.loading) return;
+    const cmd = staff && assistantCommand(text);
+    if (cmd) {
+      pickAgent({ agent: cmd.agent, query: cmd.question });
+      setText(cmd.draft);
+      open(null);
+      return;
+    }
+    if (staff && unfinishedCommand(text)) {
+      tell("Chọn trợ lý hoặc xóa lệnh @ đang gõ trước khi gửi.");
+      return;
+    }
     if (hub && text.startsWith("/") && !box.list.length) {
       if (hub.run(text)) setText("");
       return;
@@ -135,10 +184,13 @@ export function Compose() {
     await offer(text.trim());
   }
   async function offer(what: string) {
+    verify("");
     if (
       c.split &&
       !internal &&
-      (((attach || box.list.length) && !stickerOf(what)) || !agreed.has(slot))
+      (((attach || box.list.length) && !stickerOf(what)) ||
+        !agreed.has(slot) ||
+        warnings(what).length)
     )
       return ask({ text: what });
     await deliver(what);
@@ -388,7 +440,7 @@ export function Compose() {
       !tool
         ? suggest(textOf(last), c.side)
         : [];
-  return (
+  const composer = (
     <form
       className={
         "vc-compose" +
@@ -418,12 +470,28 @@ export function Compose() {
         }
       }}
     >
+      {hint && <p role="alert">{hint}</p>}
       {asking && (
         <Modal
           label={project ? "Gửi cho đại lý" : "Gửi cho người ngoài"}
           close={() => ask(null)}
         >
           <p>{c.outside.join(", ")} sẽ đọc được nội dung này.</p>
+          {warnings(asking.text).length > 0 && (
+            <section>
+              {warnings(asking.text).map((w) => (
+                <p key={w}>{w}</p>
+              ))}
+              <label>
+                <input
+                  type="checkbox"
+                  checked={verified === stamp}
+                  onChange={(e) => verify(e.target.checked ? stamp : "")}
+                />{" "}
+                Tôi đã kiểm tra người nhận và nội dung
+              </label>
+            </section>
+          )}
           {asking.text && <p className="cw-preview">{asking.text}</p>}
           {!!box.list.length && !stickerOf(asking.text) && (
             <p>
@@ -453,6 +521,7 @@ export function Compose() {
               onClick={() => deliver(asking.text)}
               disabled={
                 busy ||
+                (warnings(asking.text).length > 0 && verified !== stamp) ||
                 (!!attach &&
                   !stickerOf(asking.text) &&
                   !files.some((f) => f.id === attach))
@@ -466,6 +535,17 @@ export function Compose() {
       {sent && (
         <div className="cr-undo" role="status">
           <span>Đã gửi</span>
+          {staff && promiseIn(sent.text) && (
+            <button
+              type="button"
+              className="cr-link"
+              onClick={() =>
+                c.show({ kind: "remind", text: sent.text.slice(0, 180) })
+              }
+            >
+              Nhắc lời hẹn
+            </button>
+          )}
           <button type="button" className="cr-link" onClick={takeBack}>
             <Undo2 size={15} />
             Hoàn tác
@@ -511,7 +591,7 @@ export function Compose() {
           </button>
         </div>
       )}
-      {(!!named.length || (tool && tool !== "mention")) && (
+      {(!!options.length || !!named.length || (tool && tool !== "mention")) && (
         <div className={"vc-pop" + (tool === "smile" ? " cr-stick-pop" : "")}>
           {tool === "file" ? (
             files.map((f) => (
@@ -576,24 +656,39 @@ export function Compose() {
               </button>
             </>
           ) : (
-            named.map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => {
-                  const base =
-                    word === undefined
-                      ? text + (text && !/\s$/.test(text) ? " " : "")
-                      : text.replace(typed, "$1");
-                  setText((base + "@" + n + " ").slice(0, limit));
-                  open(null);
-                  input.current?.focus();
-                }}
-              >
-                <AtSign size={14} />
-                {n}
-              </button>
-            ))
+            <>
+              {options.map((agent) => (
+                <button
+                  type="button"
+                  key={agent}
+                  onClick={() => {
+                    setText(text.replace(typed, "$1"));
+                    open(null);
+                    pickAgent({ agent, query: "" });
+                  }}
+                >
+                  ✦ @{agent} · AI riêng
+                </button>
+              ))}
+              {named.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => {
+                    const base =
+                      word === undefined
+                        ? text + (text && !/\s$/.test(text) ? " " : "")
+                        : text.replace(typed, "$1");
+                    setText((base + "@" + n + " ").slice(0, limit));
+                    open(null);
+                    input.current?.focus();
+                  }}
+                >
+                  <AtSign size={14} />
+                  {n}
+                </button>
+              ))}
+            </>
           )}
           {tool === "file" && !files.length && (
             <small>Không có tệp khả dụng.</small>
@@ -722,5 +817,32 @@ export function Compose() {
         </button>
       </div>
     </form>
+  );
+  return (
+    <>
+      {assistant && (
+        <Modal label="Trợ lý riêng" close={() => pickAgent(undefined)}>
+          <ChatGuide
+            portable={c.portable}
+            room={room.id}
+            person={me.id}
+            initial={assistant.agent}
+            query={assistant.query}
+            close={() => pickAgent(undefined)}
+            insert={(reply) => {
+              setText(
+                [text.trim(), reply].filter(Boolean).join(" ").slice(0, limit),
+              );
+              pickAgent(undefined);
+            }}
+            assign={(value) => {
+              pickAgent(undefined);
+              c.show({ kind: "task", text: value });
+            }}
+          />
+        </Modal>
+      )}
+      {composer}
+    </>
   );
 }

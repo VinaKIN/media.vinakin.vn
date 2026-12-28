@@ -544,15 +544,28 @@ function TagGrid({ slug, href }: { slug: ModuleSlug; href: string }) {
         </label>
       </div>
       <div className="tag-grid">
-        {result.map((t) => (
+        {result.map((t) => {
+          const here = slug === "crm-all" && t.slug === slug;
+          return (
           <div className="vx-tag" key={t.slug}>
           <a
             className="panel"
             href={href + "?tag=" + t.slug}
+            aria-current={here ? "page" : undefined}
             onClick={(e) => {
               if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+              if (here) {
+                const detail = document.querySelector<HTMLElement>('[data-tag="crm-all"]');
+                if (detail) {
+                  e.preventDefault();
+                  detail.focus();
+                  detail.scrollIntoView({ block: "center" });
+                }
+                return;
+              }
               e.preventDefault();
-              if(t.slug==="crm-activities"&&sales.leader)location.assign(sales.href("crm-activities",{tour:"all",vt:"track"}));
+              if (t.slug === "crm-activities" && sales.leader)
+                location.assign(sales.href("crm-activities", { tour: "all", vt: "track" }));
               else location.assign(target(t.slug, slug, href.startsWith("#")));
             }}
           >
@@ -564,14 +577,15 @@ function TagGrid({ slug, href }: { slug: ModuleSlug; href: string }) {
               <p>{tagStatus[t.slug] ?? t.description}</p>
               <small>
                 {"alias" in t && t.alias ? t.alias + " · " : ""}
-                {t.slug}
+                {t.slug}{here && " · Đang xem"}
               </small>
             </div>
-            <ChevronRight size={15} aria-hidden />
+            {here ? <strong>Chi tiết</strong> : <ChevronRight size={15} aria-hidden />}
           </a>
           <div className="vx-tools"><SourceLink slug={t.slug}/><ExcelButton slug={t.slug} compact/></div>
           </div>
-        ))}
+          );
+        })}
       </div>
       {!result.length && <p>Không tìm thấy chức năng.</p>}
       <p className="map-status" role="status">
@@ -597,9 +611,18 @@ function TagDetail({
   const detail = (slug === "crm-all" ? tags : getTagsByModule(slug)).find(
     (t) => t.slug === selected,
   );
+  useEffect(() => {
+    if (!detail || (selected !== "crm-all" && selected !== "report-ecommerce")) return;
+    const frame = requestAnimationFrame(() => {
+      const panel = document.querySelector<HTMLElement>(".detail[data-tag]");
+      panel?.focus();
+      panel?.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [detail, selected]);
   if (!detail) return <p>Thẻ không thuộc phân hệ này.</p>;
   return (
-    <section className="detail panel" aria-label="Chi tiết thẻ">
+    <section className="detail panel" aria-label="Chi tiết thẻ" data-tag={selected} tabIndex={-1}>
       <div className="section-title">
         <span className="tag-icon">
           <BusinessMenuIcon name={detail.iconKey} />
@@ -611,7 +634,7 @@ function TagDetail({
       </div>
       <p>{tagStatus[selected] ?? detail.description}</p>
       <ExcelButton slug={detail.slug} compact/>
-      {selected !== "report-ecommerce" && (
+      {selected !== "report-ecommerce" && selected !== slug && (
         <a
           className="text-link"
           href={target(selected, slug, back.startsWith("#"))}

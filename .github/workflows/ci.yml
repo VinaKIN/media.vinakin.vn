@@ -31,6 +31,7 @@ jobs:
         working-directory: chatbot-worker
       - run: npm run integration
       - run: npm run preview:static && git diff --exit-code -- business.html chat.html index.html
+      - run: npm run test:buttons
       - run: npm run build
       - run: docker compose -f docker-compose.staging.yml config -q && docker build -t crm:test .
       - run: |
