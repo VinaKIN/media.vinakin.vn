@@ -74,6 +74,7 @@ const stage = z.enum([
   "failed",
 ]);
 const goal = z.object({
+  fields: z.array(z.object({ label: key, content: key })).max(6).optional(),
   id: key,
   period: month,
   name: key,

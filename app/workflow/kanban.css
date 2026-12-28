@@ -1,0 +1,854 @@
+/* Workflow 3 · Bảng gọn, bảng nghiệp vụ và đề xuất */
+.ts:has(.w3-nav) {
+  --w3-ink: #a4caff;
+  --w3-fill: #234679;
+  --w3-back: #102958;
+  --w3-line: #37578a;
+  --w3-risk: #ffc1b4;
+  --w3-ok: #75ebca;
+  --w3-quiet: #c1d1ee;
+}
+.ts.light:has(.w3-nav) {
+  --w3-ink: #145ab3;
+  --w3-fill: #e9f2ff;
+  --w3-back: #edf2f8;
+  --w3-line: #d9e2ee;
+  --w3-risk: #b13426;
+  --w3-ok: #027661;
+  --w3-quiet: #4c617c;
+}
+.ts:has(.w3-nav) .ts-content {
+  padding-top: 14px;
+  gap: 16px;
+}
+.ts:has(.w3-nav) .ts-side nav button {
+  min-height: 45px;
+}
+.ts
+  :is(
+    .w3-nav,
+    .w3-right,
+    .w3-sub,
+    .w3-tools,
+    .w3-status,
+    .w3-cap,
+    .w3-cap small,
+    .w3-sort,
+    .w3-msg,
+    .w3-title,
+    .w3-shortcuts,
+    .w3-instruct,
+    .w3-block,
+    .w3-role,
+    .w3-path,
+    .w3-path li
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ts :is(.w3-nav, .w3-title) {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ts .w3-nav {
+  border-bottom: 1px solid var(--w3-line);
+  padding-bottom: 9px;
+}
+.ts :is(.w3-sub, .w3-status, .w3-right, .w3-tools, .w3-shortcuts, .w3-path) {
+  flex-wrap: wrap;
+}
+.ts .w3-sub {
+  gap: 3px;
+}
+.ts :is(.w3-sub, .w3-sort, .w3-status, .w3-msg, .w3-shortcuts, .w3-days) button,
+.ts button:is(.w3-guide, .w3-next, .w3-lanehead) {
+  display: inline-flex;
+  gap: 7px;
+  justify-content: center;
+  align-items: center;
+  border-radius: 9px;
+  padding: 8px 12px;
+  min-height: 38px;
+  color: var(--w3-quiet);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ts .w3-sub button[aria-current],
+.ts .w3-status button[aria-pressed="true"],
+.ts .w3-days button[aria-pressed="true"] {
+  background: var(--w3-fill);
+  color: var(--w3-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--w3-ink) 22%, transparent);
+}
+.ts
+  :is(.w3-sub, .w3-sort, .w3-status, .w3-msg, .w3-shortcuts, .w3-days, .w3-cap)
+  button:hover,
+.ts .w3-guide:hover,
+.ts .w3-lanehead:hover {
+  background: var(--ts-hover);
+  color: var(--w3-ink);
+}
+.ts .w3-role {
+  position: relative;
+  background: var(--ts-tile);
+  border: 1px solid var(--w3-line);
+  border-radius: 9px;
+  font-size: 12px;
+  color: var(--w3-quiet);
+  padding-left: 10px;
+  gap: 0;
+}
+.ts .w3-role select {
+  min-height: 36px;
+  max-width: 155px;
+  color: var(--fg);
+  font-size: 13px;
+  appearance: none;
+  outline-offset: 2px;
+  padding: 0 24px 0 6px;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+}
+.ts .w3-role svg {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+}
+.ts .w3-title h1 {
+  margin: 0 0 3px;
+  font-size: 26px;
+}
+.ts .w3-title p {
+  font-size: 13px;
+  color: var(--w3-quiet);
+}
+.ts .wf .w3-plan {
+  gap: 13px;
+}
+.ts .w3-tools {
+  gap: 9px;
+}
+.ts .w3-tools .ts-search {
+  flex: 1 1 230px;
+  min-width: 180px;
+}
+.ts .w3-tools select,
+.ts .w3-instruct select {
+  border: 1px solid var(--w3-line);
+  background: var(--ts-tile);
+  min-height: 40px;
+  max-width: 180px;
+  border-radius: 9px;
+  padding: 0 9px;
+  font-size: 13px;
+}
+.ts .w3-status {
+  gap: 5px;
+}
+.ts .w3-status button {
+  border: 1px solid var(--w3-line);
+  background: var(--ts-tile);
+  min-height: 35px;
+  padding: 5px 11px;
+}
+.ts .w3-status button:has(svg) {
+  color: var(--w3-risk);
+}
+.ts .w3-status b,
+.ts .w3-lanehead span {
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  padding: 1px 6px;
+  font-size: 12px;
+  color: inherit;
+}
+.ts .w3-kanban {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.ts .w3-instruct {
+  font-size: 13px;
+  color: var(--w3-quiet);
+  gap: 6px;
+}
+.ts .w3-instruct span {
+  flex: 1;
+}
+.ts .w3-msg,
+.ts .w3-callout,
+.ts .w3-shortcuts {
+  background: var(--w3-fill);
+  color: var(--w3-ink);
+  padding: 9px 13px;
+  border-radius: 11px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.ts .w3-msg button:first-of-type {
+  margin-left: auto;
+}
+.ts .w3-lanes {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  align-items: stretch;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-color: var(--w3-quiet) transparent;
+  padding-bottom: 10px;
+}
+.ts .w3-lane {
+  --lane: var(--w3-quiet);
+  min-width: 212px;
+  flex: 1 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 9px;
+  background: var(--w3-back);
+  border-radius: 14px;
+  border: 1px solid var(--w3-line);
+  transition: background 0.16s;
+}
+.ts .w3-lanes[data-wide="true"] .w3-lane {
+  flex-basis: 243px;
+}
+.ts .w3-lane:nth-child(2) {
+  --lane: var(--w3-ink);
+}
+.ts .w3-lane:nth-child(3),
+.ts .w3-lanes[data-wide="true"] .w3-lane:nth-child(4),
+.ts .w3-lane:nth-child(7) {
+  --lane: var(--wf-warn);
+}
+.ts .w3-lane:nth-child(4),
+.ts .w3-lane:nth-child(8) {
+  --lane: var(--w3-ok);
+}
+.ts .w3-lane:nth-child(9) {
+  --lane: var(--w3-risk);
+}
+.ts .w3-lane[data-fold="true"] {
+  flex: 0 0 52px !important;
+  min-width: 52px;
+  align-items: center;
+}
+.ts .w3-lane[data-fold="true"] .w3-lanehead {
+  writing-mode: vertical-rl;
+  min-height: 175px;
+  justify-content: flex-start;
+}
+.ts .w3-lane[data-muted="true"] {
+  opacity: 0.63;
+}
+.ts .w3-lane[data-valid="true"] {
+  border-color: var(--w3-ink);
+  background: var(--w3-fill);
+}
+.ts .w3-lane[data-over="true"] {
+  box-shadow: inset 0 0 0 2px var(--w3-ink);
+}
+.ts .w3-drop,
+.ts .w3-none {
+  padding: 18px 6px;
+  text-align: center;
+  border-radius: 10px;
+  border: 1px dashed var(--w3-line);
+  color: var(--w3-quiet);
+}
+.ts .w3-drop {
+  color: var(--w3-ink);
+  background: var(--ts-tile);
+  border-color: currentColor;
+  font-weight: 600;
+}
+.ts .w3-lane .w3-lanehead {
+  padding: 4px 5px;
+  min-height: 30px;
+  color: var(--lane);
+  text-align: left;
+  font-size: 14px;
+}
+.ts .w3-lanehead i {
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
+  background: var(--lane);
+}
+.ts .w3-lanehead strong {
+  flex: 1;
+}
+.ts .w3-card {
+  background: var(--ts-tile);
+  border: 1px solid var(--w3-line);
+  border-radius: 11px;
+  box-shadow:
+    0 2px 4px #142a5008,
+    0 6px 16px #142a5005;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  cursor: grab;
+  min-width: 0;
+}
+.ts .w3-card:hover {
+  border-color: color-mix(in srgb, var(--w3-ink) 53%, transparent);
+}
+.ts .w3-card[data-drag="true"] {
+  opacity: 0.55;
+}
+.ts .w3-card[data-here="true"] {
+  box-shadow: inset 0 3px var(--w3-ink);
+}
+.ts .w3-cap {
+  gap: 4px;
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  font-weight: 600;
+  color: var(--w3-quiet);
+  font-variant-numeric: tabular-nums;
+  min-height: 24px;
+}
+.ts .w3-cap small {
+  margin-left: auto;
+  gap: 3px;
+  letter-spacing: normal;
+  font-weight: 500;
+  color: var(--w3-quiet);
+}
+.ts .w3-cap small[data-late="true"] {
+  color: var(--w3-risk);
+}
+.ts .w3-cap button {
+  padding: 4px;
+  display: flex;
+  border-radius: 5px;
+}
+.ts .w3-sort button {
+  flex: 1;
+  background: var(--ts-hover);
+}
+.ts .w3-sort button:disabled {
+  opacity: 0.55;
+}
+.ts .w3-name {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  color: var(--w3-quiet);
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.ts .w3-name strong {
+  font-size: 15px;
+  line-height: 1.32;
+}
+.ts .w3-name:hover strong {
+  color: var(--w3-ink);
+}
+.ts .w3-name span {
+  font-size: 13px;
+}
+.ts .w3-name small {
+  color: var(--w3-quiet);
+}
+.ts .w3-block {
+  color: var(--wf-warn);
+  font-weight: 500;
+}
+.ts .w3-card .w3-next {
+  background: var(--w3-fill);
+  color: var(--w3-ink);
+  justify-content: space-between;
+  min-height: 34px;
+  line-height: 1.3;
+  text-align: left;
+  padding: 7px 10px;
+}
+.ts .w3-card .w3-next[data-open="true"] {
+  background: var(--w3-back);
+  color: var(--w3-quiet);
+}
+.ts .w3-card .w3-next:hover {
+  background: var(--w3-ink);
+  color: var(--ts-tile);
+}
+.ts .w3-calendar {
+  display: grid;
+  grid-template-columns: minmax(310px, 0.83fr) 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.ts .w3-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+  margin: 13px 0;
+}
+.ts .w3-days button {
+  height: 54px;
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  border: 1px solid var(--w3-line);
+}
+.ts .w3-days button[data-today="true"] {
+  border-color: var(--w3-ink);
+}
+.ts .w3-days small {
+  color: var(--w3-ink);
+  font-size: 11px;
+}
+.ts .w3-form,
+.ts .w3-tour {
+  padding: 20px;
+  gap: 15px;
+}
+.ts .w3-form details,
+.ts .w3-tour section {
+  padding: 14px;
+  background: var(--w3-back);
+  border-radius: 12px;
+}
+.ts .w3-form summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 32px;
+}
+.ts .w3-form details .wf-field {
+  margin: 10px 0;
+}
+.ts .w3-tour section,
+.ts .w3-callout {
+  display: grid;
+  gap: 9px;
+  justify-items: start;
+}
+.ts .w3-tour svg {
+  color: var(--w3-ink);
+}
+.ts .w3-path {
+  margin: 0;
+  padding: 0;
+  gap: 5px;
+}
+.ts .w3-path li {
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: 7px;
+  background: var(--ts-tile);
+  color: var(--w3-quiet);
+}
+.ts .w3-path li[aria-current] {
+  box-shadow: inset 0 0 0 1px var(--w3-ink);
+  color: var(--w3-ink);
+}
+.ts .w3-feedback {
+  position: fixed;
+  z-index: 10;
+  bottom: 18px;
+  right: 18px;
+  max-width: calc(100vw - 36px);
+  pointer-events: none;
+}
+.ts .w3-shortcuts {
+  gap: 5px;
+  padding: 5px;
+}
+.ts .w3-shortcuts button {
+  background: var(--ts-tile);
+  flex: auto;
+  color: var(--w3-ink);
+}
+.ts .wf .w3-row {
+  flex-wrap: wrap;
+}
+.ts .w3-row .wf-grow {
+  flex-basis: 190px;
+}
+.ts .w3-row b {
+  display: block;
+}
+@media (max-width: 1150px) {
+  .ts .w3-nav {
+    gap: 6px;
+  }
+  .ts .w3-title h1 {
+    font-size: 23px;
+  }
+  .ts .w3-tools select {
+    flex: 1;
+    min-width: 105px;
+    max-width: 175px;
+  }
+  .ts .w3-card :is(.w3-next, .w3-cap button),
+  .ts :is(.w3-sub, .w3-right, .w3-status, .w3-shortcuts) button {
+    min-height: 40px;
+  }
+  .ts .w3-cap button {
+    width: 40px;
+    justify-content: center;
+    align-items: center;
+  }
+  .ts .w3-lanes .w3-lane {
+    min-width: 252px;
+  }
+}
+@media (max-width: 760px) {
+  .ts .w3-sub {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    width: 100%;
+    scrollbar-width: thin;
+  }
+  .ts .w3-sub button {
+    flex-shrink: 0;
+    padding: 7px 9px;
+  }
+  .ts .w3-right {
+    justify-content: space-between;
+  }
+  .ts .w3-nav .w3-right {
+    width: 100%;
+  }
+  .ts .w3-role select {
+    max-width: 140px;
+    min-height: 40px;
+  }
+  .ts .w3-title {
+    gap: 5px;
+  }
+  .ts .w3-title h1 {
+    font-size: 22px;
+  }
+  .ts .w3-title p,
+  .ts .w3-instruct > svg {
+    display: none;
+  }
+  .ts .w3-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .ts .w3-tools .ts-search {
+    grid-column: 1/-1;
+  }
+  .ts .w3-tools select {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+  .ts .w3-status {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: thin;
+  }
+  .ts .w3-status button {
+    white-space: nowrap;
+    flex: 0 0 auto;
+    padding: 6px 8px;
+  }
+  .ts .w3-calendar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ts .w3-days {
+    gap: 2px;
+  }
+  .ts .w3-days button {
+    height: 48px;
+  }
+  .ts .w3-lanes {
+    flex-direction: column;
+    gap: 9px;
+    overflow: visible;
+  }
+  .ts .w3-lanes .w3-lane {
+    width: 100%;
+    min-width: 0;
+    flex: auto !important;
+  }
+  .ts .w3-lane[data-fold="true"] {
+    align-items: stretch;
+  }
+  .ts .w3-lane[data-fold="true"] .w3-lanehead {
+    writing-mode: horizontal-tb;
+    min-height: 40px;
+  }
+  .ts .w3-lane .w3-lanehead {
+    min-height: 40px;
+  }
+  .ts .w3-card {
+    cursor: auto;
+  }
+  .ts .w3-cap > svg {
+    display: none;
+  }
+  .ts .w3-instruct {
+    font-size: 12px;
+  }
+  .ts .w3-instruct select {
+    max-width: 118px;
+  }
+  .ts .w3-form {
+    padding: 14px;
+  }
+  .ts .w3-row .wf-grow {
+    flex-basis: 100%;
+  }
+  .ts .w3-tools .wf-link {
+    min-height: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts .w3-lane {
+    transition: none;
+  }
+}
+
+.ts .w3-filter,
+.ts .w3-touch,
+.ts .w3-jump {
+  display: none;
+}
+.ts .w3-role {
+  overflow: hidden;
+}
+.ts .w3-kanban[data-board="orders"] {
+  padding: 10px 12px 0;
+}
+.ts .w3-tools .ts-search input {
+  background: transparent;
+  min-width: 0;
+}
+.ts .w3-tools .ts-search {
+  overflow: hidden;
+}
+.ts .w3-lanes[data-wide="true"] .w3-lane {
+  flex-basis: calc((100% - 36px) / 4);
+  min-width: 232px;
+}
+.ts .w3-lanehead {
+  scroll-margin-top: 90px;
+}
+.ts .w3-lane {
+  scroll-margin-top: 80px;
+}
+@media (max-width: 900px) {
+  .ts .w3-plan .w3-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ts .w3-plan .w3-tools .ts-search {
+    grid-column: 1/-1;
+    grid-row: 1;
+    margin-right: 88px;
+    min-width: 0;
+  }
+  .ts .w3-tools .w3-filter {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    font-size: 13px;
+    padding: 5px 8px;
+    min-width: 78px;
+  }
+  .ts .w3-tools[data-filters="false"] select {
+    display: none;
+  }
+  .ts .w3-tools select {
+    min-width: 0;
+    width: 100%;
+    max-width: none;
+  }
+  .ts .w3-kanban .w3-instruct > span:first-of-type {
+    display: none;
+  }
+  .ts .w3-kanban .w3-touch,
+  .ts .w3-kanban .w3-jump {
+    display: block;
+  }
+}
+@media (max-width: 760px) {
+  .ts:has(.w3-nav) .ts-side nav {
+    display: grid;
+    grid-template-columns: 1.13fr 1fr 0.87fr 1fr 1fr;
+    gap: 2px;
+    overflow: visible;
+  }
+  .ts:has(.w3-nav) .ts-side nav button {
+    white-space: nowrap;
+    font-size: 11.4px;
+    min-width: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 0;
+    line-height: 1.4;
+  }
+  .ts:has(.w3-nav) .ts-side nav button svg {
+    height: 17px;
+    width: 17px;
+  }
+  .ts:has(.w3-nav) .ts-content {
+    gap: 10px;
+    padding-top: 8px;
+  }
+  .ts .w3-nav {
+    padding-bottom: 6px;
+    gap: 4px;
+  }
+  .ts .w3-nav > .w3-sub:has(> strong) {
+    display: none;
+  }
+  .ts .w3-nav > .w3-sub:has(> strong) + .w3-right {
+    display: flex;
+  }
+  .ts .w3-plan .w3-tools .ts-search {
+    width: auto;
+    margin-right: 90px;
+  }
+  .ts .w3-plan .w3-status {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .ts .w3-plan .w3-status button {
+    padding: 5px 6px;
+    gap: 4px;
+    font-size: 12px;
+    flex: 1 0 auto;
+  }
+  .ts .w3-plan .w3-status button svg {
+    display: none;
+  }
+  .ts .w3-status b {
+    padding: 1px 4px;
+  }
+  .ts .wf:has([data-board="orders"]) .wf-title {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+  .ts .wf:has([data-board="orders"]) .wf-title h1 {
+    font-size: 19px;
+    margin: 0;
+  }
+  .ts .wf:has([data-board="orders"]) .ts-crumb {
+    display: none;
+  }
+  .ts .wf:has([data-board="orders"]) .wf-metrics {
+    gap: 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ts .wf:has([data-board="orders"]) .wf-metrics button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+    padding: 6px 10px;
+    gap: 5px;
+    flex-direction: row;
+  }
+  .ts .wf:has([data-board="orders"]) .wf-metrics button strong {
+    font-size: 17px;
+  }
+  .ts .wf:has([data-board="orders"]) .wf-metrics button svg {
+    display: none;
+  }
+  .ts .wf:has([data-board="orders"]) .ts-tools {
+    padding: 8px;
+    gap: 6px;
+  }
+  .ts .wf:has([data-board="orders"]) .ts-tools > b {
+    display: none;
+  }
+  .ts .wf:has([data-board="orders"]) .ts-tools select {
+    font-size: 12px;
+    min-width: 0;
+    flex: 1;
+    padding: 0 5px;
+  }
+  .ts .wf:has([data-board="orders"]) {
+    gap: 10px;
+  }
+  .ts .w3-lanes[data-wide="true"] .w3-lane {
+    min-width: 0;
+  }
+  .ts .w3-kanban[data-board="orders"] {
+    padding: 6px;
+  }
+  .ts .w3-lanes .w3-lane .w3-card .w3-next {
+    min-height: 42px;
+  }
+}
+
+.ts .w3-form .wf-stack,
+.ts form.w3-form.wf {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.ts .w3-form .w3-callout small {
+  color: var(--w3-quiet);
+}
+.ts .w3-risk {
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+  gap: 2px;
+  margin: 9px 0;
+  line-height: 1.5;
+}
+.ts .w3-risk:hover {
+  box-shadow: inset 0 0 0 1px var(--w3-ink);
+}
+.ts .w3-nav .w3-sub,
+.ts .wf-tabs {
+  position: relative;
+}
+.ts .w3-nav .w3-role select:focus-visible {
+  outline-offset: -3px;
+}
+.ts .w3-cap .w3-sort button:disabled {
+  opacity: 0.65;
+}
+.ts .w3-form .wf-field input:focus,
+.ts .w3-form .wf-field select:focus {
+  outline: 2px solid var(--w3-ink);
+}
+@media (max-width: 760px) {
+  .ts .wf:has([data-board="orders"]) .wf-title > div {
+    width: auto;
+    flex: 0 1 auto;
+  }
+  .ts .wf:has([data-board="orders"]) .wf-title {
+    flex-wrap: nowrap;
+  }
+  .ts .wf:has([data-board="orders"]) .wf-title .ts-btn {
+    flex-shrink: 0;
+  }
+  .ts .w3-msg {
+    position: sticky;
+    top: 64px;
+    z-index: 2;
+  }
+  .ts .w3-form,
+  .ts form.w3-form.wf {
+    padding: 6px;
+  }
+}

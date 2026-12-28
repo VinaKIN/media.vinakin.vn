@@ -291,6 +291,7 @@ const menus = [
   "Đánh giá",
   "Xếp hạng",
   "Báo cáo",
+  "Bảng điểm",
 ];
 export function Goals() {
   const { s, v, admin, manager, today, nav, show, who, hit, locked } =
@@ -386,7 +387,50 @@ export function Goals() {
             </button>
           )}
         </div>
-        {part === menus[2] ? (
+        {part === menus[8] ? (
+          <>
+            <div className="wf-pad">
+              <b>Tiến độ theo từng mục tiêu</b>
+              <p>
+                Mốc tham chiếu hôm nay {pace(v.period, today)}% theo thời gian
+                đã qua trong tháng. Các chiều được tính riêng.
+              </p>
+            </div>
+            {items
+              .slice()
+              .sort((a, b) => percent(s, a) - percent(s, b))
+              .map((g) => {
+                const risk = status(s, g, today) === "Chậm tiến độ";
+                return (
+                  <button
+                    className="wf-line w3-row"
+                    key={g.id}
+                    onClick={() => show(g.id)}
+                  >
+                    <span className="wf-grow">
+                      <small>
+                        {who(g.person)} · {g.level}
+                      </small>
+                      <b>{g.name}</b>
+                      <Bar p={percent(s, g)} />
+                    </span>
+                    <span>
+                      <b>{percent(s, g)}%</b>
+                      <small>
+                        {score(amount(s, g), g)} / {score(g.target, g)}
+                      </small>
+                    </span>
+                    <Pill tone={risk ? "red" : "green"}>
+                      {risk
+                        ? "Thiếu " + score(g.target - amount(s, g), g)
+                        : status(s, g, today)}
+                    </Pill>
+                    <ChevronRight size={16} />
+                  </button>
+                );
+              })}
+          </>
+        ) : part === menus[2] ? (
           members.map((m) => (
             <button
               className="wf-line"
@@ -522,6 +566,7 @@ export function Goals() {
 }
 export function GoalPanel() {
   const { s, v, b, manager, admin, locked, save, who, today } = useDesk();
+  const [fields, addField] = useState(0);
   const [axis, select] = useState<Goal["axis"]>("manual");
   const [editing, edit] = useState(""),
     [parent, choose] = useState("");
@@ -551,6 +596,10 @@ export function GoalPanel() {
               period: v.period,
               target: Number(read(f, "target")),
               person: read(f, "person"),
+              fields: Array.from({ length: fields }, (_, i) => ({
+                label: read(f, "label" + i),
+                content: read(f, "content" + i),
+              })).filter((x) => x.label || x.content),
               unit: axis === "manual" ? read(f, "unit") : "đ",
             },
           });
@@ -640,6 +689,41 @@ export function GoalPanel() {
             />
           </Field>
         )}
+        {Array.from({ length: fields }, (_, i) => (
+          <div className="wf-stack" key={i}>
+            <Field label={"Tên trường " + (i + 1)}>
+              <input
+                name={"label" + i}
+                maxLength={64}
+                required
+                placeholder="Ví dụ khu vực"
+              />
+            </Field>
+            <Field label="Nội dung">
+              <input name={"content" + i} maxLength={64} required />
+            </Field>
+          </div>
+        ))}
+        <div className="ts-row">
+          {fields < 6 && (
+            <button
+              className="ts-btn"
+              type="button"
+              onClick={() => addField(fields + 1)}
+            >
+              Thêm trường tùy chỉnh
+            </button>
+          )}
+          {fields > 0 && (
+            <button
+              type="button"
+              className="ts-btn"
+              onClick={() => addField(fields - 1)}
+            >
+              Bỏ trường cuối
+            </button>
+          )}
+        </div>
         <button className="ts-btn ts-main">Lưu mục tiêu</button>
       </form>
     );
@@ -661,6 +745,11 @@ export function GoalPanel() {
         <small>
           {who(g.person)} · {g.confidence}
         </small>
+        {g.fields?.map((f, i) => (
+          <p key={i}>
+            <b>{f.label}</b> · {f.content}
+          </p>
+        ))}
       </div>
       <section className="wf-card">
         <b>

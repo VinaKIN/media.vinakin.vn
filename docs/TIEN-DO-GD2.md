@@ -354,3 +354,19 @@ Trong menu 9 ô, bật **Bố cục gọn** để giảm khoảng cách giữa c
 - Tại `#roles/regional`, Quản trị chọn tài khoản quản lý mẫu đang hoạt động, đội chi tiết, miền và chỉ số. Giám đốc đối chiếu trước và sau, duyệt rồi chọn Xem thử theo quản lý. Để thu hồi, Quản trị bỏ chọn tất cả chỉ số của miền đó và trình lại. Thay đổi tài khoản hoặc vai trò có thể làm quyền đã duyệt tạm dừng.
 - Tại `#org/projects`, Sale chọn khách của mình, nơi thi công, hạng mục và ngày hẹn. Giám đốc kiểm tra đầu mối và duyệt. Đội đích chỉ nhận thông tin công việc trên phiếu mẫu. Đổi địa bàn không chuyển khách và không chuyển doanh số.
 - Bản thử dùng các đội mẫu của CRM và dữ liệu trên trình duyệt. Chưa có đăng nhập theo tài khoản mẫu, cấp quyền trên máy chủ hoặc chuyển việc thật.
+
+## Workflow 3.0 · phương án C · bản xem thử ngày 28/12/2026
+
+Đã ghép màn hình đang dùng ở bản xem trước với năm phần của bản 2.0. Bàn làm việc, Công việc, Đề xuất, Quy trình và Mục tiêu có lối vào riêng. Giữ đường dẫn cũ đến từng chức năng. Chủ dự án đã duyệt đưa bản thử lên web.
+
+- Mở /workflow?tab=work hoặc workflow.html?tab=work. Chọn Đến lượt tôi, Việc dự án, Tôi giao, Tôi theo dõi. Có thể mở lịch, lọc dự án và bộ phận, giao việc theo tuần hoặc tháng. Hoàn tất việc lặp mới sinh lần kế tiếp.
+- Bảng gọn quy về bốn nhóm. Nhãn bên dưới tên việc cho biết bước thực tế. Bấm nút trên thẻ khi bước kế tiếp vẫn ở cùng một nhóm. Kéo trong cột hoặc dùng dấu ba chấm chỉ đổi ưu tiên của vai đang dùng. Hoàn tác chỉ áp dụng cho thay đổi thứ tự.
+- Trong Công việc → Báo giá, thử kéo BG-001 sang Lập báo giá rồi điền diện tích. Trong Quy trình → Đặt hàng, thử DH-052 và DH-053. Xác nhận riêng khi chuyển bước nghiệp vụ. Giữ trình tự Q60 và chỉ tính doanh số theo Q30. Chọn Đến cột để di chuyển nhanh trên màn hình nhỏ.
+- Đề xuất dùng nhân viên mẫu để gửi, Quản lý để duyệt cấp bộ phận. Từ 5 triệu đồng thêm Kế toán và Giám đốc theo Q75. Phiếu nháp riêng tư, trả về cần lý do, gửi lại xét từ đầu. Duyệt đủ cấp tạo việc theo dõi cho người đề xuất. Không chi tiền.
+- Mục tiêu → Bảng điểm hiển thị từng chỉ tiêu, khoảng còn thiếu, mốc thời gian và phạm vi. Có trường tùy chỉnh khi tạo. Các chiều Q47 tách riêng. Điều hành lọc bộ phận có đơn đã trễ hoặc đến hạn hôm nay. Trợ lý chỉ tra nội bộ bằng quy tắc và dữ liệu mẫu.
+- Quy trình → Thiết kế cho phép thử hai nhánh đặt hàng, duyệt song song, biểu mẫu, đổi vị trí bước, nhắc hạn và phiên bản. Phiếu vận hành có sổ riêng. Tự động hóa có mẫu, lịch sử và thử lại. Có thể mở Hồ sơ công trình để xem mô phỏng trước khi thay đổi.
+- Dữ liệu việc và đề xuất nằm ở vk.workflow.plan.3 trên trình duyệt. Giữ hai sổ báo giá và đơn hàng hiện có. Vai thử mô phỏng thao tác, không thay thế kiểm quyền máy chủ. Trang công khai chạy riêng trên từng trình duyệt. Chỉ máy chủ thử cục bộ mới bật phòng dùng chung cho phiếu vận hành.
+
+### Giả định cần xem khi duyệt
+
+Việc theo dõi tự sinh dùng ngày duyệt làm hạn minh họa. Ưu tiên riêng lưu theo bảng, vai và trình duyệt. Lịch chỉ tính các việc có hạn. Khi thử từ tệp HTML hoặc từ cổng khác, dùng lại đúng địa chỉ để đọc sổ đã lưu. Bản dùng chung chỉ áp dụng cho phiếu vận hành theo mẫu. Cần thử với người mới và điện thoại thật trước khi chốt khả năng sử dụng.

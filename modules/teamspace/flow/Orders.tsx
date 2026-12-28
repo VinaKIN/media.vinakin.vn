@@ -1,3 +1,4 @@
+import { OrderBoard } from "./Kanban";
 import { useState } from "react";
 import {
   Boxes,
@@ -23,7 +24,6 @@ import {
   OrderLine,
   Field,
   read,
-  money,
   Pill,
   Find,
   Empty,
@@ -191,63 +191,7 @@ export function Orders() {
             })}
           </div>
         ) : (
-          <div className="wf-board">
-            {steps
-              .filter((k) => list.some((o) => o.stage === k))
-              .map((k) => {
-                const group = list.filter((o) => o.stage === k);
-                return (
-                  <section key={k}>
-                    <div className="ts-between">
-                      <b>{stages[k]}</b>
-                      <Pill>{group.length}</Pill>
-                    </div>
-                    <small>{roles[actors[k]]}</small>
-                    {group.map((o) => (
-                      <button
-                        key={o.id}
-                        className="wf-ticket"
-                        onClick={() => show(o.id)}
-                      >
-                        <div className="ts-between">
-                          <small>{o.id}</small>
-                          <Pill
-                            tone={
-                              late(o, today)
-                                ? "red"
-                                : pending(o)
-                                  ? "blue"
-                                  : k === "done"
-                                    ? "green"
-                                    : "slate"
-                            }
-                          >
-                            {late(o, today)
-                              ? "Quá hạn"
-                              : pending(o)
-                                ? "Hạn " + dateVN(o.due).slice(0, 5)
-                                : stages[k]}
-                          </Pill>
-                        </div>
-                        <b>{o.name}</b>
-                        <small>
-                          {o.quote} · {money(o.total)}
-                        </small>
-                        <Bar p={(o.delivered * 100) / o.qty} />
-                        <div className="ts-between">
-                          <small>
-                            Giao {o.delivered}/{o.qty}
-                          </small>
-                          <small>
-                            {o.steps.filter((x) => !x.done).length} việc còn lại
-                          </small>
-                        </div>
-                      </button>
-                    ))}
-                  </section>
-                );
-              })}
-          </div>
+          <OrderBoard key={v.role} orders={list} />
         )}
         {!list.length && panel !== tabs[2] && <Empty />}
       </section>
@@ -350,7 +294,7 @@ function Create() {
     </form>
   );
 }
-export function OrderPanel() {
+export function OrderPanel({ taskDraft = "" }: { taskDraft?: string }) {
   const { s, v, admin, manager, today, save, who, nav, show } = useDesk();
   const [actor, as] = useState(""),
     [note, reason] = useState(""),
@@ -363,9 +307,90 @@ export function OrderPanel() {
   const id = o.id,
     expected = actors[o.stage],
     current = actor || expected;
+  const quick =
+    v.quick === "yes" &&
+    (manager || (o.sale === v.role && expected === "sale")) &&
+    pending(o) &&
+    !o.steps.some((t) => !t.done);
   const queue = s.runs.filter((r) => r.source === o.id),
     left = o.qty - o.delivered,
     closed = s.closed.includes(today.slice(0, 7));
+  if (quick) {
+    const to = steps[steps.indexOf(o.stage) + 1];
+    return (
+      <form
+        className="wf-stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save({ kind: "next", id, qty }, false, expected);
+        }}
+      >
+        <small>
+          {id} · Vai thử {roles[expected]}
+        </small>
+        <h2>{o.name}</h2>
+        <div className="w3-callout">
+          <b>
+            {stages[o.stage]} →{" "}
+            {o.stage === "delivery" && qty < left
+              ? "Giao tiếp đợt sau"
+              : stages[to]}
+          </b>
+          <p>
+            {o.quote} · {cash(o.total)}
+          </p>
+        </div>
+        {o.stage === "delivery" && (
+          <Field label={"Số giao đợt này · Còn " + left}>
+            <input
+              type="number"
+              min={1}
+              max={left}
+              required
+              value={qty || ""}
+              onChange={(e) => quantity(Number(e.target.value))}
+            />
+          </Field>
+        )}
+        {o.stage === "debt" && (
+          <p>
+            Kế toán cần kiểm tra công nợ trước khi chuyển cho Kho. Thao tác này
+            chưa xuất hàng.
+          </p>
+        )}
+        {o.stage === "warehouse" && (
+          <p>
+            Đối chiếu phiếu xuất và số lượng trước khi xác nhận giao cho đơn vị
+            vận chuyển.
+          </p>
+        )}
+        {o.stage === "review" && (
+          <p>
+            {closed
+              ? "Kỳ hiện tại đã khóa."
+              : "Đã giao " +
+                o.delivered +
+                "/" +
+                o.qty +
+                ". Duyệt sẽ ghi doanh số trong kỳ."}
+          </p>
+        )}
+        <button
+          className="ts-btn ts-main"
+          disabled={o.stage === "review" && closed}
+        >
+          {advances[o.stage]} <ArrowRight size={16} />
+        </button>
+        <button
+          className="ts-btn"
+          type="button"
+          onClick={() => nav({ view: id })}
+        >
+          Xem đầy đủ hồ sơ
+        </button>
+      </form>
+    );
+  }
   return (
     <>
       <div>
@@ -373,9 +398,21 @@ export function OrderPanel() {
           {id}　·　{who(o.sale)}
         </small>
         <h2>{o.name}</h2>
-        <button type="button" className="ts-btn" onClick={() => nav({
-          tab: "projects", unit: id, q: "", view: "", metric: "",
-        })}>Hồ sơ công trình <ChevronRight size={16} /></button>
+        <button
+          type="button"
+          className="ts-btn"
+          onClick={() =>
+            nav({
+              tab: "projects",
+              unit: id,
+              q: "",
+              view: "",
+              metric: "",
+            })
+          }
+        >
+          Hồ sơ công trình <ChevronRight size={16} />
+        </button>
         <div className="ts-between">
           <b>{cash(o.total)}</b>
           <Pill tone={late(o, today) ? "red" : "blue"}>
@@ -400,7 +437,15 @@ export function OrderPanel() {
           <h3>
             Đang chờ {roles[expected]} · {advances[o.stage]}
           </h3>
-          {manager ? (
+          {!manager && expected === "sale" && v.role === o.sale ? (
+            <button
+              className="ts-btn ts-main"
+              disabled={o.steps.some((x) => !x.done)}
+              onClick={() => nav({ view: id, quick: "yes" })}
+            >
+              {advances[o.stage]}
+            </button>
+          ) : manager ? (
             <>
               <Field label="Thử vai xử lý trên máy">
                 <select value={current} onChange={(e) => as(e.target.value)}>
@@ -520,6 +565,7 @@ export function OrderPanel() {
             >
               <input
                 name="task"
+                defaultValue={taskDraft}
                 className="wf-input wf-grow"
                 required
                 aria-label="Tên việc con"

@@ -22,15 +22,26 @@ import {
   Gauge,
   LayoutDashboard,
   FolderKanban,
+  Inbox,
+  ClipboardCheck,
+  Bot,
+  GitFork,
+  ClipboardList,
+  ListChecks,
   Workflow,
 } from "lucide-react";
-import { SuiteBrand, HeaderPanel, HeaderTools } from "../../components/crm/SuiteHeader";
+import {
+  SuiteBrand,
+  HeaderPanel,
+  HeaderTools,
+} from "../../components/crm/SuiteHeader";
 import { LauncherMenu } from "../../components/crm/Launcher";
 import { useTheme } from "../../components/crm/Appearance";
 import { TaskMascot } from "../../components/crm/TaskMascot";
 import { Add, Drawer, Importer, SettingsForm, type Context } from "./Forms";
 import { Detail, Review } from "./Details";
 import { Workspace, visible, type View, type Nav } from "./Workspace";
+import { WorkMenu, groupTabs, QuickQuote } from "./flow/WorkMenu";
 import { FlowDesk } from "./flow/FlowDesk";
 import {
   dayAt,
@@ -154,7 +165,11 @@ function Shell({
   const roles: Record<string, string> = people
     ? { hr: "Nhân sự" }
     : work
-      ? { manager: "Quản lý", director: "Giám đốc" }
+      ? {
+          manager: "Quản lý",
+          director: "Giám đốc",
+          accounting: "Kế toán · Đề xuất",
+        }
       : { finance: "Kế toán", director: "Giám đốc" };
   for (const p of b.staff.filter((p) => p.phase === 2))
     roles[p.id] = p.name + " · " + p.title;
@@ -167,10 +182,23 @@ function Shell({
     : today.slice(0, 7);
   const { ids, admin } = visible(b, app, role, period);
   const tabs = [
-    ...(work ? [
-      { id: "desk", title: "Bàn làm việc", Icon: LayoutDashboard },
-      { id: "projects", title: "Hồ sơ công trình", Icon: FolderKanban },
-    ] : []),
+    ...(work
+      ? [
+          { id: "desk", title: "Bàn làm việc", Icon: LayoutDashboard },
+          { id: "work", title: "Công việc", Icon: ListChecks },
+          { id: "requests", title: "Đề xuất", Icon: ClipboardCheck },
+          { id: "hub", title: "Trung tâm điều hành", Icon: LayoutDashboard },
+          { id: "inbox", title: "Việc cần xử lý", Icon: Inbox },
+          ...(editor
+            ? [
+                { id: "design", title: "Thiết kế quy trình", Icon: GitFork },
+                { id: "runs", title: "Phiếu vận hành", Icon: ClipboardList },
+              ]
+            : []),
+          { id: "ask", title: "Trợ lý VinaKIN", Icon: Bot },
+          { id: "projects", title: "Hồ sơ công trình", Icon: FolderKanban },
+        ]
+      : []),
     {
       id: "list",
       title: people
@@ -193,17 +221,57 @@ function Shell({
           },
         ]
       : []),
-    ...(work ? [{ id: "goals", title: "Mục tiêu và KPI", Icon: Target },
-      { id: "orders", title: "Quy trình đặt hàng", Icon: Boxes },
-      ...(admin ? [{id:"automation",title:"Tự động hóa",Icon:Zap}] : []),
-      { id:"scores",title:"Điểm kỹ thuật",Icon:Gauge }] : []),
+    ...(work
+      ? [
+          { id: "goals", title: "Mục tiêu và KPI", Icon: Target },
+          { id: "orders", title: "Quy trình đặt hàng", Icon: Boxes },
+          ...(admin
+            ? [{ id: "automation", title: "Tự động hóa", Icon: Zap }]
+            : []),
+          { id: "scores", title: "Điểm kỹ thuật", Icon: Gauge },
+        ]
+      : []),
   ];
   const tab =
     tabs.find((t) => t.id === params.get("tab")) ??
-    tabs.find((t) => t.id === (work && role === "manager" ? "board" : "list"))!;
+    tabs.find(
+      (t) =>
+        t.id ===
+        (work
+          ? role === "director"
+            ? "hub"
+            : role === "manager"
+              ? "board"
+              : role === "accounting"
+                ? "requests"
+                : "work"
+          : "list"),
+    )!;
   const view = params.get("view") ?? "";
   const desk = work && ["desk", "projects"].includes(tab.id);
-  const flow = desk || (work && ["goals","orders","automation"].includes(tab.id));
+  const extra =
+    work &&
+    [
+      "hub",
+      "inbox",
+      "design",
+      "runs",
+      "ask",
+      "work",
+      "requests",
+      "board",
+    ].includes(tab.id);
+  const flow =
+    desk ||
+    extra ||
+    (work && ["goals", "orders", "automation"].includes(tab.id));
+  const inboxTask =
+    work &&
+    ["inbox", "work", "board"].includes(tab.id) &&
+    b.tasks.some((t) => t.id === view);
+  const side = work
+    ? groupTabs(tabs, tab.id)
+    : tabs.map((t) => ({ ...t, active: t.id === tab.id }));
   const metric = ["1", "2", "3"].includes(params.get("metric") ?? "")
     ? params.get("metric")!
     : "";
@@ -215,6 +283,7 @@ function Shell({
     unit: params.get("unit") ?? "",
     metric,
     tab: tab.id,
+    quick: params.get("quick") || "",
   };
   const closed = locked(b, period);
   const review = payroll && admin;
@@ -240,6 +309,11 @@ function Shell({
         ? "Chi tiết nhiệm vụ"
         : "Chi tiết lương";
   const link = (k: string) => (portable ? k + ".html" : "/" + k);
+  useEffect(() => {
+    if (!note || !flow) return;
+    const timer = setTimeout(() => say(""), 3500);
+    return () => clearTimeout(timer);
+  }, [note, flow]);
   const clear = () => {
     mark(false);
     warn("");
@@ -247,7 +321,7 @@ function Shell({
   const nav: Nav = (patch) => {
     if ("view" in patch) clear();
     say("");
-    browse(patch);
+    browse("view" in patch || "tab" in patch ? { quick: "", ...patch } : patch);
   };
   const close = () => nav({ view: "" });
   const open = (s: string) => nav({ view: s });
@@ -298,7 +372,7 @@ function Shell({
   const find = () => {
     const focus = () => {
       const input = document.querySelector<HTMLInputElement>(
-        ".ts-tools input[type=search]",
+        "main input[type=search], main .w3-find",
       );
       if (!input) return false;
       input.focus();
@@ -306,7 +380,11 @@ function Shell({
       return true;
     };
     if (!focus()) {
-      if(flow){nav({unit:"",metric:""});requestAnimationFrame(focus);return;}
+      if (flow) {
+        nav({ tab: "work", view: "", unit: "", metric: "" });
+        requestAnimationFrame(focus);
+        return;
+      }
       nav({ tab: "list", metric: "" });
       requestAnimationFrame(focus);
     }
@@ -324,13 +402,64 @@ function Shell({
           toggle={toggle}
           search={{
             label: work
-              ? desk ? "Tìm công trình, việc, mã đơn…" : tab.id==="goals"?"Tìm mục tiêu, người phụ trách…":tab.id==="automation"?"Tìm luồng hoặc mã phiếu…":tab.id==="orders"?"Tìm đơn, mã phiếu, báo giá…":"Tìm việc, báo giá, người nhận…"
+              ? extra
+                ? "Tìm việc, phiếu, người phụ trách…"
+                : desk
+                  ? "Tìm công trình, việc, mã đơn…"
+                  : tab.id === "goals"
+                    ? "Tìm mục tiêu, người phụ trách…"
+                    : tab.id === "automation"
+                      ? "Tìm luồng hoặc mã phiếu…"
+                      : tab.id === "orders"
+                        ? "Tìm đơn, mã phiếu, báo giá…"
+                        : "Tìm việc, báo giá, người nhận…"
               : "Tìm tên hoặc mã nhân viên…",
             run: find,
           }}
           create={
-            desk ? (editor ? {label:"Tạo phiếu", run:()=>nav({tab:"orders",unit:"",metric:"",q:"",view:"new"})} : undefined) :
-            flow ? (editor ? {label:tab.id==="goals"?"Tạo mục tiêu":tab.id==="orders"?"Tạo phiếu":"Thiết kế luồng",run:()=>open("new")} : undefined) : canAdd ? { label: primary[app], run: () => open("new") } : undefined
+            extra
+              ? tab.id === "board" && editor
+                ? {
+                    label: "Thêm nhiệm vụ",
+                    run: () =>
+                      nav({
+                        tab: "list",
+                        unit: "",
+                        metric: "",
+                        q: "",
+                        view: "new",
+                      }),
+                  }
+                : undefined
+              : desk
+                ? editor
+                  ? {
+                      label: "Tạo phiếu",
+                      run: () =>
+                        nav({
+                          tab: "orders",
+                          unit: "",
+                          metric: "",
+                          q: "",
+                          view: "new",
+                        }),
+                    }
+                  : undefined
+                : flow
+                  ? editor
+                    ? {
+                        label:
+                          tab.id === "goals"
+                            ? "Tạo mục tiêu"
+                            : tab.id === "orders"
+                              ? "Tạo phiếu"
+                              : "Thiết kế luồng",
+                        run: () => open("new"),
+                      }
+                    : undefined
+                  : canAdd
+                    ? { label: primary[app], run: () => open("new") }
+                    : undefined
           }
           bell={
             <HeaderPanel title="Thông báo" count={notices}>
@@ -387,7 +516,18 @@ function Shell({
                     mask(true);
                     nav({
                       role: e.target.value,
-                      tab: desk ? tab.id : "",
+                      tab:
+                        work &&
+                        [
+                          "requests",
+                          "work",
+                          "board",
+                          "orders",
+                          "desk",
+                          "projects",
+                        ].includes(tab.id)
+                          ? tab.id
+                          : "",
                       view: "",
                       q: "",
                       metric: "",
@@ -412,10 +552,12 @@ function Shell({
           {names[app]}
         </div>
         <nav aria-label="Chức năng">
-          {tabs.map((t) => (
+          {side.map((t) => (
             <button
               key={t.id}
-              aria-current={tab.id === t.id ? "page" : undefined}
+              aria-current={
+                (work ? t.active : tab.id === t.id) ? "page" : undefined
+              }
               onClick={() => nav({ tab: t.id, q: "", metric: "", unit: "" })}
             >
               <t.Icon size={18} />
@@ -428,7 +570,7 @@ function Shell({
               Đối soát nguồn
             </button>
           )}
-          {editor && !flow && (
+          {editor && !flow && !work && (
             <button onClick={() => open("settings")}>
               <Settings2 size={18} />
               Thiết lập
@@ -457,127 +599,206 @@ function Shell({
         </div>
       </aside>
       <main className="ts-content">
-        {flow ? <FlowDesk key={role} {...{b,v,nav,today,portable}} /> : <>
-        <div className={tab.id !== "scores" ? "ts-intro vk-intro vk-intro-tasks vk-" + app : "ts-between ts-intro"}>
-          <div>
-            <div className="ts-crumb">
-              <Grid2X2 size={14} /> VinaKIN <span>/</span> {names[app]}
-            </div>
-            <h1>{tab.title}</h1>
-            <p>
-              {people
-                ? ids.length +
-                  " hồ sơ · " +
-                  b.staff.filter((p) => ids.includes(p.id) && p.phase < 2)
-                    .length +
-                  " người đang tiếp nhận"
-                : work
-                  ? ids.length +
-                    " nhiệm vụ · " +
-                    b.tasks.filter(
-                      (t) => ids.includes(t.id) && t.stage < 3 && t.due < today && !t.cancel,
-                    ).length +
-                    " việc quá hạn"
-                  : ids.length +
-                    " nhân viên · " +
-                    (closed ? "Kỳ đã chốt" : "Kỳ đang tính")}
-            </p>
-          </div>
-          <div className="ts-row">
-            {people && admin && (
-              <button type="button" className="ts-btn vk-people-switch"
-                onClick={() => nav({ tab: tab.id === "list" ? "board" : "list" })}>
-                {tab.id === "list" ? <PanelsTopLeft size={17} /> : <List size={17} />}
-                {tab.id === "list" ? "Tiếp nhận" : "Danh sách"}
-              </button>
+        {work && <WorkMenu {...{ v, nav, tabs, roles }} />}
+        {flow ? (
+          <>
+            <FlowDesk
+              key={role}
+              {...{ b, v, nav, today, portable, inboxTask }}
+            />
+            {note && (
+              <p className="ts-notice w3-feedback" role="status">
+                {note}
+              </p>
             )}
-            {work && tab.id !== "scores" && (
-              <button type="button" className="ts-btn vk-work-switch"
-                onClick={() => nav({tab: tab.id === "list" ? "board" : "list"})}>
-                {tab.id === "list" ? <PanelsTopLeft size={17}/> : <List size={17}/>}
-                {tab.id === "list" ? "Bảng tiến độ" : "Danh sách"}
-              </button>
-            )}
-            {(payroll || tab.id === "scores") && (
-              <input
-                className="ts-month"
-                aria-label="Chọn kỳ"
-                type="month"
-                min="2000-01"
-                max="2099-12"
-                value={period}
-                onChange={(e) => nav({ period: e.target.value, metric: "" })}
-              />
-            )}
-            {canAdd && (
-              <>
-                <button className="ts-btn" onClick={() => open("import")}>
-                  <FileUp size={17} />
-                  Nhập dữ liệu
-                </button>
-                <button className="ts-btn ts-main" onClick={() => open("new")}>
-                  <Plus size={18} />
-                  {primary[app]}
-                </button>
-              </>
-            )}
-          </div>
-          {people && <TaskMascot action="profile" portable={portable} />}
-          {work && tab.id !== "scores" && <TaskMascot action="tasks" portable={portable} />}
-        </div>
-        {payroll && (
-          <div className="ts-between ts-review">
-            <button className="ts-btn vk-pay-help" type="button" popoverTarget="vk-pay-help">
-              <CircleHelp size={17} /> Hướng dẫn
-            </button>
-            <div id="vk-pay-help" popover="auto" role="region" aria-label="Hướng dẫn xem lương"
-              onToggle={(event) => setHelpOpen(event.currentTarget.matches(":popover-open"))}>
-              <section className="vk-guide-cover">
-                <small>VinaKIN · Bảng lương</small>
-                <h2>Đọc phiếu lương</h2>
-                {helpOpen && <TaskMascot action="payslip" portable={portable} />}
-              </section>
-              <div className="vk-guide-copy">
-                <p><b>1. Chọn kỳ lương</b>Kiểm tra tháng và trạng thái chốt trước khi đối chiếu.</p>
-                <p><b>2. Xem từng khoản</b>Mở phiếu để xem tiền theo công, thu nhập khác và các khoản khấu trừ.</p>
-                <p><b>3. Kiểm tra cách tính</b>Chọn “Cách tính” trên phiếu để xem công thức và điểm KPI áp dụng.</p>
-                <button className="ts-btn ts-main" type="button" popoverTarget="vk-pay-help" popoverTargetAction="hide">Đã hiểu</button>
+          </>
+        ) : (
+          <>
+            <div
+              className={
+                tab.id !== "scores"
+                  ? "ts-intro vk-intro vk-intro-tasks vk-" + app
+                  : "ts-between ts-intro"
+              }
+            >
+              <div>
+                <div className="ts-crumb">
+                  <Grid2X2 size={14} /> VinaKIN <span>/</span> {names[app]}
+                </div>
+                <h1>{tab.title}</h1>
+                <p>
+                  {people
+                    ? ids.length +
+                      " hồ sơ · " +
+                      b.staff.filter((p) => ids.includes(p.id) && p.phase < 2)
+                        .length +
+                      " người đang tiếp nhận"
+                    : work
+                      ? ids.length +
+                        " nhiệm vụ · " +
+                        b.tasks.filter(
+                          (t) =>
+                            ids.includes(t.id) &&
+                            t.stage < 3 &&
+                            t.due < today &&
+                            !t.cancel,
+                        ).length +
+                        " việc quá hạn"
+                      : ids.length +
+                        " nhân viên · " +
+                        (closed ? "Kỳ đã chốt" : "Kỳ đang tính")}
+                </p>
               </div>
+              <div className="ts-row">
+                {people && admin && (
+                  <button
+                    type="button"
+                    className="ts-btn vk-people-switch"
+                    onClick={() =>
+                      nav({ tab: tab.id === "list" ? "board" : "list" })
+                    }
+                  >
+                    {tab.id === "list" ? (
+                      <PanelsTopLeft size={17} />
+                    ) : (
+                      <List size={17} />
+                    )}
+                    {tab.id === "list" ? "Tiếp nhận" : "Danh sách"}
+                  </button>
+                )}
+                {work && tab.id !== "scores" && (
+                  <button
+                    type="button"
+                    className="ts-btn vk-work-switch"
+                    onClick={() =>
+                      nav({ tab: tab.id === "list" ? "board" : "list" })
+                    }
+                  >
+                    {tab.id === "list" ? (
+                      <PanelsTopLeft size={17} />
+                    ) : (
+                      <List size={17} />
+                    )}
+                    {tab.id === "list" ? "Bảng tiến độ" : "Danh sách"}
+                  </button>
+                )}
+                {(payroll || tab.id === "scores") && (
+                  <input
+                    className="ts-month"
+                    aria-label="Chọn kỳ"
+                    type="month"
+                    min="2000-01"
+                    max="2099-12"
+                    value={period}
+                    onChange={(e) =>
+                      nav({ period: e.target.value, metric: "" })
+                    }
+                  />
+                )}
+                {canAdd && (
+                  <>
+                    <button className="ts-btn" onClick={() => open("import")}>
+                      <FileUp size={17} />
+                      Nhập dữ liệu
+                    </button>
+                    <button
+                      className="ts-btn ts-main"
+                      onClick={() => open("new")}
+                    >
+                      <Plus size={18} />
+                      {primary[app]}
+                    </button>
+                  </>
+                )}
+              </div>
+              {people && <TaskMascot action="profile" portable={portable} />}
+              {work && tab.id !== "scores" && (
+                <TaskMascot action="tasks" portable={portable} />
+              )}
             </div>
-            {review && (
-              <button onClick={() => open("review")}>
-                <Layers3 size={17} />
-                Đối soát {checked}/7 nguồn
-                <span className="ts-meter">
-                  {Array.from({ length: 7 }, (_, i) => (
-                    <i key={i} data-on={!!b.checks[period]?.includes(i)} />
-                  ))}
-                </span>
-                <ArrowUpRight size={16} />
-              </button>
+            {payroll && (
+              <div className="ts-between ts-review">
+                <button
+                  className="ts-btn vk-pay-help"
+                  type="button"
+                  popoverTarget="vk-pay-help"
+                >
+                  <CircleHelp size={17} /> Hướng dẫn
+                </button>
+                <div
+                  id="vk-pay-help"
+                  popover="auto"
+                  role="region"
+                  aria-label="Hướng dẫn xem lương"
+                  onToggle={(event) =>
+                    setHelpOpen(event.currentTarget.matches(":popover-open"))
+                  }
+                >
+                  <section className="vk-guide-cover">
+                    <small>VinaKIN · Bảng lương</small>
+                    <h2>Đọc phiếu lương</h2>
+                    {helpOpen && (
+                      <TaskMascot action="payslip" portable={portable} />
+                    )}
+                  </section>
+                  <div className="vk-guide-copy">
+                    <p>
+                      <b>1. Chọn kỳ lương</b>Kiểm tra tháng và trạng thái chốt
+                      trước khi đối chiếu.
+                    </p>
+                    <p>
+                      <b>2. Xem từng khoản</b>Mở phiếu để xem tiền theo công,
+                      thu nhập khác và các khoản khấu trừ.
+                    </p>
+                    <p>
+                      <b>3. Kiểm tra cách tính</b>Chọn “Cách tính” trên phiếu để
+                      xem công thức và điểm KPI áp dụng.
+                    </p>
+                    <button
+                      className="ts-btn ts-main"
+                      type="button"
+                      popoverTarget="vk-pay-help"
+                      popoverTargetAction="hide"
+                    >
+                      Đã hiểu
+                    </button>
+                  </div>
+                </div>
+                {review && (
+                  <button onClick={() => open("review")}>
+                    <Layers3 size={17} />
+                    Đối soát {checked}/7 nguồn
+                    <span className="ts-meter">
+                      {Array.from({ length: 7 }, (_, i) => (
+                        <i key={i} data-on={!!b.checks[period]?.includes(i)} />
+                      ))}
+                    </span>
+                    <ArrowUpRight size={16} />
+                  </button>
+                )}
+                <button className="ts-btn" onClick={() => mask(!masked)}>
+                  {masked ? <Eye size={16} /> : <EyeOff size={16} />}
+                  {masked ? "Hiện số tiền" : "Ẩn số tiền"}
+                </button>
+              </div>
             )}
-            <button className="ts-btn" onClick={() => mask(!masked)}>
-              {masked ? <Eye size={16} /> : <EyeOff size={16} />}
-              {masked ? "Hiện số tiền" : "Ẩn số tiền"}
-            </button>
-          </div>
+            {note && (
+              <p className="ts-notice" role="status">
+                {note}
+              </p>
+            )}
+            <Workspace
+              key={role + tab.id + period}
+              {...{ app, b, v, nav, today, masked, notice: say }}
+            />
+          </>
         )}
-        {note && (
-          <p className="ts-notice" role="status">
-            {note}
-          </p>
-        )}
-        <Workspace
-          key={role + tab.id + period}
-          {...{ app, b, v, nav, today, masked, notice: say }}
-        />
-        </>}
         <footer>
-          Dữ liệu giả định · Chỉ lưu trên trình duyệt này. Không nhập thông tin
-          thật.
+          Dữ liệu giả định · Lưu trên trình duyệt hoặc trong phòng thử trên máy.
+          Không nhập thông tin thật.
         </footer>
       </main>
-      {view && !flow && (
+      {view && (!flow || inboxTask) && (
         <Drawer
           key={view}
           title={title}
@@ -597,6 +818,8 @@ function Shell({
             <SettingsForm {...context} />
           ) : view === "review" ? (
             <Review {...context} role={role} />
+          ) : inboxTask && v.quick === "yes" ? (
+            <QuickQuote {...context} role={role} id={view} warn={warn} />
           ) : (
             <Detail {...context} id={view} role={role} portable={portable} />
           )}

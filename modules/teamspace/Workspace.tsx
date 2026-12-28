@@ -35,6 +35,7 @@ import {
 } from "./logic/model";
 
 export type View = {
+  quick?:string;
   tab: string;
   q: string;
   metric: string;
