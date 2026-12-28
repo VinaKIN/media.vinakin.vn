@@ -1,6 +1,7 @@
 import {
   BriefcaseBusiness,
   CalendarClock,
+  CalendarDays,
   Check,
   ContactRound,
   House,
@@ -67,6 +68,8 @@ export function LauncherMenu({
   suite?: "people" | "workflow" | "payroll";
   previews?: boolean;
 }) {
+  const homeHref = portable ? "home.html" : "/home";
+  const workflowHref = portable ? "workflow.html" : "/workflow";
   const main = [
     {
       id: "marketing",
@@ -111,7 +114,7 @@ export function LauncherMenu({
     {
       id: "workflow",
       label: "Workflow",
-      info: "Nhiệm vụ, mục tiêu và KPI",
+      info: "Việc, mục tiêu và KPI",
       Icon: Workflow,
     },
     {
@@ -190,7 +193,7 @@ export function LauncherMenu({
           {previews && !home && (
             <a
               className="vh-home-link"
-              href={portable ? "home.html" : "/home"}
+              href={homeHref}
               aria-label="VinaKIN HOME · Trang cá nhân"
               title="VinaKIN HOME · Trang cá nhân"
             >
@@ -236,17 +239,31 @@ export function LauncherMenu({
             aria-label="Trang nhân sự"
           >
             <p>Nhân sự &amp; công việc</p>
-            {extra.map((app) => item(app, true))}
+            {extra.map((app) =>
+              app.id === "workflow" && !chat ? (
+                <span className="vk-workflow-row" key={app.id}>
+                  {item(app, true)}
+                  <a
+                    className="vk-today"
+                    href={workflowHref + "?tab=desk"}
+                    aria-label="Hôm nay trong Workflow"
+                    title="Hôm nay trong Workflow"
+                  >
+                    <CalendarDays size={17} aria-hidden />
+                  </a>
+                </span>
+              ) : item(app, true),
+            )}
             {item({ id: "settings", label: "Thiết lập", info: "Quản trị hệ thống", Icon: Settings, href: portable ? "settings.html" : "/settings", current: center }, true)}
           </section>
         )}
       </section>
       {previews && !chat && (
-        <section className="vk-desk-links" aria-label="Lối tắt Workflow">
-          <a href={(portable ? "workflow.html" : "/workflow") + "?tab=desk"}>
+        <section className="vk-desk-links" aria-label="Lối tắt cá nhân và công trình">
+          <a href={homeHref} aria-current={home ? "page" : undefined}>
             <LayoutDashboard size={16} aria-hidden /> Bàn làm việc
           </a>
-          <a href={(portable ? "workflow.html" : "/workflow") + "?tab=projects"}>
+          <a href={workflowHref + "?tab=projects"}>
             <FolderKanban size={16} aria-hidden /> Hồ sơ công trình
           </a>
         </section>

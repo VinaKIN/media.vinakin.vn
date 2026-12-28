@@ -816,6 +816,20 @@ button.vk-switch:focus-visible {
   background: var(--pick-selected);
   color: var(--pick-active);
 }
+#vk-picker .vk-workflow-row {
+  display: flex;
+  align-items: center;
+}
+#vk-picker .vk-today {
+  flex: 0 0 40px;
+  height: 42px;
+  justify-content: center;
+  color: var(--pick-active);
+}
+#vk-picker .vk-app[hidden] + .vk-today,
+#vk-picker[data-edit="true"] .vk-today {
+  display: none;
+}
 #vk-picker[data-edit="true"] .vk-favorite-app {
   touch-action: none;
   -webkit-touch-callout: none;

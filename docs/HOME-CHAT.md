@@ -22,7 +22,7 @@ Các số trên HOME dùng cùng dữ liệu với CRM Kinh doanh. Bản tĩnh l
 | M9.6 | Duyệt → Xem xét → đối chiếu bản vẽ, chứng từ hoặc ý kiến nội bộ. Trả lại cần lý do | Phê duyệt chứng từ qua lệnh CRM, mẫu qua lệnh công trình. Chấp thuận ý kiến trong chat không duyệt chứng từ |
 | M9.7–9 | Kênh → Gertio hoặc Romadio → lọc khách chưa phản hồi. Thử Facebook, Zalo OA, TikTok, Email. Chuyển sang AI và Việc | Hộp thư mạng xã hội và email là ví dụ tách biệt, không tạo khách hay gửi tin thật. Zalo cá nhân giữ Q93. Chưa triển khai gọi thoại và video M9.10 |
 
-Từ bánh răng của HOME, chọn **Thiết lập hệ thống** để mở trung tâm thiết lập mẫu. Menu chín ô cũng có hai lối tắt **Bàn làm việc** và **Hồ sơ công trình** của Workflow. Chat nhanh dùng vai trò CRM đang chọn, độc lập với tính năng thử góc nhìn trong Thiết lập.
+Từ bánh răng của HOME, chọn **Thiết lập hệ thống** để mở trung tâm thiết lập mẫu. Trong menu chín ô, **Bàn làm việc** ở cuối menu mở VinaKIN HOME. **Hồ sơ công trình** mở danh sách công trình trong Workflow. Chọn biểu tượng lịch cạnh Workflow để đến **Hôm nay**. Trong Chat toàn màn hình, dùng nút HOME cạnh ô tìm kiếm. Chat nhanh dùng vai trò CRM đang chọn, độc lập với tính năng thử góc nhìn trong Thiết lập.
 
 ## Một linh vật và nhiều hội thoại · 28/12/2026
 

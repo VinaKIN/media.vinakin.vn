@@ -433,3 +433,8 @@ Việc theo dõi tự sinh dùng ngày duyệt làm hạn minh họa. Ưu tiên 
 - Cơ cấu, vị trí, ba nhóm, nhà cung cấp và kho dùng biểu mẫu danh mục thử. Tải mẫu rút gọn hoặc đầy đủ, ghép cột, xem dòng trùng, lỗi và thay đổi trước khi xác nhận. Giới hạn 10 MB, 5.000 dòng mỗi bảng, .xlsx hoặc .csv UTF-8. Kho chỉ sửa mã kho đã có. Thử ngừng dùng mục còn tham chiếu để kiểm tra chặn.
 - Nhân viên, khách hàng và vật tư mở hồ sơ và luồng nhập ở ứng dụng gốc theo quyền. Quản trị đề nghị ghép mã từ Người dùng, Giám đốc duyệt. Bảng vật tư tách quy cách và ngưỡng theo kho. Ngưỡng mẫu không thay đổi tồn thực tế.
 - Dữ liệu giả lập theo trình duyệt, không cấp quyền thật. Kiểm thử tại `tests/settings-catalog.test.ts`.
+
+## Bàn làm việc cá nhân · 28/12/2026
+
+- Trong menu chín ô, **Bàn làm việc** mở `home.html` ở bản tĩnh và `/home` ở Next. Biểu tượng lịch cạnh Workflow giữ đường dẫn đến **Hôm nay**. Chọn tên Workflow vẫn mở trang theo vai trò. Giữ nguyên **Hồ sơ công trình** và Bàn làm việc riêng của CRM.
+- Kiểm thử tại `tests/personal-desk.test.ts`. Chỉ thay điều hướng của bản thử. Chưa thay số liệu tổng quan, quyền xem lương hoặc cách tính KPI.
