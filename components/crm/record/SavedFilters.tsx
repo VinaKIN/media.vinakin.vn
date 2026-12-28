@@ -10,7 +10,7 @@ type Saved = {
   role?: string;
 };
 const kept =
-  /^(q|f\d|sort|desc|metric|hide|layout|mode|tab|period|start|end|scope|by|debtBy|span)$/;
+  /^(q|f\d|sort|sortMore|desc|metric|hide|layout|mode|tab|period|start|end|scope|by|debtBy|span)$/;
 
 const subscribe = (notify: () => void) => {
   window.addEventListener("storage", notify);

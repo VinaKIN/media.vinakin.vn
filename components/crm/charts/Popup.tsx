@@ -601,12 +601,14 @@ export function EntryList({
           {!goods && <option value="date">Ngày mới nhất</option>}
           <option value="name">{goods ? "Tên hàng" : "Tên khách hàng"}</option>
         </select>
-        <button
-          type="button"
-          onClick={() => download(name, [head, ...found.map(cells)])}
-        >
-          CSV
-        </button>
+        {m.leader && (
+          <button
+            type="button"
+            onClick={() => download(name, [head, ...found.map(cells)])}
+          >
+            CSV
+          </button>
+        )}
       </div>
       {!shown.length ? (
         <p>Không có hồ sơ phù hợp.</p>

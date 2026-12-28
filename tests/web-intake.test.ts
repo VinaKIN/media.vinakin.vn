@@ -332,10 +332,15 @@ test("leads are shared by province and load; moving one needs a reason", () => {
   s.event(lead(2, { province: "Cà Mau" }));
   const second = names(s.read()).at(-1)!;
   assert.equal(second.rep, "");
-  // Only leaders see the queue, and only its owner sees a lead.
+  // A lead in the company queue has no verified team yet (Q134).
   assert.ok(!scope(s.read(), "sale")[second.id]);
   assert.ok(scope(s.read(), "sale")[first.id]);
-  assert.ok(scope(s.read(), "manager")[second.id]);
+  assert.equal(second.team, undefined);
+  assert.ok(!scope(s.read(), "manager")[second.id]);
+  for (const viewer of [{ id: "QL", team: "B1" }, { id: "QT", team: "T1" }]) {
+    assert.ok(!scope(s.read(), "manager", viewer)[second.id]);
+  }
+  assert.equal(scope(s.read(), "director")[second.id], second);
   assert.equal(list(scope(s.read(), "sale"), "event").length, 0);
   assert.equal(list(scope(s.read(), "sale"), "request").length, 0);
   assert.deepEqual(scope(s.read(), "dealer"), scope(base, "dealer"));

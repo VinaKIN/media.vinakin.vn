@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { pastedMoney, plainMoney, typedMoney } from "../data/logic/entry";
+import { localPreferenceKey } from "./preview-preferences";
 
 // What is wrong, by field name. A form throws it; the dialog shows each line
 // under its own box.
@@ -284,7 +285,7 @@ function parsed(raw: string | null): Saved | undefined {
   }
 }
 export function Drafted({ id, children }: { id: string; children: ReactNode }) {
-  const key = "vk.crm.nhap." + id,
+  const key = localPreferenceKey("vk.crm.nhap." + id),
     raw = useSyncExternalStore(
       never,
       () => stored(key),

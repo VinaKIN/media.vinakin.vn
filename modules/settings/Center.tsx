@@ -55,7 +55,8 @@ import {
   Connections,
   Assistant,
 } from "./center/Labs";
-import { Catalog } from "./center/Catalog";
+import { Catalog, TableDensity } from "./center/Catalog";
+import { settingsStorage as storage } from "./logic/grid-density";
 import { DocumentImpact } from "./center/DocumentImpact";
 import { Overview } from "./center/Overview";
 import { Directory, directoryLinks } from "./center/Directory";
@@ -82,7 +83,7 @@ const sections = [
   ["audit", "Bảo mật và nhật ký", ShieldCheck, "log"],
   ["ai", "Trợ lý AI", Sparkles, ""],
 ] as const;
-const storage = "vk.settings.simulation.1";
+
 const watch = (fn: () => void) => {
   const names = ["storage", "hashchange", "pageshow", "vk-settings-change"];
   names.forEach((n) => window.addEventListener(n, fn));
@@ -442,6 +443,7 @@ function Workspace({
           </div>
         )}
         <div className="sc-content" key={path}>
+          {id === "catalog" && !ruleKey && <TableDensity {...ctx} />}
           <Directory ctx={ctx} page={id} tab={ruleKey}>
             {id === "overview" && (
               <Overview

@@ -1208,9 +1208,11 @@ function Notices() {
             >
               Duyệt
             </button>
-            <button type="button" onClick={() => exportList(chosen)}>
-              Xuất danh sách
-            </button>
+            {m.leader && (
+              <button type="button" onClick={() => exportList(chosen)}>
+                Xuất danh sách
+              </button>
+            )}
           </>
         )}
       />

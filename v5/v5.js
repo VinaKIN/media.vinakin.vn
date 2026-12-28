@@ -52,13 +52,22 @@
   }
   const page=target(here);
   const blocked=info=>!p||info.row!=null&&(!read(info.row)||info.op!=null&&!can(info.row,info.op));
+  // Only map a manager from the active Settings profile and its matching roster entry.
+  const member=saved?.db.acPeople[p?.id];
+  const crmTeam=file==='business.html'&&!lead&&role==='manager'&&member?.id===p?.id&&
+    member?.team&&member.team===p.team&&member.team.trim()===member.team
+    ? Object.freeze({id:p.id,team:p.team}) : undefined;
   const mixed=()=>{
     if(page.row==null)return file==='home.html'&&!lead;
     const r=p.items[page.row];
     if(!can(page.row,0)||!can(page.row,1)||p.features[page.row].slice(2).some(m=>!r.metrics.includes(m)))return true;
     if(file==='business.html'){
       if(page.mixed&&!lead)return true;
-      if(!lead&&!['NV01','QL'].includes(p.id))return true;
+      if(!lead){
+        if(role==='manager'){
+          if(!crmTeam||!['crm-customers','crm-contacts','crm-deals','crm-quotes','crm-orders','crm-products','crm-product-categories','crm-pricing-policy'].includes(here.hash.slice(1).split(/[/?]/)[0]))return true;
+        }else if(p.id!=='NV01'||role!=='sale')return true;
+      }
       if(!lead&&p.items.some((x,i)=>[0,1,2,4,6].includes(i)&&(!x.ops.includes('1')||!x.ops.includes('0')||x.metrics.length!==p.features[i].length-2||x.scope<(role==='manager'?1:0))))return true;
     }
     if(file==='settings.html'&&r.scope!==3)return true;
@@ -71,7 +80,7 @@
     return false;
   };
   const permitted=!blocked(page),mount=permitted&&!mixed();
-  window.vkV5={mount,can,open};
+  window.vkV5={mount,can,open,profile:mount?p?.id:undefined,crmTeam:mount?crmTeam:undefined};
   const html=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const link=(href,label)=>'<a href="'+html(href)+'">'+html(label)+'</a>';
   function routes(){
@@ -151,7 +160,8 @@
     const next=new URL(location.href);
     if(follow(next))return;
     const info=target(next);
-    if(info.row!==page.row||info.op!==page.op||info.mixed!==page.mixed||(!mount&&here.href!==next.href)||
+    if((crmTeam&&here.hash.split(/[/?]/)[0]!==next.hash.split(/[/?]/)[0])||
+      info.row!==page.row||info.op!==page.op||info.mixed!==page.mixed||(!mount&&here.href!==next.href)||
       staffApps.includes(file)&&next.searchParams.get('role')!==here.searchParams.get('role')){
       document.documentElement.style.visibility='hidden';location.reload();
     }

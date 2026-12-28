@@ -5,6 +5,7 @@ import { searchKey } from "../../lib/crm/customer-demo";
 import { statusTone } from "../../lib/crm/tone";
 import { Avatar } from "./Mark";
 import { RowTags } from "./relations/RelationUI";
+import { ResizeHandle } from "./record/GridControls";
 import { useOptionalSales } from "./useSales";
 
 const isClient = (header: string) => header.startsWith("Khách hàng");
@@ -27,7 +28,16 @@ export function DataTable({
     selected: string[];
     numeric: boolean[];
     select?: (ids: string[], on: boolean) => void;
-    order: (i: number) => void;
+    order: (i: number, multi?: boolean) => void;
+    fields?: {
+      widths: (number | undefined)[];
+      move: (from: number, to: number) => void;
+      resize: (i: number, width: number) => void;
+      search?: (i: number, query: string) => void;
+      terms: string[];
+      ranks: number[];
+      sums: string[];
+    };
     // The column the list is sorted by, or -1.
     sorted: number;
     desc: boolean;
@@ -40,12 +50,18 @@ export function DataTable({
   const [search, filter] = useState("");
   const [selected, select] = useState<TableRow>();
   const dialog = useRef<HTMLDialogElement>(null);
+  const moving = useRef<number | null>(null);
   const keyword = searchKey(search);
   const rows = data.rows.filter((r) =>
     searchKey([...r.cells, r.search].join(" ")).includes(keyword),
   );
   if (controls) {
-    const c = controls;
+    const c = controls,
+      fields = c.fields;
+    const cell = (i: number) => {
+      const width = fields?.widths[i];
+      return width ? { width, minWidth: width, maxWidth: width } : undefined;
+    };
     return (
       <div className="scroll sx-rows">
         {/* On a phone the rows are cards without a head, so it moves here. */}
@@ -87,7 +103,28 @@ export function DataTable({
           <thead>
             <tr>
               {data.headers.map((h, i) => (
-                <th key={h} className={c.numeric[i] ? "sx-number" : ""}>
+                <th
+                  key={h + i}
+                  className={c.numeric[i] ? "sx-number" : ""}
+                  style={cell(i)}
+                  aria-sort={
+                    c.sorted === i
+                      ? c.desc
+                        ? "descending"
+                        : "ascending"
+                      : undefined
+                  }
+                  onDragOver={(e) => {
+                    if (i && moving.current !== null) e.preventDefault();
+                  }}
+                  onDrop={(e) => {
+                    if (i && moving.current !== null) {
+                      e.preventDefault();
+                      fields?.move(moving.current, i);
+                      moving.current = null;
+                    }
+                  }}
+                >
                   {!i && c.select && (
                     <label
                       className="sx-check"
@@ -104,7 +141,44 @@ export function DataTable({
                       />
                     </label>
                   )}
-                  <button onClick={() => c.order(i)}>{h} ↕</button>
+                  <button
+                    type="button"
+                    draggable={!!fields && i > 0}
+                    onDragStart={(e) => {
+                      moving.current = i;
+                      e.dataTransfer.setData("text/plain", h);
+                    }}
+                    onDragEnd={() => {
+                      moving.current = null;
+                    }}
+                    title={h + " · Bấm để sắp xếp, giữ Shift để thêm tiêu chí"}
+                    onClick={(e) => c.order(i, e.shiftKey)}
+                  >
+                    {h}{" "}
+                    {fields?.ranks[i]
+                      ? (fields.ranks[i] > 0 ? "↑" : "↓") +
+                        (fields.ranks.filter(Boolean).length > 1
+                          ? Math.abs(fields.ranks[i])
+                          : "")
+                      : "↕"}
+                  </button>
+                  {fields && (
+                    <ResizeHandle
+                      label={h}
+                      value={fields.widths[i]}
+                      resize={(n) => fields.resize(i, n)}
+                    />
+                  )}
+                  {fields?.search && (
+                    <input
+                      aria-label={"Lọc cột " + h}
+                      className="vg-term"
+                      placeholder="Lọc…"
+                      type="search"
+                      value={fields.terms[i]}
+                      onChange={(e) => fields.search?.(i, e.target.value)}
+                    />
+                  )}
                 </th>
               ))}
               <th aria-label="Mở" />
@@ -115,12 +189,21 @@ export function DataTable({
               <tr
                 key={c.ids[i]}
                 data-rel-focus={model?.highlight?.id === c.ids[i] || undefined}
-                onClick={() => c.open(i)}
+                onClick={(e) => {
+                  if (
+                    window.getSelection()?.isCollapsed === false &&
+                    !(e.target instanceof Element && e.target.closest("button"))
+                  )
+                    return;
+                  c.open(i);
+                }}
               >
                 {r.cells.map((v, j) => (
                   <td
                     key={j}
                     className={c.numeric[j] ? "sx-number" : ""}
+                    style={cell(j)}
+                    title={v}
                     data-label={data.headers[j]}
                   >
                     {!j ? (
@@ -176,6 +259,22 @@ export function DataTable({
               </tr>
             ))}
           </tbody>
+          {fields?.sums.some(Boolean) && (
+            <tfoot>
+              <tr>
+                {fields.sums.map((v, j) => (
+                  <td
+                    key={j}
+                    data-label={data.headers[j]}
+                    className={j ? "sx-number" : ""}
+                  >
+                    {j ? v : "Tổng kết quả"}
+                  </td>
+                ))}
+                <td />
+              </tr>
+            </tfoot>
+          )}
         </table>
       </div>
     );

@@ -1,6 +1,13 @@
 // Read-only projections. The caller must pass the same scoped database as the record screens.
 import { isOpenTask, list, steps, type DB, type Row } from "./sales-model";
-import { confirmed, dues, needsActivity, plus, total } from "./sales-calc";
+import {
+  confirmed,
+  days,
+  dues,
+  needsActivity,
+  plus,
+  total,
+} from "./sales-calc";
 import { customerChecks, figuresOf, recordsOf } from "./customer-360";
 import { dealFigures } from "./record-figures";
 import { answerState, isTwin, noContact } from "./web-view";
@@ -192,6 +199,30 @@ export function profile(db: DB, c: Row, selected?: Row) {
     link,
     orders,
     sent,
+  };
+}
+
+// Resolve again in the visible data. A stale link must never bring another deal's tasks.
+export function focusOf(db: DB, customer: Row, selected: Row, today: string) {
+  const deal = customerDeals(db, customer).find((d) => d.id === selected.id);
+  if (!deal) return;
+  const f = dealFigures(db, deal, today);
+  const deadline =
+    f.open && f.limit ? plus(deal.entered ?? deal.date, f.limit) : undefined;
+  const tasks = recordsOf(db, customer, "activity")
+    .filter((a) => a.deal === deal.id && isOpenTask(a))
+    .sort(
+      (a, b) =>
+        a.date.localeCompare(b.date) ||
+        (a.time ?? "").localeCompare(b.time ?? "") ||
+        a.id.localeCompare(b.id),
+    );
+  return {
+    deadline,
+    overdueDays: deadline ? Math.max(0, days(deadline, today)) : 0,
+    meeting: f.open ? deal.next : undefined,
+    late: tasks.filter((a) => a.date < today),
+    next: tasks.find((a) => a.date >= today),
   };
 }
 

@@ -1,5 +1,11 @@
 # Nhân sự và Chấm công
 
+## Đăng nhập web và CRM Kinh doanh · 28/12/2026
+
+- Trên web, liên kết VinaKIN ID cũ và lối về từ HOME cùng sử dụng biểu mẫu của trang chính. Bản mô phỏng email và mã xác nhận chỉ mở khi xem tệp ngoại tuyến. Giữ kiểm tra phiên và đăng ký tài khoản hiện có.
+- CRM có thanh công cụ hồ sơ, bộ lọc đã lưu và giao diện hành trình khách hàng. Khi đóng biểu mẫu chưa sửa, cửa sổ đóng ngay. Khi còn dữ liệu chưa lưu, người dùng được chọn tiếp tục sửa hoặc bỏ thay đổi.
+- Ở bản thử theo đội, kiểm tra khách, liên hệ, cơ hội và các số tổng hợp bằng dữ liệu mẫu. Chuyển đội để kiểm tra lại phạm vi. Giao diện xem thử không cấp quyền máy chủ.
+
 Mở `hr.html` trong thư mục gốc hoặc `/hr` khi chạy Next.js. Bản dùng thử lưu dữ liệu giả trên trình duyệt đang dùng. Bấm ảnh đại diện trên thanh đầu để đổi người dùng mẫu. Tài khoản đầu tiên là Nhân sự. Chưa có đăng nhập nhân viên, dữ liệu dùng chung, gửi thư hoặc chuyển lương thật. Chế độ nội bộ có xác thực không mở bản mẫu.
 
 ## VINAKIN CHAT · Hộp thư và xử lý nhanh M1–M8 · 28/12/2026

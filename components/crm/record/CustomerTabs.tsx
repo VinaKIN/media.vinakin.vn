@@ -33,6 +33,7 @@ export const customerTabs = [
   activityTab,
   "Bán hàng",
   "Hỗ trợ",
+  "Marketing",
   noteTab,
   "Lịch sử",
 ];
@@ -41,10 +42,62 @@ const papers: Kind[] = ["order", "quote", "deal", "return", "invoice"];
 export const customerCounts = (m: Model, r: Row) => ({
   ...recordCounts(m, r),
   "Liên hệ": recordsOf(m.db, r, "contact").length,
+  Marketing: recordsOf(m.db, r, "lead").length,
   "Bán hàng": sum(papers, (kind) => recordsOf(m.db, r, kind).length),
   "Hỗ trợ":
     recordsOf(m.db, r, "warranty").length + recordsOf(m.db, r, "care").length,
 });
+
+export function CustomerMarketing({ r }: { r: Row }) {
+  const m = useSales();
+  const leads = recordsOf(m.db, r, "lead");
+  return (
+    <section className="sx-stack">
+      <h3>Nguồn và chiến dịch</h3>
+      <Facts
+        items={[
+          ["Nguồn khách", r.source],
+          ["Kênh liên hệ", r.channel],
+          ["Sản phẩm quan tâm", r.interest || r.brands?.join(", ")],
+          ["Chiến dịch", r.campaign],
+        ]}
+      />
+      <MiniTable
+        title="Khách tiềm năng liên kết"
+        head={[
+          "Hồ sơ",
+          "Nguồn",
+          "Chiến dịch",
+          "Ngày tiếp nhận",
+          "Phụ trách",
+          "Trạng thái",
+        ]}
+        empty="Chưa có khách tiềm năng liên kết với hồ sơ này."
+        rows={leads.map((l) => ({
+          key: l.id,
+          cells: [
+            <a
+              key={l.id}
+              className="cx-go"
+              href={m.href("crm-customers", {
+                tab: "Tiềm năng",
+                view: l.id,
+                full: "1",
+              })}
+            >
+              {l.id}
+            </a>,
+            l.source || l.web?.source || "—",
+            l.campaign || l.web?.campaign || "—",
+            vi(l.date),
+            l.rep || "Chưa giao",
+            l.status || "—",
+          ],
+        }))}
+      />
+    </section>
+  );
+}
 
 export function Status({ value }: { value: string }) {
   const tone = /^(Hủy|Từ chối|Thua|Trả lại|Quá hạn)/.test(value)

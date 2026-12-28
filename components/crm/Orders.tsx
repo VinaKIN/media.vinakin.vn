@@ -1,4 +1,5 @@
 import { ProjectLabor } from "./FieldAvailability";
+import { boardOf } from "../../lib/crm/workspace";
 import { useSales } from "./useSales";
 import { OrderSupply } from "./web/OrderSupply";
 import {
@@ -534,6 +535,7 @@ export function Orders() {
     p = m.params,
     all = m.rows("order").reverse(),
     r = m.db[p.view];
+  const { from, to } = boardOf(m.db, m.role, m.today, p);
   const rows = all.filter(
     (o) =>
       (!p.fromDate || o.date >= p.fromDate) &&
@@ -553,7 +555,15 @@ export function Orders() {
       .join(" · ");
   const outstanding = rows.filter((x) => debt(x) > 0);
   const metrics: KPI[] = [
-    ["Đơn xác nhận", rows.filter(confirmed).length, confirmed],
+    [
+      "Đơn xác nhận",
+      rows.filter(confirmed).length,
+      confirmed,
+      "Trong " +
+        rows.length +
+        " đơn · " +
+        (p.fromDate || p.toDate ? "Theo kỳ" : "Toàn bộ"),
+    ],
     [
       "Đang giao",
       rows.filter((o) => confirmed(o) && o.status !== "Đã giao").length,
@@ -575,7 +585,41 @@ export function Orders() {
       own="order"
       title="Đơn hàng bán"
       rows={rows}
-      before={<OrderTabs current={orderTab} />}
+      before={
+        <>
+          <OrderTabs current={orderTab} />
+          <select
+            aria-label="Phạm vi ngày đặt đơn"
+            className="vg-period"
+            value={
+              p.fromDate || p.toDate
+                ? p.fromDate === from && p.toDate === to
+                  ? "period"
+                  : "custom"
+                : "all"
+            }
+            onChange={(e) =>
+              m.set({
+                fromDate: e.target.value === "period" ? from : "",
+                toDate: e.target.value === "period" ? to : "",
+                page: "",
+                metric: "",
+              })
+            }
+          >
+            <option value="all">Tất cả ngày đặt</option>
+            <option value="period">
+              Ngày đặt {vi(from)} – {vi(to)}
+            </option>
+            {(p.fromDate || p.toDate) && (
+              <option disabled value="custom">
+                {p.fromDate ? vi(p.fromDate) : "Đầu kỳ"} –{" "}
+                {p.toDate ? vi(p.toDate) : "Cuối kỳ"}
+              </option>
+            )}
+          </select>
+        </>
+      }
       metrics={metrics}
       tools={
         <>

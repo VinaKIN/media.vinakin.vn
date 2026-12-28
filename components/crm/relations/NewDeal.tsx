@@ -180,10 +180,15 @@ function ClientPicker({
     m.warn("");
   };
   return (
-    <div className="rel-client">
+    <div className="rel-client" data-dialog-transient>
       <div className="rel-label">
         <label htmlFor="rel-client-in">Khách hàng *</label>
-        <button type="button" onClick={start}>
+        <button
+          type="button"
+          data-opens-dialog
+          aria-haspopup="dialog"
+          onClick={start}
+        >
           <Plus size={14} /> Thêm khách hàng mới
         </button>
       </div>
@@ -212,7 +217,7 @@ function ClientPicker({
             search(e.target.value);
             show(true);
             focus(0);
-            pick("");
+            if (id) pick("");
           }}
           onKeyDown={(e) => {
             if (e.key === "Escape" && open) {
@@ -261,6 +266,7 @@ function ClientPicker({
               id={"rel-opt-" + options.length}
               aria-selected={at === options.length}
               onMouseDown={(e) => e.preventDefault()}
+              data-opens-dialog
               onClick={start}
             >
               + Tạo khách hàng mới...
@@ -344,6 +350,7 @@ function DealBody({ r }: { r?: Row }) {
       lines,
     };
   });
+  const [originalCustomer] = useState(kept.customer);
   const { customer, rep, lines } = kept,
     chosen = m.db[customer],
     readAll = useReadFields("deal"),
@@ -351,6 +358,7 @@ function DealBody({ r }: { r?: Row }) {
   return (
     <Dialog
       title={r ? "Cập nhật cơ hội" : "Thêm cơ hội"}
+      touched={originalCustomer !== customer}
       wide
       onSave={(f) => {
         const id = r?.id ?? m.next("deal");

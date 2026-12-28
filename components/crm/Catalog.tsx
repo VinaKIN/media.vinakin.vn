@@ -76,7 +76,11 @@ export default function Catalog({
   const presenting = slide !== null;
   const active = presenting ? presentationSteps[slide] : slug;
   const light = preference;
-  const role = useDemoRole(live);
+  const selectedRole = useDemoRole(live);
+  const preview = !live && typeof window !== "undefined"
+    ? (window as Window & { vkV5?: { profile?: string; crmTeam?: { team: string } } }).vkV5
+    : undefined;
+  const role = preview?.crmTeam ? "manager" : selectedRole;
   const dealer = !live && role === "dealer" && !isExtension(slug);
   const workspace = active === "crm-workspace";
   const group =
@@ -303,24 +307,36 @@ export default function Catalog({
               <div className="vx-toolbar">
                 {sales && <ExcelButton slug={active} />}
                 <div className="sx-role">
-                  <label>
-                    Vai trò{" "}
-                    <select
-                      aria-label="Vai trò"
-                      value={role}
-                      onChange={(e) =>
-                        setDemoRole(
-                          e.target.value as (typeof positions)[number],
-                        )
-                      }
-                    >
-                      {positions.map((p) => (
-                        <option key={p} value={p}>
-                          {titles[p]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  {preview?.profile ? (
+                    <span aria-label="Tài khoản đang xem">
+                      {titles[role]} · {preview.profile}
+                      {preview.crmTeam && <strong> · Đội {preview.crmTeam.team}</strong>}
+                    </span>
+                  ) : (
+                    <>
+                      <label>
+                        Vai trò{" "}
+                        <select
+                          aria-label="Vai trò"
+                          value={role}
+                          onChange={(e) =>
+                            setDemoRole(
+                              e.target.value as (typeof positions)[number],
+                            )
+                          }
+                        >
+                          {positions.map((p) => (
+                            <option key={p} value={p}>
+                              {titles[p]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {role === "manager" && portable && (
+                        <a href="v5/permissions.html#3.10">Chọn quản lý có mã đội</a>
+                      )}
+                    </>
+                  )}
                 </div>
               </div>
             )}
@@ -399,7 +415,7 @@ export default function Catalog({
                   ))}
               </>
             )}
-            {group && !dealer && (
+            {group && !dealer && (live || role !== "manager") && (
               <GroupWorkspace
                 slug={active}
                 href={href}

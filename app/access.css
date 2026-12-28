@@ -8,6 +8,12 @@ body:has(> #root > .vi-page) {
   font-weight: 400 700;
   font-display: swap;
 }
+.vi-starting #loginMod.mb.open {
+  background: var(--bg-surface-light, #f7f9fc);
+}
+.vi-starting #loginMod.open > .lgx {
+  visibility: hidden;
+}
 #loginMod.mb.open.vi-ready {
   display: block;
   padding: 0;

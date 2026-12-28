@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
@@ -223,6 +224,47 @@ test("VinaKIN HOME, hồ sơ và chat nhanh", { timeout: 360000 }, async (t) => 
       await read(() => document.documentElement.scrollWidth <= innerWidth),
     );
   }
+  // Web bookmarks must never mount the offline sign-in simulator, even
+  // briefly. Keep the file: tour below as an independent regression check.
+  const site = createServer((req, res) => {
+    const path = new URL(req.url, "http://localhost").pathname;
+    if (path === "/index.html" || path === "/vinakin-id.html") {
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.end(readFileSync(resolve(path.slice(1)), "utf8"));
+    } else {
+      res.writeHead(204).end();
+    }
+  });
+  site.listen(0, "127.0.0.1");
+  await once(site, "listening");
+  try {
+    await send("Network.setBlockedURLs", {
+      urls: ["https://*", "ws://*", "wss://*"],
+    });
+    const base = "http://127.0.0.1:" + site.address().port;
+    await width(390);
+    await send("Page.navigate", { url: base + "/vinakin-id.html?old=1#old" });
+    await ready("#loginMod.open.vi-ready #loginUser");
+    assert.equal(await read(() => location.href), base + "/index.html");
+    assert.equal(await read(() => document.querySelectorAll("#loginPin").length), 1);
+    assert.equal(await read(() => !!document.querySelector(".lgx, #vi-mail")), false);
+    await fits();
+    await click(".vi-marketing-fields .lgfg");
+    await ready(".vi-dialog .vi-primary");
+    await click(".vi-dialog .vi-primary");
+    await click("#loginMod .lgb2");
+    await ready("#connMod.open #rqName");
+    await click("#connMod #connBody .lfr button:last-child");
+    await until(() => !document.querySelector("#connMod.open"));
+    await click("#loginMod .lgb1");
+    await ready("#loginErr:not(:empty)");
+    await ready("#loginMod.open #loginUser");
+  } finally {
+    site.close();
+    await send("Network.setBlockedURLs", {
+      urls: ["https://*", "http://*", "ws://*", "wss://*"],
+    });
+  }
   const minimize = '.vh-window button[aria-label="Thu nhỏ chat"]';
   await width(1440);
   await send("Page.navigate", {
@@ -362,7 +404,12 @@ test("VinaKIN HOME, hồ sơ và chat nhanh", { timeout: 360000 }, async (t) => 
       })),
     );
     await fits();
-    if (name === "chat") {
+    // PayrollPreview deliberately sets showDock={false} on the pay screen.
+    if (name === "payroll") {
+      await ready(".vk-pay-surface");
+      await ready(".vk-switch");
+    }
+    if (name === "chat" || name === "payroll") {
       assert.equal(
         await read(() => document.querySelectorAll(".vh-ball").length),
         0,

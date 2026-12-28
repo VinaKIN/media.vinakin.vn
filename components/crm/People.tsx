@@ -43,6 +43,7 @@ import {
 import {
   CustomerContacts,
   CustomerInfo,
+  CustomerMarketing,
   CustomerSales,
   CustomerSupport,
   customerCounts,
@@ -298,7 +299,7 @@ function Profile({ r }: { r: Row }) {
       }
       bar={
         <>
-          {c && r.active && (
+          {c && r.active && (m.role === "sale" || m.role === "manager") && (
             <a
               className="customer-button primary"
               href={m.href("crm-orders", { view: "new", from: r.id })}
@@ -387,6 +388,8 @@ function Profile({ r }: { r: Row }) {
         <CustomerContacts r={r} />
       ) : c && section === "Bán hàng" ? (
         <CustomerSales r={r} />
+      ) : c && section === "Marketing" ? (
+        <CustomerMarketing r={r} />
       ) : c && section === "Hỗ trợ" ? (
         <CustomerSupport r={r} />
       ) : c ? (

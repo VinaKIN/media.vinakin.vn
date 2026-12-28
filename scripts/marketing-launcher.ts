@@ -17,9 +17,19 @@ function syncMode() {
     document.documentElement.dataset.theme ??= "light";
   }
 }
+// The static session check can open the old dialog before DOMContentLoaded.
+// Keep its fields out of view until the shared frame has taken ownership.
+document.documentElement.classList.add("vi-starting");
+document.addEventListener("DOMContentLoaded", () => {
+  try {
+    mountMarketingLogin();
+  } finally {
+    document.documentElement.classList.remove("vi-starting");
+  }
+}, { once: true });
+
 syncMode();
 document.addEventListener("DOMContentLoaded", () => {
-  mountMarketingLogin();
   mountMarketingJourney();
   window.addEventListener("pageshow", syncMode);
   window.addEventListener("storage", (e) => {

@@ -46,7 +46,9 @@ function Spark({ values }: { values: number[] }) {
 export function SalesMetrics({
   label,
   items,
+  ribbon = true,
 }: {
+  ribbon?: boolean;
   label: string;
   items: SalesCard[];
 }) {
@@ -123,7 +125,7 @@ export function SalesMetrics({
           );
         })}
       </section>
-      {label === "Lọc theo chỉ số" && <Ribbon />}
+      {ribbon && label === "Lọc theo chỉ số" && <Ribbon />}
     </>
   );
 }

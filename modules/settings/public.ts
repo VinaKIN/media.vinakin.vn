@@ -18,4 +18,5 @@ export * from "./logic/schema";
 export * from "./logic/rules";
 export * from "./logic/forms";
 export * from "./logic/score";
+export {gridDensity,settingsStorage} from "./logic/grid-density";
 export { documentVersion } from "./logic/documentImpact";

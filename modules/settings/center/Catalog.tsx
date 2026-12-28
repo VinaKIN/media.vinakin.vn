@@ -7,6 +7,48 @@ import {
 } from "../../../shared/data/logic/sheet";
 import { reconcile, type Entry } from "../logic/control";
 import type { Context } from "../Center";
+import { density, densityNames, displayGroups } from "../logic/grid-density";
+
+export function TableDensity({ book, change, actor }: Context) {
+  if (actor !== "admin") return null;
+  return (
+    <article>
+      <h2>Mật độ bảng CRM Kinh doanh</h2>
+      <p>
+        Chọn khoảng cách dòng theo nhóm trên trình duyệt này. Nhân viên vẫn có
+        thể sắp xếp cột riêng. Không thay đổi quyền đọc hoặc xuất hồ sơ.
+      </p>
+      {(["business", "board", "dealer"] as const).map((group) => (
+        <label key={group} className="sc-row">
+          {displayGroups[group]}
+          <select
+            value={book.gridDensities?.[group] ?? "normal"}
+            aria-label={"Mật độ " + displayGroups[group]}
+            onChange={(e) => {
+              const next = density.parse(e.target.value);
+              change(
+                {
+                  ...book,
+                  gridDensities: { ...book.gridDensities, [group]: next },
+                },
+                "Mật độ bảng · " +
+                  displayGroups[group] +
+                  " · " +
+                  densityNames[next],
+              );
+            }}
+          >
+            {density.options.map((i) => (
+              <option key={i} value={i}>
+                {densityNames[i]}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+    </article>
+  );
+}
 
 function download(name: string, rows: string[][]) {
   const url = URL.createObjectURL(
@@ -31,6 +73,7 @@ export function Catalog(ctx: Context & { compact?: boolean }) {
   );
   return (
     <>
+
       {!compact && can && <Wizard {...ctx} />}
       <article>
         <h2>Danh mục mẫu · {book.catalog.length}</h2>
@@ -126,13 +169,11 @@ function Wizard({ book, actor, change }: Context) {
   const result = useMemo(
     () =>
       reconcile(
-        rows
-          .slice(1)
-          .map((row) => ({
-            code: row[cols[0]]?.trim() ?? "",
-            name: row[cols[1]]?.trim() ?? "",
-            unit: row[cols[2]]?.trim() ?? "",
-          })),
+        rows.slice(1).map((row) => ({
+          code: row[cols[0]]?.trim() ?? "",
+          name: row[cols[1]]?.trim() ?? "",
+          unit: row[cols[2]]?.trim() ?? "",
+        })),
         [...book.catalog, ...book.trash],
       ),
     [rows, cols, book],

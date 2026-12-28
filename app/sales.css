@@ -2935,3 +2935,110 @@ html[data-theme="light"] .cx-chart {
   color: var(--green);
   font-weight: 600;
 }
+
+/* Only the sales preview owns this spacing. The shared chat dock is a body portal. */
+@media screen and (min-width: 761px) {
+  body:has(.vh-dock:not(.vh-left)) .vn-business > main {
+    margin-right: 78px;
+  }
+  body:has(.vh-dock.vh-left) .vn-business {
+    margin-left: 78px;
+  }
+  body:has(.vn-business) .vh-dock .vh-float:not(:has(.vh-jump)) {
+    width: 68px;
+    padding-block: 6px;
+    max-height: calc(100dvh - var(--vn-height, 64px) - 20px);
+    border: 1px solid var(--edge);
+    border-radius: 34px;
+    background: var(--paper);
+    box-shadow: 0 6px 22px #0b2d5614;
+  }
+  body:has(.vn-business) .vh-dock:not(.vh-left) .vh-float {
+    right: 6px;
+  }
+  body:has(.vn-business) .vh-dock.vh-left .vh-float {
+    left: 6px;
+  }
+  body:has(.vn-business) .vh-ball {
+    width: 54px;
+    height: 60px;
+  }
+  body:has(.vn-business) .vh-ball::before {
+    height: 46px;
+  }
+}
+@media screen and (max-width: 760px) {
+  /* The compact toolbar has three 40px buttons and two 4px gaps. */
+  :root .vn-business:not(.presenting) > .vn-head > .toolbar {
+    min-width: 128px;
+  }
+  :root .vn-business > .vn-head > .vn-title {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  :root .vn-business > .vn-head > .vn-title .rel-trail {
+    min-width: 0;
+  }
+  /* Use one slot in the mobile title bar. Full conversations remain in the chat panel. */
+  body:has(.vh-dock:not(.vh-left)) .shell.vn-business > .vn-head.vn-head {
+    padding-right: 52px;
+  }
+  body:has(.vh-dock.vh-left) .shell.vn-business > .vn-head.vn-head {
+    padding-left: 52px;
+  }
+  body:has(.vn-business) .vh-dock .vh-float:not(:has(.vh-jump)) {
+    top: 8px;
+    bottom: auto !important;
+    width: 42px;
+    height: 42px;
+    gap: 0;
+    background: none;
+  }
+  body:has(.vn-business) .vh-dock:not(.vh-left) .vh-float {
+    right: 6px;
+  }
+  body:has(.vn-business) .vh-dock.vh-left .vh-float {
+    left: 6px;
+  }
+  body:has(.vn-business) .vh-float > :is(.vh-fold, .vh-heads, .vq-over),
+  body:has(.vn-business) .vh-dock .vh-float::before {
+    display: none;
+  }
+  body:has(.vn-business) .vh-dock .vh-ball {
+    width: 42px;
+    height: 42px;
+  }
+  body:has(.vn-business) .vh-dock .vh-ball::before {
+    inset: 3px 1px 0;
+    height: auto;
+  }
+  body:has(.vn-business) .vh-ball em {
+    min-width: 18px;
+    line-height: 16px;
+    font-size: 10px;
+    top: -4px;
+    right: -2px;
+  }
+  body:has(.vn-business) .vh .vh-ball > svg {
+    bottom: 9px;
+  }
+}
+@media screen and (max-width: 359px) {
+  .vn-business:not(.presenting):has(.vn-head) {
+    --vn-height: 86px;
+  }
+  :root .shell.vn-business:not(.presenting) > .vn-head.vn-head {
+    padding-bottom: 28px;
+  }
+  :root .vn-business:not(.presenting) > .vn-head > .vn-title > :is(h1, .rel-trail) {
+    position: absolute;
+    inset: auto 10px 7px;
+    justify-content: center;
+    text-align: center;
+  }
+  :root .vn-business:not(.presenting) > .vn-head > .vn-title h1 {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}

@@ -19,6 +19,8 @@ import type { Row } from "../../../lib/crm/sales-model";
 import { cash, resolveCustomer, total, vi } from "../../../lib/crm/sales-calc";
 import { QuickDialog, quickLabels, type QuickKind } from "./QuickActions";
 import { Handoff, Merge, Trash } from "./MenuDialogs";
+import { CustomerToolbar } from "./CustomerToolbar";
+import { useLayout } from "../useLayout";
 import { binKinds } from "../../../shared/data/logic/bin";
 import { useRecordPin } from "../workspace/usePins";
 import { ContextRail, SourceBar } from "../relations/RelationUI";
@@ -106,6 +108,10 @@ export function RecordDialog({
 }) {
   const m = useSales(),
     pin = useRecordPin(row);
+  const { layout, change } = useLayout();
+  const customerPage =
+    row.kind === "customer" && !!m.params.full && !row.mergedInto;
+  const modern = customerPage && !layout.classicCustomer;
   const [quick, act] = useState<QuickKind>(),
     [menu, open] = useState<"handoff" | "merge" | "trash">();
   const own = !["product", "category", "policy"].includes(row.kind) || m.leader;
@@ -115,8 +121,8 @@ export function RecordDialog({
     following = !!row.followers?.includes(m.role as "sale");
   const mark = (data: Partial<Row>) =>
     m.run({ id: row.id, action: "mark", data }, "Đã cập nhật.");
-  const moreMenu = (
-    <More>
+  const preferences = (
+    <>
       {own && (
         <>
           <button
@@ -155,6 +161,11 @@ export function RecordDialog({
           {pin.on ? "Bỏ ghim khỏi bàn làm việc" : "Ghim lên bàn làm việc"}
         </button>
       )}
+    </>
+  );
+  const moreMenu = (
+    <More>
+      {preferences}
       {m.leader && ["customer", "deal"].includes(row.kind) && (
         <button type="button" onClick={() => open("handoff")}>
           Bàn giao
@@ -180,9 +191,11 @@ export function RecordDialog({
           Đưa vào Thùng rác
         </button>
       )}
-      <button type="button" onClick={() => window.print()}>
-        In hồ sơ
-      </button>
+      {(row.kind !== "customer" || m.leader) && (
+        <button type="button" onClick={() => window.print()}>
+          In hồ sơ
+        </button>
+      )}
       <button type="button" onClick={() => m.set({ section: "Lịch sử" })}>
         Nhật ký thay đổi
       </button>
@@ -270,8 +283,24 @@ export function RecordDialog({
         side
         title={title}
         bar={
-          full ? (
+          modern ? (
+            <CustomerToolbar
+              key={row.id + m.role}
+              row={row}
+              facts={facts.map(([label]) => label)}
+              open={open}
+              preferences={preferences}
+            />
+          ) : full ? (
             <>
+              {customerPage && (
+                <button
+                  type="button"
+                  onClick={() => change(() => ({ classicCustomer: false }))}
+                >
+                  Dùng giao diện mới
+                </button>
+              )}
               {actions}
               {moreMenu}
             </>
@@ -314,7 +343,10 @@ export function RecordDialog({
                 ...(clientLink
                   ? ([["Khách hàng", clientLink]] as [string, ReactNode][])
                   : []),
-                ...facts,
+                ...facts.filter(
+                  ([label]) =>
+                    !modern || !layout.hiddenCustomerFacts?.includes(label),
+                ),
                 [row.kind === "customer" ? "Ngày tạo" : "Ngày", vi(row.date)],
               ]}
             />

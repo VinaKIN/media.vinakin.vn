@@ -466,7 +466,12 @@ function Panel({
       </label>
       <p role="status">{saved}</p>
       {h.portable && (
-        <a className="vh-line" href="vinakin-id.html">
+        <a
+          className="vh-line"
+          href={typeof location !== "undefined" && location.protocol === "file:"
+            ? "vinakin-id.html"
+            : "index.html"}
+        >
           <LogOut />
           Quay về VinaKIN ID
         </a>

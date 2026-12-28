@@ -66,7 +66,7 @@ export function mountMarketingLogin() {
   old.querySelector("#loginErr")?.setAttribute("role", "alert");
   const phone =
     location.protocol === "https:"
-      ? location.origin + "/index.html"
+      ? new URL("index.html", location.href).href
       : undefined;
   const shell = document.createElement("div");
   shell.className = "vi-legacy";
@@ -81,7 +81,7 @@ export function mountMarketingLogin() {
         }
       >
         <h1>Chào mừng trở lại!</h1>
-        <p className="vi-intro">Đăng nhập để quản lý CRM Marketing.</p>
+        <p className="vi-intro">Bản xem thử · Chỉ dùng tài khoản mẫu.</p>
         <MarketingFields fields={fields} />
       </AccessFrame>,
     ),

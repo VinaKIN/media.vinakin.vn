@@ -83,7 +83,21 @@ const pin = z.object({
   hit: z.boolean().optional(),
   told: z.object({ at: z.iso.date(), value: z.number() }).optional(),
 });
+const gridView = z.object({
+  order: z.array(z.number().int().nonnegative()).max(256).optional(),
+  widths: z.record(z.string(), z.number().min(100).max(460)).optional(),
+  hidden: z.array(z.number().int().nonnegative()).max(256).optional(),
+  metricsOff: z.boolean().optional(),
+});
+export type GridView = z.infer<typeof gridView>;
 const layout = z.object({
+  classicCustomer: z.boolean().optional().catch(undefined),
+  hiddenCustomerFacts: z
+    .array(z.string().max(64))
+    .max(40)
+    .optional()
+    .catch(undefined),
+  grids: z.record(z.string(), gridView).optional().catch(undefined),
   board: z.enum(boardIds as [BoardId, ...BoardId[]]).default("kinh-doanh"),
   blocks: z
     .partialRecord(z.enum(boardIds as [BoardId, ...BoardId[]]), z.array(block))

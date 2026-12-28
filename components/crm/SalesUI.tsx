@@ -1,4 +1,4 @@
-import { keepInside, SavedFilters } from "./record/SavedFilters";
+import { SavedFilters } from "./record/SavedFilters";
 import {
   createContext,
   useContext,
@@ -13,7 +13,8 @@ import { createPortal } from "react-dom";
 import {
   X,
   Filter,
-  TableProperties,
+  ListFilter,
+  ChartNoAxesColumn,
   RotateCcw,
   ChevronLeft,
   ChevronRight,
@@ -23,9 +24,12 @@ import {
 } from "lucide-react";
 import { useSales } from "./useSales";
 import { type Kind, type Row } from "../../lib/crm/sales-model";
-import { csv, vi } from "../../lib/crm/sales-calc";
+import { cash, csv, vi } from "../../lib/crm/sales-calc";
 import { searchKey } from "../../lib/crm/customer-demo";
 import { titles } from "../../lib/group/model";
+import { Ribbon } from "./relations/RelationUI";
+import { displayColumns, sortKeys } from "../../lib/crm/grid-view";
+import { ColumnPicker, useGridView } from "./record/GridControls";
 import { DataTable } from "./DataTable";
 import { RecordLink } from "./RecordLink";
 import { SalesMetrics } from "./SalesMetrics";
@@ -231,10 +235,10 @@ export function Dialog(
     <DialogContent key={key} {...props} />
   );
 }
-function subscribeSummary(change:()=>void){
-  const media=window.matchMedia("(min-width: 901px)");
-  media.addEventListener("change",change);
-  return ()=>media.removeEventListener("change",change);
+function subscribeSummary(change: () => void) {
+  const media = window.matchMedia("(min-width: 901px)");
+  media.addEventListener("change", change);
+  return () => media.removeEventListener("change", change);
 }
 // The drawer and the full page show the same children; only the frame differs.
 function RecordPage({
@@ -247,7 +251,11 @@ function RecordPage({
   const m = useSales();
   const collapsible = ["customer", "deal"].includes(m.db[m.params.view]?.kind);
   const [visible, show] = useState<boolean>();
-  const desktop=useSyncExternalStore(subscribeSummary,()=>window.matchMedia("(min-width: 901px)").matches,()=>true);
+  const desktop = useSyncExternalStore(
+    subscribeSummary,
+    () => window.matchMedia("(min-width: 901px)").matches,
+    () => true,
+  );
   const summaryOpen = visible ?? desktop;
   return (
     <section className="sx sx-record" aria-label={title}>
@@ -263,11 +271,23 @@ function RecordPage({
           Về danh sách
         </button>
         <h2>{title}</h2>
-        {collapsible && <button type="button" className="vj-collapse" aria-expanded={summaryOpen} onClick={()=>show(!summaryOpen)}>{summaryOpen?"Thu gọn hồ sơ":"Xem hồ sơ"}</button>}
+        {collapsible && (
+          <button
+            type="button"
+            className="vj-collapse"
+            aria-expanded={summaryOpen}
+            onClick={() => show(!summaryOpen)}
+          >
+            {summaryOpen ? "Thu gọn hồ sơ" : "Xem hồ sơ"}
+          </button>
+        )}
         <div className="sx-line">{bar}</div>
       </header>
-      <div className="sx-record-cols" data-compact={collapsible&&!summaryOpen||undefined}>
-        <aside className="panel sx-stack" hidden={collapsible&&!summaryOpen}>
+      <div
+        className="sx-record-cols"
+        data-compact={(collapsible && !summaryOpen) || undefined}
+      >
+        <aside className="panel sx-stack" hidden={collapsible && !summaryOpen}>
           {tools}
           {summary}
         </aside>
@@ -322,7 +342,7 @@ function DialogContent({
     shut();
   }
   function leave() {
-    if (dirty && onSave) ask(true);
+    if ((dirty || touched) && onSave) ask(true);
     else close();
   }
   const typing = useRef(!!onSave);
@@ -431,7 +451,12 @@ function DialogContent({
           }
         }}
         onChange={(e) => {
-          if (!mine(e)) return;
+          if (
+            !mine(e) ||
+            (e.target instanceof Element &&
+              e.target.closest("[data-dialog-transient]"))
+          )
+            return;
           mark(true);
           sent.current = false;
           kept?.touch();
@@ -451,7 +476,7 @@ function DialogContent({
             onSave &&
             mine(e) &&
             e.target instanceof Element &&
-            e.target.closest(".sx-body button")
+            e.target.closest(".sx-body button:not([data-opens-dialog])")
           )
             mark(true);
         }}
@@ -968,11 +993,18 @@ export type Column = [
   ((row: Row) => string)?,
 ];
 export type KPI = [string, number | string, (r: Row) => boolean, string?];
-export function Metrics({ items }: { items: KPI[] }) {
+export function Metrics({
+  items,
+  ribbon = true,
+}: {
+  items: KPI[];
+  ribbon?: boolean;
+}) {
   const m = useSales();
   return (
     <SalesMetrics
       label="Lọc theo chỉ số"
+      ribbon={ribbon}
       items={items.map(([title, value, , info], i) => ({
         title,
         value,
@@ -1080,7 +1112,9 @@ export function Grid({
   const m = useSales(),
     p = m.params;
   const [selected, select] = useState<string[]>([]);
-  const hidden = (p.hide || "").split(",").filter(Boolean);
+  const [advanced, openFilters] = useState(false);
+  const [terms, setTerms] = useState<Record<number, string>>({});
+  const [byColumn, toggleColumns] = useState(false);
   const extras = own ? m.extras(own) : [],
     column = (x: (typeof extras)[number]): Column => [
       x.name,
@@ -1101,9 +1135,28 @@ export function Grid({
     ...(arrange ?? given.map((_, i) => i)),
     ...extras.map((_, i) => given.length + i),
   ];
-  const columns = order
-    .filter((i) => !i || !hidden.includes(String(i)))
-    .map((i) => cols[i]);
+  const defaults = own === "customer" ? [3, 4, 7, 9, 10, 12, 13, 14] : [];
+  const prefs = useGridView(
+    m.slug + "/" + (own ?? title),
+    order,
+    defaults,
+    p.hide,
+  );
+  const visible = displayColumns(order, prefs.order, prefs.hide);
+  const columns = visible.map((i) => cols[i]);
+  const tableMode = !whole && !body && !p.layout;
+  const active =
+    filters.filter((_, i) => p["f" + i]).length + m.activeTags.length;
+  const applyHidden = (hidden: number[]) => {
+    if (prefs.save({ hidden })) {
+      setTerms((old) =>
+        Object.fromEntries(
+          Object.entries(old).filter(([i]) => !hidden.includes(+i)),
+        ),
+      );
+      m.set({ hide: hidden.join(",") || "all", page: "" });
+    }
+  };
   const metric = metrics?.[Number(p.metric)];
   const keyword = searchKey(p.q || "");
   // A phone number typed with spaces, dots or +84 still finds its owner.
@@ -1111,6 +1164,16 @@ export function Grid({
   const found = rows.filter(
     (r) =>
       (!metric || metric[2](r)) &&
+      (!byColumn ||
+        !tableMode ||
+        visible.every((i) => {
+          const term = terms[i];
+          if (!term) return true;
+          const [, get, show] = cols[i];
+          return searchKey(String(get(r)) + " " + (show?.(r) ?? "")).includes(
+            searchKey(term),
+          );
+        })) &&
       filters.every(([, f], i) => !p["f" + i] || String(f(r)) === p["f" + i]) &&
       (!keyword ||
         (digits.length > 3 &&
@@ -1128,14 +1191,29 @@ export function Grid({
           ].join(" "),
         ).includes(keyword)),
   );
+  const keys = sortKeys(
+    Number(p.sort),
+    !!p.desc,
+    p.sortMore ?? "",
+    cols.length,
+  );
   const sort = cols[Number(p.sort)];
-  if (sort)
-    found.sort(
-      (a, b) =>
-        String(sort[1](a)).localeCompare(String(sort[1](b)), "vi", {
-          numeric: true,
-        }) * (p.desc ? -1 : 1),
-    );
+  if (keys.length)
+    found.sort((a, b) => {
+      for (const [i, dir] of keys) {
+        const get = cols[i][1],
+          left = get(a),
+          right = get(b);
+        const diff =
+          typeof left === "number" && typeof right === "number"
+            ? left - right
+            : String(left).localeCompare(String(right), "vi", {
+                numeric: true,
+              });
+        if (diff) return diff * dir;
+      }
+      return 0;
+    });
   const size = pageSizes.find((n) => String(n) === p.size) ?? pageSizes[0];
   const pages = Math.max(1, Math.ceil(found.length / size)),
     page = Math.min(pages, Math.max(1, Math.floor(Number(p.page) || 1)));
@@ -1147,6 +1225,8 @@ export function Grid({
     open ?? ((r: Row) => m.set({ view: r.id, section: "", op: "", edit: "" }));
   const reset = () => {
     select([]);
+    setTerms({});
+    toggleColumns(false);
     m.set(
       { tab: p.tab || "", mode: p.mode || "", size: p.size || "" },
       true,
@@ -1154,9 +1234,18 @@ export function Grid({
     );
   };
   return (
-    <div className="sx-list" hidden={!!(p.full && m.db[p.view])}>
-      {!hideMetrics && metrics && <Metrics items={metrics} />}
-      {before}
+    <div
+      className="sx-list vg-list"
+      data-density={prefs.density}
+      data-kind={own}
+      hidden={!!(p.full && m.db[p.view])}
+    >
+      {!hideMetrics && metrics && (
+        <div className="vg-stats" hidden={prefs.metricsOff && !p.metric}>
+          <Metrics items={metrics} ribbon={false} />
+        </div>
+      )}
+      {before && <div className="vg-views">{before}</div>}
       <section className="sx panel sx-grid">
         <div className="section-title">
           <h2>
@@ -1165,7 +1254,7 @@ export function Grid({
           </h2>
           <div className="sx-line">{tools}</div>
         </div>
-        <div className="sx-line">
+        <div className="sx-line vg-bar" data-open={advanced}>
           <label className="finder">
             <Search size={16} />
             <input
@@ -1176,10 +1265,83 @@ export function Grid({
               onChange={(e) => m.set({ q: e.target.value, page: "" }, true)}
             />
           </label>
-          <Fold
-            label="Lọc"
-            active={filters.filter((_, i) => p["f" + i]).length}
+          <button
+            type="button"
+            aria-expanded={advanced}
+            onClick={() => openFilters(!advanced)}
           >
+            <Filter size={15} />
+            Lọc{active > 0 ? " · " + active : ""}
+          </button>
+          {tableMode && (
+            <button
+              type="button"
+              className="vg-desktop"
+              aria-pressed={byColumn}
+              onClick={() => {
+                toggleColumns(!byColumn);
+                setTerms({});
+                m.set({ page: "" }, true);
+              }}
+            >
+              <ListFilter size={15} /> Lọc cột
+            </button>
+          )}
+          {!whole && !body && (
+            <ColumnPicker
+              prefs={prefs}
+              names={cols.map((c) => c[0])}
+              defaults={defaults}
+              apply={applyHidden}
+            />
+          )}
+          {!hideMetrics && metrics && (
+            <button
+              type="button"
+              className="vg-toggle"
+              aria-label={prefs.metricsOff ? "Hiện chỉ số" : "Ẩn chỉ số"}
+              aria-expanded={!prefs.metricsOff}
+              title={prefs.metricsOff ? "Hiện chỉ số" : "Ẩn chỉ số"}
+              onClick={() => prefs.save({ metricsOff: !prefs.metricsOff })}
+            >
+              <ChartNoAxesColumn size={16} />
+            </button>
+          )}
+          {!whole && !body && (
+            <button
+              className="vg-alt"
+              onClick={() => m.set({ layout: p.layout ? "" : "cards" })}
+            >
+              {p.layout ? "Bảng" : card ? "Thẻ ảnh" : "Thẻ"}
+            </button>
+          )}
+          {["crm-customers", "crm-deals"].includes(m.slug) && <SavedFilters />}
+          {showCSV && m.leader && (
+            <button
+              className="vg-export"
+              onClick={() =>
+                download(title, [
+                  columns.map((c) => c[0]),
+                  ...found.map(values),
+                ])
+              }
+            >
+              <Download size={15} /> CSV
+            </button>
+          )}
+          <button
+            className="vg-reset"
+            aria-label="Bỏ lọc"
+            title="Bỏ lọc"
+            onClick={reset}
+          >
+            <RotateCcw size={15} />
+            <span>Bỏ lọc</span>
+          </button>
+        </div>
+        <div className="vg-advanced" hidden={!advanced}>
+          {!hideMetrics && metrics && <Ribbon />}
+          <div className="sx-line">
             {filters.map(([label, f], i) => (
               <select
                 key={label}
@@ -1195,56 +1357,7 @@ export function Grid({
                   ))}
               </select>
             ))}
-            <details onToggle={keepInside}>
-              <summary>
-                <TableProperties size={16} /> Cột
-              </summary>
-              <div className="sx-pop panel">
-                {order.map((i) => (
-                  <label key={i}>
-                    <input
-                      type="checkbox"
-                      disabled={!i}
-                      checked={!hidden.includes(String(i))}
-                      onChange={(e) =>
-                        m.set({
-                          hide: (e.target.checked
-                            ? hidden.filter((x) => x !== String(i))
-                            : [...hidden, String(i)]
-                          ).join(","),
-                        })
-                      }
-                    />
-                    {cols[i][0]}
-                  </label>
-                ))}
-              </div>
-            </details>
-            <button onClick={() => m.set({ layout: p.layout ? "" : "cards" })}>
-              <Filter size={15} />
-              {p.layout ? "Bảng" : card ? "Thẻ ảnh" : "Thẻ"}
-            </button>
-            {showCSV && (
-              <button
-                onClick={() =>
-                  download(title, [
-                    columns.map((c) => c[0]),
-                    ...found.map(values),
-                  ])
-                }
-              >
-                <Download size={15} />
-                CSV
-              </button>
-            )}
-            {["crm-customers", "crm-deals"].includes(m.slug) && (
-              <SavedFilters />
-            )}
-            <button onClick={reset}>
-              <RotateCcw size={15} />
-              Bỏ lọc
-            </button>
-          </Fold>
+          </div>
         </div>
         {chosen.length > 0 && bulk && (
           <div className="sx-line">
@@ -1301,11 +1414,59 @@ export function Grid({
                         : selected.filter((k) => !ids.includes(k)),
                     )
                 : undefined,
-              order: (i) => {
-                const sort = String(cols.indexOf(columns[i]));
+              fields: {
+                widths: visible.map((i) => prefs.widths[i]),
+                move: (i, j) => prefs.move(visible[i], visible[j]),
+                resize: (i, width) => prefs.resize(visible[i], width),
+                search: byColumn
+                  ? (i, value) => {
+                      setTerms((old) => ({ ...old, [visible[i]]: value }));
+                      m.set({ page: "" }, true);
+                    }
+                  : undefined,
+                terms: visible.map((i) => terms[i] ?? ""),
+                ranks: visible.map((i) => {
+                  const j = keys.findIndex(([k]) => k === i);
+                  return j < 0 ? 0 : (j + 1) * keys[j][1];
+                }),
+                sums: columns.map(([label, get]) => {
+                  if (
+                    !found.length ||
+                    !(
+                      (own === "customer" &&
+                        ["Doanh số", "Công nợ", "Số đơn"].includes(label)) ||
+                      (own === "order" &&
+                        ["Còn nợ", "Đã thu", "Giá trị gồm VAT"].includes(
+                          label,
+                        )) ||
+                      (own === "deal" && label === "Giá trị")
+                    )
+                  )
+                    return "";
+                  const sum = found.reduce((s, r) => s + Number(get(r)), 0);
+                  return label === "Số đơn" ? String(sum) : cash(sum);
+                }),
+              },
+              order: (i, multi) => {
+                const sort = String(visible[i]);
+                if (multi && keys.length && sort !== p.sort) {
+                  const extra = keys.slice(1),
+                    match = extra.find(([id]) => id === visible[i]);
+                  if (!match) extra.push([visible[i], 1]);
+                  else if (match[1] > 0) match[1] = -1;
+                  else extra.splice(extra.indexOf(match), 1);
+                  m.set({
+                    sortMore: extra
+                      .map(([id, dir]) => (dir < 0 ? "-" : "") + id)
+                      .join(","),
+                    page: "",
+                  });
+                  return;
+                }
                 m.set({
                   sort,
                   desc: sort === p.sort && !p.desc ? "1" : "",
+                  sortMore: multi ? p.sortMore || "" : "",
                   page: "",
                 });
               },

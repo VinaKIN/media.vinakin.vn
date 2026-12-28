@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { useSales } from "./useSales";
+import { localPreferenceKey } from "../../shared/ui/preview-preferences";
 import {
   layoutKey,
   readLayout,
@@ -17,7 +18,7 @@ const subscribe = (notify: () => void) => {
 };
 const read = () => {
   try {
-    return localStorage.getItem(layoutKey);
+    return localStorage.getItem(localPreferenceKey(layoutKey));
   } catch {
     return null;
   }
@@ -31,10 +32,11 @@ export function useLayout() {
   // Starts from what is stored now, so another tab's change is not lost.
   const change = (edit: (now: Layout) => Partial<Layout>) => {
     try {
-      const latest = localStorage.getItem(layoutKey),
+      const key = localPreferenceKey(layoutKey),
+        latest = localStorage.getItem(key),
         now = readLayout(latest, m.role);
       localStorage.setItem(
-        layoutKey,
+        key,
         writeLayout(latest, m.role, { ...now, ...edit(now) }),
       );
       window.dispatchEvent(new Event(layoutKey));

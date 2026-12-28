@@ -200,7 +200,7 @@ export function Rhythm({ f }: { f: Figures }) {
   );
 }
 
-function QuickStats({ f }: { f: Figures }) {
+export function QuickStats({ f, close }: { f: Figures; close?: () => void }) {
   const m = useSales(),
     span = spans.includes(m.params.span) ? m.params.span : "Năm";
   const { from, to } =
@@ -262,7 +262,10 @@ function QuickStats({ f }: { f: Figures }) {
       {goods.length > 5 && (
         <button
           type="button"
-          onClick={() => m.set({ section: "Bán hàng", part: "Hàng đã mua" })}
+          onClick={() => {
+            close?.();
+            m.set({ section: "Bán hàng", part: "Hàng đã mua" });
+          }}
         >
           Xem đủ hàng đã mua
         </button>

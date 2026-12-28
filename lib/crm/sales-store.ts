@@ -1,3 +1,4 @@
+import { teamScope, type TeamViewer } from "./team-preview";
 import { missingToMove } from "./deal";
 import {
   type Changes,
@@ -216,7 +217,8 @@ export function visible(row: Row, role: Role, db?: DB): boolean {
       (row.kind === "deal" && !row.rep))
   );
 }
-export function scope(db: DB, role: Role): DB {
+export function scope(db: DB, role: Role, viewer?: TeamViewer): DB {
+  if (role === "manager") return teamScope(db, viewer);
   if (role === "dealer") return {};
   if (role !== "sale") return db;
   return Object.fromEntries(

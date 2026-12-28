@@ -90,6 +90,7 @@ const html = standalone("scripts/portable.tsx", "VinaKIN · CRM Kinh doanh", [
   "app/excel.css",
   "app/mascot.css",
   "assets/crm/journey.css",
+  "app/crm-focus.css",
 ]);
 const chat = standalone("scripts/chat.tsx", "VINAKIN CHAT", [
   "app/chat.css",

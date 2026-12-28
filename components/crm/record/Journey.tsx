@@ -1,6 +1,12 @@
 import { useState } from "react";
 import {
   AlertCircle,
+  Check,
+  Clock3,
+  CalendarDays,
+  ChevronDown,
+  UserRound,
+  X,
   CheckCircle2,
   ChevronRight,
   ClipboardCheck,
@@ -18,16 +24,17 @@ import {
 import {
   attention,
   customerDeals,
+  focusOf,
   dealLabels,
   profile,
 } from "../../../lib/crm/journey";
 import { dealFigures } from "../../../lib/crm/record-figures";
 import { figuresOf, recordsOf } from "../../../lib/crm/customer-360";
-import { Rail } from "../JourneyBoard";
+
 import { useSales } from "../useSales";
 import { slugOf } from "../RecordLink";
 import { Bars } from "../charts/Charts";
-import { useMissing } from "./DealTabs";
+import { dealTabs, useMissing } from "./DealTabs";
 
 const tracks = [
   ["sale", "Sale"],
@@ -66,14 +73,23 @@ export function Journey({ row }: { row: Row }) {
       )
     : [];
   const activities = d ? recordsOf(m.db, c, "activity").filter(linked) : [];
-  const late = track === "sale" && f && (f.late || f.slow);
+  const late = full && f?.slow;
+  const due = full && f?.open && !!f.limit && f.limit === f.waited;
+  const journeyName = full
+    ? "Công trình"
+    : track !== "sale"
+      ? ""
+      : bar.labels[3] === "Chuyển đại lý"
+        ? "Chủ nhà"
+        : "Đại lý";
   return (
     <section className="vj vj-profile" aria-label="Tiến trình hồ sơ">
-      <div className="vj-head">
+      <div className="vj-head jp-heading">
         <h3>
           <Route size={19} />
           Tiến trình {isCustomer ? "khách hàng" : "cơ hội"}
         </h3>
+        {journeyName && <span className="jp-path">{journeyName}</span>}
         {isCustomer && choices.length > 0 && (
           <select
             aria-label="Chọn cơ hội"
@@ -86,6 +102,11 @@ export function Journey({ row }: { row: Row }) {
               </option>
             ))}
           </select>
+        )}
+        {d && isCustomer && (
+          <a href={m.href("crm-deals", { view: d.id, full: "1" })}>
+            Mở {d.id} <ChevronRight size={15} />
+          </a>
         )}
       </div>
       <div className="vj-head">
@@ -105,11 +126,6 @@ export function Journey({ row }: { row: Row }) {
             </button>
           ))}
         </div>
-        {d && isCustomer && (
-          <a href={m.href("crm-deals", { view: d.id, full: "1" })}>
-            Mở {d.id} <ChevronRight size={15} />
-          </a>
-        )}
         {track === "marketing" && path.link && (
           <a
             href={m.href("crm-customers", {
@@ -133,6 +149,30 @@ export function Journey({ row }: { row: Row }) {
           key={[c.id, d?.id, track, bar.at].join(":")}
           current={bar.at}
           labels={bar.labels}
+          overview={
+            track === "sale" && d ? (
+              <>
+                <NextWork customer={c} deal={d} full={full} missing={missing} />
+                {journeyName === "Chủ nhà" && (
+                  <p>
+                    Kiểm tra sự đồng ý trên biểu mẫu và trong cuộc gọi trước khi
+                    chuyển thông tin cho đại lý.
+                  </p>
+                )}
+              </>
+            ) : track === "buyer" ? (
+              <div className="jp-facts">
+                <span>{path.sent.length} báo giá đã gửi</span>
+                <span>{path.orders.length} đơn đã xác nhận</span>
+              </div>
+            ) : track === "marketing" && path.link ? (
+              <div className="jp-facts">
+                <span>{path.link.source || "Chưa rõ nguồn"}</span>
+                <span>{vi(path.link.date)}</span>
+                <span>{path.link.rep || "Chưa giao"}</span>
+              </div>
+            ) : null
+          }
           state={
             result
               ? d?.status === "Thắng"
@@ -140,16 +180,20 @@ export function Journey({ row }: { row: Row }) {
                 : "lost"
               : late
                 ? "late"
-                : full && missing
-                  ? "wait"
-                  : "active"
+                : due
+                  ? "due"
+                  : full && missing
+                    ? "wait"
+                    : "active"
           }
           summary={
             result
               ? outcome
-              : track === "marketing"
-                ? path.link?.status
-                : undefined
+              : late && f?.limit
+                ? "Quá hạn " + (f.waited - f.limit) + " ngày"
+                : track === "marketing"
+                  ? path.link?.status
+                  : undefined
           }
           detail={(i) => (
             <>
@@ -287,60 +331,209 @@ function StepDetail({
   state,
   summary,
   detail,
+  overview,
 }: {
   current: number;
   labels: string[];
   state: string;
   summary?: string;
   detail: (i: number) => React.ReactNode;
+  overview: React.ReactNode;
 }) {
   const [selected, pick] = useState(-1);
+  const [expanded, expand] = useState(false);
   const note =
     summary ||
     (state === "late"
       ? "Quá hạn"
       : state === "wait"
         ? "Cần bổ sung"
-        : "Đang xử lý");
+        : state === "due"
+          ? "Đến hạn hôm nay"
+          : "Đang xử lý");
+  const start = Math.max(0, Math.min(labels.length - 3, current - 1));
   return (
     <>
-      <Rail label="Các bước bán hàng" focusIndex={current}>
-        {labels.map((s, i) => (
+      <div className="jp-title" aria-live="polite">
+        <strong>
+          Bước {current + 1}/{labels.length} · {labels[current]}
+        </strong>
+        <span data-tone={state}>{note}</span>
+      </div>
+      <div
+        className="jp-track"
+        role="group"
+        aria-label="Các bước bán hàng"
+        data-all={expanded}
+      >
+        {labels.map((label, i) => (
           <button
-            className="vj-stage"
+            key={label}
             type="button"
-            key={s}
+            className="jp-point"
             aria-current={i === current ? "step" : undefined}
             aria-expanded={i === selected}
-            data-state={i < current ? "done" : i === current ? state : "base"}
+            aria-label={`Bước ${i + 1}. ${label} · ${i === current ? note : i < current ? "Đã qua" : "Chưa tới"}`}
+            data-near={i >= start && i < start + 3}
+            data-tone={i < current ? "done" : i === current ? state : "future"}
             onClick={() => pick(i === selected ? -1 : i)}
           >
             <span>
-              {i + 1}. {s}
+              {i < current ? <Check size={15} strokeWidth={3} /> : i + 1}
             </span>
-            <small>{i < current ? "Đã qua" : i === current ? note : ""}</small>
+            <b>{label}</b>
           </button>
         ))}
-      </Rail>
-      <div className="vj-caption">
-        <b>
-          Bước {current + 1}/{labels.length} · {labels[current]}
-        </b>
-        <span className={state === "late" || state === "lost" ? "vj-hot" : ""}>
-          {note}
-        </span>
       </div>
+      <div className="jp-controls">
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => {
+            expand(!expanded);
+            pick(-1);
+          }}
+        >
+          {expanded ? "Thu gọn" : "Xem cả " + labels.length + " bước"}{" "}
+          <ChevronDown size={14} />
+        </button>
+      </div>
+      {overview}
       {selected !== -1 && (
-        <div className="vj-details">
-          <strong>
-            {selected + 1}. {labels[selected]} ·{" "}
-            {selected === current
-              ? note
-              : selected < current
-                ? "Đã qua"
-                : "Chưa tới"}
-          </strong>
+        <div className="vj-details" aria-live="polite">
+          <div className="vj-head">
+            <strong>
+              {selected + 1}. {labels[selected]} ·{" "}
+              {selected === current
+                ? note
+                : selected < current
+                  ? "Đã qua"
+                  : "Chưa tới"}
+            </strong>
+            <button
+              type="button"
+              aria-label="Đóng thông tin bước"
+              onClick={() => pick(-1)}
+            >
+              <X size={16} />
+            </button>
+          </div>
+          {selected !== current && (
+            <p>
+              Đang xem bước {selected + 1}. Hồ sơ vẫn ở bước {current + 1}.
+            </p>
+          )}
           <div className="vj-facts">{detail(selected)}</div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function NextWork({
+  customer,
+  deal,
+  full,
+  missing,
+}: {
+  customer: Row;
+  deal: Row;
+  full: boolean;
+  missing: string;
+}) {
+  const m = useSales(),
+    focus = focusOf(m.db, customer, deal, m.today);
+  if (!focus) return null;
+  const f = dealFigures(m.db, deal, m.today);
+  const task = (a: Row, late: boolean) => (
+    <a
+      className="jp-item"
+      data-late={late}
+      href={m.href("crm-activities", { view: a.id })}
+    >
+      <span>
+        {late ? <AlertCircle size={15} /> : <ClipboardCheck size={15} />}
+        {late ? "Việc quá hạn" : "Việc sắp tới"} · {vi(a.date)}
+        {late && focus.late.length > 1 ? " · +" + (focus.late.length - 1) : ""}
+      </span>
+      <b>
+        {a.name} <ChevronRight size={14} />
+      </b>
+    </a>
+  );
+  return (
+    <>
+      <div className="jp-facts">
+        <span>
+          <UserRound size={15} /> {deal.rep || "Chưa giao"}
+        </span>
+        {f.open && full && (
+          <span>
+            <Clock3 size={15} /> {f.waited} ngày ở bước này
+          </span>
+        )}
+        {f.open && full && (
+          <span className={f.slow ? "vj-hot" : ""}>
+            {focus.deadline
+              ? "Hạn bước " + vi(focus.deadline)
+              : "Hạn bước chưa cấu hình"}
+          </span>
+        )}
+        {focus.meeting && (
+          <span className={f.late ? "vj-hot" : ""}>
+            <CalendarDays size={15} />
+            {f.late ? "Quá hẹn" : "Hẹn khách"} {vi(focus.meeting)}
+          </span>
+        )}
+        {!f.open && <span>{deal.reason || deal.status}</span>}
+      </div>
+      {f.open && (
+        <div className="jp-work">
+          {focus.late.length > 0 && task(focus.late[0], true)}
+          {focus.next ? (
+            task(focus.next, false)
+          ) : (
+            <a
+              className="jp-item"
+              href={m.href("crm-activities", { view: "new", from: deal.id })}
+            >
+              <span>
+                <CalendarDays size={15} /> Chưa có việc sắp tới
+              </span>
+              <b>
+                Lên lịch chăm sóc <ChevronRight size={14} />
+              </b>
+            </a>
+          )}
+          {full && (
+            <a
+              className="jp-item"
+              href={m.href("crm-deals", {
+                view: deal.id,
+                full: "1",
+                ...(deal.rep && f.step < 9
+                  ? { op: "move", step: String(f.step + 1) }
+                  : { section: dealTabs.papers }),
+              })}
+            >
+              <span>
+                <Route size={15} />
+                {!deal.rep
+                  ? "Cơ hội chưa giao"
+                  : f.step >= 9
+                    ? "Xác nhận đơn"
+                    : "Bước kế · " + dealLabels[f.step]}
+              </span>
+              <b>
+                {!deal.rep || f.step >= 9
+                  ? "Xem báo giá và đơn"
+                  : missing
+                    ? "Cần " + missing
+                    : "Xem điều kiện chuyển bước"}{" "}
+                <ChevronRight size={14} />
+              </b>
+            </a>
+          )}
         </div>
       )}
     </>

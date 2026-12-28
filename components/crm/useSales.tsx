@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { demoNow } from "../../lib/group/demo";
+import { teamChanges, type TeamViewer } from "../../lib/crm/team-preview";
 import {
   type CustomerInput,
   writeDirectory,
@@ -98,6 +99,9 @@ export function useSales() {
   return value;
 }
 function useModel({ role, slug, portable, initial }: Props) {
+  const viewer = role === "manager" && typeof window !== "undefined"
+    ? (window as Window & { vkV5?: { crmTeam?: TeamViewer } }).vkV5?.crmTeam
+    : undefined;
   const [original] = useState(() => seedAll(demoNow));
   const raw = useSyncExternalStore(
     subscribe,
@@ -122,16 +126,17 @@ function useModel({ role, slug, portable, initial }: Props) {
   const inner = useRef(new Map<number, number>());
   const [notice, say] = useState(""),
     [error, warn] = useState("");
-  const { base, delta, db, stock, way, valid, all, every, ledger, bin } =
+  const { base, delta, db, stock, way, valid, all, every, ledger, bin, visibleRows } =
     useMemo(() => {
       const directory =
           customers === undefined ? undefined : decodeDirectory(customers),
         base = mergeDirectory(original, directory, today),
         delta = loadChanges(raw);
       const every: DB = { ...base, ...delta?.rows },
-        all: DB = { ...live(every) };
+        visibleRows = role === "manager" ? scope(every, role, viewer) : every,
+        all: DB = { ...live(visibleRows) };
       all.settings = inForce(all.settings, today);
-      const db = scope(all, role),
+      const db = role === "manager" ? all : scope(all, role),
         stock = inventory(all);
       return {
         base,
@@ -145,12 +150,19 @@ function useModel({ role, slug, portable, initial }: Props) {
         every,
         // A dealer's sales count in full for whoever looks after it now.
         ledger: bookOf(all),
-        bin: Object.values(every).filter(
+        visibleRows,
+        bin: Object.values(visibleRows).filter(
           (r) =>
             r.deleted && !r.gone && !r.deleted.with && visible(r, role, every),
         ),
       };
-    }, [raw, customers, role, original]);
+    }, [raw, customers, role, original, viewer]);
+
+  function checked(next: Changes) {
+    if (role !== "manager") return next;
+    if (!viewer) throw Error("Chọn tài khoản quản lý có mã đội trong Thiết lập.");
+    return teamChanges(every, visibleRows, next, viewer);
+  }
   const relations = useMemo(() => crmRelationsIndex(db, today), [db]);
   const activeTags = splitTags(params.rel);
   const highlight = params.highlight
@@ -237,7 +249,7 @@ function useModel({ role, slug, portable, initial }: Props) {
           delta,
         );
       }
-      writeChanges(localStorage, raw, next);
+      writeChanges(localStorage, raw, checked(next));
       if (inside) inner.current.set(next.revision, delta.revision);
       window.dispatchEvent(new Event("vk-sales"));
       warn("");
@@ -265,6 +277,7 @@ function useModel({ role, slug, portable, initial }: Props) {
   }
   // Everything this browser holds for the sales screens, in one text file.
   function backup() {
+    if (role !== "director") throw Error("Chỉ Giám đốc được sao lưu toàn bộ dữ liệu.");
     return JSON.stringify({
       app: "vinakin-crm",
       v: 1,
@@ -403,6 +416,7 @@ function useModel({ role, slug, portable, initial }: Props) {
             demoNow,
           );
       }
+      change = checked(change);
       writeDirectory(localStorage, customers, next);
       try {
         writeChanges(localStorage, raw, change);
@@ -447,7 +461,7 @@ function useModel({ role, slug, portable, initial }: Props) {
         (o) => related(o).conversionKey === conversion.key,
       );
       if (!order) throw Error("Không tìm thấy đơn vừa tạo.");
-      writeChanges(localStorage, raw, next);
+      writeChanges(localStorage, raw, checked(next));
       window.dispatchEvent(new Event("vk-sales"));
       warn("");
       return order.id;
@@ -541,8 +555,12 @@ function useModel({ role, slug, portable, initial }: Props) {
       ),
     extras: (kind: Kind) => extrasOf(all.settings, kind),
     room: (extra: number) => hasRoom(localStorage, extra),
-    base,
-    delta,
+    base: role === "manager" ? scope(base, role, viewer) : base,
+    delta: role === "manager" && delta ? {
+      ...delta,
+      rows: Object.fromEntries(Object.keys(delta.rows).filter(id => Object.hasOwn(visibleRows, id)).map(id => [id, visibleRows[id]])),
+      log: delta.log.filter(e => Object.hasOwn(visibleRows, e.id)),
+    } : delta,
     invalid: !valid,
     linked: (r: Row) =>
       Object.values(db).some(
