@@ -1,3 +1,4 @@
+import { specs } from "./directory";
 import { territoryBook } from "./territories";
 import { registry } from "./registry";
 import { z } from "zod";
@@ -128,6 +129,7 @@ const entry = z.object({
 export type Entry = z.infer<typeof entry>;
 export const ledger = z.object({
   registry: registry.optional(),
+  stockSpecs: specs.optional(),
   territories: territoryBook.optional(),
   format: z.literal(1),
   version: z.number().int().positive(),

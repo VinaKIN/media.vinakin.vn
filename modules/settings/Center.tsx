@@ -68,7 +68,7 @@ const sections = [
   ["company", "Doanh nghiệp", Building2, "company places"],
   ["org", "Tổ chức và nhân sự", Network, "handoff availability"],
   ["roles", "Người dùng và phân quyền", UsersRound, "roles"],
-  ["catalog", "Danh mục dùng chung", Boxes, "lists codes fields extras"],
+  ["catalog", "Quản lý danh mục", Boxes, "lists codes fields extras"],
   [
     "sales",
     "Chính sách kinh doanh",
@@ -103,6 +103,7 @@ export type Context = {
     message: string,
     bank?: Ticket,
     saved?: () => void,
+    failed?: (message: string) => void,
   ) => void;
   go: (id: string, key?: Rule) => void;
   companyVersion: number;
@@ -231,7 +232,7 @@ function Workspace({
     location.hash = key + (rule ? "/" + rule : "");
     say("");
   };
-  const change: Context["change"] = (next, message, bank, saved) => {
+  const change: Context["change"] = (next, message, bank, saved, failed) => {
     const save = () => {
       try {
         if (!data || read() !== raw)
@@ -287,7 +288,7 @@ function Workspace({
         window.dispatchEvent(new Event("vk-settings-change"));
         say(message);
       } catch (e) {
-        say(
+        (failed ?? say)(
           e instanceof Error && e.name !== "ZodError"
             ? e.message
             : "Không lưu được. Vui lòng kiểm tra dữ liệu và dung lượng trình duyệt.",

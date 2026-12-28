@@ -1,14 +1,12 @@
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { z } from "zod";
-import {
-  Plus,
-  ChevronRight,
-  ArrowUpRight,
-  ShieldCheck,
-  UsersRound,
-} from "lucide-react";
+import { Plus, ArrowUpRight, ShieldCheck, UsersRound } from "lucide-react";
 import { useSales } from "../../../components/crm/useSales";
-import { searchApp } from "../../../components/crm/launcher-behavior";
+import { Listing } from "./CatalogTable";
+import { CatalogHome } from "./CatalogHome";
+import { SheetButton } from "./DirectoryExcel";
+import { SourceList } from "./SourceList";
+import { managed, stateOf, tree, usage } from "../logic/directory";
 import { exampleStaff } from "../../hr/public";
 import type { Context } from "../Center";
 import { actors, type Actor } from "../logic/control";
@@ -54,12 +52,13 @@ const tabs: Record<string, Record<string, string>> = {
     trial: "Thử quyền CRM",
   },
   catalog: {
-    "": "Vận hành kho",
+    "": "Tất cả danh mục",
+    operations: "Vận hành kho",
     customerGroup: "Nhóm khách hàng",
     customers: "Khách hàng",
     supplierGroup: "Nhóm nhà cung cấp",
     supplier: "Nhà cung cấp",
-    materialGroup: "Nhóm vật tư",
+    materialGroup: "Nhóm vật tư hàng hóa",
     products: "Vật tư hàng hóa",
     warehouse: "Kho",
     general: "Thiết lập chung",
@@ -84,6 +83,7 @@ const visible = (a: Actor, page: string, key: string) => {
       key === "unit")
   )
     return !key || key === "trial" || admin(a);
+  if (page === "catalog" && key === "operations") return true;
   if (key === "regional") return admin(a) || a === "manager";
   if (key === "projects") return a === "sale" || a === "director";
   if (key === "territories" || key === "customers" || key === "products")
@@ -146,163 +146,9 @@ function people(raw: string | null) {
     return null;
   }
 }
-type Line = {
-  id: string;
-  cells: string[];
-  href?: string;
-  item?: Item;
-  muted?: boolean;
-};
-function Listing({
-  title,
-  cols,
-  lines,
-  edit,
-  tools,
-  description,
-}: {
-  title: string;
-  cols: string[];
-  lines: Line[];
-  edit?: (r: Item) => void;
-  tools?: ReactNode;
-  description?: string;
-}) {
-  const [q, filter] = useState(""),
-    [sort, order] = useState(-1),
-    [desc, reverse] = useState(false),
-    [page, turn] = useState(0);
-  const result = lines.filter((r) =>
-    searchApp([r.id, ...r.cells].join(" ")).includes(searchApp(q)),
-  );
-  if (sort >= 0)
-    result.sort(
-      (a, b) =>
-        a.cells[sort].localeCompare(b.cells[sort], "vi", { numeric: true }) *
-        (desc ? -1 : 1),
-    );
-  const first =
-    Math.min(page, Math.max(0, Math.ceil(result.length / 20) - 1)) * 20;
-  return (
-    <article className="vk-panel">
-      <div className="vk-bar">
-        <h2>
-          {title}
-          <span className="sc-flag">{result.length}</span>
-        </h2>
-        <div className="vk-tools">{tools}</div>
-      </div>
-      {description && <p>{description}</p>}
-      <div className="vk-tools vk-filter">
-        <input
-          type="search"
-          aria-label={"Tìm trong " + title}
-          placeholder="Tìm theo tên, mã hoặc nội dung…"
-          value={q}
-          onChange={(e) => {
-            filter(e.target.value);
-            turn(0);
-          }}
-        />
-        {q && <button onClick={() => filter("")}>Bỏ lọc</button>}
-        <small>
-          {result.length
-            ? "Hiển thị " +
-              (first + 1) +
-              "–" +
-              Math.min(first + 20, result.length) +
-              " / " +
-              result.length
-            : "0 kết quả"}
-        </small>
-      </div>
-      {result.length ? (
-        <div className="vk-scroll" tabIndex={0}>
-          <table className="vk-table">
-            <thead>
-              <tr>
-                {cols.map((c, i) => (
-                  <th
-                    key={c}
-                    aria-sort={
-                      sort === i ? (desc ? "descending" : "ascending") : "none"
-                    }
-                  >
-                    <button
-                      onClick={() => {
-                        order(i);
-                        reverse(i === sort && !desc);
-                        turn(0);
-                      }}
-                    >
-                      {c} {sort === i ? (desc ? "↓" : "↑") : ""}
-                    </button>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {result.slice(first, first + 20).map((r) => (
-                <tr key={r.id}>
-                  {r.cells.map((v, i) =>
-                    i ? (
-                      <td key={i}>{v || "—"}</td>
-                    ) : (
-                      <th scope="row" key={i}>
-                        {r.item ? (
-                          <button onClick={() => edit?.(r.item!)}>
-                            <span>
-                              {v}
-                              <small>{r.id}</small>
-                            </span>
-                            <ChevronRight size={16} />
-                          </button>
-                        ) : r.href ? (
-                          <a href={r.href}>
-                            <span>
-                              {v}
-                              <small>{r.id}</small>
-                            </span>
-                            <ArrowUpRight size={15} />
-                          </a>
-                        ) : (
-                          v
-                        )}
-                      </th>
-                    ),
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="sc-tip">
-          {q
-            ? "Không có kết quả phù hợp. Thử bỏ lọc."
-            : "Chưa có hồ sơ ở mục này."}
-        </p>
-      )}
-      {result.length > 20 && (
-        <div className="vk-tools">
-          <button disabled={!first} onClick={() => turn(first / 20 - 1)}>
-            Trang trước
-          </button>
-          <button
-            disabled={first + 20 >= result.length}
-            onClick={() => turn(first / 20 + 1)}
-          >
-            Trang sau
-          </button>
-        </div>
-      )}
-    </article>
-  );
-}
-
-function overview(r: Item, rows: Item[]) {
+function overview(r: Item, rows: Item[], byId: Map<string, Item>) {
   const d = r.data,
-    get = (id: string) => rows.find((v) => v.id === id)?.name || id || "";
+    get = (id: string) => byId.get(id)?.name || id || "";
   switch (r.kind) {
     case "role":
       return [
@@ -338,7 +184,15 @@ function overview(r: Item, rows: Item[]) {
     case "warehouse":
       return [d.site, get(d.head), d.address || ""];
     case "supplier":
-      return [get(d.parent), d.type || "", d.tax || ""];
+      return [
+        get(d.parent),
+        d.type || "",
+        d.tax || "",
+        d.phone || "",
+        d.email || "",
+        d.address || "",
+        String(r.links?.length ?? 0),
+      ];
     case "mail":
       return [d.app, d.host, d.tls, "Chưa kết nối"];
     case "general":
@@ -365,7 +219,15 @@ const columns: Partial<Record<Family, string[]>> = {
   unit: ["Cấp", "Trực thuộc", "Phụ trách", "Khu vực"],
   position: ["Đơn vị", "Nhóm vị trí", "Chức danh"],
   warehouse: ["Khu vực", "Phụ trách", "Địa chỉ"],
-  supplier: ["Nhóm", "Loại hình", "Mã số thuế"],
+  supplier: [
+    "Nhóm",
+    "Loại hình",
+    "Mã số thuế",
+    "Điện thoại",
+    "Email",
+    "Địa chỉ",
+    "Đề nghị mua",
+  ],
   mail: ["Áp dụng", "Máy chủ", "Bảo mật", "Trạng thái"],
   security: ["Đăng xuất", "Giờ truy cập", "Tên miền"],
   general: ["Nguồn tồn kho", "Ghi chú"],
@@ -671,20 +533,23 @@ export function Directory({
   tab?: string;
   children: ReactNode;
 }) {
+  const [person, selectPerson] = useState("");
   const entries = tabs[page],
     who = ctx.actor;
   const key = entries && tab && Object.hasOwn(entries, tab) ? tab : "";
   const [modal, set] = useState<{ source: Item; fresh: boolean } | null>(null);
   const raw = useSyncExternalStore(
     watchStaff,
-    admin(who) && ["org", "roles", "data"].includes(page)
+    admin(who) && ["org", "roles", "data", "catalog"].includes(page)
       ? getStaff
       : () => null,
     () => null,
   );
   const staff = useMemo(
     () =>
-      admin(who) && ["roles", "org", "data"].includes(page) ? people(raw) : [],
+      admin(who) && ["roles", "org", "data", "catalog"].includes(page)
+        ? people(raw)
+        : [],
     [who, page, raw],
   );
   const [trash, select] = useState("");
@@ -694,6 +559,10 @@ export function Directory({
     rows = reg.rows;
   const nav = (
     <nav className="vk-tabs" aria-label="Chức năng thiết lập">
+      {page === "org" &&
+        ["staff", "user", "unit", "position"].includes(key) && (
+          <a href="#catalog">← Danh mục</a>
+        )}
       {Object.entries(entries)
         .filter(([k]) => visible(who, page, k))
         .map(([k, title]) => (
@@ -718,6 +587,14 @@ export function Directory({
   const render = () => {
     if (!visible(who, page, key))
       return <article>Vai trò này không có quyền xem mục đã chọn.</article>;
+    if (page === "catalog" && !key)
+      return (
+        <>
+          <CatalogHome actor={who} staff={staff} reg={reg} visible={visible} />
+          {(who === "warehouse" || who === "director") && children}
+        </>
+      );
+    if (page === "catalog" && key === "operations") return children;
     if ((!key && (page !== "roles" || !admin(who))) || key === "trial")
       return children;
     if (["territories", "regional", "projects"].includes(key))
@@ -772,74 +649,113 @@ export function Directory({
       return staff ? (
         <Listing
           title="Nhân viên"
-          cols={["Họ tên", "Đơn vị", "Chức danh", "Tài khoản liên kết"]}
+          ctx={ctx}
+          filters={[1, 2, 4]}
+          cols={[
+            "Họ tên",
+            "Đơn vị",
+            "Chức danh",
+            "Tài khoản liên kết",
+            "Ghép mã",
+            "Trạng thái tài khoản",
+          ]}
           description="Hồ sơ gốc thuộc Thông tin nhân sự. Ghép theo mã nhân viên khi lập tài khoản mẫu."
           tools={
-            <a
-              className="sc-primary"
-              href={ctx.portable ? "people.html" : "/people"}
-            >
-              Thông tin nhân sự <ArrowUpRight size={15} />
-            </a>
+            <>
+              <a className="dc-button" href="#roles">
+                Người dùng
+              </a>
+              <a className="dc-button" href="#roles/pending">
+                Chờ duyệt
+              </a>
+              <a className="dc-button" href="#roles/inactive">
+                Chờ kích hoạt
+              </a>
+              {who === "director" && (
+                <a
+                  className="dc-button"
+                  href={
+                    (ctx.portable ? "people.html" : "/people") + "?view=import"
+                  }
+                >
+                  Nhập Excel tại Nhân sự
+                </a>
+              )}
+              <a
+                className="sc-primary"
+                href={ctx.portable ? "people.html" : "/people"}
+              >
+                Thông tin nhân sự <ArrowUpRight size={15} />
+              </a>
+            </>
           }
-          lines={staff.map((s) => ({
-            id: s.id,
-            href:
-              (ctx.portable ? "people.html" : "/people") +
-              "?view=" +
-              encodeURIComponent(s.id),
-            cells: [
-              s.name,
-              s.org,
-              s.title,
-              active(rows, "user").find((u) => u.data.person === s.id)?.id ||
-                "Chưa ghép",
-            ],
-          }))}
+          lines={staff.map((s) => {
+            const user = active(rows, "user").find(
+              (u) => u.data.person === s.id,
+            );
+            const waiting = reg.pending.some(
+              (p) => p.candidate.data.person === s.id,
+            );
+            return {
+              id: s.id,
+              href:
+                (ctx.portable ? "people.html" : "/people") +
+                "?view=" +
+                encodeURIComponent(s.id),
+              cells: [
+                s.name,
+                s.org,
+                s.title,
+                user?.id || "",
+                user ? "Đã ghép" : "Chưa ghép",
+                waiting ? "Chờ duyệt" : user?.data.state || "Chưa có tài khoản",
+              ],
+              extra: user ? (
+                <button onClick={() => edit(user)}>Xem tài khoản</button>
+              ) : waiting ? (
+                <a href="#roles/pending">Chờ duyệt</a>
+              ) : (
+                <a href={"#org/user/" + encodeURIComponent(s.id)}>
+                  Chuẩn bị ghép mã
+                </a>
+              ),
+            };
+          })}
         />
       ) : (
         <article role="alert">
           Không đọc được hồ sơ nhân sự. Kiểm tra ở phân hệ gốc.
         </article>
       );
-    if (key === "customers" || key === "products") {
-      const customers = key === "customers",
-        slug = customers ? "crm-customers" : "crm-products";
-      const url = (id: string) =>
-        (m.portable ? "business.html" : "") + m.href(slug, { view: id });
-      return (
-        <Listing
-          title={entries[key]}
-          cols={
-            customers
-              ? ["Khách hàng", "Nhóm", "Khu vực", "Phụ trách"]
-              : ["Tên hàng", "Loại", "Đơn vị tính", "Thương hiệu"]
-          }
-          description="Danh sách theo quyền CRM. Chọn dòng để xem hoặc sửa tại nguồn."
-          tools={
-            <a
-              href={(m.portable ? "business.html" : "") + m.href(slug, {})}
-              className="sc-primary"
-            >
-              Mở CRM <ArrowUpRight size={15} />
-            </a>
-          }
-          lines={m.rows(customers ? "customer" : "product").map((v) => ({
-            id: v.id,
-            href: url(v.id),
-            cells: [
-              v.name,
-              ...(customers
-                ? [v.group || "", v.city || "", v.rep]
-                : [v.nature || "", v.unit || "", v.brand || ""]),
-            ],
-          }))}
-        />
-      );
-    }
+    if (key === "customers" || key === "products")
+      return <SourceList ctx={ctx} customers={key === "customers"} reg={reg} />;
     const kind = (
       key === "" || key === "admins" || key === "inactive" ? "user" : key
     ) as Family;
+    const byId = new Map(rows.map((x) => [x.id, x]));
+    const counts = new Map<string, number>();
+    for (const v of rows)
+      if (!v.removed)
+        for (const id of new Set([
+          v.data.parent,
+          v.data.unit,
+          v.data.position,
+          v.data.head,
+        ]))
+          if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+    const linked = new Set(
+      [
+        ...active(rows, "user").map((u) => u.data.person),
+        ...reg.pending.map((p) => p.candidate.data.person),
+      ].filter(Boolean),
+    );
+    const unlinked = (kind === "user" ? staff || [] : [])
+      .filter((s) => !linked.has(s.id))
+      .map((s) => s.id);
+    const link =
+      typeof window === "undefined" ? "" : location.hash.split("/")[2];
+    const suggested = unlinked.find((id) => encodeURIComponent(id) === link);
+    const code = unlinked.includes(person) ? person : suggested || "";
     const list = active(rows, kind).filter((u) =>
       key === "admins"
         ? rolesOf(rows, u).some((v) => v.data.base === "admin")
@@ -847,6 +763,65 @@ export function Directory({
           ? u.data.state === "Chờ kích hoạt"
           : true,
     );
+
+    const grouped = [
+      "unit",
+      "supplierGroup",
+      "materialGroup",
+      "customerGroup",
+    ].includes(kind);
+    const isManaged = managed(kind);
+    const headings = [
+      "Tên và mã",
+      ...(columns[kind] || ["Thuộc nhóm", "Diễn giải"]),
+    ];
+    const size = headings.length;
+    const moves =
+      kind === "warehouse" && who === "director"
+        ? [...m.rows("movement"), ...m.rows("stockout")]
+        : [];
+    const localTime = new Intl.DateTimeFormat("vi-VN", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      dateStyle: "short",
+      timeStyle: "medium",
+    });
+    const stamps = new Map<string, { at: string; by: string; first: string }>();
+    if (isManaged)
+      for (const h of reg.history ?? []) {
+        if (h.after.kind !== kind) continue;
+        const date = localTime.format(new Date(h.at));
+        const stamp = stamps.get(h.after.id);
+        if (stamp) stamp.first = date;
+        else
+          stamps.set(h.after.id, { at: date, by: actors[h.by], first: date });
+      }
+    const assigned = new Map<string, string[]>();
+    if (isManaged)
+      for (const u of active(rows, "user"))
+        if (u.data.person) {
+          for (const code of [u.data.unit, u.data.position])
+            if (code)
+              assigned.set(code, [
+                ...(assigned.get(code) ?? []),
+                u.data.person,
+              ]);
+        }
+    const headName = (code: string) => {
+      const u = active(rows, "user").find((u) => u.id === code);
+      return u?.data.person || "";
+    };
+    const historyCols = [
+      "Trạng thái sử dụng",
+      "Phát sinh",
+      "Liên kết",
+      "Tạo / ghi nhận",
+      "Sửa gần nhất",
+      "Người sửa",
+      "Ứng dụng",
+    ];
+    if (kind === "unit" || kind === "position")
+      historyCols.push("Mã nhân viên đã ghép");
+    if (kind === "unit") historyCols.push("Mã trưởng đơn vị");
     const create = () => {
       const single = kind === "security" || kind === "general";
       const item = blank(
@@ -866,6 +841,35 @@ export function Directory({
       <>
         <Listing
           title={entries[key]}
+          ctx={isManaged || kind === "user" ? ctx : undefined}
+          hierarchy={grouped}
+          filters={
+            isManaged
+              ? [
+                  ...(kind === "warehouse"
+                    ? [1]
+                    : [
+                        1,
+                        ...(kind === "unit" || kind === "supplier" ? [2] : []),
+                      ]),
+                  size,
+                  size + 1,
+                ]
+              : kind === "user"
+                ? [1, 3]
+                : []
+          }
+          hidden={
+            isManaged
+              ? [
+                  size + 3,
+                  size + 4,
+                  size + 5,
+                  size + 6,
+                  ...(kind === "supplier" ? [5, 6, 7] : []),
+                ]
+              : []
+          }
           description={
             (allowed(who, kind)
               ? ""
@@ -873,18 +877,110 @@ export function Directory({
             (guidance[kind] ||
               "Danh mục mẫu để rà soát trước khi liên kết nghiệp vụ. Không ghi đè hồ sơ gốc.")
           }
-          cols={[
-            "Tên và mã",
-            ...(columns[kind] || ["Thuộc nhóm", "Diễn giải"]),
-          ]}
-          lines={list.map((item) => ({
-            id: item.id,
-            item,
-            cells: [item.name, ...overview(item, rows)],
-          }))}
+          cols={isManaged ? [...headings, ...historyCols] : headings}
+          lines={(grouped
+            ? tree(rows, kind)
+            : list.map((item) => ({ item, depth: 0 }))
+          ).map(({ item, depth }) => {
+            const stamp = stamps.get(item.id),
+              cells = [item.name, ...overview(item, rows, byId)];
+            const docs = moves.filter(
+              (x) => x.warehouse === item.data.site || x.to === item.data.site,
+            );
+            if (isManaged) {
+              const related =
+                (counts.get(item.id) ?? 0) +
+                (item.links?.length ?? 0) +
+                docs.length;
+              cells.push(
+                stateOf(item),
+                usage(kind === "warehouse" ? docs.length : related),
+                String(related),
+                stamp?.first || "Mẫu ban đầu",
+                stamp?.at || "",
+                stamp?.by || "",
+                stamp ? "Thiết lập" : "",
+              );
+              if (kind === "position" || kind === "unit")
+                cells.push(assigned.get(item.id)?.join(", ") || "");
+              if (kind === "unit") cells.push(headName(item.data.head));
+            }
+            return {
+              id: item.id,
+              item,
+              depth,
+              cells,
+              extra:
+                kind === "warehouse" ? (
+                  <details className="dc-docs">
+                    <summary>{docs.length} dòng phiếu</summary>
+                    {docs.length
+                      ? docs.map((v) => (
+                          <a
+                            key={v.id}
+                            href={
+                              (m.portable ? "business.html" : "") +
+                              m.href(
+                                v.kind === "movement"
+                                  ? "crm-products"
+                                  : "crm-orders",
+                                { view: v.id },
+                              )
+                            }
+                          >
+                            {v.id} · {v.name} · {v.date}{" "}
+                            {v.to ? " → " + v.to : ""}
+                          </a>
+                        ))
+                      : "Chưa có phiếu nhập, xuất hoặc chuyển kho."}
+                  </details>
+                ) : null,
+            };
+          })}
           edit={edit}
           tools={
             <>
+              {isManaged && <SheetButton ctx={ctx} reg={reg} kind={kind} />}
+              {kind === "user" &&
+                who === "admin" &&
+                key === "user" &&
+                unlinked.length > 0 && (
+                  <>
+                    <select
+                      aria-label="Mã nhân viên chưa ghép"
+                      value={code}
+                      onChange={(e) => selectPerson(e.target.value)}
+                    >
+                      <option value="">Mã nhân viên chưa ghép</option>
+                      {unlinked.map((id) => (
+                        <option key={id}>{id}</option>
+                      ))}
+                    </select>
+                    <button
+                      disabled={!code}
+                      onClick={() =>
+                        set({
+                          source: blank("user", "", "", {
+                            state: "Chờ kích hoạt",
+                            person: code,
+                          }),
+                          fresh: true,
+                        })
+                      }
+                    >
+                      Đề nghị cấp quyền
+                    </button>
+                  </>
+                )}
+              {kind === "user" &&
+                key === "user" &&
+                suggested &&
+                who === "director" && (
+                  <small>
+                    Chọn Quản trị hệ thống để ghép mã {suggested} và trình
+                    quyền.
+                  </small>
+                )}
               {kind === "user" && (
                 <a className="sc-row" href="#roles/matrix">
                   <UsersRound size={16} /> Kiểm tra quyền
@@ -905,7 +1001,7 @@ export function Directory({
   };
   return (
     <>
-      {nav}
+      {(page !== "catalog" || key) && nav}
       {render()}
       {modal && (
         <RecordForm
@@ -916,22 +1012,29 @@ export function Directory({
           staff={(staff || []).map((v) => v.id)}
           records={
             who === "director" &&
-            ["customerGroup", "materialGroup"].includes(modal.source.kind)
+            ["customerGroup", "materialGroup", "supplier"].includes(
+              modal.source.kind,
+            )
               ? m
                   .rows(
                     modal.source.kind === "customerGroup"
                       ? "customer"
-                      : "product",
+                      : modal.source.kind === "supplier"
+                        ? "purchase"
+                        : "product",
                   )
                   .map((v) => ({
                     id: v.id,
-                    name: v.name,
+                    name:
+                      v.name + (v.kind === "purchase" ? " · " + v.status : ""),
                     href:
                       (m.portable ? "business.html" : "") +
                       m.href(
                         modal.source.kind === "customerGroup"
                           ? "crm-customers"
-                          : "crm-products",
+                          : modal.source.kind === "supplier"
+                            ? "crm-orders"
+                            : "crm-products",
                         { view: v.id },
                       ),
                   }))

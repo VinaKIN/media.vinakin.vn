@@ -158,7 +158,7 @@ const request = z.object({
 });
 export const registry = z.object({
   version: z.number().int().nonnegative(),
-  rows: z.array(item).max(2500),
+  rows: z.array(item).max(10000),
   pending: z.array(request).max(100),
   seq: z.number().int().nonnegative(),
   history: z
@@ -287,6 +287,9 @@ export const targetOf: Partial<Record<Family, Family>> = {
 };
 export const elevated = (role: Item) =>
   ["director", "manager", "finance", "hr"].includes(role.data.base);
+export const keyTax = (s: string) => s.replace(/[.\s-]/g, "").toUpperCase();
+export const canonicalName = (s: string) =>
+  s.trim().toLocaleLowerCase("vi").normalize("NFC").replace(/\s+/g, " ");
 function validate(before: Item[], candidate: Item, editing: boolean) {
   const x = item.safeParse(candidate);
   assert(
@@ -302,7 +305,7 @@ function validate(before: Item[], candidate: Item, editing: boolean) {
   );
   assert(
     !r.links?.length ||
-      (["customerGroup", "materialGroup"].includes(r.kind) &&
+      (["customerGroup", "materialGroup", "supplier"].includes(r.kind) &&
         new Set(r.links).size === r.links.length),
     "Kiểm tra mã hồ sơ gốc.",
   );
@@ -324,16 +327,53 @@ function validate(before: Item[], candidate: Item, editing: boolean) {
       "Giữ nguyên cấu trúc chuẩn.",
     );
     assert(
-      !impact(before, r).filter(
-        (i) => !(r.kind === "group" && i.kind === "user"),
-      ).length,
+      !r.links?.length &&
+        !impact(before, r).filter(
+          (i) => !(r.kind === "group" && i.kind === "user"),
+        ).length,
       "Đang có hồ sơ tham chiếu. Gỡ liên kết trước khi lưu trữ.",
     );
   } else {
+    assert(
+      !d.usage || ["Đang dùng", "Ngừng dùng"].includes(d.usage),
+      "Trạng thái sử dụng không hợp lệ.",
+    );
+    if (d.usage === "Ngừng dùng") {
+      assert(
+        !["warehouse", "user"].includes(r.kind) &&
+          !["VP", "CT", "KHO", "SR-HN", "SR-DN", "SR-HCM"].includes(r.id),
+        "Giữ nguyên cấu trúc chuẩn.",
+      );
+      assert(
+        !impact(rows, r).some((v) => v.data.usage !== "Ngừng dùng") &&
+          !r.links?.length,
+        "Còn liên kết đang dùng. Kiểm tra trước khi ngừng.",
+      );
+    }
+    for (const id of [d.parent, d.unit, d.position])
+      if (id && d.usage !== "Ngừng dùng")
+        assert(
+          !rows.some((x) => x.id === id && x.data.usage === "Ngừng dùng"),
+          "Mã tham chiếu đã ngừng dùng.",
+        );
+    if (r.kind === "position" && old && old.data.unit !== d.unit)
+      assert(
+        !active(before, "user").some((x) => x.data.position === r.id),
+        "Vị trí đang có tài khoản. Cập nhật phân công trước.",
+      );
+    if (r.kind === "supplier" && r.links?.length) {
+      const refs = new Set(r.links);
+      assert(
+        !active(before, "supplier").some(
+          (x) => x.id !== r.id && x.links?.some((k) => refs.has(k)),
+        ),
+        "Phiếu mua đã gắn với nhà cung cấp khác.",
+      );
+    }
     const peers = active(rows, r.kind).filter((y) => y.id !== r.id);
     if (r.kind !== "user")
       assert(
-        !peers.some((v) => v.name.toLowerCase() === r.name.toLowerCase()),
+        !peers.some((v) => canonicalName(v.name) === canonicalName(r.name)),
         "Tên đã dùng trong danh mục.",
       );
     if (d.email)
@@ -345,7 +385,10 @@ function validate(before: Item[], candidate: Item, editing: boolean) {
       assert(/^[\d ().+-]{7,20}$/.test(d.phone), "Kiểm tra số điện thoại.");
     if (d.tax)
       assert(
-        !peers.some((v) => v.data.tax === d.tax),
+        !!keyTax(d.tax) &&
+          !peers.some(
+            (v) => v.data.tax && keyTax(v.data.tax) === keyTax(d.tax),
+          ),
         "Mã số thuế đã tồn tại.",
       );
     if (d.unit)

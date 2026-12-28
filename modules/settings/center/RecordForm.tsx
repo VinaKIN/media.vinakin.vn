@@ -1,3 +1,4 @@
+import { catalogFields, levels, managed } from "../logic/directory";
 import { searchApp } from "../../../components/crm/launcher-behavior";
 import { useState } from "react";
 import type { Context } from "../Center";
@@ -24,21 +25,18 @@ import {
 } from "../logic/registry";
 
 const fields: Record<Family, string> = {
-  unit: "parent level site short sort area head responsibility registration issued place address",
-  position: "unit title cluster responsibility",
+  ...(Object.fromEntries(
+    Object.entries(catalogFields).map(([key, list]) => [key, list.join(" ")]),
+  ) as Record<keyof typeof catalogFields, string>),
   user: "email state person unit position head phone",
   role: "base note",
   group: "note",
-  customerGroup: "parent note",
-  supplierGroup: "parent note",
-  materialGroup: "parent note",
-  supplier: "parent type tax phone email address note",
-  warehouse: "site address head note",
   mail: "app host port tls email",
   security: "minutes ip from to domain note",
   general: "source note",
 };
 const names: Record<string, string> = {
+  usage: "Trạng thái sử dụng",
   parent: "Cấp trên",
   level: "Cấp tổ chức",
   site: "Khu vực",
@@ -75,6 +73,7 @@ const names: Record<string, string> = {
   source: "Nguồn lấy tồn kho",
 };
 const options: Record<string, string[]> = {
+  usage: levels,
   site: ["Hà Nội", "Đà Nẵng", "TP.HCM"],
   level: ["Phòng ban", "Đội", "Bộ phận"],
   area: ["Sản xuất", "Kinh doanh", "Hỗ trợ", "Văn phòng"],
@@ -266,7 +265,7 @@ export function RecordForm({
     : { ...r, removed: false };
   const showLinks =
     ctx.actor === "director" &&
-    ["customerGroup", "materialGroup"].includes(r.kind);
+    ["customerGroup", "materialGroup", "supplier"].includes(r.kind);
   const refs = r.links ?? [];
   const missing = refs.filter((id) => !records.some((v) => v.id === id));
   const before = fresh ? undefined : source,
@@ -479,6 +478,29 @@ export function RecordForm({
                 ? "Kiểm tra lại liên kết trước khi khôi phục."
                 : "Chỉ dùng dữ liệu giả định. Không cấp quyền thật, gửi thư hoặc thay đổi đăng nhập."}
           </p>
+          {!fresh && managed(r.kind) && (
+            <details className="dc-history">
+              <summary>
+                Lịch sử thay đổi ·{" "}
+                {reg.history?.filter((h) => h.after.id === r.id).length ?? 0}
+              </summary>
+              {(reg.history ?? [])
+                .filter((h) => h.after.id === r.id)
+                .map((h) => (
+                  <div key={h.version} className="sc-tip">
+                    <strong>
+                      v{h.version} ·{" "}
+                      {h.by === "director" ? "Giám đốc" : "Quản trị"} ·{" "}
+                      {new Date(h.at).toLocaleString("vi-VN", {
+                        timeZone: "Asia/Ho_Chi_Minh",
+                      })}{" "}
+                      · Thiết lập
+                    </strong>
+                    <Changes pairs={differences(h.before, h.after, rows)} />
+                  </div>
+                ))}
+            </details>
+          )}
           <fieldset disabled={locked || restore}>
             <legend>Thông tin chung</legend>
             <div className="vk-inputs">
@@ -512,13 +534,21 @@ export function RecordForm({
                       .filter(
                         (v) =>
                           v.id !== r.id &&
+                          (v.data.usage !== "Ngừng dùng" ||
+                            v.id === r.data[k]) &&
                           (k !== "position" || v.data.unit === r.data.unit),
                       )
-                      .map((v) => [v.id, v.name])
+                      .map((v) => [
+                        v.id,
+                        v.name +
+                          " · " +
+                          v.id +
+                          (v.data.person ? " / " + v.data.person : ""),
+                      ])
                   : k === "base"
                     ? Object.entries(bases)
                     : options[k]?.map((s) => [s, s]);
-                const value = r.data[k] || "",
+                const value = r.data[k] || (k === "usage" ? "Đang dùng" : ""),
                   required =
                     [
                       "email",
@@ -541,7 +571,11 @@ export function RecordForm({
                   <label key={k}>
                     {k === "parent" && r.kind === "supplier"
                       ? "Nhóm nhà cung cấp"
-                      : names[k]}
+                      : k === "parent" && r.kind === "supplierGroup"
+                        ? "Nhóm nhà cung cấp cha"
+                        : k === "head" && r.kind === "unit"
+                          ? "Trưởng đơn vị"
+                          : names[k]}
                     {required ? " *" : ""}
                     {choices ? (
                       <select
@@ -614,7 +648,9 @@ export function RecordForm({
             <fieldset disabled={restore}>
               <legend>Liên kết hồ sơ gốc · {refs.length}</legend>
               <p>
-                Chọn mã để đối chiếu trong Thiết lập. Nhóm ở CRM giữ nguyên.
+                {r.kind === "supplier"
+                  ? "Liên kết phiếu đề nghị mua theo mã. Kiểm tra trạng thái trước khi đổi nhà cung cấp."
+                  : "Chọn mã để đối chiếu trong Thiết lập. Nhóm ở CRM giữ nguyên."}
               </p>
               <input
                 type="search"
