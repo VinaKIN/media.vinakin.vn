@@ -446,3 +446,11 @@ Việc theo dõi tự sinh dùng ngày duyệt làm hạn minh họa. Ưu tiên 
 - Tra cứu theo mã, tên, email và số điện thoại mẫu. Tìm kiếm sau 300 ms, giữ mã tham chiếu trong URL để không đưa từ khóa cá nhân vào lịch sử. Dùng vai trò hiện tại, lọc theo phạm vi trước khi đếm. Khóa có xác nhận, lý do và khả năng mở lại, giữ lịch sử tài khoản.
 - Thông báo theo người xem, trợ giúp F1 và tùy chỉnh lối tắt theo các ứng dụng được giao. Tệp Excel tải tại phân hệ tương ứng. Chưa có hàng đợi tải tệp tập trung. Chỉ dữ liệu minh họa trên trình duyệt.
 - Next hỗ trợ `/system/permission/access-control/user`. Khi bật chế độ xác thực, đường dẫn này đi tới trang quản trị tài khoản hiện hành, các trang mô phỏng V5 bị chặn. Giữ nguyên quyền và quy trình duyệt. Kiểm thử tại `tests/settings-system.test.ts` và `tests/settings-system-routes.test.ts`.
+
+### Hệ thống · Theo dõi quyền sử dụng và xử lý phiếu
+
+- Mở `v5/permissions.html#1.2` để xem số tài khoản có quyền xem từng ứng dụng, số phiên mở và việc chờ trong phạm vi của mình. Chọn cột biểu đồ để đối chiếu danh sách. Số tài khoản có quyền xem không đo lượt truy cập.
+- Vào **Phân quyền → Người dùng**, lọc theo đơn vị, vai trò và trạng thái, bấm tên để xem hồ sơ quyền. Đối chiếu ứng dụng, máy chấm công và phiếu liên quan trước khi khóa. Khóa tài khoản giữ lịch sử và máy chấm công.
+- Ctrl K tìm chức năng. Tab thiếu chỗ nằm trong **Khác**. Điện thoại hiện hồ sơ dạng thẻ. Trong thiết lập thanh công cụ có tùy chọn thu gọn bảng và giảm chuyển động.
+- Đóng biểu mẫu chưa sửa bằng Esc hoặc nút đóng. Khi có thay đổi, chọn tiếp tục sửa hoặc bỏ thay đổi. Nếu lưu phiếu thất bại, kiểm tra dung lượng và thử lại. Kiểm thử bộ lọc ở `tests/settings-directory.test.ts`.
+- Chỉ dùng dữ liệu giả trong trình duyệt. Quyền và xác thực của hệ thống nội bộ giữ nguyên.

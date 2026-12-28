@@ -24,6 +24,7 @@ export type Member = {
   roleName: string;
   base: string;
   locked: boolean;
+  online?: boolean;
   edit: boolean;
 };
 export type DirectoryRow = Member & { email: string; phone: string; job: string };
@@ -59,26 +60,80 @@ const fold = (s: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .replaceAll("đ", "d")
     .replace(/\s+/g, "");
+export const accountFilters = {
+  all: "Tất cả",
+  active: "Hoạt động",
+  online: "Có phiên mở",
+  locked: "Đã khóa",
+};
+export type AccountFilter = keyof typeof accountFilters;
+export function accountStatus(value: string | null): AccountFilter {
+  return value && Object.hasOwn(accountFilters, value) ? (value as AccountFilter) : "all";
+}
+function matchesStatus(p: Member, status: AccountFilter) {
+  switch (status) {
+    case "locked":
+      return p.locked;
+    case "online":
+      return !p.locked && !!p.online;
+    case "active":
+      return !p.locked;
+    default:
+      return true;
+  }
+}
+export function directorySummary(visible: Member[]) {
+  const locked = visible.filter((p) => p.locked).length;
+  return {
+    all: visible.length,
+    active: visible.length - locked,
+    locked,
+    online: visible.filter((p) => matchesStatus(p, "online")).length,
+  };
+}
+export function systemSearch(parts: string[][], query: string) {
+  const text = fold(query);
+  return parts
+    .flatMap((names, group) =>
+      names.map((label, index) => {
+        const to = group + "." + (index + 1);
+        const alias = systemLinks.find((link) => link.to === to)?.label;
+        return { label, to, alias: alias !== label ? alias : undefined };
+      }),
+    )
+    .filter((item) => fold([item.label, item.to, item.alias].join(" ")).includes(text));
+}
 export function filterDirectory(
   rows: DirectoryRow[],
   query: string,
   role: string,
   requested: number,
   size: number,
+  options: { team?: string; status?: AccountFilter } = {},
 ) {
   const key = fold(query);
-  const matches = rows.filter(
+  const pool = rows.filter(
     (p) =>
+      (!options.team || options.team === p.team) &&
       (!role || p.role === role) &&
       (!key ||
         [p.id, p.name, p.email, p.phone, p.job, p.team, p.roleName].some((v) => fold(v).includes(key))),
   );
+  const matches = pool.filter((p) => matchesStatus(p, options.status || "all"));
   const limit = [10, 20, 50].includes(size) ? size : 20;
   const total = matches.length;
   const pages = Math.max(1, Math.ceil(total / limit));
   const page = Number.isSafeInteger(requested) ? Math.max(1, Math.min(requested, pages)) : 1;
   const offset = (page - 1) * limit;
-  return { items: matches.slice(offset, offset + limit), total, page, pages, limit, offset };
+  return {
+    items: matches.slice(offset, offset + limit),
+    total,
+    page,
+    pages,
+    limit,
+    offset,
+    summary: directorySummary(pool),
+  };
 }
 export function appOrder(allowed: string[], order: string[]) {
   return [...new Set([...order.filter((code) => allowed.includes(code)), ...allowed])];

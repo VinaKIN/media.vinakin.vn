@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import {
   Grid3X3,
+  Search,
   Settings,
   House,
   Shapes,
@@ -45,6 +46,7 @@ import { systemLinks, systemRoute, appOrder, type SystemState } from "../logic/s
 import {
   Dialog,
   PanelContent,
+  DisplayOptions,
   panels,
   type Panel,
   type Context,
@@ -84,7 +86,17 @@ const actions = {
 };
 const key = (id: string) => "vk.system.ui." + id;
 function preferences(id: string): Preferences {
-  const base = { mini: false, small: false, order: [], hidden: [], muted: [], read: [], hue: "#2458bc" };
+  const base = {
+    compact: false,
+    reduced: false,
+    mini: false,
+    small: false,
+    order: [],
+    hidden: [],
+    muted: [],
+    read: [],
+    hue: "#2458bc",
+  };
   try {
     const saved = JSON.parse(localStorage.getItem(key(id)) || "null");
     if (saved && ["hidden", "order", "muted", "read"].every((k) => Array.isArray(saved[k])))
@@ -120,6 +132,16 @@ function TopBar({
       </a>
       <span className="sys-sample">Dữ liệu mẫu</span>
       <div className="sys-flex" />
+      <button
+        className="sys-find-button"
+        onClick={() => open("find")}
+        title="Tìm chức năng (Ctrl K)"
+        aria-label="Tìm chức năng"
+      >
+        <Search size={16} />
+        <span>Tìm chức năng</span>
+        <kbd>Ctrl K</kbd>
+      </button>
       <button
         onClick={toggle}
         aria-label={dark ? "Nền sáng" : "Nền tối"}
@@ -325,10 +347,11 @@ function AppShell({ state, container }: { state: SystemState; container: HTMLEle
       if (e.key === key(state.who)) save(preferences(state.who));
     }
     function help(e: KeyboardEvent) {
-      if (e.key === "F1" && !document.querySelector("dialog[open]")) {
+      const find = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k";
+      if ((e.key === "F1" || find) && !document.querySelector("dialog[open]")) {
         e.preventDefault();
         trigger.current = document.activeElement as HTMLElement;
-        open("help");
+        open(find ? "find" : "help");
       }
     }
     addEventListener("storage", sync);
@@ -343,7 +366,9 @@ function AppShell({ state, container }: { state: SystemState; container: HTMLEle
   }, [dark]);
   useEffect(() => {
     document.body.classList.toggle("sys-mini", prefs.mini);
-  }, [prefs.mini]);
+    document.body.classList.toggle("sys-compact", prefs.compact);
+    document.body.classList.toggle("sys-reduced", prefs.reduced);
+  }, [prefs.mini, prefs.compact, prefs.reduced]);
   const toggle = () => {
     switchMode(!dark);
     try {
@@ -357,6 +382,7 @@ function AppShell({ state, container }: { state: SystemState; container: HTMLEle
     prefs.order,
   );
   const ctx = { state, prefs, update, apps: order.map((c) => state.apps.find((a) => a.code === c)!) };
+  const options = document.getElementById("system-options");
   const show = (p: Panel) => {
     if (!panel) trigger.current = document.activeElement as HTMLElement;
     open(p);
@@ -377,7 +403,7 @@ function AppShell({ state, container }: { state: SystemState; container: HTMLEle
           {panel === "menu" ? (
             <>
               <div className="sys-tabs">
-                {(["files", "assistant", "help", "tools", "launch"] as Panel[]).map((p) => (
+                {(["find", "files", "assistant", "help", "tools", "launch"] as Panel[]).map((p) => (
                   <button onClick={() => show(p)} key={p}>
                     {panels[p]}
                   </button>
@@ -392,6 +418,18 @@ function AppShell({ state, container }: { state: SystemState; container: HTMLEle
         </Dialog>
       )}
       {container && createPortal(<UserDirectory state={state} />, container)}
+      {options &&
+        createPortal(
+          <>
+            <h2>Giao diện cá nhân</h2>
+            <DisplayOptions {...ctx} />
+            <button className="primary" onClick={() => show("tools")}>
+              Thiết lập thanh công cụ
+            </button>
+            {error && <p role="alert">Tùy chọn chỉ áp dụng trong phiên hiện tại.</p>}
+          </>,
+          options,
+        )}
     </>
   );
 }

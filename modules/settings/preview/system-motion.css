@@ -1,0 +1,746 @@
+/* Hệ thống · dùng màu và kích thước theo giao diện đang chọn */
+#vk-system .sys-top .sys-find-button {
+  width: clamp(190px, 21vw, 320px);
+  justify-content: flex-start;
+  gap: 10px;
+  background: #ffffff12;
+  border-color: #ffffff47;
+  border-radius: 8px;
+  padding-inline: 11px;
+  font-size: 13px;
+}
+.sys-find-button kbd {
+  margin-left: auto;
+  border: 1px solid #ffffff50;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 11px;
+}
+#vk-system .sys-top .sys-find-button:hover {
+  background: #ffffff26;
+}
+#vk-system .sys-lookup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 12px;
+  position: sticky;
+  top: 0;
+}
+#vk-system .sys-lookup:focus-within {
+  outline: 2px solid var(--blue);
+}
+#vk-system .sys-lookup input {
+  flex: 1;
+  width: 0;
+  min-height: 40px;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  outline: none;
+  font: inherit;
+}
+#vk-system .sys-find .sys-links a {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  text-align: left;
+  min-height: 42px;
+}
+.sys-find .sys-links a span {
+  color: var(--blue);
+  font-weight: 700;
+  font-size: 13px;
+}
+.sys-display label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+  min-height: 42px;
+}
+.sys-display input {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  accent-color: var(--blue);
+}
+.sys-display p,
+.sys-impact p,
+#confirm-exit p,
+.sys-usage p,
+.sys-work p {
+  font-size: 13px;
+  color: var(--sub);
+  margin: 6px 0 14px;
+}
+#system-options {
+  padding: 20px;
+}
+#main .system-tabs [hidden] {
+  display: none !important;
+}
+#main .system-tabs select {
+  flex: none;
+  align-self: center;
+  width: 84px;
+  min-height: 34px;
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 4px 8px;
+  background: var(--surface);
+  color: var(--blue);
+  font-weight: 600;
+  cursor: pointer;
+}
+#main .system-tabs button[aria-current] {
+  min-width: 0;
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#main .system-tabs button:hover {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+#confirm-exit {
+  width: min(400px, 94vw);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 56px #05204335;
+  margin: auto;
+  padding: 22px;
+}
+#confirm-exit h2 {
+  color: inherit;
+}
+#confirm-exit form {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+#confirm-exit button {
+  min-height: 40px;
+}
+#confirm-exit button.primary {
+  background: #b62c40;
+  color: white;
+  border: 0;
+}
+#drawer .sys-impact {
+  margin: 12px 0;
+  padding: 14px 16px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.sys-impact details {
+  border-top: 1px solid var(--line);
+  padding: 10px 0 4px;
+}
+.sys-impact summary {
+  color: var(--blue);
+  font-weight: 600;
+  cursor: pointer;
+}
+.sys-impact details p {
+  line-height: 1.7;
+  margin-top: 10px;
+}
+#system-users .su-counts {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding: 9px 14px;
+}
+#system-users .su-stat {
+  font-size: 13px;
+  font-weight: 600;
+  gap: 8px;
+  padding: 4px 10px;
+  color: var(--sub);
+}
+#system-users .su-stat strong {
+  font-size: 13px;
+  min-width: 23px;
+  background: var(--paper);
+  border-radius: 6px;
+  color: var(--ink);
+  padding: 1px 5px;
+}
+#system-users .su-stat[aria-pressed="true"] {
+  color: var(--blue);
+  background: var(--hover);
+  border-color: color-mix(in srgb, var(--blue) 22%, transparent);
+}
+#system-users .su-stat[aria-pressed="true"] strong {
+  color: #fff;
+  background: #1563cc;
+}
+.su-active-filter svg {
+  color: #059c78;
+}
+.su-online-filter svg {
+  color: var(--blue);
+}
+.su-locked-filter svg {
+  color: #db5260;
+}
+.su-presence {
+  width: 7px;
+  height: 7px;
+  display: inline-block;
+  background: #08a385;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+#system-users td:has(.su-person) {
+  max-width: 290px;
+}
+#system-users .su-person {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#system-users .su-person span {
+  flex: none;
+}
+#system-users .su-person:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+#system-users .su-controls select {
+  min-width: 0;
+  max-width: 174px;
+  cursor: pointer;
+}
+#system-users .su-search {
+  flex: 1;
+  min-width: 190px;
+  max-width: 370px;
+}
+#system-users .su-scroll {
+  max-height: max(230px, calc(100dvh - 395px));
+  scroll-padding-top: 46px;
+}
+#system-users .su-foot {
+  background: var(--surface);
+}
+#system-users td:focus-within {
+  background: var(--hover);
+}
+#system-users tbody tr:has(.su-locked) td {
+  background: color-mix(in srgb, #d9394c 4%, var(--surface));
+}
+.sys-stats,
+.sys-usage {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#main .sys-stats button {
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: 10px;
+  padding: 14px 18px;
+  color: var(--sub);
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+#main .sys-stats button:before {
+  content: "";
+  width: 4px;
+  border-radius: 4px;
+  position: absolute;
+  inset: 15px auto 15px 0;
+  background: var(--accent, var(--blue));
+}
+.sys-stats button:nth-child(2) {
+  --accent: #0aa482;
+}
+.sys-stats button:nth-child(3) {
+  --accent: #9372de;
+}
+.sys-stats button:nth-child(4) {
+  --accent: #e99921;
+}
+#main .sys-stats button strong {
+  font-size: 25px;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.sys-usage {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+}
+#main :is(.sys-work, .sys-chart) {
+  padding: 18px;
+  margin-bottom: 16px;
+}
+#main :is(.sys-work, .sys-chart) h2 {
+  color: var(--ink);
+  font-size: 17px;
+}
+#main .sys-work h2 small {
+  display: inline-block;
+  background: var(--hover);
+  color: var(--blue);
+  font-size: 13px;
+  border-radius: 7px;
+  padding: 3px 7px;
+}
+#main .sys-work button,
+#main .sys-chart button {
+  width: 100%;
+  border: 0;
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  white-space: normal;
+  color: var(--ink);
+  text-align: left;
+  font-size: 13px;
+  min-height: 36px;
+  background: transparent;
+  padding: 7px;
+}
+#main .sys-chart button {
+  grid-template-columns: minmax(0, 42%) 1fr 26px;
+}
+.sys-chart button span,
+.sys-work button span {
+  overflow-wrap: anywhere;
+}
+.sys-chart button strong {
+  text-align: right;
+}
+.sys-chart i,
+.sys-chart i b {
+  display: block;
+  height: 8px;
+  border-radius: 8px;
+  background: var(--paper);
+}
+.sys-chart i b {
+  background: linear-gradient(90deg, #1563d6, #41addb);
+  transform-origin: left;
+}
+#main .sys-work button {
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 12px 8px;
+}
+#main .sys-work button b {
+  color: var(--blue);
+}
+.sys-work button small {
+  display: block;
+  color: var(--sub);
+  margin-top: 5px;
+  font-weight: 400;
+}
+#main .sys-work .sys-clean {
+  border-radius: 8px;
+  padding: 13px;
+  background: var(--paper);
+  color: var(--sub);
+}
+#main :is(.sys-chart, .sys-work, .sys-stats) button:hover {
+  background: var(--hover);
+  border-color: var(--blue);
+}
+.sys-dark #main .sys-stats button {
+  background: var(--surface);
+}
+.sys-dark #main .sys-chart i {
+  background: var(--line);
+}
+.sys-dark #main .su-scroll td {
+  background: var(--surface);
+}
+.su-short {
+  display: none;
+}
+@media (max-width: 890px) {
+  .sys-sample {
+    display: none;
+  }
+  #vk-system .sys-brand {
+    white-space: nowrap;
+  }
+}
+@media (min-width: 760px) {
+  #system-users .su-scroll {
+    container: directory / inline-size;
+    scroll-padding-right: 140px;
+  }
+  #system-users .su-scroll table {
+    min-width: 780px;
+    table-layout: fixed;
+  }
+  #system-users .su-scroll th:nth-child(1) {
+    width: 6%;
+  }
+  #system-users .su-scroll th:nth-child(2) {
+    width: 16%;
+  }
+  #system-users .su-scroll th:nth-child(3) {
+    width: 11.5%;
+  }
+  #system-users .su-scroll th:nth-child(4) {
+    width: 17%;
+  }
+  #system-users .su-scroll th:nth-child(5) {
+    width: 8%;
+  }
+  #system-users .su-scroll th:nth-child(6) {
+    width: 11%;
+  }
+  #system-users .su-scroll th:nth-child(7) {
+    width: 9%;
+  }
+  #system-users .su-scroll th:nth-child(8) {
+    width: 11.5%;
+  }
+  #system-users .su-scroll th:nth-child(9) {
+    width: 10%;
+  }
+  #system-users .su-scroll :is(td, th) {
+    padding-inline: 6px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+  #system-users .su-scroll :is(td, th):last-child {
+    min-width: 0;
+  }
+  #system-users .su-scroll td:nth-child(8) {
+    white-space: nowrap;
+  }
+  #system-users .su-scroll td:nth-child(3) {
+    white-space: nowrap;
+    letter-spacing: -0.25px;
+  }
+  #system-users .su-scroll td:last-child button {
+    font-size: 12px;
+  }
+  #system-users .su-scroll .su-person {
+    gap: 7px;
+    line-height: 1.35;
+  }
+  @container directory (width < 1300px) {
+    #system-users .su-long {
+      display: none;
+    }
+    #system-users .su-short {
+      display: inline;
+    }
+    #system-users .su-scroll td:last-child button:has(svg) {
+      font-size: 0;
+      gap: 0;
+      width: 31px;
+    }
+    #system-users .su-scroll td:last-child button:not(:has(svg)) {
+      padding-inline: 1px;
+    }
+    #system-users .su-scroll th {
+      white-space: nowrap;
+    }
+    #system-users .su-scroll :is(td, th):last-child {
+      padding-inline: 1px;
+    }
+  }
+  @container directory (width < 940px) {
+    #system-users .su-scroll :is(td, th) {
+      font-size: 12px;
+    }
+    #system-users .su-scroll .su-person span {
+      width: 25px;
+      height: 25px;
+    }
+    #system-users .su-scroll .su-person {
+      gap: 4px;
+    }
+    #system-users .su-scroll :is(.su-active, .su-locked) {
+      padding-inline: 4px;
+      font-size: 11px;
+    }
+    #system-users .su-scroll td:nth-child(3) {
+      letter-spacing: -0.35px;
+    }
+    #system-users .su-scroll th:first-child {
+      padding-inline: 3px;
+    }
+  }
+  body.sys-compact #main :is(td, th),
+  body.sys-compact #main #system-users :is(td, th) {
+    padding-block: 4px;
+    font-size: 13px;
+  }
+  body.sys-compact #main #system-users td button {
+    min-height: 26px;
+  }
+  body.sys-compact #system-users .su-person span {
+    width: 25px;
+    height: 25px;
+  }
+  body.sys-compact #main :is(.sys-chart, .sys-work) button {
+    padding-block: 5px;
+  }
+}
+@media (max-width: 1070px) {
+  #vk-system .sys-top .sys-find-button {
+    width: auto;
+    padding-inline: 8px;
+  }
+  .sys-find-button :is(kbd, span) {
+    display: none;
+  }
+}
+@media (max-width: 759px) {
+  #system-users tbody tr td:last-child {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  #system-users .su-scroll td:nth-child(8) {
+    text-align: right;
+  }
+  #system-users .su-controls .su-add {
+    grid-row: 3;
+  }
+  #system-users .su-controls :is(.su-search, select) {
+    max-width: 100%;
+  }
+  #system-users .su-controls .su-search {
+    grid-row: 1;
+  }
+  #system-users .su-controls select:first-of-type {
+    grid-row: 2;
+  }
+  #system-users .su-controls select:nth-of-type(2) {
+    grid-row: 2;
+  }
+
+  #vk-system .sys-top .sys-find-button {
+    display: none;
+  }
+  #main .system-tabs select {
+    min-height: 40px;
+  }
+  #main .system-tabs {
+    gap: 9px;
+  }
+  .sys-stats {
+    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sys-usage {
+    display: block;
+  }
+  #main .sys-stats button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px;
+  }
+  #main .sys-stats button strong {
+    font-size: 22px;
+  }
+  #main .sys-chart button {
+    min-height: 42px;
+  }
+  #system-users .su-counts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    padding: 8px;
+  }
+  #system-users .su-stat {
+    justify-content: start;
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  #system-users .su-stat strong {
+    margin-left: auto;
+  }
+  #system-users .su-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #system-users .su-search {
+    grid-column: 1/-1;
+    min-width: 0;
+    max-width: unset;
+  }
+  #system-users .su-controls select {
+    max-width: 100%;
+    width: 100%;
+  }
+  #system-users .su-add {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  #system-users .su-scroll {
+    max-height: none;
+    overflow: visible;
+    border: none;
+  }
+  #system-users table,
+  #system-users tbody {
+    display: block;
+    min-width: 0;
+  }
+  #system-users thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #system-users tbody tr {
+    display: grid;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5px;
+    padding: 12px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  #system-users tbody tr td,
+  #system-users tbody tr td:last-child {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    display: block;
+    text-align: left;
+    box-shadow: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    position: static;
+    min-width: 0;
+  }
+  #system-users td:nth-child(2) {
+    grid-area: 1/1;
+  }
+  #system-users td:nth-child(8) {
+    grid-area: 1/2;
+    text-align: right;
+  }
+  #system-users td:first-child {
+    grid-area: 2/1;
+  }
+  #system-users td:nth-child(5) {
+    grid-area: 2/2;
+  }
+  #system-users td:nth-child(3),
+  #system-users td:nth-child(4),
+  #system-users td:nth-child(6),
+  #system-users td:nth-child(7) {
+    grid-column: 1/-1;
+  }
+  #system-users td[data-label]:before {
+    content: attr(data-label) " ";
+    font-size: 12px;
+    color: var(--sub);
+    padding-right: 3px;
+  }
+  #system-users td:last-child {
+    grid-column: 1/-1;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  #system-users td:last-child button:has(svg) {
+    font-size: 13px;
+    gap: 6px;
+    min-width: 76px;
+  }
+  #system-users .su-foot {
+    position: sticky;
+    bottom: 0;
+    padding: 8px;
+    border-top: 1px solid var(--line);
+  }
+}
+@keyframes sys-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sys-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sys-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.sys-reduced) :is(#main, #vk-system, #drawer) :is(a, button, select, input) {
+    transition:
+      background-color 0.14s ease,
+      border-color 0.14s ease,
+      color 0.14s ease,
+      box-shadow 0.14s ease;
+  }
+  body:not(.sys-reduced) :is(.sys-panel[open], #drawer[open]) {
+    animation: sys-panel-in 0.17s ease-out;
+  }
+  body:not(.sys-reduced)
+    :is(
+      .su-box,
+      .sys-stats,
+      .sys-usage,
+      .acnotice,
+      #confirm-exit[open],
+      .sys-impact details[open] p,
+      .sys-body > .sys-links
+    ) {
+    animation: sys-reveal 0.18s ease-out;
+  }
+  body:not(.sys-reduced) .sys-chart i b {
+    animation: sys-grow 0.38s ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body :is(#main, #drawer, #vk-system) * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+body.sys-reduced :is(#main, #drawer, #vk-system) * {
+  animation: none !important;
+  transition: none !important;
+}

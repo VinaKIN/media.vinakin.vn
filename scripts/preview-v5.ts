@@ -39,6 +39,6 @@ export function writeV5(file: string, html: string) {
   const settings = source
     .replace("/* INSERT_CATALOG_RULES */", () => rules.replace(/<\/script/gi, "<\\/script"))
     .replace("/* SYSTEM_VIEW */", () => view.replace(/<\/script/gi, "<\\/script"))
-    .replace("/* SYSTEM_CSS */", () => read("modules/settings/preview/system.css"));
+    .replace("/* SYSTEM_CSS */", () => [read("modules/settings/preview/system.css"), read("modules/settings/preview/system-motion.css")].join("\n"));
   writeFileSync(join(out, "permissions.html"), assets(settings));
 }

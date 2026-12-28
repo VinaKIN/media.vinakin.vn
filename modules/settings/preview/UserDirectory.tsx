@@ -1,5 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  Users,
+  UserCheck,
+  Monitor,
+  UserLock,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -12,7 +16,15 @@ import {
   X,
   UserRoundSearch,
 } from "lucide-react";
-import { canLock, directoryRows, filterDirectory, type SystemState } from "../logic/system-preview";
+import {
+  accountFilters,
+  accountStatus,
+  type AccountFilter,
+  canLock,
+  directoryRows,
+  filterDirectory,
+  type SystemState,
+} from "../logic/system-preview";
 
 export function initials(name: string) {
   return name
@@ -92,15 +104,27 @@ const columns = [
   "Trạng thái tài khoản",
   "Thao tác",
 ];
+const compactHeaders = [
+  "Mã NV",
+  "Họ và tên",
+  "Điện thoại",
+  "Email",
+  "Đơn vị",
+  "Vị trí",
+  "Vai trò",
+  "Trạng thái",
+  "Thao tác",
+];
 function DataTable({ state, items }: { state: SystemState; items: ReturnType<typeof directoryRows> }) {
   return (
     <div className="su-scroll" tabIndex={0} role="region" aria-label="Danh sách người dùng">
       <table>
         <thead>
           <tr>
-            {columns.map((c) => (
-              <th key={c} scope="col">
-                {c}
+            {columns.map((c, i) => (
+              <th key={c} aria-label={c} title={c} scope="col">
+                <span className="su-long">{c}</span>
+                <span className="su-short">{compactHeaders[i]}</span>
               </th>
             ))}
           </tr>
@@ -108,21 +132,36 @@ function DataTable({ state, items }: { state: SystemState; items: ReturnType<typ
         <tbody>
           {items.map((p) => (
             <tr key={p.id}>
-              <td>{p.id}</td>
+              <td data-label={columns[0]}>{p.id}</td>
               <td>
-                <button className="su-person" data-act={"acInspect:" + p.id}>
+                <button title="Xem hồ sơ quyền" className="su-person" data-act={"acSummary:" + p.id}>
                   <span>{initials(p.name)}</span>
                   {p.name}
                 </button>
               </td>
-              <td>{p.phone || "—"}</td>
-              <td>{p.email || "—"}</td>
-              <td>{p.team}</td>
-              <td>{p.job}</td>
-              <td>{p.roleName}</td>
+              <td data-label={columns[2]}>{p.phone || "—"}</td>
+              <td data-label={columns[3]}>{p.email || "—"}</td>
+              <td data-label={columns[4]}>{p.team}</td>
+              <td data-label={columns[5]}>{p.job}</td>
+              <td data-label={columns[6]}>{p.roleName}</td>
               <td>
+                {!p.locked && p.online && (
+                  <span
+                    className="su-presence"
+                    title="Có phiên mở"
+                    aria-label="Có phiên mở"
+                    role="img"
+                  />
+                )}
                 <span className={p.locked ? "su-locked" : "su-active"}>
-                  {p.locked ? "Đã khóa" : "Đang hoạt động"}
+                  {p.locked ? (
+                    "Đã khóa"
+                  ) : (
+                    <>
+                      <span className="su-long">Đang hoạt động</span>
+                      <span className="su-short">Hoạt động</span>
+                    </>
+                  )}
                 </span>
               </td>
               <td>
@@ -137,6 +176,7 @@ function DataTable({ state, items }: { state: SystemState; items: ReturnType<typ
                 )}
                 {canLock(state.who, state.admin, p) ? (
                   <button
+                    title={p.locked ? "Mở khóa" : "Khóa"}
                     aria-label={(p.locked ? "Mở khóa " : "Khóa ") + p.name}
                     data-act={"acLock:" + p.id}
                     className={p.locked ? "" : "su-danger"}
@@ -179,6 +219,8 @@ function initial(who: string) {
     text: value,
     token: value ? token : "",
     role: url.get("role") || "",
+    team: url.get("team") || "",
+    status: accountStatus(url.get("status")),
     page: Number(url.get("page")) || 1,
     size: Number(url.get("size")) || 20,
   };
@@ -189,7 +231,10 @@ export function UserDirectory({ state }: { state: SystemState }) {
   const rows = directoryRows(state.users, state.who, state.admin);
   const roles = new Map(rows.map((p) => [p.role, p.roleName]));
   const role = roles.has(filters.role) ? filters.role : "";
-  const result = filterDirectory(rows, filters.text, role, filters.page, filters.size);
+  const teams = [...new Set(rows.map((p) => p.team))].sort((a, b) => a.localeCompare(b, "vi"));
+  const team = teams.includes(filters.team) ? filters.team : "";
+  const status = filters.status;
+  const result = filterDirectory(rows, filters.text, role, filters.page, filters.size, { team, status });
   useEffect(() => {
     if (input === filters.text) return;
     const t = setTimeout(() => {
@@ -210,15 +255,20 @@ export function UserDirectory({ state }: { state: SystemState }) {
   useEffect(() => {
     const u = new URLSearchParams();
     if (role) u.set("role", role);
+    if (team) u.set("team", team);
+    if (status !== "all") u.set("status", status);
     if (filters.token) u.set("q", filters.token);
     if (result.page !== 1) u.set("page", String(result.page));
     if (result.limit !== 20) u.set("size", String(result.limit));
     if (document.getElementById("system-users"))
       history.replaceState(null, "", "#3.10" + (u.size ? "?" + u : ""));
-  }, [role, filters.token, result.page, result.limit]);
+  }, [role, team, status, filters.token, result.page, result.limit]);
   function reset() {
     type("");
-    set({ ...filters, text: "", token: "", page: 1, role: "" });
+    try {
+      if (filters.token) sessionStorage.removeItem(searchKey(state.who) + filters.token);
+    } catch {}
+    set({ ...filters, text: "", token: "", page: 1, role: "", team: "", status: "all" });
   }
   if (!state.ready)
     return (
@@ -229,6 +279,23 @@ export function UserDirectory({ state }: { state: SystemState }) {
   if (!rows.length) return <p role="status">Tài khoản này chưa có quyền xem danh sách.</p>;
   return (
     <div className="su-box">
+      <div className="su-counts" role="group" aria-label="Trạng thái tài khoản">
+        {(Object.keys(accountFilters) as AccountFilter[]).map((key, i) => {
+          const Icon = [Users, UserCheck, Monitor, UserLock][i];
+          return (
+            <button
+              key={key}
+              className={"su-stat su-" + key + "-filter"}
+              aria-pressed={status === key}
+              onClick={() => set({ ...filters, status: key, page: 1 })}
+            >
+              <Icon size={16} />
+              <span>{accountFilters[key]}</span>
+              <strong>{result.summary[key]}</strong>
+            </button>
+          );
+        })}
+      </div>
       <div className="su-controls">
         <div className="su-search">
           <Search size={17} />
@@ -249,7 +316,21 @@ export function UserDirectory({ state }: { state: SystemState }) {
             </option>
           ))}
         </FilterSelect>
-        {(role || input) && (
+        {teams.length > 1 && (
+          <FilterSelect
+            label="Đơn vị công tác"
+            value={team}
+            change={(v) => set({ ...filters, team: v, page: 1 })}
+          >
+            <option value="">Tất cả đơn vị</option>
+            {teams.map((t) => (
+              <option value={t} key={t}>
+                {t}
+              </option>
+            ))}
+          </FilterSelect>
+        )}
+        {(role || input || team || status !== "all") && (
           <button onClick={reset}>
             <X size={15} /> Xóa lọc
           </button>

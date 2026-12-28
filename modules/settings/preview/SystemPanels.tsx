@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Check, ExternalLink, X } from "lucide-react";
+import { Search, ArrowRight, ArrowDown, ArrowUp, Check, ExternalLink, X } from "lucide-react";
 import { qr } from "../../../lib/group/qr";
 import type { SystemState, Shortcut } from "../logic/system-preview";
 import { initials } from "./UserDirectory";
+import { systemSearch } from "../logic/system-preview";
 
 export type Preferences = {
   mini: boolean;
@@ -11,6 +12,8 @@ export type Preferences = {
   muted: string[];
   read: string[];
   small: boolean;
+  reduced: boolean;
+  compact: boolean;
   hue: string;
 };
 export type Context = {
@@ -28,6 +31,7 @@ export const panels = {
   files: "Tải tệp Excel",
   assistant: "Trợ lý hệ thống",
   menu: "Điều hướng",
+  find: "Tìm chức năng",
 };
 export type Panel = keyof typeof panels;
 export function Dialog({
@@ -76,6 +80,82 @@ export function Dialog({
 }
 const changeSet = (list: string[], key: string) =>
   list.includes(key) ? list.filter((x) => x !== key) : [...list, key];
+function FunctionSearch({ state, close }: { state: SystemState; close: () => void }) {
+  const [query, change] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const list = systemSearch(state.parts, query);
+  useEffect(() => {
+    input.current?.focus();
+  }, []);
+  return (
+    <>
+      <form
+        className="sys-lookup"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (list.length) {
+            location.hash = list[0].to;
+            close();
+          }
+        }}
+      >
+        <Search size={17} />
+        <input
+          type="search"
+          ref={input}
+          aria-label="Tên hoặc mã chức năng"
+          placeholder="Ví dụ   nhóm quyền, 3.10…"
+          maxLength={100}
+          value={query}
+          onChange={(e) => change(e.target.value)}
+        />
+      </form>
+      <p role="status">
+        {list.length
+          ? list.length + " chức năng · Enter mở kết quả đầu tiên"
+          : "Không tìm thấy chức năng. Hãy thử tên hoặc mã khác."}
+      </p>
+      <div className="sys-links">
+        {list.map((item) => (
+          <a key={item.to} href={"#" + item.to}>
+            <span>{item.to}</span>
+            <div>
+              {item.label}
+              {item.alias && <small>{item.alias}</small>}
+            </div>
+            <ArrowRight size={15} />
+          </a>
+        ))}
+      </div>
+    </>
+  );
+}
+export function DisplayOptions({ prefs, update }: Context) {
+  return (
+    <div className="sys-display">
+      <label>
+        <input
+          type="checkbox"
+          checked={prefs.compact}
+          onChange={(e) => update({ compact: e.target.checked })}
+        />
+        <span>Thu gọn dòng bảng trên máy tính</span>
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={prefs.reduced}
+          onChange={(e) => update({ reduced: e.target.checked })}
+        />
+        <span>Giảm chuyển động</span>
+      </label>
+      <p>
+        Áp dụng cho tài khoản mẫu trên trình duyệt này. Luôn tôn trọng chế độ giảm chuyển động của thiết
+        bị.
+      </p>
+    </div>
+  );
+}
 function Tools({ prefs, apps, update }: Context) {
   function move(i: number, j: number) {
     const order = apps.map((a) => a.code);
@@ -282,7 +362,15 @@ export function PanelContent({ kind, ctx, close }: { kind: Panel; ctx: Context; 
   const complete =
     [self?.id, self?.name, self?.team, self?.base, self?.roleName].filter(Boolean).length * 20;
   const profile = apps.find((a) => a.href === "people.html");
-  if (kind === "tools") return <Tools {...ctx} />;
+  if (kind === "tools")
+    return (
+      <>
+        <Tools {...ctx} />
+        <h3>Giao diện Hệ thống</h3>
+        <DisplayOptions {...ctx} />
+      </>
+    );
+  if (kind === "find") return <FunctionSearch state={state} close={close} />;
   if (kind === "notice") return <Notifications {...ctx} />;
   if (kind === "help") return <Help {...ctx} />;
   if (kind === "account")
