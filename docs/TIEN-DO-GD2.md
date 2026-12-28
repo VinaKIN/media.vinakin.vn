@@ -438,3 +438,11 @@ Việc theo dõi tự sinh dùng ngày duyệt làm hạn minh họa. Ưu tiên 
 
 - Trong menu chín ô, **Bàn làm việc** mở `home.html` ở bản tĩnh và `/home` ở Next. Biểu tượng lịch cạnh Workflow giữ đường dẫn đến **Hôm nay**. Chọn tên Workflow vẫn mở trang theo vai trò. Giữ nguyên **Hồ sơ công trình** và Bàn làm việc riêng của CRM.
 - Kiểm thử tại `tests/personal-desk.test.ts`. Chỉ thay điều hướng của bản thử. Chưa thay số liệu tổng quan, quyền xem lương hoặc cách tính KPI.
+
+## Hệ thống · người dùng và công cụ quản trị · 28/12/2026
+
+- Chọn **Hệ thống · Phân quyền** ở Tổng quan hoặc Người dùng và phân quyền. Mở trực tiếp `v5/permissions.html#3.10` để xem người dùng. Liên kết ứng dụng `#3.2` và nhóm quyền `#3.8` vẫn hoạt động.
+- Chín mục điều hướng dùng chung hồ sơ, danh mục, ứng dụng, nhóm và nhật ký của bản thử. Mở thêm địa bàn và sơ đồ từ cuối menu. Thiết lập chung chưa cấu hình.
+- Tra cứu theo mã, tên, email và số điện thoại mẫu. Tìm kiếm sau 300 ms, giữ mã tham chiếu trong URL để không đưa từ khóa cá nhân vào lịch sử. Dùng vai trò hiện tại, lọc theo phạm vi trước khi đếm. Khóa có xác nhận, lý do và khả năng mở lại, giữ lịch sử tài khoản.
+- Thông báo theo người xem, trợ giúp F1 và tùy chỉnh lối tắt theo các ứng dụng được giao. Tệp Excel tải tại phân hệ tương ứng. Chưa có hàng đợi tải tệp tập trung. Chỉ dữ liệu minh họa trên trình duyệt.
+- Next hỗ trợ `/system/permission/access-control/user`. Khi bật chế độ xác thực, đường dẫn này đi tới trang quản trị tài khoản hiện hành, các trang mô phỏng V5 bị chặn. Giữ nguyên quyền và quy trình duyệt. Kiểm thử tại `tests/settings-system.test.ts` và `tests/settings-system-routes.test.ts`.

@@ -1,0 +1,406 @@
+import { createRoot } from "react-dom/client";
+import { createPortal } from "react-dom";
+import { useEffect, useRef, useState } from "react";
+import {
+  Grid3X3,
+  Settings,
+  House,
+  Shapes,
+  ShieldCheck,
+  ChartColumn,
+  Mail,
+  LockKeyhole,
+  SlidersHorizontal,
+  History,
+  Trash2,
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
+  CalendarDays,
+  Megaphone,
+  Box,
+  ChartNoAxesColumn,
+  Clock,
+  WalletCards,
+  MessagesSquare,
+  ClipboardList,
+  Users,
+  LayoutDashboard,
+  Bell,
+  FileDown,
+  Sparkles,
+  CircleHelp,
+  Menu,
+  Moon,
+  Sun,
+  Ellipsis,
+  Network,
+  MapPinned,
+  LayoutGrid,
+} from "lucide-react";
+import { themeKey, themeName } from "../../../components/crm/theme";
+import { systemLinks, systemRoute, appOrder, type SystemState } from "../logic/system-preview";
+import {
+  Dialog,
+  PanelContent,
+  panels,
+  type Panel,
+  type Context,
+  type Preferences,
+} from "./SystemPanels";
+import { UserDirectory, initials } from "./UserDirectory";
+export { systemRoute };
+const icons = [
+  House,
+  Shapes,
+  ShieldCheck,
+  ChartColumn,
+  Mail,
+  LockKeyhole,
+  SlidersHorizontal,
+  History,
+  Trash2,
+];
+const apps = [
+  CalendarDays,
+  Megaphone,
+  Box,
+  ChartNoAxesColumn,
+  Clock,
+  WalletCards,
+  MessagesSquare,
+  ShieldCheck,
+  ClipboardList,
+  Users,
+];
+const actions = {
+  files: FileDown,
+  assistant: Sparkles,
+  notice: Bell,
+  help: CircleHelp,
+  tools: SlidersHorizontal,
+};
+const key = (id: string) => "vk.system.ui." + id;
+function preferences(id: string): Preferences {
+  const base = { mini: false, small: false, order: [], hidden: [], muted: [], read: [], hue: "#2458bc" };
+  try {
+    const saved = JSON.parse(localStorage.getItem(key(id)) || "null");
+    if (saved && ["hidden", "order", "muted", "read"].every((k) => Array.isArray(saved[k])))
+      return { ...base, ...saved };
+  } catch {}
+  return base;
+}
+function TopBar({
+  ctx,
+  open,
+  toggle,
+  dark,
+}: {
+  ctx: Context;
+  open: (p: Panel) => void;
+  toggle: () => void;
+  dark: boolean;
+}) {
+  const { state, prefs } = ctx;
+  const count = state.notices.filter(
+    (n) => !prefs.muted.includes(n.app) && !prefs.read.includes(n.key),
+  ).length;
+  return (
+    <div className="sys-top" role="banner">
+      <button onClick={() => open("launch")} aria-label="Chuyển ứng dụng" title="Chuyển ứng dụng">
+        <Grid3X3 size={21} />
+      </button>
+      <a href="#so-do" className="sys-brand" aria-label="VinaKIN · Sơ đồ chức năng">
+        <span />
+        <strong>VinaKIN</strong>
+        <Settings size={18} />
+        Hệ thống
+      </a>
+      <span className="sys-sample">Dữ liệu mẫu</span>
+      <div className="sys-flex" />
+      <button
+        onClick={toggle}
+        aria-label={dark ? "Nền sáng" : "Nền tối"}
+        title={dark ? "Nền sáng" : "Nền tối"}
+      >
+        {dark ? <Sun size={18} /> : <Moon size={18} />}
+      </button>
+      {(Object.keys(actions) as (keyof typeof actions)[]).map((name) => {
+        const Icon = actions[name];
+        return (
+          <button
+            key={name}
+            className={"sys-btn-" + name}
+            title={panels[name]}
+            aria-label={panels[name]}
+            onClick={() => open(name)}
+          >
+            <Icon size={19} />
+            {name === "notice" && count > 0 && <sup>{count}</sup>}
+          </button>
+        );
+      })}
+      <button className="sys-other" title="Khác" aria-label="Khác" onClick={() => open("menu")}>
+        <Ellipsis size={20} />
+      </button>
+      <button className="sys-more" aria-label="Mở trình đơn" onClick={() => open("menu")}>
+        <Menu size={20} />
+      </button>
+      <button
+        aria-label="Tài khoản"
+        className="sys-avatar"
+        style={{ background: prefs.hue }}
+        onClick={() => open("account")}
+      >
+        {initials(state.name)}
+      </button>
+    </div>
+  );
+}
+function Sidebar({
+  state,
+  mini = false,
+  collapse,
+}: {
+  state: SystemState;
+  mini?: boolean;
+  collapse?: () => void;
+}) {
+  const [group, setGroup] = useState(-1);
+  const section = +state.path.split(".")[0];
+  const active = [-1, 3, 1, 2, 4, 0, 1, 5][section];
+  const selected =
+    ({ "7.2": 7, "7.3": 6, "7.4": 8, "7.5": 6, "1.1": -1 } as Record<string, number>)[state.path] ??
+    active;
+  const tree = state.parts;
+  function branch(s: number) {
+    return tree[s].map((label, i) => ({ label, to: s + "." + (i + 1) }));
+  }
+  const nested: Record<number, { label: string; to: string }[]> = {
+    1: [...branch(2), ...branch(6)],
+    2: [{ label: "Người dùng", to: "3.10" }, ...branch(3).slice(0, 9)],
+    3: branch(1).slice(1),
+    8: [
+      { label: "Thùng rác", to: "7.4" },
+      { label: "Sao lưu và khôi phục", to: "7.3" },
+    ],
+  };
+  return (
+    <nav aria-label="Menu Hệ thống" className="sys-nav">
+      <a href="#1.1" aria-current={state.path === "1.1" ? "page" : undefined} title="Tổng quan hệ thống">
+        <LayoutDashboard size={18} />
+        <span>Tổng quan hệ thống</span>
+      </a>
+      <div className="sys-nav-label">Quản trị</div>
+      {systemLinks.map(({ label, to }, i) => {
+        const Icon = icons[i],
+          opened = group === i;
+        return (
+          <div key={to}>
+            <div className={"sys-nav-item" + (i === selected ? " sys-selected" : "")}>
+              <a href={"#" + to} title={label} aria-current={state.path === to ? "page" : undefined}>
+                <Icon size={18} />
+                <span>{label}</span>
+              </a>
+              {!mini && nested[i] && (
+                <button
+                  aria-label={"Menu " + label}
+                  aria-expanded={opened}
+                  onClick={() => setGroup(opened ? -1 : i)}
+                >
+                  <ChevronDown size={15} />
+                </button>
+              )}
+            </div>
+            {opened && !mini && (
+              <div className="sys-sub">
+                {nested[i].map((x) => (
+                  <a
+                    key={x.to}
+                    href={"#" + x.to}
+                    aria-current={state.path === x.to ? "page" : undefined}
+                  >
+                    {x.label}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <div className="sys-nav-label">VinaKIN</div>
+      <a href="#6.1" title="Địa bàn và phân công">
+        <MapPinned size={18} />
+        <span>Địa bàn và phân công</span>
+      </a>
+      <a href="#so-do" title="Sơ đồ chức năng">
+        <Network size={18} />
+        <span>Sơ đồ chức năng</span>
+      </a>
+      <div className="sys-flex" />
+      {collapse && (
+        <button
+          className="sys-collapse"
+          title={mini ? "Mở rộng menu" : "Thu gọn menu"}
+          onClick={collapse}
+        >
+          {mini ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          <span>Thu gọn menu</span>
+        </button>
+      )}
+    </nav>
+  );
+}
+function AppRail({ ctx, open }: { ctx: Context; open: (p: Panel) => void }) {
+  const [collapsed, shrink] = useState(false);
+  return (
+    <aside
+      aria-label="Lối tắt ứng dụng"
+      className={"sys-rail" + (ctx.prefs.small ? " sys-small" : "") + (collapsed ? " sys-shrunk" : "")}
+    >
+      {!collapsed && (
+        <>
+          <div className="sys-apps">
+            {ctx.apps
+              .filter((a) => !ctx.prefs.hidden.includes(a.code))
+              .map((a) => {
+                const Icon = apps[a.icon] || LayoutGrid;
+                return (
+                  <a
+                    key={a.code}
+                    aria-label={a.name}
+                    title={a.name}
+                    href={a.href}
+                    className={"sys-color-" + a.icon}
+                  >
+                    <Icon size={18} />
+                  </a>
+                );
+              })}
+          </div>
+          <button
+            title="Thiết lập thanh công cụ"
+            aria-label="Thiết lập thanh công cụ"
+            onClick={() => open("tools")}
+          >
+            <Settings size={18} />
+          </button>
+        </>
+      )}
+      <button
+        title={collapsed ? "Mở rộng thanh công cụ" : "Thu nhỏ thanh công cụ"}
+        onClick={() => shrink(!collapsed)}
+      >
+        {collapsed ? <PanelRightOpen size={17} /> : <PanelRightClose size={17} />}
+      </button>
+    </aside>
+  );
+}
+function AppShell({ state, container }: { state: SystemState; container: HTMLElement | null }) {
+  const [prefs, save] = useState(() => preferences(state.who));
+  const [error, fail] = useState(false);
+  const [panel, open] = useState<Panel | null>(null);
+  const [dark, switchMode] = useState(() => {
+    try {
+      return themeName(localStorage.getItem(themeKey)) === "dark";
+    } catch {
+      return false;
+    }
+  });
+  const trigger = useRef<HTMLElement | null>(null);
+  const update = (patch: Partial<Preferences>) => {
+    const next = { ...prefs, ...patch };
+    save(next);
+    try {
+      localStorage.setItem(key(state.who), JSON.stringify(next));
+    } catch {
+      fail(true);
+    }
+  };
+  useEffect(() => {
+    function sync(e: StorageEvent) {
+      if (e.key === themeKey) switchMode(themeName(e.newValue) === "dark");
+      if (e.key === key(state.who)) save(preferences(state.who));
+    }
+    function help(e: KeyboardEvent) {
+      if (e.key === "F1" && !document.querySelector("dialog[open]")) {
+        e.preventDefault();
+        trigger.current = document.activeElement as HTMLElement;
+        open("help");
+      }
+    }
+    addEventListener("storage", sync);
+    addEventListener("keydown", help);
+    return () => {
+      removeEventListener("storage", sync);
+      removeEventListener("keydown", help);
+    };
+  }, [state.who]);
+  useEffect(() => {
+    document.body.classList.toggle("sys-dark", dark);
+  }, [dark]);
+  useEffect(() => {
+    document.body.classList.toggle("sys-mini", prefs.mini);
+  }, [prefs.mini]);
+  const toggle = () => {
+    switchMode(!dark);
+    try {
+      localStorage.setItem(themeKey, dark ? "light" : "dark");
+    } catch {
+      fail(true);
+    }
+  };
+  const order = appOrder(
+    state.apps.map((a) => a.code),
+    prefs.order,
+  );
+  const ctx = { state, prefs, update, apps: order.map((c) => state.apps.find((a) => a.code === c)!) };
+  const show = (p: Panel) => {
+    if (!panel) trigger.current = document.activeElement as HTMLElement;
+    open(p);
+  };
+  const close = () => {
+    open(null);
+    requestAnimationFrame(() => trigger.current?.focus());
+  };
+  return (
+    <>
+      <TopBar ctx={ctx} open={show} dark={dark} toggle={toggle} />
+      <div className="sys-left">
+        <Sidebar state={state} mini={prefs.mini} collapse={() => update({ mini: !prefs.mini })} />
+      </div>
+      <AppRail ctx={ctx} open={show} />
+      {panel && (
+        <Dialog key={panel} kind={panel} close={close}>
+          {panel === "menu" ? (
+            <>
+              <div className="sys-tabs">
+                {(["files", "assistant", "help", "tools", "launch"] as Panel[]).map((p) => (
+                  <button onClick={() => show(p)} key={p}>
+                    {panels[p]}
+                  </button>
+                ))}
+              </div>
+              <Sidebar state={state} />
+            </>
+          ) : (
+            <PanelContent kind={panel} close={close} ctx={ctx} />
+          )}
+          {error && <p role="alert">Tùy chọn chỉ áp dụng trong phiên hiện tại.</p>}
+        </Dialog>
+      )}
+      {container && createPortal(<UserDirectory state={state} />, container)}
+    </>
+  );
+}
+const root = createRoot(document.getElementById("vk-system")!);
+export function mount(state: SystemState) {
+  const heading = document.querySelector("#main h1");
+  const item = systemLinks.find((x) => x.to === state.path);
+  if (heading && item && !location.hash.startsWith("#app.")) heading.textContent = item.label;
+  root.render(
+    <AppShell key={state.who} state={state} container={document.getElementById("system-users")} />,
+  );
+}

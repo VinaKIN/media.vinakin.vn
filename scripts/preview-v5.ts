@@ -31,6 +31,14 @@ export function writeV5(file: string, html: string) {
   }).outputFiles[0].text;
   const source = read("modules/settings/preview/permissions.template.html");
   if (!source.includes("/* INSERT_CATALOG_RULES */")) throw Error("Thiếu vị trí ghép quy tắc Thiết lập");
-  const settings = source.replace("/* INSERT_CATALOG_RULES */", () => rules.replace(/<\/script/gi, "<\\/script"));
+  const view = buildSync({
+    entryPoints: ["modules/settings/preview/SystemShell.tsx"], bundle: true, jsx: "automatic",
+    platform: "browser", format: "iife", globalName: "SystemView", write: false, minify: true,
+    define: { "process.env.NODE_ENV": '"production"' },
+  }).outputFiles[0].text;
+  const settings = source
+    .replace("/* INSERT_CATALOG_RULES */", () => rules.replace(/<\/script/gi, "<\\/script"))
+    .replace("/* SYSTEM_VIEW */", () => view.replace(/<\/script/gi, "<\\/script"))
+    .replace("/* SYSTEM_CSS */", () => read("modules/settings/preview/system.css"));
   writeFileSync(join(out, "permissions.html"), assets(settings));
 }

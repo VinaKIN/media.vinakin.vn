@@ -394,9 +394,11 @@ function Workspace({
             {title}
           </h1>
           <div className="sc-actions">
-            {m.portable && (id === "overview" || id === "roles") && (
-              <a className="sc-primary" href={location.pathname.endsWith("/v5/settings.html") ? "permissions.html#3.2" : "v5/permissions.html#3.2"}>
-                <UsersRound size={17} /> Phân quyền ứng dụng V5.1
+            {(id === "overview" || id === "roles") && (
+              <a className="sc-primary" href={m.portable
+                ? (location.pathname.endsWith("/v5/settings.html") ? "" : "v5/") + "permissions.html#3.10"
+                : "/system/permission/access-control/user"}>
+                <UsersRound size={17} /> Hệ thống · Phân quyền
               </a>
             )}
             <span className="sc-flag">Dữ liệu mẫu</span>

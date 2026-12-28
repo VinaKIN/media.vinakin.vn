@@ -1,0 +1,864 @@
+/* Hệ thống VinaKIN */
+@font-face {
+  font-family: Arimo;
+  src: url("fonts/arimo/Arimo-wght.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+body {
+  --blue: #125ecb;
+  --ink: #152e4c;
+  --sub: #526883;
+  --line: #dae3f0;
+  --surface: #fff;
+  --paper: #f3f6fb;
+  --hover: #edf4ff;
+  --side: 222px;
+  --right: 54px;
+  --bar: 54px;
+  --shadow: 0 5px 20px #1835650a;
+  font:
+    14px/1.45 Arimo,
+    Arial,
+    sans-serif;
+  background: var(--paper);
+  padding: var(--bar) var(--right) 0 var(--side);
+}
+body.sys-mini {
+  --side: 58px;
+}
+body:has(.sys-shrunk) {
+  --right: 36px;
+}
+:focus-visible {
+  outline: 3px solid #348afb;
+  outline-offset: -2px;
+}
+body > main#main {
+  max-width: 1740px;
+  padding: 19px 21px 0;
+  margin: auto;
+  width: 100%;
+  min-width: 0;
+}
+body > footer {
+  font-size: 12px;
+  margin: 14px auto;
+  padding: 6px 20px 16px;
+  color: var(--sub);
+}
+footer a {
+  color: var(--blue);
+}
+#vk-system :is(button, a),
+#system-users button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 33px;
+  border: 1px solid transparent;
+  color: var(--ink);
+  text-decoration: none;
+  font: inherit;
+  background: none;
+  border-radius: 7px;
+  padding: 6px;
+  cursor: pointer;
+}
+#vk-system :is(button, a):hover,
+#system-users button:hover {
+  background: var(--hover);
+  color: var(--blue);
+}
+#vk-system button:disabled,
+#system-users button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#vk-system svg,
+#system-users svg {
+  flex-shrink: 0;
+}
+.sys-flex {
+  flex: 1;
+}
+#vk-system .sys-top {
+  z-index: 12;
+  position: fixed;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bar);
+  background: linear-gradient(105deg, #104799, #135eca 64%, #1053b2);
+  color: white;
+  padding: 0 16px;
+  box-shadow: 0 1px 6px #153b7517;
+}
+#vk-system .sys-top :is(button, a) {
+  position: relative;
+  color: white;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 9px;
+}
+#vk-system .sys-top :is(button, a):hover {
+  background: #ffffff25;
+}
+#vk-system .sys-top :focus-visible {
+  outline-color: white;
+}
+#vk-system .sys-top .sys-brand {
+  font-size: 17px;
+  font-weight: 700;
+  gap: 8px;
+  padding: 0 8px;
+}
+.sys-brand span {
+  display: inline-block;
+  background: white url("assets/logo/vinakin-logo.svg") center/23px no-repeat;
+  border-radius: 8px;
+  width: 31px;
+  height: 31px;
+}
+.sys-brand strong {
+  border-right: 1px solid #ffffff61;
+  padding-right: 16px;
+  margin-right: 7px;
+  letter-spacing: -0.5px;
+}
+.sys-sample {
+  color: #ecf6ff;
+  padding: 3px 8px;
+  border: 1px solid #ffffff52;
+  border-radius: 6px;
+  font-size: 12px;
+  margin-left: 4px;
+}
+#vk-system .sys-top .sys-avatar {
+  border-radius: 50%;
+  border: 1px solid #ffffff7d;
+  font-weight: 700;
+  margin-left: 6px;
+}
+.sys-top sup {
+  position: absolute;
+  right: -2px;
+  top: -3px;
+  background: #d91a43;
+  border: 1px solid white;
+  border-radius: 15px;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 1px 4px;
+}
+#vk-system button.sys-more {
+  display: none;
+}
+.sys-info {
+  margin-block: 12px;
+  padding: 10px 12px;
+  color: var(--sub);
+  background: var(--hover);
+  border-radius: 8px;
+}
+.sys-info progress {
+  display: block;
+  width: 100%;
+  height: 9px;
+  accent-color: var(--blue);
+  margin-top: 8px;
+}
+#vk-system .sys-left button.sys-collapse {
+  position: sticky;
+  bottom: -14px;
+  background: var(--surface);
+  padding-block: 13px;
+}
+@media (max-width: 1023px) {
+  #vk-system .sys-top button.sys-other {
+    display: none;
+  }
+}
+.sys-left,
+.sys-rail {
+  position: fixed;
+  z-index: 9;
+  top: var(--bar);
+  bottom: 0;
+  width: var(--side);
+  left: 0;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.sys-nav {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  gap: 3px;
+  padding: 14px 10px;
+  font-size: 13.5px;
+}
+#vk-system .sys-nav :is(a, .sys-collapse) {
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  min-height: 40px;
+  text-align: left;
+}
+#vk-system .sys-nav svg {
+  color: #657c99;
+}
+.sys-nav-label {
+  color: var(--sub);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin: 15px 10px 6px;
+}
+.sys-nav-item {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+#vk-system .sys-nav-item a {
+  flex: 1;
+  padding-right: 0;
+}
+#vk-system .sys-nav-item button {
+  padding: 3px;
+  min-width: 27px;
+  margin-right: 2px;
+}
+.sys-nav-item button:not([aria-expanded="true"]) svg {
+  transform: rotate(-90deg);
+}
+.sys-nav-item:hover,
+.sys-selected,
+#vk-system .sys-nav [aria-current="page"] {
+  background: var(--hover);
+}
+#vk-system .sys-nav .sys-selected :is(svg, a),
+#vk-system .sys-nav [aria-current="page"] {
+  color: var(--blue);
+  font-weight: bold;
+}
+.sys-sub {
+  margin: 4px 0 6px 19px;
+  border-left: 1px solid var(--line);
+  padding-left: 6px;
+}
+#vk-system .sys-sub a {
+  font-size: 13px;
+  min-height: 35px;
+  padding: 6px 9px;
+}
+.sys-mini .sys-left :is(span, .sys-nav-label) {
+  display: none;
+}
+.sys-mini .sys-left .sys-nav {
+  padding-inline: 7px;
+}
+#vk-system .sys-left .sys-collapse {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--sub);
+}
+.sys-rail {
+  left: auto;
+  right: 0;
+  width: var(--right);
+  border-inline: 1px solid var(--line) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 0;
+  gap: 9px;
+}
+.sys-apps {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+#vk-system .sys-apps a {
+  background: #1767ce;
+  color: white;
+  width: 32px;
+  min-height: 32px;
+  padding: 4px;
+  border-radius: 10px;
+  box-shadow: inset 0 -3px 5px #0b244012;
+}
+#vk-system .sys-apps a:hover {
+  filter: brightness(1.14);
+}
+#vk-system .sys-small .sys-apps a {
+  width: 26px;
+  min-height: 26px;
+  border-radius: 8px;
+}
+#vk-system .sys-apps .sys-color-1,
+#vk-system .sys-apps .sys-color-3 {
+  background: #b53173;
+}
+#vk-system .sys-apps .sys-color-2,
+#vk-system .sys-apps .sys-color-4 {
+  background: #c25715;
+}
+#vk-system .sys-apps .sys-color-8,
+#vk-system .sys-apps .sys-color-5 {
+  background: #6650c4;
+}
+#vk-system .sys-apps .sys-color-9 {
+  background: #058277;
+}
+#vk-system .sys-apps .sys-color-7 {
+  background: #36516c;
+}
+.sys-rail.sys-shrunk {
+  justify-content: flex-end;
+}
+#main h1 {
+  font-size: 23px;
+  letter-spacing: -0.4px;
+}
+#main h2 {
+  font-size: 17px;
+}
+#main .access .headbox {
+  margin-bottom: 10px;
+}
+#main .access .headbox .desc {
+  font-size: 13px;
+  color: var(--sub);
+}
+#main .access .switch {
+  background: none;
+  padding: 0;
+  gap: 8px;
+}
+#main .access .switch select {
+  height: 36px;
+  min-height: 36px;
+  font-size: 13px;
+}
+#main .access .tags,
+#main .tags {
+  display: flex;
+  gap: 12px;
+  flex-wrap: nowrap;
+  overflow: auto;
+  scrollbar-width: thin;
+  margin: 8px 0 16px;
+  border-bottom: 1px solid var(--line);
+  padding: 0;
+  scroll-padding: 8px;
+}
+#main .tags button {
+  font-size: 13px;
+  flex: none;
+  white-space: nowrap;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  padding: 9px 3px;
+  color: var(--sub);
+  border-bottom: 3px solid transparent;
+}
+#main .tags [aria-current] {
+  border-color: var(--blue);
+  font-weight: 700;
+  color: var(--blue);
+}
+#main .card,
+.su-box {
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+#system-users:empty:before {
+  content: "Đang tải danh sách…";
+}
+.su-box {
+  font-size: 13px;
+  overflow: hidden;
+}
+.su-controls,
+.su-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 13px 15px;
+}
+.su-controls select,
+.su-foot select,
+.su-search {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  min-height: 36px;
+  background: var(--surface);
+  padding: 5px 9px;
+  font-size: 13px;
+}
+.su-controls select {
+  min-width: 160px;
+}
+.su-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--sub);
+  width: min(340px, 100%);
+}
+.su-search:focus-within {
+  outline: 2px solid var(--blue);
+}
+#system-users .su-search input {
+  outline: 0;
+  border: none;
+  padding: 0 2px;
+  min-height: 22px;
+  width: 100%;
+  background: none;
+  color: var(--ink);
+}
+#system-users .su-add {
+  margin-left: auto;
+  color: white;
+  background: var(--blue);
+  font-weight: bold;
+  min-height: 36px;
+  padding: 6px 14px;
+}
+#system-users .su-add:hover {
+  filter: brightness(0.9);
+}
+.su-scroll {
+  max-height: max(255px, calc(100dvh - 344px));
+  overflow: auto;
+  scrollbar-width: thin;
+  border-block: 1px solid var(--line);
+}
+#system-users table {
+  width: 100%;
+  font-size: 13px;
+  border-spacing: 0;
+  border-collapse: separate;
+  white-space: nowrap;
+}
+#system-users :is(th, td) {
+  font-size: inherit;
+  min-width: unset;
+  padding: 8px 13px;
+  white-space: nowrap;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--surface);
+}
+#system-users th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
+  padding-block: 11px;
+}
+#system-users tr:hover td {
+  background: var(--hover);
+}
+#system-users :is(th, td):last-child {
+  position: sticky;
+  right: 0;
+  border-left: 1px solid var(--line);
+  box-shadow: -4px 0 8px #183d6509;
+  min-width: 135px;
+  text-align: center;
+}
+#system-users th:last-child {
+  z-index: 3;
+}
+#system-users td button {
+  padding: 4px;
+  color: var(--blue);
+  font-weight: 600;
+}
+#system-users .su-person {
+  padding: 0;
+  color: var(--ink);
+  gap: 9px;
+}
+#system-users .su-person span,
+.sys-id b {
+  border-radius: 50%;
+  background: #e4eeff;
+  color: #194eae;
+  width: 31px;
+  height: 31px;
+  display: grid;
+  place-items: center;
+  font-weight: bold;
+  font-size: 12px;
+}
+#system-users tr:nth-child(3n) .su-person span,
+.su-active {
+  background: #e3f6ee;
+  color: #006448;
+}
+#system-users tr:nth-child(3n + 1) .su-person span {
+  background: #eeeaff;
+  color: #5641a4;
+}
+.su-active,
+.su-locked {
+  font-size: 12px;
+  border-radius: 5px;
+  padding: 4px 7px;
+  font-weight: 600;
+}
+.su-locked {
+  background: #ffeaed;
+  color: #b52746;
+}
+#system-users .su-danger {
+  color: #b12a40;
+}
+.su-foot label {
+  margin-left: auto;
+}
+.su-foot select {
+  margin-left: 6px;
+}
+.su-foot > div {
+  display: flex;
+  gap: 2px;
+}
+.su-blank {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 56px 12px;
+  color: var(--sub);
+}
+#vk-system .sys-panel {
+  position: fixed;
+  inset: var(--bar) 8px auto auto;
+  margin: 8px 0 0;
+  width: min(420px, calc(100% - 16px));
+  height: auto;
+  max-height: calc(100dvh - var(--bar) - 18px);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0;
+  box-shadow: 0 14px 56px #081e462d;
+  overflow: auto;
+}
+#vk-system .sys-launch,
+#vk-system .sys-menu {
+  inset-inline: 8px auto;
+}
+.sys-panel::backdrop {
+  background: #0d234234;
+}
+.sys-title,
+.sys-line,
+.sys-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+.sys-title {
+  position: sticky;
+  top: 0;
+  padding: 12px 16px;
+  background: var(--surface);
+  justify-content: space-between;
+}
+.sys-title h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.sys-body {
+  padding: 14px 17px 20px;
+  overflow-wrap: anywhere;
+}
+.sys-body h3 {
+  margin: 12px 0 7px;
+  font-size: 15px;
+}
+.sys-body p,
+.sys-body small {
+  color: var(--sub);
+  display: block;
+  font-size: 13px;
+  margin: 7px 0;
+}
+.sys-body label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 0;
+}
+.sys-body input {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  accent-color: var(--blue);
+}
+.sys-body fieldset {
+  border: 1px solid var(--line);
+  margin: 10px 0;
+  border-radius: 9px;
+}
+.sys-line :is(label, div) {
+  flex: 1;
+}
+.sys-id b {
+  width: 42px;
+  height: 42px;
+  color: white;
+}
+.sys-links {
+  display: grid;
+  gap: 6px;
+}
+#vk-system .sys-links a {
+  justify-content: space-between;
+}
+#vk-system .sys-body a {
+  color: var(--blue);
+  text-align: left;
+}
+.sys-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0;
+}
+#vk-system .sys-tabs button,
+.sys-body > button {
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+#vk-system [aria-pressed="true"] {
+  background: var(--hover);
+  color: var(--blue);
+}
+.sys-dark {
+  --surface: #102847;
+  --paper: #0a1c34;
+  --sub: #b3c7df;
+  --ink: #edf4ff;
+  --line: #2d4c70;
+  --hover: #1c3c64;
+  --blue: #73c4ff;
+  --tint: #173960;
+  color-scheme: dark;
+  color: var(--ink);
+}
+.sys-dark #vk-system .sys-top {
+  background: #102b50;
+}
+.sys-dark
+  :is(#main, #drawer)
+  :is(
+    .card,
+    select,
+    textarea,
+    input,
+    button:where(:not(.primary)),
+    .acCards tr,
+    .intro,
+    th,
+    td,
+    .vgo,
+    .tools,
+    .vfilter,
+    .step,
+    .row,
+    .pad,
+    .content,
+    .line,
+    .panel,
+    .fields,
+    .vhead,
+    .vlevels,
+    .box
+  ),
+.sys-dark #drawer {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.sys-dark :is(#main, #drawer) :is(.muted, .sub, small, .desc, h1, h2, h3, label, p, b, strong, .name) {
+  color: var(--ink);
+}
+.sys-dark #main #system-users .su-add {
+  background: #1968cf;
+}
+.sys-dark #main #system-users .su-danger {
+  color: #ff9cab;
+}
+.sys-dark #main .tags button {
+  background: none;
+  color: var(--sub);
+}
+.sys-dark #main .tags [aria-current] {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+.sys-dark #main .tags button:not([aria-current]) {
+  border-color: transparent;
+}
+.sys-dark #main #system-users td button {
+  border: none;
+  background: none;
+}
+.sys-dark #main #system-users td button:hover {
+  background: var(--hover);
+}
+@media (max-width: 1100px) {
+  body {
+    --side: 206px;
+  }
+  .sys-nav {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 1023px) {
+  body,
+  body.sys-mini {
+    --side: 0px;
+  }
+  .sys-left {
+    display: none;
+  }
+  #vk-system button.sys-more {
+    display: inline-flex;
+  }
+  body > main#main {
+    padding: 14px 12px 0;
+  }
+}
+@media (max-width: 759px) {
+  body,
+  body:has(.sys-shrunk) {
+    --right: 0px;
+    --bar: 52px;
+  }
+  .sys-rail,
+  .sys-sample,
+  #vk-system
+    .sys-top
+    :is(
+      .sys-btn-tools,
+      .sys-btn-assistant,
+      .sys-btn-files,
+      .sys-btn-help,
+      .sys-brand strong,
+      .sys-brand svg
+    ) {
+    display: none;
+  }
+  #vk-system .sys-top {
+    padding: 0 8px;
+    gap: 0;
+  }
+  #vk-system .sys-top .sys-brand {
+    padding: 0 4px;
+    font-size: 15px;
+    gap: 6px;
+  }
+  #vk-system .sys-top button {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  #vk-system .sys-top .sys-avatar {
+    margin-left: 2px;
+    min-width: 34px;
+    min-height: 34px;
+  }
+  #main h1 {
+    font-size: 21px;
+  }
+  #main .access .headbox .desc {
+    display: none;
+  }
+  #main .access .switch {
+    margin: 0;
+  }
+  #main .access .tags,
+  #main .tags {
+    margin: 5px 0 10px;
+    gap: 14px;
+    scrollbar-width: none;
+  }
+  .su-search {
+    width: 100%;
+    min-height: 40px;
+  }
+  .su-controls,
+  .su-foot {
+    padding: 10px;
+    gap: 6px;
+  }
+  .su-controls select {
+    min-width: 0;
+    width: 46%;
+  }
+  .su-controls select,
+  .su-foot select,
+  #system-users button {
+    min-height: 40px;
+  }
+  #system-users :is(td, th) {
+    padding: 6px 9px;
+  }
+  #system-users :is(th, td):last-child {
+    min-width: 94px;
+  }
+  #system-users td:last-child button:has(svg) {
+    font-size: 0;
+    gap: 0;
+    min-width: 38px;
+  }
+  .su-foot label {
+    margin-left: auto;
+  }
+  .su-foot > div {
+    margin-left: auto;
+  }
+  .su-scroll {
+    max-height: 54dvh;
+  }
+  #system-users .su-foot button {
+    width: 38px;
+  }
+  #vk-system .sys-body button {
+    min-height: 40px;
+  }
+}
+@media print {
+  #vk-system {
+    display: none;
+  }
+  body {
+    padding: 0;
+  }
+}
