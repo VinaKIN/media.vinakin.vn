@@ -27,7 +27,7 @@ export const apps = [
     id: "marketing",
     label: "CRM Marketing",
     file: "marketing-v10.html",
-    path: "/index.html",
+    path: "/marketing-v10.html",
     color: "#d43d78",
   },
   {

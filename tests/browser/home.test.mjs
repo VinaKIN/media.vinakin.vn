@@ -11,7 +11,7 @@ import test from "node:test";
 import { pathToFileURL } from "node:url";
 
 // Hồ sơ tạm, trang tĩnh, không truy cập dịch vụ ngoài. Node 24+ có sẵn WebSocket.
-test("VinaKIN HOME, hồ sơ và chat nhanh", { timeout: 360000 }, async (t) => {
+test("Bàn Làm Việc, hồ sơ, Lương và Chat", { timeout: 360000 }, async (t) => {
   const program =
     process.env.CHROME_BIN ||
     [
@@ -404,10 +404,18 @@ test("VinaKIN HOME, hồ sơ và chat nhanh", { timeout: 360000 }, async (t) => 
       })),
     );
     await fits();
-    // PayrollPreview deliberately sets showDock={false} on the pay screen.
     if (name === "payroll") {
-      await ready(".vk-pay-surface");
-      await ready(".vk-switch");
+      await ready(".rk-main .rk-title h1");
+      assert.equal(
+        await read(() =>
+          document.querySelector(".rk-title h1").innerText.trim(),
+        ),
+        "Kỳ lương",
+      );
+      assert.equal(
+        await read(() => !!document.querySelector(".vk-pay-surface")),
+        false,
+      );
     }
     if (name === "chat" || name === "payroll") {
       assert.equal(
@@ -422,7 +430,24 @@ test("VinaKIN HOME, hồ sơ và chat nhanh", { timeout: 360000 }, async (t) => 
     }
     console.log("Đạt", name);
   }
+  // The separate payroll tour remains accessible without a floating chat.
+  await open("payroll", "?tour=76");
+  await ready(".vk-pay-surface");
+  assert.equal(
+    await read(() => document.querySelectorAll(".rk-main, .vh-ball").length),
+    0,
+  );
+  await fits();
   await width(390);
+  await open("payroll");
+  await ready(".rk-main .rk-title h1");
+  await fits();
+  await click(".vk-switch");
+  const chatLink = '#vk-picker a[data-app="chat"]';
+  await ready(chatLink);
+  await click(chatLink);
+  await ready(".vc-app");
+  await fits();
   await open("index");
   await click(".vn-more");
   const gear = '.vn-panel a[href="settings.html"]';
@@ -436,19 +461,31 @@ test("VinaKIN HOME, hồ sơ và chat nhanh", { timeout: 360000 }, async (t) => 
   );
   await click(gear);
   await until(() => location.pathname.endsWith("/settings.html"));
-  await ready(".vh-ball");
+  await ready(".vk-switch");
+  await ready(".sc-main");
+  const floatingChat = () => !!document.querySelector(".vh-ball")?.offsetWidth;
+  assert.equal(await read(floatingChat), false);
+  await fits();
   await open("home");
   await fits();
   await snap("07-Mobile");
   await click(".vh-top [aria-label='Đổi giao diện']");
+  assert.equal(await read(floatingChat), false);
+  await click(".vh-apps a[href='chat.html']");
+  await ready(".vc-app");
+  await fits();
+  await snap("08-Mobile-chat");
+  await click(".vk-switch");
+  await ready(".vh-home-link");
+  await click(".vh-home-link");
+  await ready(".vh-apps");
+  await snap("09-Toi");
+  await width(768);
+  await ready(".vh-ball");
   await click(".vh-ball");
   await ready(".vh-window");
   await fits();
-  await snap("08-Mobile-chat");
   await click(minimize);
-  await snap("09-Toi");
-  await width(768);
-  await fits();
   await width(1280);
   await fits();
   await snap("10-Desktop-toi");

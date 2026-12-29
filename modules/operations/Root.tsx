@@ -24,7 +24,7 @@ import { LauncherMenu } from "../../components/crm/Launcher";
 import { sellers } from "../settings/logic/territories";
 import { titles, role as roles, type Role } from "./logic/control";
 import { useHash, useOperations } from "./state";
-import { chosen, remember } from "../settings/logic/preview-identity";
+import { previewChoice, remember, rememberDeputy } from "../settings/logic/preview-identity";
 import { Grants, Tasks } from "./Access";
 import { Accounting } from "./Accounting";
 import { Directory, Profile, Alerts, History, MapPanel } from "./Overview";
@@ -57,8 +57,7 @@ const nav = [
 export function SettingsRoot({ portable = false }: { portable?: boolean }) {
   const hash = useHash();
   const demo = useDemoRole(false);
-  if (hash === "links" || !nav.some(([key]) => key === hash))
-    return <Center portable={portable} />;
+  const center = hash === "links" || !nav.some(([key]) => key === hash);
   if (demo === "dealer")
     return (
       <main className="shell sc op">
@@ -71,11 +70,13 @@ export function SettingsRoot({ portable = false }: { portable?: boolean }) {
     );
   let actor;
   try {
-    actor = chosen(sessionStorage)?.actor ?? demo;
+    actor = previewChoice(sessionStorage)?.actor ?? demo;
   } catch {
     actor = null;
   }
-  if (!actor || !roles.safeParse(actor).success)
+  if (center && actor !== "deputy") return <Center portable={portable} />;
+  const parsed = roles.safeParse(actor);
+  if (!parsed.success)
     return (
       <main className="shell sc">
         <article role="alert">
@@ -87,7 +88,7 @@ export function SettingsRoot({ portable = false }: { portable?: boolean }) {
   return (
     <Operations
       key={actor}
-      demo={actor as Role}
+      demo={parsed.data}
       portable={portable}
       hash={hash}
     />
@@ -209,7 +210,13 @@ function Operations({
               value={role}
               onChange={(e) => {
                 const who = roles.parse(e.target.value);
-                if (who !== "deputy") remember(sessionStorage, who);
+                try {
+                  if (who === "deputy") rememberDeputy(sessionStorage);
+                  else remember(sessionStorage, who);
+                } catch {
+                  say("Không lưu được vai trò thử. Vui lòng kiểm tra quyền lưu của trình duyệt.");
+                  return;
+                }
                 choose(who);
                 say("");
                 pick(0);

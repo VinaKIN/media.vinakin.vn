@@ -20,6 +20,7 @@ import {
 import { attachLauncher } from "./launcher-behavior";
 import { PreviewDock } from "../../modules/hub/Dock";
 import { PageStudio } from "../../shared/shell/PageStudio";
+import { marketingEntry, canOpenMarketingPreview } from "../../shared/shell/marketing-entry";
 
 export function LauncherButton() {
   return (
@@ -51,6 +52,7 @@ export function LauncherButton() {
 export function LauncherMenu({
   home = false,
   marketing = false,
+  marketingV10 = false,
   portable = false,
   light = false,
   chat = false,
@@ -61,6 +63,7 @@ export function LauncherMenu({
   showDock = true,
 }: {
   marketing?: boolean;
+  marketingV10?: boolean;
   home?: boolean;
   portable?: boolean;
   light?: boolean;
@@ -73,14 +76,15 @@ export function LauncherMenu({
 }) {
   const homeHref = portable ? "home.html" : "/home";
   const workflowHref = portable ? "workflow.html" : "/workflow";
+  const v10 = canOpenMarketingPreview(portable, previews);
   const main = [
     {
       id: "marketing",
       label: "CRM Marketing",
       info: "Nội dung và chiến dịch",
       Icon: Megaphone,
-      href: portable ? "index.html" : "/index.html",
-      current: marketing,
+      href: marketingEntry(portable, previews),
+      current: marketing && (!v10 || marketingV10),
     },
     {
       id: "business",
@@ -273,6 +277,15 @@ export function LauncherMenu({
             <FolderKanban size={16} aria-hidden /> Hồ sơ công trình
           </a>
         </section>
+      )}
+      {v10 && (
+        <a
+          className="vk-legacy-marketing"
+          href={portable ? "index.html" : "/index.html"}
+          aria-current={marketing && !marketingV10 ? "true" : undefined}
+        >
+          <Megaphone size={16} aria-hidden /> Marketing cũ
+        </a>
       )}
       <span className="vk-note" role="status" aria-live="polite"></span>
     </div>

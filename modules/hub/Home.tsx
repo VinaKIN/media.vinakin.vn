@@ -28,6 +28,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { LauncherButton, LauncherMenu } from "../../components/crm/Launcher";
+import { marketingEntry } from "../../shared/shell/marketing-entry";
 import { useTheme } from "../../components/crm/Appearance";
 import { setDemoRole } from "../../components/crm/useGroup";
 import { titles } from "../../lib/group/model";
@@ -40,8 +41,8 @@ import { norm } from "../../lib/crm/relations";
 export const apps = [
   {
     label: "CRM Marketing",
-    file: "index",
-    path: "/index.html",
+    file: "marketing-v10",
+    path: "/marketing-v10.html",
     Icon: Megaphone,
     tone: "#8754dc",
   },
@@ -237,18 +238,13 @@ function Screen({
             <button className="vh-glass" onClick={() => openDock("Việc")}>
               Việc của tôi <ArrowRight />
             </button>
-            {portable && typeof window !== "undefined" && !Reflect.get(window, "vkV5") && (
-              <a className="vh-glass" href="marketing-v10.html#dashboard" style={{textDecoration:"none"}}>
-                <Megaphone /> Marketing V10
-              </a>
-            )}
           </div>
         </section>
         <nav className="vh-apps" aria-label="Ứng dụng của tôi">
           {apps.map(({ file, Icon, tone, label, path }) => (
             <a
               key={file}
-              href={portable ? file + ".html" : path}
+              href={file === "marketing-v10" ? marketingEntry(portable) : portable ? file + ".html" : path}
               onClick={(e) => {
                 if (file === "chat" && !h.syncPerson()) e.preventDefault();
               }}

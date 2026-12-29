@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 
 test(
-  "Một linh vật, đổi hội thoại, giữ nháp và tra hồ sơ trên bốn cỡ màn hình",
+  "Chat theo cỡ màn hình, đổi hội thoại, giữ nháp và tra hồ sơ",
   { timeout: 180000 },
   async (t) => {
     const bin =
@@ -164,7 +164,7 @@ test(
         (name) =>
           location.pathname.endsWith(name + ".html") &&
           document.readyState === "complete" &&
-          !!document.querySelector(".vh-ball"),
+          !!document.querySelector(".vk-switch")?.offsetWidth,
         file,
       );
       await sleep(280);
@@ -230,37 +230,58 @@ test(
       () => !!document.querySelector('.vh-records a[href*="KH-104"]'),
     );
     await press(minimize);
-    await width(768);
-    assert.ok((await read(visible)).length >= 2);
-    await width(390);
-    const small = await read(visible);
-    assert.ok(small.length >= 2);
-    assert.ok(
-      await read(() => {
-        const head = document.querySelector(".vh-head").getBoundingClientRect();
-        const ball = document.querySelector(".vh-ball").getBoundingClientRect();
-        return head.top >= ball.top && head.bottom <= ball.bottom;
-      }),
-      "Gom avatar thành hàng ngang để chừa chỗ cho tiến trình khách hàng",
-    );
-    await shot("14-Avatar-mobile");
-    await press(head(small[0]));
+    await width(1200);
+    const desktop = await read(visible);
+    assert.ok(desktop.length >= 2);
+    await press(head(desktop[0]));
     await until(() => !!document.querySelector(".vh-compose textarea"));
-    await press(head(small[1]));
-    await shot("15-Chat-mobile");
-    assert.equal(
-      await read(() => document.documentElement.scrollWidth <= innerWidth),
-      true,
-    );
+    await press(head(desktop[1]));
+    const fits = () => document.documentElement.scrollWidth <= innerWidth;
+    assert.ok(await read(fits));
     await press(minimize);
+    // Tablet keeps one compact launcher. Phone uses the app picker instead.
+    const buttons = () =>
+      [...document.querySelectorAll(".vh-ball")]
+        .filter((el) => el.offsetWidth && el.offsetHeight)
+        .map((el) => [el.offsetWidth, el.offsetHeight]);
+    for (const w of [1199, 768]) {
+      await width(w);
+      assert.deepEqual(await read(visible), [], String(w));
+      assert.deepEqual(await read(buttons), [[44, 44]], String(w));
+      assert.ok(await read(fits));
+    }
+    await shot("14-Chat-tablet");
     await press(".vh-ball");
     await press('.vh-window nav button[aria-label="Hồ sơ"]');
+    await until(
+      () => !!document.querySelector('.vh-records a[href*="KH-108"]')?.offsetWidth,
+    );
+    // A window opened deliberately stays usable when the viewport narrows.
+    for (const w of [767, 390]) {
+      await width(w);
+      assert.deepEqual(await read(visible), [], String(w));
+      assert.deepEqual(await read(buttons), [], String(w));
+      assert.ok(await read(() => !!document.querySelector(".vh-window")?.offsetWidth));
+      assert.ok(await read(fits));
+    }
     await press('.vh-records a[href*="KH-108"]');
     await until(
       () =>
         location.hash.includes("view=KH-108") &&
         !document.querySelector(".vh-window"),
     );
+    assert.deepEqual(await read(buttons), []);
+    await press(".vk-switch");
+    const chat = '#vk-picker a[data-app="chat"]';
+    await until((s) => !!document.querySelector(s)?.offsetWidth, chat);
+    await press(chat);
+    await until(
+      () =>
+        location.pathname.endsWith("/chat.html") &&
+        !!document.querySelector(".vc-app")?.offsetWidth,
+    );
+    assert.ok(await read(fits));
+    await shot("15-Chat-mobile");
     await width(1280);
     for (const file of [
       "business",
@@ -282,7 +303,15 @@ test(
           await press(".welx");
         }
       }
-      await until(() => !!document.querySelector(".vh-ball")?.offsetWidth);
+      if (file === "payroll") {
+        await until(() => !!document.querySelector(".rk-main")?.offsetWidth);
+        assert.equal(
+          await read(() => !!document.querySelector(".vh-ball")),
+          false,
+        );
+      } else {
+        await until(() => !!document.querySelector(".vh-ball")?.offsetWidth);
+      }
       const mascots = await read(() =>
         [
           ...document.querySelectorAll(
@@ -292,7 +321,7 @@ test(
           .filter((el) => el.offsetWidth && el.offsetHeight)
           .map((el) => el.className),
       );
-      assert.deepEqual(mascots, ["vh-ball"], file);
+      assert.deepEqual(mascots, file === "payroll" ? [] : ["vh-ball"], file);
     }
     assert.deepEqual(errors, []);
   },

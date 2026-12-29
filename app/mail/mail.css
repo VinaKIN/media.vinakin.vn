@@ -1126,6 +1126,8 @@
   .vm .vm-letter .vm-star {
     grid-column: 3;
     grid-row: 2;
+    /* The read button spans the time column. Keep this grid cell tappable. */
+    z-index: 1;
   }
   .vm .vm-read {
     grid-row: 1/3;

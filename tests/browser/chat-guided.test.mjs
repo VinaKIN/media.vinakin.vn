@@ -179,10 +179,18 @@ test(
     };
     const compose = ".vh-compose textarea",
       submit = ".vh-compose .vh-primary";
-    await width(390);
+    // Open with a visible launcher, then exercise the existing window on a phone.
+    const openCompactChat = async () => {
+      await width(768);
+      await press(".vh-ball");
+      await width(390);
+    };
+    await width(1280);
     await send("Page.navigate", { url: home });
     await until(() => !!document.querySelector(".vh-head"));
     await press('.vh-head[data-room="nhom-kinh-doanh"]');
+    await width(390);
+    assert.equal(await read(() => document.querySelector(".vh-ball")?.offsetWidth), 0);
     await press(".vq-ask");
     await press(".vq-guide .vh-line");
     await check(
@@ -213,7 +221,7 @@ test(
         !document.querySelector(".vq-guide"),
     );
     if (!(await read(() => !!document.querySelector(".vh-window"))))
-      await press(".vh-ball");
+      await openCompactChat();
     await input(compose, "Giữ câu này. @AI Tóm tắt");
     await press(submit);
     await press('[aria-label="Đóng trợ lý"]');
@@ -307,7 +315,7 @@ test(
         location.hash.includes("KH-108") &&
         !document.querySelector(".vh-window"),
     );
-    await press(".vh-ball");
+    await openCompactChat();
     await press(".vh-window nav button:last-child");
     await press(".vg-history details:nth-of-type(2)>summary");
     await shot("M11-Khach");
@@ -323,8 +331,7 @@ test(
         location.pathname.endsWith("home.html") &&
         !!document.querySelector(".vh-head"),
     );
-    await width(390);
-    await press(".vh-ball");
+    await openCompactChat();
     await shot("M9-Hop-thu");
     await press(".vg-help");
     await shot("M9-Huong-dan");
@@ -403,7 +410,7 @@ test(
       s.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await sleep(300);
-    await press(".vh-ball");
+    await openCompactChat();
     await press(".vq-priority");
     await clickText(".vh-follow .vq-chips button", "Bàn giao");
     await shot("M13-Cho-nhan");

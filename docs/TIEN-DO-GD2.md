@@ -1,11 +1,24 @@
 # Nhân sự và Chấm công
 
+## Chuyển ứng dụng từ Bàn Làm Việc · 29/12/2026
+
+- Trên trang xem thử, ô CRM Marketing, mục ứng dụng và mục đã ghim mở `marketing-v10.html`. Chọn **Marketing cũ** để tra cứu `index.html`. Hai trang vẫn lưu riêng, chuyển trang không sao chép hay ghi đè dữ liệu. Giữ trang mô phỏng quyền V5 trong phạm vi riêng.
+- Kiểm tra từ Bàn Làm Việc sang V10, quay về bản cũ rồi mở lại V10 từ menu chín ô. Trên bản cũ, thử mở Chat nhanh và trợ lý riêng. Trên Mail điện thoại, bấm sao không được mở thư hoặc đánh dấu đã đọc.
+- Trong Thiết lập, rời trang Phân quyền bằng vai trò thử Phó Giám đốc, sang Khách hàng rồi tải lại. Phải giữ vai trò vừa chọn và không có mục Tài chính. Lựa chọn này chỉ áp dụng trên bản thử Vận hành.
+- Sau `npm run preview:static`, chạy `node --test --test-concurrency=1 tests/browser/suite-transitions.test.mjs tests/browser/chat-guided.test.mjs tests/browser/operations.test.mjs` với Chrome và Playwright. Dùng bộ dữ liệu giả định.
+
 ## Bàn Làm Việc và vùng Chat nhanh · 29/12/2026
 
 - Giữ đường dẫn `home.html` và `/home`. Tên mới là **Bàn Làm Việc** trên thanh đầu, tiêu đề trình duyệt và đường dẫn về trang này. Tên bàn làm việc riêng trong CRM Kinh doanh giữ nguyên.
 - Lỗi ở máy tính từ 1200 px. Khoảng trống 80 px cho Chat từng thu hẹp toàn bộ trang và làm lộ nền sáng. Nay phần nội dung chừa chỗ bên trong, thanh đầu và nền trải hết chiều rộng trên Bàn Làm Việc, Chấm công, Nhân sự, Workflow và Thiết lập. Khi đổi bên Chat, nội dung Bàn Làm Việc vẫn căn giữa.
 - Hình robot trên nền thành phố là ảnh trang trí lấy từ bộ mascot của VinaKIN, đóng gói WebP tại `assets/welcome/vk-greeting.webp`. Hình và Chat là hai thành phần riêng. Giữ Trợ giúp, Chat, quyền, dữ liệu cũ và quy tắc tính số liệu.
 - Sau `npm run preview:static`, chạy `node --test tests/browser/page-edges.test.mjs` với Chrome. Kiểm tra thêm menu chín ô trên điện thoại, đổi sáng/tối, chuyển ứng dụng và quay về Bàn Làm Việc. Bản thử chỉ dùng dữ liệu giả định.
+
+### Kiểm tra Lương và Chat theo giao diện mới
+
+- Sau khi xuất bản tĩnh, chạy `node --test --test-concurrency=1 tests/browser/home.test.mjs tests/browser/chat-heads.test.mjs`. Dùng hồ sơ Chrome tạm và dữ liệu mẫu.
+- Mở `payroll.html` để kiểm tra **Kỳ lương**. Mở riêng `payroll.html?tour=76` để kiểm tra bản tham quan. Cả hai đều ẩn Chat nổi. Trên điện thoại, mở VINAKIN CHAT qua menu chín ô của trang Lương.
+- Kiểm tra đổi nhóm và giữ nháp trên máy tính. Ở chiều rộng 1.199 và 768 px chỉ hiện một nút Chat 44 × 44 px. Khi thu về 767 và 390 px, nút nổi biến mất, cửa sổ đã mở vẫn cho phép bấm vào hồ sơ. Kiểm tra thêm đường vào Chat từ Bàn Làm Việc và quay về qua menu chín ô.
 
 ## Bốn phần thực hành trên trang mẫu · 29/12/2026
 

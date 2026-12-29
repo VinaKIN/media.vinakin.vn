@@ -106,7 +106,7 @@ export function MarketingHeader({
           }
         />
       </header>
-      <LauncherMenu portable marketing light={light} showDock={false} />
+      <LauncherMenu portable marketing marketingV10 light={light} showDock={false} />
     </>
   );
 }

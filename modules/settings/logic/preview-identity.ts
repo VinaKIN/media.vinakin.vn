@@ -25,12 +25,18 @@ export function fromAccount(id: string, base: string): Choice {
   return { actor, id };
 }
 
-export function chosen(storage: Pick<Storage, "getItem">): Choice | null {
+// The operations preview offers a deputy role without a system account.
+// Keep it scoped to that preview and never restore the previous director.
+export function previewChoice(
+  storage: Pick<Storage, "getItem">,
+): Choice | { actor: "deputy" } | null {
   const raw = storage.getItem(key);
   const crm = storage.getItem(group);
   if (crm === "dealer") throw Error("Đại lý không có quyền vào Thiết lập.");
   if (raw) {
     const val = JSON.parse(raw);
+    if (val?.actor === "deputy" && val.scope === "operations" && val.crm === crm)
+      return { actor: "deputy" };
     if (
       !val ||
       !Object.hasOwn(accounts, val.actor) ||
@@ -44,6 +50,19 @@ export function chosen(storage: Pick<Storage, "getItem">): Choice | null {
   if (crm !== "sale" && crm !== "manager" && crm !== "director")
     throw Error("Vai trò chưa được xác định.");
   return { actor: crm, id: accounts[crm][0] };
+}
+
+export function chosen(storage: Pick<Storage, "getItem">): Choice | null {
+  const choice = previewChoice(storage);
+  if (choice?.actor === "deputy")
+    throw Error("Vai trò này chỉ dùng trong Vận hành.");
+  return choice;
+}
+
+export function rememberDeputy(storage: Pick<Storage, "getItem" | "setItem">) {
+  const crm = storage.getItem(group);
+  if (crm === "dealer") throw Error("Đại lý không có quyền vào Thiết lập.");
+  storage.setItem(key, JSON.stringify({ actor: "deputy", scope: "operations", crm }));
 }
 
 export function remember(

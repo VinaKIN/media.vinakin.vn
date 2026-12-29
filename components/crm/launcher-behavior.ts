@@ -68,6 +68,7 @@ export function attachLauncher(root: HTMLDivElement | null) {
   const groups = Array.from(
     picker.querySelectorAll<HTMLElement>(".vk-app-group"),
   );
+  const legacy = picker.querySelector<HTMLAnchorElement>(".vk-legacy-marketing");
   const ids = [...apps.keys()];
   const customizable = picker.dataset.layout==="preview";
   const manage=query<HTMLButtonElement>(".vk-manage-page");
@@ -265,6 +266,10 @@ export function attachLauncher(root: HTMLDivElement | null) {
       if(row)row.hidden=app.hidden;
       if (!app.hidden) found++;
     }
+    if (legacy) {
+      legacy.hidden = excluded.has("marketing") || (!!term && !searchApp(legacy.textContent ?? "").includes(term));
+      if (term && !legacy.hidden) found++;
+    }
     for (const group of groups)
       group.hidden = !group.querySelector(".vk-app:not([hidden])");
     favorites.hidden = !!term && !editing;
@@ -414,7 +419,8 @@ export function attachLauncher(root: HTMLDivElement | null) {
         const first=groups.find(g=>!g.hidden);
         const match=Array.from(first?.querySelectorAll<HTMLElement>(".vk-app:not([hidden])")??[])
           .sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top)[0];
-        (match??tables?.querySelector<HTMLElement>("a:not([hidden])"))?.click();
+        const fallback = legacy && !legacy.hidden ? legacy : null;
+        (match ?? fallback ?? tables?.querySelector<HTMLElement>("a:not([hidden])"))?.click();
       }
       const id = closest(event, ".vk-favorite-app")?.dataset.app;
       if (editing && id && ["ArrowLeft", "ArrowRight"].includes(event.key)) {

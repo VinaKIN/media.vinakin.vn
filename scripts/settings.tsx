@@ -1,11 +1,11 @@
 import { createRoot } from "react-dom/client";
 import { SettingsRoot as Center } from "../modules/operations/Root";
-import { chosen, remember } from "../modules/settings/logic/preview-identity";
+import { previewChoice, remember } from "../modules/settings/logic/preview-identity";
 
 const root = createRoot(document.getElementById("root")!);
 try {
   // Only the static preview starts with a sample identity.
-  if (!chosen(sessionStorage)) remember(sessionStorage, "director");
+  if (!previewChoice(sessionStorage)) remember(sessionStorage, "director");
   root.render(<Center portable />);
 } catch {
   root.render(

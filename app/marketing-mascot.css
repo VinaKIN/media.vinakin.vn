@@ -1,4 +1,9 @@
 /* Marketing keeps its own calendar, menus and authentication. */
+@media screen and (min-width:1200px) {
+  body:has(.vh-marketing:not(.vh-left)) .vkaiw:not(.open) {
+    right: 96px;
+  }
+}
 .vn-marketing #greetZ[data-vk-cover] {isolation:isolate;position:relative;padding-right:202px;min-height:164px}
 .vn-marketing #greetZ[data-vk-cover] img.gm {position:absolute;right:42px;top:50%;transform:translateY(-50%);width:151px;height:94%;object-fit:contain;pointer-events:none}
 .vn-marketing #greetZ[data-vk-cover] .vk-character-toggle {

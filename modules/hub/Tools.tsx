@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { marketingEntry } from "../../shared/shell/marketing-entry";
 import {
   ArrowUpRight,
   CheckCircle,
@@ -442,7 +443,7 @@ function Channels({ h, open, initial }: Pick<Props, "h" | "open" | "initial">) {
           <ChannelSample key={channel} channel={channel} h={h} />
           <a
             className="vh-line"
-            href={h.portable ? "index.html" : "/index.html"}
+            href={marketingEntry(h.portable)}
           >
             CRM Marketing <ArrowUpRight />
           </a>
