@@ -134,19 +134,47 @@ export function buckets(
   return groups;
 }
 
-export function profile(db: DB, c: Row, selected?: Row) {
-  const d = selected && customerDeals(db, c).find((v) => v.id === selected.id);
+type Progress = { labels: string[]; at: number };
+export type JourneyProfile = {
+  sale: Progress;
+  buyer: Progress;
+  marketing: Progress;
+  link: Row | undefined;
+  orders: Row[];
+  sent: Row[];
+  quotes: Row[];
+  orderHistory: Row[];
+  activities: Row[];
+};
+
+export function profile(db: DB, customer: Row, selected?: Row): JourneyProfile {
+  const c = db[customer.id];
+  const d =
+    selected && c && customerDeals(db, c).find((v) => v.id === selected.id);
+  // A stale deal must never fall back to unrelated orders of the same buyer.
+  if (c?.kind !== "customer" || (selected && !d)) {
+    return {
+      sale: { labels: dealLabels, at: -1 },
+      buyer: { labels: buyerLabels, at: -1 },
+      marketing: { labels: marketingLabels, at: -1 },
+      link: undefined,
+      orders: [],
+      sent: [],
+      quotes: [],
+      orderHistory: [],
+      activities: [],
+    };
+  }
   const link = relatedLeads(db, c, d)[0];
   const route = customerPath(db, c, d);
   const linked = (r: Row) => (d ? r.deal === d.id : !r.deal);
-  const orders = recordsOf(db, c, "order").filter(
-    (o) => linked(o) && confirmed(o),
-  );
-  const sent = recordsOf(db, c, "quote").filter((q) => linked(q) && !!q.sent);
+  const orderHistory = recordsOf(db, c, "order").filter(linked);
+  const orders = orderHistory.filter(confirmed);
+  const quotes = recordsOf(db, c, "quote").filter(linked);
+  const sent = quotes.filter((q) => !!q.sent);
   const delivered = orders.filter((o) => o.status === "Đã giao");
-  const done = recordsOf(db, c, "activity").filter(
-    (a) => linked(a) && a.status === "Hoàn thành",
-  );
+  const activities = recordsOf(db, c, "activity").filter(linked);
+  const done = activities.filter((a) => a.status === "Hoàn thành");
   const care = delivered.some((o) =>
     ["care", "warranty"].some((k) =>
       list(db, k === "care" ? "care" : "warranty").some(
@@ -154,7 +182,16 @@ export function profile(db: DB, c: Row, selected?: Row) {
       ),
     ),
   );
-  const agreed = sent.some((q) => q.status === "Đồng ý");
+  const agreed = sent.some(
+    (q) =>
+      q.status === "Đồng ý" &&
+      !sent.some(
+        (other) =>
+          !!q.series &&
+          other.series === q.series &&
+          (other.version ?? 1) > (q.version ?? 1),
+      ),
+  );
   const step = d?.step ?? 1;
   const buyer = delivered.length
     ? care
@@ -170,13 +207,13 @@ export function profile(db: DB, c: Row, selected?: Row) {
   let at = d ? step - 1 : -1;
   if (route === dealerLabels) {
     at =
-      delivered.length === orders.length && delivered.length
+      delivered.length > 0 && delivered.length === orders.length
         ? 5
         : orders.length
           ? 4
-          : sent.length || step >= 8
+          : orderHistory.some((o) => o.status !== "Đã hủy") || agreed
             ? 3
-            : step >= 5
+            : quotes.length || step >= 5
               ? 2
               : step >= 2
                 ? 1
@@ -199,6 +236,9 @@ export function profile(db: DB, c: Row, selected?: Row) {
     link,
     orders,
     sent,
+    quotes,
+    orderHistory,
+    activities,
   };
 }
 

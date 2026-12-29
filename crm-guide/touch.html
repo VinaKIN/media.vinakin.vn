@@ -1,0 +1,49 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VinaKIN · Phiếu thử CRM trên điện thoại</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.48 -apple-system,system-ui,sans-serif;color:#112c4e;background:#f1f6fc}
+main{max-width:640px;margin:auto;padding:14px 12px 100px}
+header,article{border-radius:16px;background:white;border:1px solid #d9e6f7;padding:17px;margin-bottom:12px}header{background:#0d3778;color:white}header label{display:block;margin:14px auto 5px}h1{font-size:24px;margin:7px 0}small{letter-spacing:.12em;font-weight:700;color:#94eafa}h2{font-size:17px;margin:0}p{margin:7px 0 12px}
+select,input,textarea,button,a{display:block;font:inherit;color:#10294b;background:white;min-height:46px;width:100%;padding:10px;border-radius:10px;border:1px solid #c4d7ec}
+button,a{cursor:pointer;text-decoration:none;font-weight:650;text-align:center;color:#114eaa;background:#edf5ff}a{margin-bottom:10px}
+footer{position:fixed;inset:auto 0 0;background:white;border-top:1px solid #d9e6f7;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+footer div{max-width:616px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}button{background:#185ede;color:white;border:0;max-width:195px}textarea{margin-top:10px}#summ{font-size:14px}output{display:block;white-space:pre-wrap;font-size:14px;word-break:break-word}article[data-r=ok]{border-color:#16a685}article[data-r=bad]{border-color:#d44b48}select{font-weight:600}#size{color:#badffb}
+</style>
+<main><header><small>VINAKIN / CRM 77</small><h1>Thử trên điện thoại</h1>
+<p>Mỗi nút mở một thẻ CRM dùng dữ liệu mẫu. Thử xong, quay lại phiếu và chọn kết quả. Không nhập thông tin thật.</p>
+<div id="size"></div>
+<label for="device">Thiết bị và trình duyệt đã dùng</label><input id="device" autocomplete="off" maxlength="80" placeholder="Ví dụ iPhone 14 · Safari">
+</header>
+<div id="cases"></div>
+<article><h2>Ghi chú</h2><textarea id="memo" rows="3" placeholder="Nút nào không bấm được, bước nào gặp lỗi…" maxlength="800"></textarea>
+<p>Phiếu chỉ lưu trên máy đang thử. Không gửi dữ liệu tự động. Nếu trình duyệt không tải được tệp, có thể sao chép kết quả bên dưới.</p><output id="text"></output></article>
+</main><footer><div><span id="summ" role="status"></span><button id="save">Tải phiếu kết quả</button></div></footer>
+<script>
+const cases=[
+ ['Đóng biểu mẫu trống','Mở Thêm cơ hội → Thêm khách hàng mới. Không nhập gì. Chạm × hai lần. Hai cửa sổ lần lượt đóng mà không hỏi bỏ thay đổi.','deals'],
+ ['Chỉ tìm khách','Gõ vài chữ trong ô tìm khách khi tạo cơ hội. Chưa chọn khách. Chạm ra ngoài, sau đó chạm ×. Cửa sổ đóng ngay.','deals'],
+ ['Giữ nội dung đang nhập','Chọn khách rồi chạm ×. Chọn Tiếp tục sửa. Khách đã chọn và tên cơ hội còn nguyên. Thử mở bàn phím và cuộn đến cuối biểu mẫu.','deals'],
+ ['Nút thêm và Chat','Cuộn trang. Mở Thêm khách hàng, đóng lại, rồi mở và thu nhỏ Chat. Từng nút phải nhận đúng thao tác chạm.','customers'],
+ ['Menu và chuông','Mở rồi đóng menu, chuông và nút ba chấm theo thứ tự. Các nút không đè lên nhau.','customers'],
+ ['Đổi hướng màn hình','Xoay ngang và dọc, thử lại khi đổi giao diện sáng và tối. Nút thêm, ô tìm và tên trang vẫn đọc được.','customers']];
+const $=id=>document.getElementById(id),key='vnk.crm77.phone.qa1';
+let prev={};try{prev=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+$('device').value=prev.device||'';$('memo').value=prev.memo||'';
+cases.forEach(([title,how,where],i)=>{
+ const a=document.createElement('article');
+ a.innerHTML='<h2>'+(i+1)+'. '+title+'</h2><p>'+how+'</p><a target="_blank" rel="noopener" href="../business.html#crm-'+where+'">Mở '+(where==='deals'?'Cơ hội':'Khách hàng')+' ↗</a><select aria-label="Kết quả '+title+'" id="r'+i+'"><option value="">Chưa thử</option><option value="ok">Đạt</option><option value="bad">Gặp lỗi</option></select>';
+ $('cases').appendChild(a);$('r'+i).value=prev.data?.[i]||'';
+});
+function update(){
+ const data=cases.map((_,i)=>$('r'+i).value),device=$('device').value,memo=$('memo').value;
+ const n=data.filter(Boolean).length,err=data.filter(x=>x==='bad').length;
+ $('size').textContent='Khung nhìn '+innerWidth+' × '+innerHeight+' px';
+ $('summ').textContent=n+'/6 đã thử · '+err+' lỗi';
+ const lines=cases.map(([name],i)=>{const s=$('r'+i);s.parentNode.dataset.r=s.value;return name+' — '+s.selectedOptions[0].text});
+ $('text').textContent=['VinaKIN CRM 77 · Phiếu tự kiểm tra',new Date().toLocaleString('vi-VN'),device||'Chưa khai báo thiết bị',$('size').textContent,$('summ').textContent,...lines,memo].join('\n');
+ try{localStorage.setItem(key,JSON.stringify({device,memo,data}))}catch{}
+ if(window.parent!==window&&['http:','https:'].includes(location.protocol))window.parent.postMessage({kind:'crm77-phone'},location.origin);
+}
+addEventListener('input',update);addEventListener('change',update);addEventListener('resize',update);update();
+$('save').onclick=()=>{update();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+$('text').textContent],{type:'text/plain;charset=utf-8'}));a.download='VinaKIN-CRM-77-kiem-tra.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+</script></html>

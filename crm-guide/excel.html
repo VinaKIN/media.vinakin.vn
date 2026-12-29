@@ -1,0 +1,17 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kiểm tra tệp khách hàng</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 "Segoe UI",Arial,sans-serif;background:#f4f7fc;color:#0d2c51}
+main{width:min(820px,94%);margin:4vh auto}article{border-radius:18px;padding:clamp(16px,4vw,34px);background:white;border:1px solid #d4e1f4;box-shadow:0 12px 24px #1b406609;margin:14px 0}h1{font-size:clamp(25px,4vw,34px);margin:5px 0;line-height:1.2;letter-spacing:-.6px}b{color:#0e6a66}p{color:#435f7d;margin:10px 0 20px}button,input,a{border:1px solid #bbd5fc;border-radius:10px;color:#1156ae;background:white;padding:10px 14px;cursor:pointer;font:600 15px/1.5 "Segoe UI",sans-serif;text-decoration:none;display:inline-block}
+input{display:block;max-width:100%;width:100%;padding:16px;border-style:dashed;background:#f6faff;margin-top:6px}
+button:hover,a:hover{background:#eaf3ff}#sample,a{background:#1259c3;color:white}#sample:hover,a:hover{background:#0a448d}div{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+#status{color:#123e75;font-size:18px;display:block}#issues{white-space:pre-line;color:#974813}small{display:block;margin-top:10px;color:#56708d}
+</style>
+<main><article><b>EXCEL &nbsp; / &nbsp; KHÁCH HÀNG</b><h1>Kiểm tra trước khi nhập</h1>
+<p>Kiểm tra tên, số điện thoại, email và dòng trùng trên toàn bộ tệp. Giữ nguyên các cột bổ sung khi tách lô.</p>
+<div><button id="sample">Thử với 5.000 dòng mẫu</button><button id="download">Tải tệp mẫu Excel</button></div>
+<label>Hoặc chọn một tệp khách hàng giả định<input id="file" type="file" accept=".xlsx,.csv"></label>
+<small>Một trang Excel hoặc CSV · Tối đa 10 MB · Chỉ xử lý trên máy này</small>
+<div id="status" role="status"></div>
+<section hidden id="result"><div id="parts"></div><p id="issues"></p><p>Chưa ghi vào CRM. Tải từng lô, sau đó ghép cột và kiểm tra trùng với dữ liệu CRM trước khi lưu. Chọn đối chiếu theo điện thoại.</p>
+<a href="../business.html#crm-customers?op=import&amp;what=customer">Mở trình nhập khách hàng →</a></section></article></main>
+<script src="sheet.js"></script><script src="prepare.js"></script></html>

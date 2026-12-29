@@ -2,6 +2,7 @@ import { MoreFacts } from "../../../shared/record/RecordFields";
 import { type ReactNode } from "react";
 import { useSales } from "../useSales";
 import { Facts, Tabs } from "../SalesUI";
+import { PositionLink } from "./CustomerPosition";
 import { steps, type Kind, type Row } from "../../../lib/crm/sales-model";
 import {
   cash,
@@ -225,6 +226,7 @@ export function CustomerInfo({ r }: { r: Row }) {
             ["Tỉnh/thành", r.city],
             ["Địa chỉ hóa đơn", copied(r.address, "địa chỉ hóa đơn")],
             ["Địa chỉ giao hàng", copied(r.shipping, "địa chỉ giao hàng")],
+            ["Điểm hẹn mẫu", r.mergedInto ? "—" : <PositionLink row={r} />],
           ]}
         />
       </section>

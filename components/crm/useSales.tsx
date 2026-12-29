@@ -100,7 +100,7 @@ export function useSales() {
 }
 function useModel({ role, slug, portable, initial }: Props) {
   const preview = typeof window === "undefined" ? undefined :
-    (window as Window & { vkV5?: { crmTeam?: TeamViewer; crmSale?: TeamViewer; current?: () => boolean; can?: (i: number, op: number) => boolean } }).vkV5;
+    (window as Window & { vkV5?: { profile?: string; crmTeam?: TeamViewer; crmSale?: TeamViewer; current?: () => boolean; can?: (i: number, op: number) => boolean } }).vkV5;
   const viewer = role === "manager" ? preview?.crmTeam : role === "sale" ? preview?.crmSale : undefined;
   const scoped = role === "manager" || !!viewer;
   const seller = viewer?.sale ? teamSale(viewer, viewer.id) : undefined;
@@ -220,6 +220,8 @@ function useModel({ role, slug, portable, initial }: Props) {
         full: "",
         edit: "",
         section: "",
+        journeyTrack: "",
+        journeyDeal: "",
         part: "",
         span: "",
         from: "",
@@ -520,6 +522,7 @@ function useModel({ role, slug, portable, initial }: Props) {
     teamOptions,
     sellerRep: seller && repFor(seller),
     portable,
+    previewProfile: portable ? preview?.profile : undefined,
     db,
     slug,
     params,

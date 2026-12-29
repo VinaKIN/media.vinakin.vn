@@ -88,6 +88,7 @@
   };
   const permitted=!blocked(page),mount=permitted&&!mixed();
   window.vkV5={mount,can,open,profile:mount?p?.id:undefined,crmTeam:mount?crmTeam:undefined,crmSale:mount?crmSale:undefined,
+    crmRole:mount&&file==="business.html"?nativeRole:undefined,
     current:()=>snapshot()?.stamp===saved?.stamp};
   const html=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const link=(href,label)=>'<a href="'+html(href)+'">'+html(label)+'</a>';

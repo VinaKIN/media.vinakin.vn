@@ -16,23 +16,19 @@ const inspect: Probe = async (connectionString) => {
   client.on("error", () => console.warn("crm.preflight_unavailable"));
   try {
     await client.connect();
+    // Resolve both zones directly. Enumerating every installed zone can exhaust
+    // the five-second statement timeout even when the required zones work.
     const { rows } = await client.query<{
       timezone: boolean;
       vietnamese: boolean;
     }>(`
-      select (select count(*)=2 from pg_catalog.pg_timezone_names
-              where name in ('UTC','Asia/Ho_Chi_Minh')) as timezone,
+      select (timestamptz '2026-12-18 17:00:00+00' at time zone 'UTC'
+                  = timestamp '2026-12-18 17:00:00'
+              and timestamptz '2026-12-18 17:00:00+00' at time zone 'Asia/Ho_Chi_Minh'
+                  = timestamp '2026-12-19 00:00:00') as timezone,
         lower(btrim('ĐỘI A'))=lower(btrim(' đội a ')) as vietnamese
     `);
-    const check = rows[0];
-    if (check?.timezone) {
-      const date = await client.query<{ ok: boolean }>(`
-        select (timestamptz '2026-12-18 17:00:00+00' at time zone 'Asia/Ho_Chi_Minh')
-            = timestamp '2026-12-19 00:00:00' as ok
-      `);
-      check.timezone = date.rows[0]?.ok === true;
-    }
-    return check;
+    return rows[0];
   } finally {
     await client.end();
   }

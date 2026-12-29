@@ -26,8 +26,10 @@ import {
   UserRoundSearch,
 } from "lucide-react";
 import { type Row } from "../../../lib/crm/sales-model";
-import { figuresOf, recordsOf } from "../../../lib/crm/customer-360";
-import { creditStatus } from "../../../lib/crm/sales-links";
+import { figuresOf } from "../../../lib/crm/customer-360";
+import { reviewForCustomer } from "../../../lib/crm/customer-review";
+import { cash, total, vi } from "../../../lib/crm/sales-calc";
+import { CustomerPosition } from "./CustomerPosition";
 import { dealerTab, isDealer } from "../../../lib/crm/dealers";
 import { useSales } from "../useSales";
 import { useLayout } from "../useLayout";
@@ -240,7 +242,7 @@ export function CustomerToolbar({ row, facts, open, preferences }: Props) {
           )}
           <button type="button" onClick={() => set("position")}>
             <MapPinOff />
-            Xóa vị trí<small>Chưa có GPS</small>
+            Xóa vị trí<small>{row.customerPin || "Chưa ghim"}</small>
           </button>
           <button type="button" onClick={toChat}>
             <MessageCircleMore className="vk-ca-chat" />
@@ -344,14 +346,7 @@ export function CustomerToolbar({ row, facts, open, preferences }: Props) {
         </Dialog>
       )}
       {panel === "review" && <Review row={row} close={close} />}
-      {panel === "position" && (
-        <Dialog title="Xóa vị trí" onClose={close}>
-          <p>
-            Hồ sơ {row.id} chưa có tọa độ GPS riêng để gỡ. Địa chỉ giao hàng và
-            lịch sử đi tuyến được giữ nguyên.
-          </p>
-        </Dialog>
-      )}
+      {panel === "position" && <CustomerPosition row={row} close={close} />}
       {panel === "share" && <Share row={row} close={close} />}
       {panel === "personal" && (
         <Dialog title="Ghim, theo dõi và thẻ" onClose={close}>
@@ -435,44 +430,111 @@ function Share({ row, close }: { row: Row; close: () => void }) {
 
 function Review({ row, close }: { row: Row; close: () => void }) {
   const m = useSales();
-  const quotes = recordsOf(m.db, row, "quote").filter(
-    (q) => !q.quote && ["Nháp", "Chờ duyệt", "Trả lại"].includes(q.status),
-  );
-  const orders = recordsOf(m.db, row, "order").filter(
-    (o) =>
-      ["Nháp", "Đã duyệt"].includes(o.status) &&
-      creditStatus(m.db, o, m.today).pending,
-  );
+  const [selection, select] = useState<{ id: string; revision: number }>();
+  const items = reviewForCustomer(m.db, row, m.today);
+  const current = items.find((item) => item.doc.id === selection?.id);
+  const seller = m.role === "sale" || m.role === "manager";
+  const submit =
+    current &&
+    current.canSubmit &&
+    seller &&
+    selection?.revision === m.revision;
   return (
-    <Dialog title={"Gửi phê duyệt · " + row.id} onClose={close}>
-      <p>
-        Chọn chứng từ để kiểm tra và thực hiện tại hồ sơ gốc. Mở danh sách này
-        chưa gửi yêu cầu.
-      </p>
-      <div className="vk-ca-options">
-        {quotes.map((q) => (
-          <a key={q.id} href={m.href("crm-quotes", { view: q.id, full: "1" })}>
-            Báo giá {q.id} · {q.status}
-          </a>
-        ))}
-        {orders.map((o) => (
-          <a key={o.id} href={m.href("crm-orders", { view: o.id, full: "1" })}>
-            Đơn {o.id} · Chờ duyệt ngoại lệ công nợ
-          </a>
-        ))}
-        {quotes.length + orders.length === 0 && (
-          <p>Không có báo giá hoặc đơn hàng cần duyệt.</p>
-        )}
-      </div>
-      <button
-        type="button"
-        onClick={() => {
-          close();
-          m.set({ section: "Bán hàng", part: "" });
-        }}
-      >
-        Xem giao dịch của khách
-      </button>
+    <Dialog
+      title={"Gửi phê duyệt · " + row.id}
+      onClose={close}
+      save="Xác nhận trình duyệt"
+      onSave={
+        submit
+          ? () => {
+              if (
+                m.run(
+                  { id: current.doc.id, action: "submit" },
+                  "Đã kiểm tra ngưỡng duyệt cho " + current.doc.id + ".",
+                )
+              )
+                close();
+            }
+          : undefined
+      }
+    >
+      {selection ? (
+        <>
+          {submit ? (
+            <>
+              <h3>
+                {current.doc.kind === "quote" ? "Báo giá" : "Đơn hàng"}{" "}
+                {current.doc.id} · {cash(total(current.doc))}
+              </h3>
+              <p>
+                {row.name} · Lập ngày {vi(current.doc.date)}
+              </p>
+              <p>
+                Hệ thống áp dụng ngưỡng chiết khấu hiện tại. Chứng từ trong
+                ngưỡng được duyệt ngay, vượt ngưỡng sẽ chuyển đến người duyệt.
+              </p>
+              {current.credit && (
+                <p className="red">
+                  Còn ngoại lệ công nợ cần duyệt riêng tại đơn.
+                </p>
+              )}
+            </>
+          ) : (
+            <p role="alert">
+              Dữ liệu đã thay đổi. Hãy kiểm tra lại danh sách trước khi trình.
+            </p>
+          )}
+          <button type="button" onClick={() => select(undefined)}>
+            Quay lại danh sách
+          </button>
+        </>
+      ) : (
+        <>
+          <p>
+            {seller
+              ? "Chọn bản nháp để kiểm tra trước khi trình. Mở mã chứng từ để xem chi tiết."
+              : "Mở chứng từ để xem hoặc duyệt khi đến lượt. Sale và QLKD phụ trách trình bản nháp."}
+          </p>
+          <div className="vk-ca-options">
+            {items.map(({ doc, credit, reason, canSubmit }) => (
+              <section className="vk-ca-document" key={doc.id}>
+                <a
+                  href={m.href(
+                    doc.kind === "quote" ? "crm-quotes" : "crm-orders",
+                    { view: doc.id, full: "1" },
+                  )}
+                >
+                  {doc.kind === "quote" ? "Báo giá" : "Đơn hàng"} {doc.id} ·{" "}
+                  {cash(total(doc))}
+                </a>
+                <span>
+                  {doc.status}
+                  {credit ? " · Cần duyệt ngoại lệ công nợ" : ""}
+                </span>
+                {reason && <small>{reason}</small>}
+                {seller && canSubmit && (
+                  <button
+                    type="button"
+                    onClick={() => select({ id: doc.id, revision: m.revision })}
+                  >
+                    Trình duyệt {doc.id}
+                  </button>
+                )}
+              </section>
+            ))}
+            {!items.length && <p>Không có báo giá hoặc đơn hàng cần duyệt.</p>}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              m.set({ section: "Bán hàng", part: "" });
+            }}
+          >
+            Xem giao dịch của khách
+          </button>
+        </>
+      )}
     </Dialog>
   );
 }

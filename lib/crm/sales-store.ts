@@ -345,6 +345,8 @@ export type Action =
   | "pin"
   | "handoff"
   | "mark"
+  | "placePin"
+  | "removePin"
   | "link"
   | "consent"
   | "followup"
@@ -1060,6 +1062,16 @@ function applyCommand(
     for (const key of Object.keys(r)) Reflect.deleteProperty(r, key);
     Object.assign(r, bare);
     erased.push(r.id);
+  } else if (a === "placePin" || a === "removePin") {
+    must("customer");
+    ensure(!r.mergedInto, "Hãy mở hồ sơ khách hàng sau khi gộp.");
+    if (a === "placePin") {
+      ensure(data.customerPin && !r.customerPin, "Chọn điểm ghim cho hồ sơ chưa có vị trí.");
+      r.customerPin = data.customerPin;
+    } else {
+      ensure(r.customerPin, "Khách hàng chưa có điểm ghim.");
+      delete r.customerPin;
+    }
   } else if (a === "mark") {
     r.tags = data.tags ?? r.tags;
     r.followers = data.followers ?? r.followers;

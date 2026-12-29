@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VinaKIN · Khám phá CRM Kinh doanh</title>
+<link rel="icon" href="assets/logo/vinakin-logo.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#f3f6fc;color:#0c2b53;font:15px/1.4 "Segoe UI",Arial,sans-serif}
+button,select,textarea,a{font:inherit;color:inherit;border-radius:9px;border:1px solid #cfddf0;padding:8px 13px;background:#fff;text-decoration:none}
+button,select,a{min-height:39px;cursor:pointer;font-weight:600;white-space:nowrap}button:hover:not(:disabled),a:hover,select:hover{color:#1059c5;background:#edf4ff}button:disabled{opacity:.44;cursor:default}button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #eeab30;outline-offset:1px}
+header,nav,.tools,.heading,.end,.strip{display:flex;align-items:center;gap:12px}header{padding:11px 22px;flex-wrap:wrap;background:#0b2545;color:white}
+header img{width:32px;height:32px;padding:4px;border-radius:8px;background:white}header b{font-size:21px;letter-spacing:-.5px}header span{padding-left:13px;border-left:1px solid #ffffff45;color:#d6e9ff;font-weight:600}
+.right{margin-left:auto}.end{gap:8px}.end button,.end a{font-size:14px;color:#e9f4ff;background:#ffffff0c;border-color:#ffffff45}.end #feedback{background:#fff;color:#10366a;border-color:white}
+progress{width:90px;height:9px;accent-color:#40d5b8}#summary{font-size:13px;color:#cbe1fd}
+nav{position:relative;overflow:auto;gap:6px;padding:7px 18px;background:white;border-bottom:1px solid #dbe4f1;scrollbar-width:thin;flex-shrink:0}
+nav button{flex:1;border:1px solid transparent;color:#425c7d;display:flex;align-items:center;gap:9px;justify-content:center;padding:6px 10px;font-size:14px}
+nav span{display:grid;place-items:center;min-width:25px;height:25px;background:#eaf1fa;color:#41648d;border-radius:50%;font-size:12px;font-weight:700}
+nav button[aria-current=step]{background:#eaf2ff;color:#1253af;border-color:#b9d6ff}nav button[aria-current=step] span{background:#155ed3;color:white}
+nav button[data-status=ok] span{color:white;background:#007c65}nav button[data-status=revise] span{color:#82430a;background:#ffdfab}
+.strip{padding:12px 21px;border-bottom:1px solid #d1dceb;gap:20px}.tools{gap:6px}.tools select{width:min(258px,31vw);color:#113e7b}.tools button{font-size:22px;line-height:1;padding:2px 11px}
+#guide{font-size:14px;color:#415878}#title{font-size:15px}.stage{min-width:0}
+iframe{border:0;display:block;width:100%;flex:1;background:white;min-height:0}
+.focus .strip,.focus nav{display:none}footer{display:flex;justify-content:space-between;font-size:12px;color:#4a6482;padding:4px 18px;border-top:1px solid #d7e2f2}footer a{border:0;background:transparent;padding:0;min-height:0;color:#1654a9}
+dialog{margin:auto 0 auto auto;width:min(550px,100%);height:100%;max-height:100%;max-width:100%;border:none;padding:0;color:inherit;box-shadow:0 12px 60px #051d4230}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#08234465}dialog h2{margin:0 0 4px;font-size:22px}
+.heading{justify-content:space-between;padding:18px 20px;border-bottom:1px solid #d8e2f0}#choices{overflow:auto;position:relative;flex:1;padding:0 20px}
+section{display:grid;align-items:center;grid-template-columns:1fr auto;gap:8px;padding:16px 0;border-bottom:1px solid #dde5f0}
+textarea{resize:vertical;width:100%;grid-column:1/-1;background:#f7faff;min-height:70px}
+#saved,#summaryFull{font-size:13px;color:#465f80}#export{color:#fff;background:#145bcb}#export:hover{background:#124b9d;color:#fff}
+@media(max-width:1050px){header span,progress,#summary{display:none}nav button{flex:0 0 auto}.strip{gap:12px}}
+@media(max-width:740px){header{padding:7px 10px;gap:6px}header b{font-size:16px}header img{width:26px;height:26px}.end{gap:4px}.end button,.end a{font-size:12px;padding:5px 8px;min-height:40px}nav{padding:4px 8px}nav button{min-height:40px;font-size:13px;padding:5px 8px}.strip{padding:7px 10px;display:block}.tools select{flex:1;width:10px;font-size:14px;min-height:40px}.tools button{min-height:40px;min-width:40px}#title{display:none}#guide{margin-top:5px;font-size:12px;display:block}footer{font-size:11px;padding:3px 10px}footer a{display:none}.heading{padding:14px}#choices{padding:0 14px}}
+@media(max-width:435px){header b{display:none}.end{flex:1;justify-content:flex-end}.end button,.end a{padding:4px 7px}}
+@media(max-height:530px){footer,.stage{display:none}header,.strip,nav{padding-top:3px;padding-bottom:3px}}
+#verify{display:inline-flex;align-items:center;gap:7px}#verify svg{width:18px;height:18px}
+#deviceCheck{width:100vw;height:100dvh;max-height:100dvh;background:#f2f6fc}
+#deviceCheck .heading{padding:10px max(10px,calc((100% - 690px)/2));background:white;flex-wrap:wrap;gap:8px}
+#deviceCheck .tools{flex-wrap:wrap;gap:6px}#deviceCheck button{min-height:42px;min-width:42px;font-size:14px;padding:7px 12px}
+#deviceCheck button[aria-pressed=true]{color:#fff;background:#1558bd;border-color:#1558bd}
+#deviceCheck iframe[hidden],#localHelp[hidden]{display:none}
+#localHelp{margin:24px auto;background:white;width:min(92%,480px);padding:20px;border:1px solid #d3e2f5;border-radius:16px;line-height:1.6}
+#outcome{font-size:13px;color:#36557a;margin-top:5px}
+#deviceLine{background:#fff;min-height:35px;padding:8px;text-align:center;font-size:13px;color:#305178}
+@media(max-width:650px){#checkLabel{display:none}#verify{width:40px;padding:6px;justify-content:center}#deviceCheck button{padding:6px 9px;font-size:13px}}
+@media(max-width:365px){#open{font-size:0;min-width:40px;text-align:center}#open::after{content:'↗';font-size:18px}header .right{display:none}header{gap:2px}#deviceCheck .heading{padding:7px;gap:3px}}
+#examples:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+#examples button{min-height:34px;padding:5px 11px;font-size:13px}
+#examples button[aria-pressed=true]{background:#0a5cc7;border-color:#0a5cc7;color:#fff}
+@media(max-width:740px){
+ #examples:not([hidden]){margin-top:6px;gap:4px}
+ #examples button{flex:auto;padding:5px;font-size:12px;min-height:40px}
+}
+</style>
+<script src="crm-guide/review.js" defer></script></head>
+<body>
+<header><img src="assets/logo/vinakin-logo.svg" alt="VinaKIN"><b>VinaKIN</b><span>CRM Kinh doanh</span>
+<div class="right"></div><progress id="progress" aria-label="Số mốc đã xem" value="0" max="7"></progress><div id="summary"></div>
+<div class="end"><button id="focus" aria-expanded="true" aria-controls="stages instructions">Thu gọn</button><a id="open" aria-label="Mở riêng" target="_blank" rel="noopener">Mở riêng ↗</a><button type="button" id="verify" aria-label="Kiểm tra thiết bị" aria-haspopup="dialog" title="Kiểm tra thiết bị"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="m8.5 11 2.5 2.5L15.5 9M11 18h2"/></svg><span id="checkLabel">Kiểm tra</span></button><button id="feedback" aria-haspopup="dialog">Góp ý 7 mốc</button></div></header>
+<nav aria-label="Các mốc xem thử" id="stages"></nav>
+<div class="strip" id="instructions"><div class="tools"><button id="back" aria-label="Nội dung trước">‹</button><select id="step" aria-label="Chọn nội dung"></select><button id="next" aria-label="Nội dung tiếp theo">›</button></div>
+<div class="stage"><strong id="title"></strong><div id="examples" role="group" aria-label="Chọn hồ sơ để xem tiến trình" hidden></div><div id="guide" aria-live="polite"></div></div></div>
+<iframe id="crm" title="CRM Kinh doanh" referrerpolicy="no-referrer" allow="camera 'none'; microphone 'none'; geolocation 'none'"></iframe>
+<footer><span>Dữ liệu giả định · Chỉ lưu trên máy</span><a href="business.html#crm-workspace">Bàn làm việc ↗</a></footer>
+<dialog id="deviceCheck" aria-label="Kiểm tra thiết bị">
+<div class="heading"><div class="tools"><button id="autoTab" aria-pressed="true">Tự kiểm tra</button><button id="phoneTab" aria-pressed="false">Thử chạm</button></div><button id="deviceClose" aria-label="Đóng kiểm tra">Đóng</button></div>
+<div id="localHelp" hidden>Chọn Thử chạm hoặc mở trang bằng HTTPS để tự kiểm tra.</div>
+<iframe id="autoPane" title="Tự kiểm tra 7 mục" hidden referrerpolicy="no-referrer" allow="camera 'none'; microphone 'none'; geolocation 'none'"></iframe>
+<iframe id="touchPane" title="Phiếu thử chạm" hidden referrerpolicy="no-referrer" allow="camera 'none'; microphone 'none'; geolocation 'none'"></iframe>
+<div id="deviceLine" role="status"></div></dialog>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+<div class="heading"><div><h2 id="sheetTitle">Góp ý 7 mốc</h2><div id="summaryFull"></div><div id="outcome"></div></div><button id="close" aria-label="Đóng góp ý">Đóng</button></div>
+<div id="choices"></div>
+<div class="heading"><div id="saved" role="status">Phiếu chỉ lưu trên máy. Tránh ghi thông tin khách thật.</div><button id="export">Tải phiếu góp ý</button></div>
+</dialog></body></html>

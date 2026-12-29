@@ -14,10 +14,9 @@ import {
 } from "lucide-react";
 import type { Row } from "../../../lib/crm/sales-model";
 import {
-  cash,
+  debt,
   plus,
   short,
-  total,
   vi,
   resolveCustomer,
 } from "../../../lib/crm/sales-calc";
@@ -35,6 +34,8 @@ import { useSales } from "../useSales";
 import { slugOf } from "../RecordLink";
 import { Bars } from "../charts/Charts";
 import { dealTabs, useMissing } from "./DealTabs";
+import { DealerCheck, HomeownerCheck, JourneyTrail } from "./JourneyTrail";
+import { noContact } from "../../../lib/crm/web-view";
 
 const tracks = [
   ["sale", "Sale"],
@@ -51,7 +52,8 @@ export function Journey({ row }: { row: Row }) {
   const d = isCustomer
     ? (choices.find((x) => x.id === m.params.journeyDeal) ?? choices[0])
     : row;
-  const [track, select] = useState<Track>("sale");
+  const track: Track =
+    tracks.find(([key]) => key === m.params.journeyTrack)?.[0] ?? "sale";
   const missing = useMissing(d ?? row);
   if (!c || c.kind !== "customer" || m.invalid) return null;
   const path = profile(m.db, c, d);
@@ -59,20 +61,21 @@ export function Journey({ row }: { row: Row }) {
     full = track === "sale" && bar.labels === dealLabels;
   const open = d?.status === "Đang mở",
     f = d && dealFigures(m.db, d, m.today);
+  const settled =
+    track === "sale" &&
+    bar.labels[5] === "Thu tiền" &&
+    bar.at === 5 &&
+    path.orders.every((o) => debt(o) === 0);
   const outcome =
     d?.status === "Thua"
       ? "Thất bại"
-      : d?.status === "Thắng" && full
-        ? "Thành công"
-        : "";
+      : settled
+        ? "Đã thu đủ"
+        : d?.status === "Thắng" && full
+          ? "Thành công"
+          : "";
   const result = track === "sale" && !!outcome;
-  const linked = (x: Row) => x.deal === d?.id;
-  const papers = d
-    ? [...recordsOf(m.db, c, "quote"), ...recordsOf(m.db, c, "order")].filter(
-        linked,
-      )
-    : [];
-  const activities = d ? recordsOf(m.db, c, "activity").filter(linked) : [];
+  const stopped = noContact(c) || !!(path.link && noContact(path.link));
   const late = full && f?.slow;
   const due = full && f?.open && !!f.limit && f.limit === f.waited;
   const journeyName = full
@@ -104,7 +107,13 @@ export function Journey({ row }: { row: Row }) {
           </select>
         )}
         {d && isCustomer && (
-          <a href={m.href("crm-deals", { view: d.id, full: "1" })}>
+          <a
+            href={m.href("crm-deals", {
+              view: d.id,
+              full: "1",
+              journeyTrack: track === "sale" ? "" : track,
+            })}
+          >
             Mở {d.id} <ChevronRight size={15} />
           </a>
         )}
@@ -120,7 +129,9 @@ export function Journey({ row }: { row: Row }) {
               key={key}
               type="button"
               aria-pressed={track === key}
-              onClick={() => select(key)}
+              onClick={() =>
+                m.set({ journeyTrack: key === "sale" ? "" : key }, true)
+              }
             >
               {label}
             </button>
@@ -150,15 +161,21 @@ export function Journey({ row }: { row: Row }) {
           current={bar.at}
           labels={bar.labels}
           overview={
-            track === "sale" && d ? (
+            track === "sale" ? (
               <>
-                <NextWork customer={c} deal={d} full={full} missing={missing} />
-                {journeyName === "Chủ nhà" && (
-                  <p>
-                    Kiểm tra sự đồng ý trên biểu mẫu và trong cuộc gọi trước khi
-                    chuyển thông tin cho đại lý.
-                  </p>
+                {d && (
+                  <NextWork
+                    customer={c}
+                    deal={d}
+                    full={full}
+                    missing={missing}
+                    canSchedule={!stopped && journeyName !== "Chủ nhà"}
+                  />
                 )}
+                {journeyName === "Chủ nhà" && (!d || open) && (
+                  <HomeownerCheck customer={c} deal={d} path={path} />
+                )}
+                {journeyName === "Đại lý" && <DealerCheck path={path} />}
               </>
             ) : track === "buyer" ? (
               <div className="jp-facts">
@@ -175,7 +192,7 @@ export function Journey({ row }: { row: Row }) {
           }
           state={
             result
-              ? d?.status === "Thắng"
+              ? settled || d?.status === "Thắng"
                 ? "won"
                 : "lost"
               : late
@@ -279,19 +296,6 @@ export function Journey({ row }: { row: Row }) {
               {d && (
                 <>
                   <div className="vj-docs">
-                    {activities.map((a) => (
-                      <a
-                        key={a.id}
-                        href={m.href("crm-activities", { view: a.id })}
-                      >
-                        {a.name} · {a.status} · {vi(a.date)}
-                      </a>
-                    ))}
-                    {papers.map((x) => (
-                      <a key={x.id} href={m.href(slugOf(x), { view: x.id })}>
-                        {x.id} · {x.status} · {cash(total(x))}
-                      </a>
-                    ))}
                     <a
                       href={m.href("crm-deals", {
                         view: d.id,
@@ -317,6 +321,7 @@ export function Journey({ row }: { row: Row }) {
           )}
         />
       )}
+      <JourneyTrail key={d?.id ?? c.id} path={path} deal={d} />
       {!d && isCustomer && c.active && (
         <a href={m.href("crm-deals", { view: "new", from: c.id })}>
           Tạo cơ hội
@@ -435,7 +440,9 @@ function NextWork({
   deal,
   full,
   missing,
+  canSchedule,
 }: {
+  canSchedule: boolean;
   customer: Row;
   deal: Row;
   full: boolean;
@@ -490,21 +497,24 @@ function NextWork({
       {f.open && (
         <div className="jp-work">
           {focus.late.length > 0 && task(focus.late[0], true)}
-          {focus.next ? (
-            task(focus.next, false)
-          ) : (
-            <a
-              className="jp-item"
-              href={m.href("crm-activities", { view: "new", from: deal.id })}
-            >
-              <span>
-                <CalendarDays size={15} /> Chưa có việc sắp tới
-              </span>
-              <b>
-                Lên lịch chăm sóc <ChevronRight size={14} />
-              </b>
-            </a>
-          )}
+          {focus.next
+            ? task(focus.next, false)
+            : canSchedule && (
+                <a
+                  className="jp-item"
+                  href={m.href("crm-activities", {
+                    view: "new",
+                    from: deal.id,
+                  })}
+                >
+                  <span>
+                    <CalendarDays size={15} /> Chưa có việc sắp tới
+                  </span>
+                  <b>
+                    Lên lịch chăm sóc <ChevronRight size={14} />
+                  </b>
+                </a>
+              )}
           {full && (
             <a
               className="jp-item"

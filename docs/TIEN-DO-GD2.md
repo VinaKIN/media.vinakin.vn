@@ -469,3 +469,10 @@ Việc theo dõi tự sinh dùng ngày duyệt làm hạn minh họa. Ưu tiên 
 - Kiểm tra bằng hai khách giả cùng tên người phụ trách cũ. Giao khách Bắc cho NV01 rồi chuyển cho NV05. Mở lại liên kết bằng NV01 để kiểm tra thu hồi quyền. Dùng NV03 để đối chiếu khách Trung. Thử cả khi đổi vai ở thẻ khác.
 - Giả định của bản thử là dùng mã từ Thiết lập làm căn cứ giao khách. Tên người phụ trách trong dữ liệu mẫu cũ phục vụ hiển thị và bàn giao. Lần đầu chuyển từ bản cũ, mở lại Thiết lập và chọn tài khoản thử để cập nhật danh sách đủ điều kiện.
 - Dữ liệu thử được lưu trong trình duyệt. Chưa áp dụng cho dịch vụ nội bộ, đăng nhập thật hoặc chia sẻ dữ liệu giữa các máy.
+
+### 29/12/2026 · Kiểm tra Q134 theo đội bán hàng
+
+- Thêm `tests/q134.integration.ts` vào bộ `npm run integration`. Chỉ chạy với PostgreSQL và Redis tạm trên máy, dùng `TEST_PG_URL` và `TEST_REDIS_URL`. Tài khoản dựng bộ thử cần tạo được cơ sở dữ liệu và vai trò tạm. Các truy vấn nghiệp vụ dùng phiên đăng nhập với quyền ứng dụng.
+- Hai đội Bắc và Trung cùng tạo hồ sơ có tên giống nhau. Kiểm tra khách, liên hệ, hoạt động, cơ hội, báo giá và đơn. Đối chiếu danh sách, gợi ý trùng, xuất dữ liệu, đọc theo mã, sửa chéo và truy vấn xen kẽ trên cùng nhóm kết nối.
+- Kiểm tra quản lý chỉ nhận phiếu của đội mình và khóa tài khoản làm mất quyền đọc, xuất trên phiên cũ. Dùng hàm xử lý yêu cầu và phiên phía máy chủ. Đăng nhập nhà cung cấp bên ngoài và trình duyệt trên thiết bị thật nằm ngoài phép thử này.
+- Kiểm tra trước khi chạy dùng cùng một thời điểm ở UTC và TP.HCM để đối chiếu ngày, giờ và kiểm tra chữ hoa, chữ thường tiếng Việt. Truy vấn cả danh sách múi giờ từng vượt giới hạn 5 giây trên máy thử. Giữ nguyên giới hạn và dừng nếu không xác minh được. Kiểm tra lại bằng `tests/database-locale.integration.ts`.

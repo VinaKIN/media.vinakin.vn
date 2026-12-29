@@ -175,6 +175,135 @@ html[data-theme="light"] .vj-profile {
 .vj-profile .jp-item b svg {
   flex: none;
 }
+.shell .vj-profile .jp-insight {
+  --hint: var(--vj-accent);
+  display: grid;
+  grid-template-columns: 19px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin: 10px 0 0;
+  background: color-mix(in srgb, var(--hint) 8%, transparent);
+  border-inline-start: 3px solid var(--hint);
+  border-radius: 8px;
+}
+.shell .vj-profile .jp-insight[data-warn="true"] {
+  --hint: var(--jp-warn);
+}
+.vj-profile .jp-insight > svg,
+.vj-profile .jp-insight strong {
+  color: var(--hint);
+}
+.vj-profile :is(.jp-insight, .jp-log) :is(span, strong) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.vj-profile :is(.jp-insight, .jp-log) span,
+.vj-profile .jp-log time {
+  font-size: 13px;
+  margin-top: 3px;
+}
+.shell .vj-profile .jp-insight a,
+.shell .vj-profile .jp-filters button {
+  border-radius: 8px;
+  color: var(--vj-accent);
+  padding: 6px 10px;
+  background: var(--vj-bg);
+  min-height: 36px;
+  border: 1px solid var(--vj-border);
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+.vj-profile .jp-trail {
+  border-top: 1px solid var(--vj-border);
+  margin-top: 12px;
+  padding-top: 4px;
+}
+.shell .vj-profile .jp-trail summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--vj-accent);
+  min-height: 40px;
+  list-style: none;
+}
+.jp-trail summary::-webkit-details-marker {
+  display: none;
+}
+.jp-trail summary span {
+  background: var(--vj-base);
+  padding: 1px 8px;
+  font-size: 12px;
+  border-radius: 12px;
+}
+.jp-trail summary svg:last-child {
+  margin-inline-start: auto;
+}
+.jp-trail[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.vj-profile .jp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 0 10px;
+}
+.shell .vj-profile .jp-filters button[aria-pressed="true"] {
+  background: var(--vj-accent);
+  color: var(--vj-bg);
+  border-color: transparent;
+}
+.shell .vj-profile .jp-log a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 16px;
+  align-items: center;
+  padding: 10px 8px;
+  gap: 12px;
+  color: var(--vj-ink);
+  border-top: 1px solid var(--vj-border);
+  text-decoration: none;
+}
+.vj-profile .jp-log :is(time, svg) {
+  color: var(--vj-accent);
+}
+.shell .vj-profile :is(.jp-insight a, .jp-trail a, .jp-filters button:not([aria-pressed="true"])):hover {
+  background: var(--vj-base);
+}
+.shell .vj-profile :is(.jp-trail, .jp-insight) :is(button, a, summary):focus-visible {
+  outline: 2px solid var(--vj-accent);
+  outline-offset: 2px;
+}
+@container milestones (max-width: 540px) {
+  .shell .vj-profile .jp-insight {
+    grid-template-columns: 19px minmax(0, 1fr);
+    padding: 10px;
+  }
+  .shell .vj-profile .jp-insight a {
+    grid-column: 2;
+    justify-self: start;
+    min-height: 40px;
+  }
+  .shell .vj-profile .jp-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shell .vj-profile .jp-filters button {
+    justify-content: center;
+    min-height: 40px;
+    padding-inline: 2px;
+  }
+  .shell .vj-profile .jp-log a {
+    grid-template-columns: minmax(0, 1fr) 16px;
+    gap: 4px;
+  }
+  .vj-profile .jp-log time {
+    grid-column: 1 / -1;
+  }
+}
 .vj-profile .jp-controls {
   display: none;
 }
@@ -1120,7 +1249,27 @@ html[data-theme="light"] .vj-profile {
   background: var(--wash);
   color: inherit;
 }
-.shell .vk-ca-options input[type="checkbox"] {
+.shell .vk-ca-document {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--wash);
+  overflow-wrap: anywhere;
+}
+.shell .vk-ca-document > a {
+  font-weight: 700;
+}
+.shell .vk-ca-document > button {
+  justify-self: start;
+}
+.shell fieldset.vk-ca-options {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.shell .vk-ca-options input:is([type="checkbox"], [type="radio"]) {
   width: 18px;
   height: 18px;
 }

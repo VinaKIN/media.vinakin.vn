@@ -562,6 +562,9 @@ function AccountPanel() {
           </a>
         ))}
       </div>
+      {m.previewProfile ? (
+        <p className="qb-hint">Tài khoản {m.previewProfile} · <a href="permissions.html#3.10">Chọn tài khoản trong Thiết lập</a></p>
+      ) : <>
       <p className="qb-group">Xem với vai trò</p>
       <div className="qb-choice" role="group" aria-label="Xem với vai trò">
         {positions.map((p) => (
@@ -579,6 +582,7 @@ function AccountPanel() {
           </button>
         ))}
       </div>
+      </>}
     </>
   );
 }

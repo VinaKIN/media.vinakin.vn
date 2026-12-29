@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VinaKIN · Kiểm tra CRM trên thiết bị</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6fc;color:#102d50;font:16px/1.5 system-ui,sans-serif}main{max-width:720px;padding:18px 14px 48px;margin:auto}
+nav{display:flex;justify-content:space-between;align-items:center;margin:0 0 15px;gap:10px}a{color:#1153b5;font-weight:650;text-decoration:none}a:focus-visible,button:focus-visible{outline:3px solid #ffb544}
+header{background:linear-gradient(120deg,#0d3674,#195eba);border-radius:18px;padding:21px;color:white}header small{font-size:12px;color:#99f6eb;letter-spacing:.12em;font-weight:750}h1{font-size:clamp(23px,4vw,30px);margin:5px 0}p{margin:5px 0 14px}header p{font-size:15px}
+button,footer a{font:inherit;font-weight:680;border-radius:11px;border:0;padding:12px 15px;min-height:46px;cursor:pointer;color:#103c7a;background:white;text-align:center}
+button:disabled{opacity:.68;cursor:default}header button{width:100%}section{background:white;border:1px solid #dce6f5;margin:14px 0;border-radius:16px;overflow:hidden}
+h2{font-size:17px;margin:0;padding:15px 17px}progress{display:block;width:100%;height:6px;accent-color:#077e73;border:0}
+ol{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 16px;border-top:1px solid #e4edf9;font-size:15px}
+b{border-radius:8px;padding:4px 7px;background:#eaf1fa;color:#476180;white-space:nowrap;font-size:13px}
+[data-result="1"]{background:#d9f6e9;color:#046454}[data-result="0"]{background:#ffeded;color:#a32332}
+footer{display:flex;flex-wrap:wrap;gap:10px}footer>*{flex:1 1 210px;border:1px solid #bed2f2}footer a{background:#1559c7;color:white}
+.note{font-size:14px;color:#486382;margin:12px 1px}iframe{position:fixed;inset:0;border:none;width:100%;height:100%;opacity:0;pointer-events:none;z-index:-1}
+</style>
+<main>
+<header><small>KIỂM TRA TRÊN THIẾT BỊ</small><h1>Hồ sơ và thao tác CRM</h1>
+<p id="device"></p><p>Kiểm tra bốn hồ sơ mẫu theo vai trò đang chọn. Dùng vai trò Giám đốc để xem cả bốn hồ sơ. Kết quả được đưa vào phiếu góp ý. Giữ cửa sổ này mở trong lúc chạy.</p>
+<button id="start">Chạy cả 7 mục</button></header>
+<section><h2 id="summary" role="status">Sẵn sàng kiểm tra</h2><progress id="bar" max="7" value="0"></progress><ol id="checks"></ol></section>
+<p id="details" role="status"></p>
+<footer><button id="save" disabled>Tải kết quả</button></footer>
+<p class="note">Trang dùng thao tác tự động trong trình duyệt. Để kiểm tra bàn phím, cảm giác chạm và xoay máy, chọn tab Thử chạm. Kết quả ở trên thiết bị này.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const steps=["Hồ sơ công trình","Hồ sơ đại lý","Hồ sơ chủ nhà","Đơn đã giao","Đóng hai biểu mẫu trống bằng ×","Mở và thu nhỏ Chat","Bảng vừa chiều ngang màn hình"];
+const labels=steps.map((s,i)=>{const row=document.createElement('li'),mark=document.createElement('b');row.append((i+1)+'. '+s,mark);$('checks').append(row);mark.textContent='Chờ';return mark});
+const device=()=>innerWidth+' × '+innerHeight+' px · '+(navigator.maxTouchPoints?'Có hỗ trợ cảm ứng':'Không báo cảm ứng');
+$('device').textContent=device();
+const delay=t=>new Promise(resolve=>setTimeout(resolve,t));
+async function until(fn){const end=Date.now()+18000;while(Date.now()<end){try{const v=fn();if(v)return v}catch{}await delay(120)}throw Error('Quá thời gian chờ')}
+const frame=()=>{const f=document.createElement('iframe');f.title='Bản thử CRM';f.tabIndex=-1;f.setAttribute('aria-hidden','true');document.body.append(f);return f};
+const find=(d,query,text)=>Array.from(d.querySelectorAll(query)).find(b=>b.getBoundingClientRect().width&&text.test(b.getAttribute('aria-label')||b.innerText||b.title));
+async function runStep(i,f){
+ const doc=()=>f.contentDocument,sel=s=>doc()?.querySelector(s);
+ if(i<4){
+   const code=['KH-108','KH-105','KH-103','KHM-05'][i];
+   f.src='../business.html#crm-customers?view='+code+'&full=1';
+   await until(()=>sel('.vj-profile .jp-title')||sel('dialog[open]')?.innerText.includes('ngoài phạm vi'));
+   return Boolean(sel('.vj-profile .jp-title'))&&doc().body.innerText.includes(code);
+ }
+ if(i===4){
+   f.src='../business.html#crm-deals';
+   (await until(()=>find(doc(),'button',/Tạo cơ hội|Thêm cơ hội/i))).click();
+   const parent=await until(()=>sel('dialog[open][aria-label="Thêm cơ hội"]'));
+   (await until(()=>find(parent,'button',/Thêm khách hàng mới/))).click();
+   const child=await until(()=>sel('dialog[open][aria-label="Thêm khách hàng mới"]'));
+   (await until(()=>find(child,'button',/^Đóng$/))).click();
+   await until(()=>!child.open||!child.isConnected);
+   (await until(()=>find(parent,'button',/^Đóng$/))).click();
+   await until(()=>!sel('dialog[open]'));
+   return true;
+ }
+ f.src='../business.html#crm-customers';
+ await until(()=>sel('.sx-list')&&sel('.vh-ball'));
+ await delay(450);
+ if(i===5){
+   sel('.vh-ball').click();
+   await until(()=>sel('.vh-stack'));
+   (await until(()=>sel('.vh-stack :is(button[aria-label*="Thu nhỏ"],button[title*="Thu nhỏ"],button[aria-label*="Đóng"])'))).click();
+   return await until(()=>!sel('.vh-stack')||!sel('.vh-stack').getBoundingClientRect().height);
+ }
+ return doc().documentElement.scrollWidth<=f.contentWindow.innerWidth+1;
+}
+function tellParent(bits){
+ if(window.parent!==window&&['https:','http:'].includes(location.protocol)){
+   window.parent.postMessage({kind:'crm77-check',bits,size:innerWidth+' × '+innerHeight},location.origin);
+ }
+}
+let report='';
+async function go(){
+ if(location.protocol==='file:'){$('details').textContent='Cần mở bằng HTTPS để tự kiểm tra.';return}
+ tellParent('');$('start').disabled=$('save').disabled=true;
+ $('device').textContent=device();
+ $('details').textContent='';$('bar').value=0;
+ labels.forEach(b=>{b.textContent='Chờ';delete b.dataset.result});
+ let count=0;const lines=[];
+ for(let i=0;i<steps.length;i++){
+   $('summary').textContent='Đang thử '+(i+1)+'/7';labels[i].textContent='Đang thử';
+   const f=frame();let ok=false,detail='';
+   try{ok=await runStep(i,f)}catch(e){detail=e.message==='Quá thời gian chờ'?' · Chờ quá lâu':' · Không thao tác được'}finally{f.remove()}
+   if(ok)count++;
+   labels[i].textContent=ok?'Đạt':'Kiểm tra lại';labels[i].dataset.result=ok?'1':'0';
+   lines.push(steps[i]+' — '+labels[i].textContent+detail);$('bar').value=i+1;
+ }
+
+ $('summary').textContent=count+'/7 mục đạt';
+ tellParent(labels.map(b=>b.dataset.result).join(''));
+ report=['VinaKIN · CRM 77',new Date().toLocaleString('vi-VN'),$('device').textContent,$('summary').textContent,...lines].join('\n');
+ $('save').disabled=$('start').disabled=false;$('start').textContent='Kiểm tra lại';
+}
+$('start').onclick=go;
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+report],{type:'text/plain;charset=utf-8'}));a.download='VinaKIN-kiem-tra-CRM.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+</script></html>

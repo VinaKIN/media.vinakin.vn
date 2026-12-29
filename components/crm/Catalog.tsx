@@ -78,9 +78,9 @@ export default function Catalog({
   const light = preference;
   const selectedRole = useDemoRole(live);
   const preview = !live && typeof window !== "undefined"
-    ? (window as Window & { vkV5?: { profile?: string; crmTeam?: { team: string }; crmSale?: { team: string } } }).vkV5
+    ? (window as Window & { vkV5?: { profile?: string; crmTeam?: { team: string }; crmSale?: { team: string }; crmRole?: "manager" | "director" | "sale" } }).vkV5
     : undefined;
-  const role = preview?.crmTeam ? "manager" : preview?.crmSale ? "sale" : selectedRole;
+  const role = preview?.crmTeam ? "manager" : preview?.crmSale ? "sale" : preview?.crmRole ?? selectedRole;
   const dealer = !live && role === "dealer" && !isExtension(slug);
   const workspace = active === "crm-workspace";
   const group =

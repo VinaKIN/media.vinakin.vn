@@ -294,7 +294,10 @@ const stationery = z.object({
     city: text, district: text, ward: text, fax: text, website: text,
   }).optional(),
 });
+// Fixed labels on the illustrative site plan. Never device coordinates.
+export const customerPins = ["Cổng chính", "Showroom", "Kho giao nhận"] as const;
 export const entity = z.strictObject({
+  customerPin: z.enum(customerPins).optional(),
   kind: z.enum(kinds),
   id: text.min(1),
   name: text.min(1),
