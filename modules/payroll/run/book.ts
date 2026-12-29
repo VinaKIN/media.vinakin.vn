@@ -61,6 +61,56 @@ export function freshTemplate(i: number, id: string): Template {
     deleted: false,
   };
 }
+function matchesTemplate(e: Employee, t: Template) {
+  return (
+    (t.unit === "VinaKIN" || t.unit === e.unit) &&
+    (!t.job || t.job === e.job) &&
+    (!t.staff.length || t.staff.includes(e.id))
+  );
+}
+function checkScope(staff: Employee[], t: Template) {
+  const outside = staff.find((e) => !matchesTemplate(e, t));
+  check(
+    !outside,
+    outside?.id + " nằm ngoài phạm vi mẫu. Kiểm tra lại mẫu bảng lương.",
+  );
+}
+function currentTemplate(b: Book, c: Cycle) {
+  const t = b.templates.find(
+    (x) => x.id === c.template && x.active && !x.deleted,
+  );
+  check(t, "Mẫu bảng lương đã ngừng áp dụng. Hãy kiểm tra lại mẫu.");
+  checkScope(c.staff, t);
+  return t;
+}
+function refreshDraft(b: Book, c: Cycle) {
+  // Kỳ điều chỉnh luôn đối chiếu theo hồ sơ đã khóa ở kỳ gốc.
+  if (!c.adjusts) {
+    c.staff = c.staff.map((old) => {
+      const e = b.people.find((person) => person.id === old.id);
+      check(
+        e?.active &&
+          e.unit === old.unit &&
+          (!c.job || c.job === e.job) &&
+          (!c.contract || c.contract === e.contract),
+        old.id +
+          " không còn thuộc phạm vi kỳ. Kiểm tra hồ sơ trước khi mở lại.",
+      );
+      return { ...e };
+    });
+  }
+  currentTemplate(b, c);
+}
+export function calculationCurrent(c: Cycle, b: Book, catalog: Catalog) {
+  return (
+    c.sourceVersion === catalog.revision &&
+    c.rounding === b.settings.round &&
+    c.limit === b.settings.budget &&
+    JSON.stringify(c.policy) === JSON.stringify(effective(b, c.month)) &&
+    JSON.stringify(c.layout) ===
+      JSON.stringify(b.templates.find((t) => t.id === c.template))
+  );
+}
 function makeCycle(
   b: Book,
   opt: Extract<Action, { op: "create" }>,
@@ -93,12 +143,11 @@ function makeCycle(
             (opt.unit === "VinaKIN" || e.unit === opt.unit) &&
             (!opt.job || opt.job === e.job) &&
             (!opt.contract || opt.contract === e.contract) &&
-            (t.unit === "VinaKIN" || t.unit === e.unit) &&
-            (!t.job || t.job === e.job) &&
-            (!t.staff.length || t.staff.includes(e.id)),
+            matchesTemplate(e, t),
         )
         .map((e) => ({ ...e }));
   check(staff.length > 0, "Không có nhân viên phù hợp mẫu và đơn vị.");
+  if (adjusted) checkScope(staff, t);
   check(
     !b.periods.some(
       (q) =>
@@ -133,11 +182,9 @@ function makeCycle(
   };
 }
 function calculate(b: Book, c: Cycle, catalog: Catalog) {
-  const t = b.templates.find(
-      (x) => x.id === c.template && x.active && !x.deleted,
-    ),
+  const t = currentTemplate(b, c),
     p = effective(b, c.month);
-  check(t && p, "Chưa có mẫu hay thông số cho kỳ này.");
+  check(p, "Chưa có thông số cho kỳ này.");
   verifyTemplate(t, catalog.items);
   c.layout = structuredClone(t);
   c.policy = structuredClone(p);
@@ -404,7 +451,8 @@ export function apply(
             data.active &&
               data.unit === c.staff[index].unit &&
               (!c.job || c.job === data.job) &&
-              (!layout?.job || layout.job === data.job) &&
+              !!layout &&
+              matchesTemplate(data, layout) &&
               (!c.contract || c.contract === data.contract),
             data.id + " đang thuộc kỳ mở. Hãy xử lý kỳ trước.",
           );
@@ -489,7 +537,7 @@ export function apply(
     switch (a.op) {
       case "bin":
         stage(0);
-        if (c.deleted)
+        if (c.deleted) {
           check(
             !b.periods.some(
               (x) =>
@@ -501,6 +549,8 @@ export function apply(
             ),
             "Đã có kỳ thay thế.",
           );
+          refreshDraft(b, c);
+        }
         c.deleted = !c.deleted;
         break;
       case "attendance":
@@ -540,12 +590,9 @@ export function apply(
       }
       case "seal": {
         stage(0);
-        const t = b.templates.find((x) => x.id === c.template);
+        const t = currentTemplate(b, c);
         check(
-          t &&
-            c.inputs.every(
-              (x) => x.days <= (t.format % 2 ? c.standard : t.days),
-            ),
+          c.inputs.every((x) => x.days <= (t.format % 2 ? c.standard : t.days)),
           "Công vượt chuẩn.",
         );
         check(
@@ -557,6 +604,7 @@ export function apply(
       }
       case "reopen":
         stage(1, 2);
+        refreshDraft(b, c);
         c.reason = a.reason;
         c.status = 0;
         c.rows = [];
@@ -572,13 +620,7 @@ export function apply(
           "Vẫn có dòng lỗi.",
         );
         check(
-          c.sourceVersion === catalog.revision &&
-            c.rounding === b.settings.round &&
-            c.limit === b.settings.budget &&
-            JSON.stringify(c.policy) ===
-              JSON.stringify(effective(b, c.month)) &&
-            JSON.stringify(c.layout) ===
-              JSON.stringify(b.templates.find((t) => t.id === c.template)),
+          calculationCurrent(c, b, catalog),
           "Mẫu, ngân sách hoặc thông số đã đổi. Hãy tính lại.",
         );
         c.status = 3;
@@ -593,6 +635,10 @@ export function apply(
       case "approve":
         stage(3);
         check(c.maker !== actor, "Không thể tự duyệt.");
+        check(
+          calculationCurrent(c, b, catalog),
+          "Căn cứ tính lương đã thay đổi. Hãy trả lại để Kế toán tính và trình lại.",
+        );
         c.approver = actor;
         c.status = 4;
         break;
@@ -622,7 +668,11 @@ export function apply(
         break;
       case "publish": {
         stage(5);
-        const when = a.at || now;
+        check(
+          !a.at || Date.parse(a.at) > Date.parse(now),
+          "Giờ hẹn phải sau thời điểm hiện tại. Để trống nếu muốn gửi ngay.",
+        );
+        const when = a.at ? new Date(a.at).toISOString() : now;
         check(
           a.due >= dateVN(when) && a.due >= today,
           "Hạn xác nhận trước ngày gửi.",
@@ -636,29 +686,17 @@ export function apply(
             c.staff.some((e) => e.id === person) && address(b, c, person),
             "Có nhân viên thiếu địa chỉ nhận.",
           );
-          c.slips.push(
-            release(
-              b,
-              c,
-              person,
-              when,
-              a.due,
-              uuid(),
-              Date.parse(when) > Date.parse(now),
-            ),
-          );
+          c.slips.push(release(b, c, person, when, a.due, uuid(), !!a.at));
         }
         break;
       }
-      case "dispatch":
+      case "dispatch": {
         stage(5);
-        check(
-          c.slips.some((s) => s.state === "Hẹn giờ" && s.sent <= now),
-          "Chưa có phiếu đến hạn.",
-        );
-        for (const s of c.slips)
-          if (s.state === "Hẹn giờ" && s.sent <= now) s.state = "Chờ xác nhận";
+        const due = c.slips.filter((s) => slipDue(s, Date.parse(now)));
+        check(due.length > 0, "Chưa có phiếu đến hạn.");
+        for (const s of due) s.state = "Chờ xác nhận";
         break;
+      }
       case "remind":
       case "resend":
       case "answer": {
@@ -754,6 +792,9 @@ export function apply(
     period: "period" in a ? a.period : "",
   });
   return b;
+}
+export function slipDue(s: Slip, now: number) {
+  return s.state === "Hẹn giờ" && !s.obsolete && Date.parse(s.sent) <= now;
 }
 function totalRates(a: number[]) {
   return a.reduce((v, x) => v + x, 0);

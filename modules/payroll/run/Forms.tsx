@@ -601,10 +601,20 @@ export function Release({
     [test, trial] = useState(false);
   const [ids, set] = useState(ready.map((e) => e.id)),
     [at, time] = useState(""),
+    [checkedAt, checkTime] = useState(() => Date.now()),
     [due, day] = useState(() =>
       dateVN(new Date(Date.now() + 7 * 86400000).toISOString()),
     );
   const group = ready.filter((e) => !unit || e.unit === unit);
+  const timestamp = Date.parse(at + "+07:00");
+  const scheduleError =
+    at && (!Number.isFinite(timestamp) || timestamp <= checkedAt)
+      ? "Chọn giờ hẹn trong tương lai hoặc để trống để gửi ngay."
+      : due &&
+          due <
+            (at ? at.slice(0, 10) : dateVN(new Date(checkedAt).toISOString()))
+        ? "Hạn xác nhận phải từ ngày gửi phiếu trở đi."
+        : "";
   const person = ids.includes(preview) ? preview : ids[0];
   const sample = c.rows.find((r) => r.employee.id === person);
   const render = (text: string) =>
@@ -614,13 +624,13 @@ export function Release({
       title="Phát hành phiếu lương"
       label={at ? "Hẹn giờ mẫu" : "Phát hành " + ids.length + " phiếu"}
       close={close}
-      disabled={!ids.length || !due}
+      disabled={!ids.length || !due || !!scheduleError}
       save={() =>
         ctx.send({
           op: "publish",
           period: c.id,
           people: ids,
-          at: at ? new Date(at + ":00+07:00").toISOString() : "",
+          at: at ? new Date(timestamp).toISOString() : "",
           due,
         })
       }
@@ -632,9 +642,17 @@ export function Release({
           name="Hẹn giờ Việt Nam · để trống gửi ngay"
           type="datetime-local"
           value={at}
-          on={time}
+          on={(value) => {
+            time(value);
+            checkTime(Date.now());
+          }}
         />
       </div>
+      {scheduleError && (
+        <p role="alert" className="rk-error">
+          {scheduleError}
+        </p>
+      )}
       {at && (
         <p>
           Phiếu đến hạn tự chuyển khi cửa sổ Kế toán đang mở và đã đóng biểu

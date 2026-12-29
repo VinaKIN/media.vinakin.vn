@@ -1,4 +1,5 @@
 import { initial, stateSchema } from "../logic/catalog";
+import { payrollRequest } from "../transport";
 import { verifyTemplate } from "./calculator";
 import { apply, project, seedBook } from "./book";
 import type { Book, Action, Role } from "./model";
@@ -29,9 +30,8 @@ export function session(role: Role, server: boolean) {
     expires = 0;
   let challenge: { period: string; code: string; until: number } | undefined;
   async function request(body?: object) {
-    const res = await fetch("/payroll/lab/period", {
+    const { response, data } = await payrollRequest("/payroll/lab/period", {
       method: body ? "POST" : "GET",
-      cache: "no-store",
       headers: {
         "content-type": "application/json",
         "idempotency-key": unique(),
@@ -39,8 +39,8 @@ export function session(role: Role, server: boolean) {
       },
       body: body ? JSON.stringify(body) : undefined,
     });
-    const data = await res.json();
-    if (!res.ok) throw Error(data.message || "Không mở được phòng thử.");
+    if (!response.ok || !data || (!body && !data.book))
+      throw Error(data?.message || "Không mở được kỳ lương. Hãy tải lại.");
     return data;
   }
   function verify(period: string, code?: string) {
@@ -82,8 +82,9 @@ export function session(role: Role, server: boolean) {
       );
     }
     if (command || !raw) localStorage.setItem(storage, JSON.stringify(state));
+    if (expires <= Date.now()) expires = 0;
     return {
-      book: project(state, role, expires > Date.now()),
+      book: project(state, role, !!expires),
       catalog,
       expires,
     };

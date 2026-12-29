@@ -21,6 +21,7 @@ import { type Book, type Role, type Cycle, actors, operations } from "./model";
 import { type Desk } from "./ledger";
 import { fold, initial, type Catalog } from "../logic/catalog";
 import { session } from "./session";
+import { slipDue } from "./book";
 import { Cycles } from "./Cycles";
 import { Period } from "./Period";
 import { Directory, Setup, Templates } from "./Setup";
@@ -165,6 +166,7 @@ function Workspace({
       expires?: number;
     }>(),
     [busy, setBusy] = useState(false),
+    [loadError, setLoadError] = useState(""),
     [message, tell] = useState(""),
     [otp, prompt] = useState<{ period: string; code: string }>(),
     [value, type] = useState("");
@@ -177,12 +179,22 @@ function Workspace({
   }, []);
   const refresh = useCallback(async () => {
     if (active.current) return;
+    active.current = true;
+    setBusy(true);
+    setLoadError("");
+    tell("");
     try {
       update(await api.read());
     } catch (e) {
-      notice((e as Error).message);
+      update(undefined);
+      prompt(undefined);
+      type("");
+      setLoadError((e as Error).message);
+    } finally {
+      active.current = false;
+      setBusy(false);
     }
-  }, [api, notice]);
+  }, [api]);
   useEffect(() => {
     queueMicrotask(() => void refresh());
     return () => clearTimeout(timer.current);
@@ -192,6 +204,8 @@ function Workspace({
     const t = setTimeout(
       () => {
         update(undefined);
+        prompt(undefined);
+        type("");
         void refresh();
       },
       Math.max(1, state.expires - Date.now() + 50),
@@ -201,11 +215,12 @@ function Workspace({
   const finance = role === "finance",
     manager = finance || role === "director",
     own = role === "employee";
-  const title = own
+  const firstLabel = own
     ? "Phiếu lương của tôi"
-    : role === "hr" && page === 0
+    : role === "hr"
       ? "Kiểm tra công"
-      : menus[page][0];
+      : menus[0][0];
+  const title = page === 0 ? firstLabel : menus[page][0];
   useEffect(() => {
     if (!state || !finance) return;
     const book = state.book;
@@ -220,14 +235,8 @@ function Workspace({
     const tick = async () => {
       if (stopped || active.current || document.querySelector("dialog[open]"))
         return;
-      const period = ready.find((c) =>
-        c.slips.some(
-          (s) =>
-            s.state === "Hẹn giờ" &&
-            !s.obsolete &&
-            Date.parse(s.sent) <= Date.now(),
-        ),
-      );
+      const now = Date.now();
+      const period = ready.find((c) => c.slips.some((s) => slipDue(s, now)));
       if (!period) return;
       active.current = true;
       try {
@@ -259,8 +268,14 @@ function Workspace({
   if (!state)
     return (
       <main className="pc rk-main">
-        <p role="status">{message || "Đang tải kỳ lương…"}</p>
-        <button onClick={refresh}>Tải lại</button>
+        {loadError ? (
+          <p role="alert">{loadError}</p>
+        ) : (
+          <p role="status">Đang tải kỳ lương…</p>
+        )}
+        <button disabled={busy} onClick={refresh}>
+          Tải lại
+        </button>
       </main>
     );
   const ctx: Desk = {
@@ -340,7 +355,7 @@ function Workspace({
                 onClick={() => go(i)}
               >
                 <Icon />
-                {i === 0 && !manager ? title : label}
+                {i === 0 ? firstLabel : label}
               </button>
             ) : null,
           )}
@@ -377,7 +392,7 @@ function Workspace({
         </div>
         {own ? (
           <>
-            <button onClick={refresh}>
+            <button disabled={busy} onClick={refresh}>
               <RefreshCw />
               Tải lại
             </button>

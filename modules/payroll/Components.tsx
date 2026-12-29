@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { payrollRequest } from "./transport";
 import {
   ArrowLeft,
   Boxes,
@@ -67,63 +68,28 @@ function readLocal() {
   return s ? stateSchema.parse(JSON.parse(s)) : initial();
 }
 async function request(body?: unknown, key?: string, signal?: AbortSignal) {
-  // Chỉ đọc lại khi mất kết nối tạm thời. Không phát lại lệnh ghi hoặc xuất.
-  const read = body === undefined;
-  for (let attempt = 0; ; attempt++) {
-    if (attempt) await new Promise((resolve) => setTimeout(resolve, 450));
-    signal?.throwIfAborted();
-    const controller = new AbortController();
-    const abort = () => controller.abort();
-    signal?.addEventListener("abort", abort, { once: true });
-    const timer = setTimeout(abort, read ? 12000 : 30000);
-    try {
-      const r = await fetch("/payroll/lab", {
-        signal: controller.signal,
-        cache: "no-store",
-        ...(read
-          ? {}
-          : {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "Idempotency-Key": key ?? crypto.randomUUID(),
-              },
-              body: JSON.stringify(body),
-            }),
-      });
-      if (read && !attempt && [502, 503, 504].includes(r.status)) {
-        await r.body?.cancel();
-        continue;
-      }
-      const data = await r.json().catch(() => null);
-      if (!r.ok || !data?.ok)
-        throw Error(
-          data?.message ??
-            (r.status === 403
-              ? "Bạn không có quyền xem danh mục."
-              : "Không truy cập được danh mục. Kiểm tra kết nối và tải lại."),
-        );
-      return data.data;
-    } catch (e) {
-      if (
-        read &&
-        !attempt &&
-        !signal?.aborted &&
-        (e instanceof TypeError || controller.signal.aborted)
-      )
-        continue;
-      if (controller.signal.aborted || e instanceof TypeError)
-        throw Error(
-          read
-            ? "Không kết nối được phòng thử. Kiểm tra máy chủ và tải lại."
-            : "Chưa nhận được xác nhận. Kiểm tra kết nối trước khi thử lại.",
-        );
-      throw e;
-    } finally {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", abort);
-    }
-  }
+  const { response, data } = await payrollRequest(
+    "/payroll/lab",
+    body === undefined
+      ? {}
+      : {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Idempotency-Key": key ?? crypto.randomUUID(),
+          },
+          body: JSON.stringify(body),
+        },
+    signal,
+  );
+  if (!response.ok || !data?.ok)
+    throw Error(
+      data?.message ??
+        (response.status === 403
+          ? "Bạn không có quyền xem danh mục."
+          : "Không truy cập được danh mục. Kiểm tra kết nối và tải lại."),
+    );
+  return data.data;
 }
 const labels = {
   list: "Thành phần lương",

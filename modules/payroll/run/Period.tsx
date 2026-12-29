@@ -25,7 +25,7 @@ import {
   steps,
   operations,
 } from "./model";
-import { formatMonth, dateVN } from "./book";
+import { formatMonth, dateVN, calculationCurrent } from "./book";
 import { Ask, Create, Release, InputForm, Form } from "./Forms";
 import { Compare } from "./Compare";
 import { SlipView } from "./Slips";
@@ -134,7 +134,9 @@ function Board({ ctx, c, switchRole, approve, select }: Props & { c: Cycle }) {
           : "Dữ liệu đầu vào",
     );
   const active = stage < 2 || hr ? "Dữ liệu đầu vào" : tab;
-  const layout = c.layout ?? b.templates.find((t) => t.id === c.template),
+  const layout =
+      (stage >= 2 ? c.layout : undefined) ??
+      b.templates.find((t) => t.id === c.template),
     standard = layout && layout.format % 2 === 0 ? layout.days : c.standard;
   const rows = c.rows,
     sum = summary(rows),
@@ -255,6 +257,10 @@ function Board({ ctx, c, switchRole, approve, select }: Props & { c: Cycle }) {
     focus(0);
     go(0);
   };
+  const stale =
+    !hr &&
+    (stage === 2 || stage === 3) &&
+    !calculationCurrent(c, b, ctx.catalog);
   const fallback =
     isLocked && !missing
       ? "Đã lập đủ phiếu. Kiểm tra các phản hồi còn mở."
@@ -292,7 +298,7 @@ function Board({ ctx, c, switchRole, approve, select }: Props & { c: Cycle }) {
         return (
           <button
             className="p-primary"
-            disabled={!!issues.length}
+            disabled={stale || !!issues.length}
             onClick={() => set("submit")}
           >
             Trình duyệt
@@ -315,7 +321,11 @@ function Board({ ctx, c, switchRole, approve, select }: Props & { c: Cycle }) {
       return (
         <>
           <button onClick={() => set("return")}>Trả lại</button>
-          <button className="p-primary" onClick={() => approve(c)}>
+          <button
+            className="p-primary"
+            disabled={stale}
+            onClick={() => approve(c)}
+          >
             Phê duyệt
           </button>
         </>
@@ -353,11 +363,19 @@ function Board({ ctx, c, switchRole, approve, select }: Props & { c: Cycle }) {
           <h2>
             {actors[need]} · {steps[stage]}
           </h2>
-          <p>
-            {obsolete
-              ? "Kỳ đã có bảng điều chỉnh thay thế. Chỉ dùng để tra cứu."
-              : fallback}
-          </p>
+          {stale ? (
+            <p role="alert" className="rk-error">
+              {stage === 2
+                ? "Dữ liệu tính lương đã thay đổi. Kế toán cần chọn Tính lại trước khi trình."
+                : "Dữ liệu tính lương đã thay đổi. Giám đốc cần chọn Trả lại để Kế toán tính và trình lại."}
+            </p>
+          ) : (
+            <p>
+              {obsolete
+                ? "Kỳ đã có bảng điều chỉnh thay thế. Chỉ dùng để tra cứu."
+                : fallback}
+            </p>
+          )}
           {c.reason && <p className="rk-error">Lý do xử lý lại · {c.reason}</p>}
         </div>
         <div className="rk-tools">{act()}</div>
@@ -615,12 +633,18 @@ function Board({ ctx, c, switchRole, approve, select }: Props & { c: Cycle }) {
                             "Thiếu email")}
                       </td>
                       <td>
-                        {s ? new Date(s.sent).toLocaleString("vi-VN") : "—"}
+                        {s
+                          ? new Date(s.sent).toLocaleString("vi-VN", {
+                              timeZone: "Asia/Ho_Chi_Minh",
+                            })
+                          : "—"}
                       </td>
                       <td>{s?.due ?? "—"}</td>
                       <td>
                         {s?.viewed
-                          ? new Date(s.viewed).toLocaleString("vi-VN")
+                          ? new Date(s.viewed).toLocaleString("vi-VN", {
+                              timeZone: "Asia/Ho_Chi_Minh",
+                            })
                           : "—"}
                       </td>
                       <td>
