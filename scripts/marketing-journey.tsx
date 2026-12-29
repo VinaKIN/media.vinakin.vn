@@ -27,6 +27,15 @@ export function mountMarketingJourney() {
     }
   }
   const local = offlinePreview();
+  // The public standalone preview has no CRM session or access to account data.
+  if (!Reflect.get(window, "vkV5") && !location.pathname.includes("/v5/")) {
+    const entry = document.createElement("a");
+    entry.href = "marketing.html";
+    entry.textContent = "Mở CRM Marketing V10B →";
+    entry.style.cssText =
+      "display:inline-flex;align-items:center;background:#175bcc;color:white;font-size:15px;font-weight:600;border-radius:10px;padding:10px 16px;margin:12px 0;text-decoration:none";
+    banner.after(entry);
+  }
   const host = document.createElement("div");
   host.className = "vj-marketing";
   banner.after(host);

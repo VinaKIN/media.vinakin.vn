@@ -1,0 +1,138 @@
+.webReview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  margin-bottom: 14px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.webReview span {
+  margin-right: auto;
+}
+.webReview a {
+  color: var(--blue);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.followStrip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  margin-bottom: 16px;
+}
+.followStrip button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  padding: 12px 14px;
+  color: var(--fg);
+  box-shadow:
+    1px 0 0 var(--edge),
+    0 1px 0 var(--edge);
+}
+.followStrip button:hover {
+  background: var(--lite);
+}
+.followStrip button:focus-visible {
+  outline-offset: -3px;
+}
+.followStrip button > span:first-child {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--blue);
+}
+.followStrip button > svg {
+  margin-left: auto;
+  color: var(--sub);
+}
+.callCount {
+  display: grid;
+  gap: 1px;
+  line-height: 1.3;
+}
+.callCount small {
+  font-weight: 500;
+}
+.callCount strong {
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.followStrip button[data-risk="true"] strong,
+.callPlan [role="alert"] {
+  color: var(--orange);
+}
+.followStrip button[data-risk="true"] > span:first-child {
+  color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 11%, transparent);
+}
+.callPlan {
+  display: grid;
+  gap: 9px;
+  margin: 10px 0 15px;
+  min-width: 0;
+}
+.callPlan .field {
+  margin: 0;
+}
+.callQuick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.callQuick .chip {
+  font-size: 12px;
+  min-height: 30px;
+  padding: 4px 10px;
+}
+.item .callDue {
+  display: block;
+  color: var(--blue);
+  font-weight: 600;
+}
+.followStrip.assigned {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 1350px) {
+  .followStrip button {
+    padding: 11px 9px;
+    gap: 6px;
+  }
+  .followStrip button > svg {
+    display: none;
+  }
+  .followStrip button > span:first-child {
+    width: 28px;
+    height: 28px;
+  }
+}
+@media (max-width: 1240px) {
+  .followStrip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .followStrip,
+  .followStrip.assigned {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .followStrip button {
+    padding: 8px;
+  }
+  .callCount small {
+    font-size: 12px;
+  }
+  .callCount strong {
+    font-size: 17px;
+  }
+}

@@ -1,0 +1,469 @@
+.sidebar nav {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #3d6393 transparent;
+  margin-bottom: 12px;
+  flex: 1;
+  min-height: 135px;
+}
+.sidebar .navitem {
+  margin: 2px 0;
+  min-height: 36px;
+  padding: 7px 10px;
+  gap: 9px;
+  font-size: 13.5px;
+}
+.sidebar .navhead {
+  width: calc(100% - 16px);
+  margin: 17px 8px 6px;
+  align-items: center;
+  justify-content: space-between;
+  letter-spacing: 0.48px;
+  text-align: left;
+  color: #acc8ef;
+  opacity: 1;
+}
+.shell:not(.slim) .navhead {
+  display: flex;
+}
+.sidebar .sidecard {
+  margin-bottom: 9px;
+  gap: 4px;
+  padding: 9px 12px;
+}
+.sidebar .sidecard .mascot {
+  width: 85px;
+}
+.vkit {
+  --line: var(--edge);
+  --pale: var(--tint);
+  --base: var(--lite);
+  --ink: var(--fg);
+  --muted: var(--sub);
+  --ok: var(--green);
+  --warn: var(--orange);
+  --alert: #d3414a;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vstack,
+.vform,
+.vsplit,
+.vinbox,
+.vtiles,
+.vpair,
+.vkpis,
+.vbrief {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  align-content: start;
+  min-width: 0;
+}
+.vpair,
+.vsplit {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.vtiles {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+}
+.vkpis,
+.vbrief {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.vkpis strong {
+  display: block;
+  font-weight: 660;
+  color: var(--blue);
+  font-size: clamp(18px, 1.65vw, 30px);
+}
+.vtitle h2 svg {
+  margin-right: 7px;
+  color: var(--blue);
+}
+.vkit .card h3 {
+  flex-wrap: wrap;
+}
+.vkit button.card {
+  text-align: left;
+  align-self: stretch;
+}
+.vkit button.card:hover,
+.vkit [aria-pressed="true"]:not(.workbench *) {
+  color: var(--blue);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.vkit .task {
+  font-size: 14px;
+  text-align: left;
+  min-height: 43px;
+  max-width: 100%;
+  margin: 3px 0;
+}
+.vkit progress {
+  accent-color: var(--blue);
+  width: 100%;
+}
+.vkit details {
+  margin-top: 10px;
+}
+.vkit summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 9px 0;
+}
+.vkit .btn,
+.workbench button:not(.artBoard button) {
+  font-weight: 600;
+  line-height: 1.3;
+  font-size: 13px;
+  min-height: 35px;
+  border-radius: 9px;
+  padding: 8px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.workbench button:not(.artBoard button) {
+  border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 7px 9px;
+}
+.workbench button:not(.artBoard button):hover {
+  background: var(--pale);
+}
+.workbench button.primary:not(.artBoard button) {
+  color: white;
+  background: #195bdb;
+}
+.workbench .tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.vbar,
+.vkit label.vcheck,
+.workbench .check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+.vkit label:not(.vcheck, .check) {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+.vbar:has(> label:not(.vcheck)) {
+  align-items: end;
+}
+.vkit :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  background: var(--lite);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  color: var(--fg);
+  font:
+    400 14px/1.45 "Segoe UI",
+    Arial,
+    sans-serif;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 11px;
+  min-height: 38px;
+  text-overflow: ellipsis;
+}
+.vkit textarea {
+  width: 100%;
+  resize: vertical;
+}
+.vkit textarea:focus-visible {
+  outline: 2px solid var(--blue);
+}
+.vkit .vbar input[type="number"] {
+  max-width: 148px;
+}
+.vkit .vbar input[type="file"] {
+  width: 240px;
+}
+.vkit .vform > .btn,
+.vkit .vstack > .btn {
+  justify-self: start;
+}
+.vkit .vform {
+  gap: 14px;
+}
+.vbrief {
+  gap: 0;
+  margin-top: 13px;
+  background: var(--card);
+  border: 1px solid var(--edge);
+  padding: 12px 0;
+  border-radius: 13px;
+}
+.vbrief button {
+  color: var(--blue);
+  font-weight: 600;
+  border-right: 1px solid var(--edge);
+}
+.vbrief button:last-child {
+  border: 0;
+}
+.vbrief button:hover {
+  text-decoration: underline;
+}
+.vconnect {
+  margin-bottom: 14px;
+  padding: 9px 17px;
+}
+.vconnect > summary {
+  color: var(--blue);
+}
+.vflow {
+  text-align: center;
+  background:
+    radial-gradient(var(--edge) 0.8px, transparent 0.8px) 0 0 / 14px 14px,
+    var(--card);
+}
+.vflow h3 {
+  justify-content: center;
+  margin-bottom: 16px;
+}
+.vflow button,
+.vflow strong,
+.vflow .vpair span {
+  margin: auto;
+  display: block;
+  background: var(--card);
+  padding: 11px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  box-shadow: 0 4px 13px #0b254510;
+  font-weight: 600;
+}
+.vflow button {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.vflow button:hover {
+  background: var(--tint);
+}
+.vflow i {
+  color: var(--sub);
+  font-size: 18px;
+}
+.vflow .vpair {
+  margin: 17px auto;
+  position: relative;
+}
+.vflow .vpair:before,
+.vflow .vpair:after {
+  position: absolute;
+  content: "";
+  width: 50%;
+  left: 25%;
+  height: 15px;
+  border-inline: 2px solid var(--edge);
+}
+.vflow .vpair:before {
+  bottom: 100%;
+  border-top: 2px solid var(--edge);
+}
+.vflow .vpair:after {
+  top: 100%;
+  border-bottom: 2px solid var(--edge);
+}
+.vflow .vpair span:first-child {
+  color: var(--green);
+}
+.vflow .vpair span:last-child {
+  color: var(--orange);
+}
+.vflow small {
+  display: block;
+  margin-top: 12px;
+}
+.vinbox {
+  grid-template-columns: minmax(180px, 1fr) minmax(260px, 2fr) minmax(
+      180px,
+      1fr
+    );
+}
+.vscroll {
+  max-height: 58vh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.vmsg {
+  padding: 12px 16px;
+  border-radius: 5px 15px 15px;
+  max-width: 85%;
+  margin-bottom: 12px;
+  background: var(--lite);
+  white-space: pre-line;
+}
+.vmsg[data-dir="Trả lời thử"] {
+  margin-left: auto;
+  background: var(--tint);
+}
+.vmsg[data-dir="Nội bộ"] {
+  border-left: 3px solid var(--orange);
+}
+.vsample {
+  background: white;
+  color: #142846;
+  margin-top: 16px;
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+}
+.vrank {
+  display: grid;
+  grid-template-columns: minmax(85px, 26%) 1fr 46px;
+  gap: 9px;
+  align-items: center;
+  text-align: left;
+  font-weight: 600;
+  font-size: 13px;
+}
+.vrank i {
+  display: block;
+  background: var(--lite);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.vrank b {
+  height: 14px;
+  border-radius: 7px;
+  display: block;
+  transform-origin: left;
+  animation: vGrow 0.5s ease-out;
+  background: linear-gradient(90deg, #265ed7, #3791ee);
+}
+.vrank:nth-child(odd) b {
+  background: linear-gradient(90deg, #07836e, #0fb5a4);
+}
+.vtable {
+  overflow: auto;
+}
+.vtable table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 0;
+  margin-top: 9px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.vtable td,
+.vtable th {
+  text-align: right;
+  padding: 11px;
+  border-bottom: 1px solid var(--edge);
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vtable :is(td, th):first-child {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: var(--card);
+}
+.vtable tr:hover td {
+  background: var(--tint);
+}
+.vtable th {
+  color: var(--sub);
+  background: var(--lite);
+}
+@keyframes vGrow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vrank b {
+    animation: none;
+  }
+}
+@media (max-height: 760px) {
+  .sidebar .sidecard {
+    display: none;
+  }
+}
+@media (max-width: 1120px) {
+  .vsplit,
+  .vinbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vkpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vinbox .vscroll {
+    max-height: 40vh;
+  }
+}
+@media (max-width: 720px) {
+  .vpair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vbrief {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 13px;
+  }
+  .vbrief button {
+    font-size: 12px;
+  }
+  .vtitle .push {
+    margin-left: 0;
+  }
+  .vbar > label {
+    width: 100%;
+  }
+  .vbar .btn {
+    max-width: 100%;
+  }
+  .vflow .vpair {
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .vkit .card {
+    padding: 14px;
+  }
+  .vkit .workbench .studioGrid {
+    display: flex;
+    flex-direction: column;
+  }
+  .vkit .inspector {
+    min-height: 0;
+    max-height: 45vh;
+  }
+  .vkit .artBoard {
+    padding: 8px;
+  }
+  .vkit .vkpis {
+    gap: 8px;
+  }
+  .sidebar .navhead {
+    display: flex;
+  }
+}
+.workbench fieldset {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.workbench fieldset.benchHead {
+  padding: 14px;
+  border-bottom: 1px solid var(--edge);
+}

@@ -1,0 +1,134 @@
+.routing {
+  background: var(--lite);
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  padding: 16px;
+  margin-block: 18px;
+}
+.routing h3,
+.workCard .routing h3 {
+  margin: 0 0 12px;
+}
+.coord {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.coord .field {
+  min-width: 0;
+  margin: 0;
+}
+.coord input,
+.coord select {
+  min-width: 0;
+  width: 100%;
+}
+.routingResult {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--blue);
+  border-top: 1px solid var(--edge);
+  margin-top: 16px;
+  padding-top: 12px;
+}
+.routingResult small {
+  display: block;
+}
+.workCard {
+  border-top: 1px solid var(--edge);
+  margin-top: 16px;
+  padding-bottom: 18px;
+  overflow-wrap: anywhere;
+}
+.workCard > h3 {
+  margin: 22px 0 8px;
+}
+.workCard > button {
+  margin-top: 12px;
+}
+.workCard textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--lite);
+  resize: vertical;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--edge);
+  width: 100%;
+}
+.eventLine {
+  list-style: none;
+  border-left: 2px solid var(--edge);
+  margin: 12px 0 0 6px;
+  padding: 0 0 0 18px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.eventLine li {
+  position: relative;
+  padding: 4px 0;
+}
+.eventLine li:before {
+  content: "";
+  position: absolute;
+  left: -23px;
+  top: 10px;
+  background: var(--blue);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.areaBars button {
+  display: grid;
+  grid-template-columns: 120px 1fr 30px;
+  gap: 12px;
+  width: 100%;
+  align-items: center;
+  padding: 7px 0;
+  text-align: left;
+}
+.areaBars button b {
+  text-align: right;
+}
+.areaBars button:hover {
+  color: var(--blue);
+}
+.areaBars button span:nth-child(2),
+.areaBars i {
+  display: block;
+  background: var(--tint);
+  height: 10px;
+  border-radius: 8px;
+}
+.areaBars i {
+  background: linear-gradient(90deg, #1b5ad4, #4e9afe);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .areaBars i {
+    animation: barEntry 0.52s ease-out;
+    transition: width 0.35s;
+  }
+}
+@keyframes barEntry {
+  from {
+    transform: scaleX(0);
+  }
+}
+.loading {
+  display: grid;
+  min-height: 100dvh;
+  place-content: center;
+  color: #185acc;
+  gap: 20px;
+}
+@media (max-width: 470px) {
+  .coord {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .areaBars button {
+    grid-template-columns: 110px 1fr 24px;
+    gap: 6px;
+  }
+}

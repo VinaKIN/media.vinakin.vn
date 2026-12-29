@@ -5,7 +5,9 @@ import { buildSync } from "esbuild";
 import { themeBoot } from "../components/crm/theme";
 import { createHash } from "node:crypto";
 import { LauncherButton, LauncherMenu } from "../components/crm/Launcher";
+import { buildMarketing } from "./marketing-review/build";
 const previewV5 = process.env.VK_PREVIEW_V5 === "1";
+if (!previewV5) writeNormal("marketing.html", buildMarketing());
 function writeFileSync(file: string, html: string) {
   if (!previewV5) writeNormal(file, html);
   writeV5(file, html);
