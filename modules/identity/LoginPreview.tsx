@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { marketingEntry } from "../../shared/shell/marketing-entry";
 import {
   ArrowLeft,
   ArrowRight,
@@ -331,7 +332,7 @@ export function LoginPreview() {
           <a className="vi-primary" href="home.html">
             Mở Bàn Làm Việc <ArrowRight size={18} />
           </a>
-          <a className="vi-secondary" href="index.html">
+          <a className="vi-secondary" href={marketingEntry(true)}>
             CRM Marketing <ArrowRight size={18} />
           </a>
           <a className="vi-secondary" href="business.html">

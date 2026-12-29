@@ -474,7 +474,7 @@ function App() {
                 className="brandMark"
                 style={{ backgroundImage: "url(" + LOGO + ")" }}
               />
-              <b>VinaKIN</b>
+              <a href="marketing-v10.html" style={{color:"inherit"}} title="Mở CRM Marketing V10">V10B · Về V10</a>
               <button
                 aria-label="Đóng menu"
                 className="icon compactOnly push"
@@ -1197,4 +1197,9 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("app")!).render(<><App /><PageStudio standalone /></>);
+if (location.protocol !== "file:" && new URLSearchParams(location.search).get("archive") !== "1") {
+  const bookmark = /^#[a-z-]+$/.test(location.hash) ? location.hash : "";
+  location.replace("marketing-v10.html" + bookmark);
+} else {
+  createRoot(document.getElementById("app")!).render(<><App /><PageStudio standalone /></>);
+}

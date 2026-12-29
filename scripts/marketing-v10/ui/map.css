@@ -1,0 +1,327 @@
+.mkt.light .sidebar {
+  --nav: #fff;
+  --sub: #52698b;
+  --edge: #dce6f4;
+}
+.mkt .sidebar .op-toggle {
+  margin: 6px 6px 0 0;
+  flex: none;
+  border: 1px solid var(--edge);
+  color: var(--blue);
+  background: var(--lite);
+}
+.mkt .sidebar .op-toggle[aria-current] {
+  background: #155dc5;
+  color: #fff;
+}
+.mkt .op-map {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  color: var(--fg);
+  line-height: 1.45;
+}
+.op-map :is(h1, h2, h3, p, dl, dd) {
+  margin: 0;
+}
+.op-map :is(h1, h2) {
+  font-size: clamp(21px, 2vw, 30px);
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  margin-block: 6px 9px;
+}
+.op-map :where(.op-intro, .op-detail, .op-work > div:first-child, .op-archive) {
+  padding: clamp(14px, 1.6vw, 25px);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--card);
+  min-width: 0;
+}
+.op-map button,
+.op-map .op-archive a,
+.op-history a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.28;
+  text-decoration: none;
+  background: var(--card);
+  font-weight: 600;
+  text-align: left;
+}
+.op-map button:hover,
+.op-map a:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.op-map :is(button, a, input):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.op-map :is(button[aria-pressed="true"], button.op-btn) {
+  background: #155dc5;
+  color: white;
+  border-color: #155dc5;
+}
+.op-map button:disabled {
+  opacity: 0.56;
+}
+.op-intro,
+.op-filter,
+.op-path,
+.op-actions,
+.op-history,
+.op-archive summary,
+.op-rows label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.op-map .op-intro {
+  justify-content: space-between;
+  background: linear-gradient(112deg, #0b305d, #165bb0);
+  color: white;
+  flex-wrap: wrap;
+}
+.op-intro .op-actions {
+  margin-top: 0;
+}
+.op-map .op-intro button {
+  color: #153e79;
+  background: #fff;
+  border-color: #d4e3fb;
+}
+.op-map .op-intro button:hover {
+  background: #e5efff;
+}
+.op-archive {
+  scroll-margin-block-start: calc(var(--head) + 12px);
+}
+.op-intro p {
+  max-width: 72ch;
+  color: #e3efff;
+}
+.op-map small {
+  letter-spacing: 0.06em;
+  font-size: 12px;
+  font-weight: 700;
+}
+.op-intro small {
+  color: #b9deff;
+}
+.op-map .op-path {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.op-map .op-path button {
+  flex: 1 0 110px;
+  justify-content: space-between;
+  padding: 11px;
+  min-height: 65px;
+}
+.op-map .op-path span {
+  font-size: 11px;
+  align-self: start;
+}
+.op-map svg {
+  flex: none;
+}
+.op-map .op-loop,
+.op-map .op-history,
+.op-map .op-archive p {
+  font-size: 14px;
+  color: var(--sub);
+}
+.op-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1.27fr) minmax(310px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.op-selected {
+  position: sticky;
+  top: calc(var(--head) + 12px);
+  min-width: 0;
+}
+.op-group h3 {
+  font-size: 14px;
+  margin: 18px 0 7px;
+  color: var(--sub);
+}
+.op-group > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 6px;
+}
+.op-map .op-group button {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.op-filter {
+  background: var(--lite);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 0 12px;
+  color: var(--sub);
+}
+.op-map .op-filter input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  padding: 10px 0;
+  color: var(--fg);
+}
+.op-detail .op-who,
+.op-detail small {
+  color: var(--blue);
+}
+.op-detail dl {
+  margin-block: 13px;
+}
+.op-detail dl div {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--edge);
+  font-size: 15px;
+}
+.op-detail dt {
+  color: var(--sub);
+}
+.op-idea {
+  padding: 14px 16px;
+  background: var(--lite);
+  border-left: 3px solid var(--blue);
+  border-radius: 4px 10px 10px 4px;
+  font-size: 14px;
+}
+.op-idea b {
+  color: var(--blue);
+}
+.op-actions,
+.op-history {
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+.op-history a {
+  font-size: 13px;
+  min-height: 33px;
+  padding: 6px 9px;
+}
+.op-archive summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+.op-archive p {
+  margin-top: 12px;
+}
+.op-rows {
+  max-height: 280px;
+  overflow: auto;
+  margin: 12px 0;
+}
+.op-rows label {
+  padding: 10px;
+  border-bottom: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+.op-map .op-rows input {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.op-rows small {
+  margin-left: auto;
+}
+.op-print {
+  display: none;
+}
+@media (max-width: 1050px) {
+  .op-work {
+    grid-template-columns: 1fr;
+  }
+  .op-work > div:first-child {
+    max-height: 38vh;
+    overflow: auto;
+  }
+  .op-filter {
+    position: sticky;
+    top: 0;
+  }
+  .op-selected {
+    position: static;
+  }
+  .op-map .op-path button {
+    min-height: 48px;
+  }
+}
+@media print {
+  body:has(.op-map)
+    :is(
+      .sidebar,
+      header,
+      .vk-phone-bar,
+      .op-work,
+      .op-archive,
+      .op-history,
+      .op-actions,
+      .op-intro button
+    ) {
+    display: none !important;
+  }
+  body:has(.op-map) :is(.mkt, .content, main, .op-map, .op-print) {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .op-map .op-detail {
+    break-inside: avoid;
+    margin: 10px auto;
+    padding: 12px 16px;
+    line-height: 1.32;
+  }
+  .op-map .op-detail h2 {
+    font-size: 19px;
+    margin: 3px 0;
+  }
+  .op-detail .op-who {
+    font-size: 13px;
+  }
+  .op-detail dl {
+    margin-block: 6px;
+  }
+  .op-detail dl div {
+    padding: 4px 0;
+    font-size: 13px;
+  }
+  .op-map .op-idea {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+  .op-map .op-path button {
+    font-size: 12px;
+    min-height: 40px;
+    padding: 6px;
+  }
+  .op-map .op-intro {
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+  .op-map :is(.op-intro, .op-detail, .op-path button, .op-loop, .op-idea) {
+    background: white !important;
+    color: black !important;
+  }
+  .op-map :is(small, .op-intro p, .op-who, dt, .op-idea b) {
+    color: #14365e !important;
+  }
+}

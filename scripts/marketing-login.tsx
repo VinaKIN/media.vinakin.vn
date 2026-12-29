@@ -48,7 +48,7 @@ function MarketingFields({ fields }: { fields: HTMLElement[] }) {
   );
 }
 
-export function mountMarketingLogin() {
+export function mountMarketingLogin(home = false) {
   const modal = document.getElementById("loginMod");
   const old = modal?.querySelector<HTMLElement>(".lgx");
   if (!modal || !old) return;
@@ -66,7 +66,7 @@ export function mountMarketingLogin() {
   old.querySelector("#loginErr")?.setAttribute("role", "alert");
   const phone =
     location.protocol === "https:"
-      ? new URL("index.html", location.href).href
+      ? new URL(home ? "./" : "index.html", location.href).href
       : undefined;
   const shell = document.createElement("div");
   shell.className = "vi-legacy";
@@ -81,7 +81,7 @@ export function mountMarketingLogin() {
         }
       >
         <h1>Chào mừng trở lại!</h1>
-        <p className="vi-intro">Bản xem thử · Chỉ dùng tài khoản mẫu.</p>
+        <p className="vi-intro">{home ? "Đăng nhập để mở Bàn Làm Việc" : "CRM Marketing · Bản cũ"} · Chỉ dùng tài khoản mẫu.</p>
         <MarketingFields fields={fields} />
       </AccessFrame>,
     ),

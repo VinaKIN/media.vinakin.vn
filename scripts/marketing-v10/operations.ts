@@ -62,7 +62,8 @@ export const seatName = (u: Seat) =>
         : u;
 export const office = (owner: string) =>
   owners.indexOf(owner) < 0 ? 0 : owners.indexOf(owner) < 2 ? 1 : 2;
-export const clockStart = Date.parse("2026-12-28T09:00:00+07:00");
+import { clockStart } from "../../shared/shell/marketing-data";
+export { clockStart };
 export const time = (at: number) =>
   new Date(at + 7 * 3600000).toISOString().slice(11, 19);
 const field = z.string().trim().max(240);
@@ -104,7 +105,7 @@ export function routeLead(p: Place, existing = "") {
           : "Chờ bổ sung địa bàn",
   };
 }
-const entry = z
+export const entry = z
   .strictObject({
     name: field,
     last: field.optional(),

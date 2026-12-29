@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SuiteLinks } from "../../shared/shell/SuiteLinks";
 import { useLayout } from "../../shared/shell/appearance";
 import { appNames, menu } from "../../shared/shell/layout";
 import { mailLink, marketingLink, originOf } from "./links";
@@ -153,6 +154,7 @@ export function AppLinks({
           </a>
         );
       })}
+      {portable && !dock && <SuiteLinks/>}
     </>
   );
 }

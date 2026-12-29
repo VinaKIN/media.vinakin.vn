@@ -284,6 +284,11 @@ export function attachLauncher(root: HTMLDivElement | null) {
       }
       tables.hidden=!tables.querySelector("a:not([hidden])");
     }
+    for(const link of picker.querySelectorAll<HTMLAnchorElement>(".vk-suite-links a")){
+      const inactive=editing || (excluded.has("marketing") && link.hash==="#map") || (!!term && !searchApp(link.textContent??"").includes(term));
+      link.style.display=inactive?"none":"flex";
+      if(!inactive)found++;
+    }
     message.textContent = found
       ? ""
       : "Không tìm thấy ứng dụng. Thử tên khác hoặc bỏ từ khóa.";

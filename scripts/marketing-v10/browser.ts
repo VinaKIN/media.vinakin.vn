@@ -1,4 +1,4 @@
-// Phòng thử độc lập: không đọc dữ liệu CRM, tài khoản hay phiên vận hành.
+// Phòng thử chỉ dùng vai trò mẫu. Không đọc phiên vận hành.
 import {
   dispatch,
   envelope,
@@ -14,6 +14,7 @@ import {
 } from "./operations";
 import { advance } from "./suite";
 import { change, start } from "./ui/logic";
+import { sharedSeat, viewKey } from "../../shared/shell/marketing-data";
 
 export type Room = {
   state: Review;
@@ -54,9 +55,38 @@ export function transition(
 
 // Một giao dịch đọc và ghi cho mỗi lệnh, kể cả khi hai thẻ cùng gửi.
 const store = "preview";
-let seat: Seat = "Giám đốc";
+function activeProfile() {
+  if (typeof window === "undefined") return "director";
+  try {
+    return sessionStorage.getItem("vk.group.position") ?? "director";
+  } catch {
+    return "";
+  }
+}
+export function canSelectSeat(next: Seat, profile = activeProfile()) {
+  return profile === "director" || sharedSeat(profile) === next;
+}
+function initialSeat(): Seat | null {
+  if (typeof window === "undefined") return "Giám đốc";
+  try {
+    const profile = activeProfile();
+    const stored = sessionStorage.getItem(viewKey + "." + profile);
+    if (!stored) return sharedSeat(profile);
+    const selected = switchSeat.safeParse({ seat: stored });
+    return selected.success && canSelectSeat(selected.data.seat, profile)
+      ? selected.data.seat
+      : null;
+  } catch {
+    return null;
+  }
+}
+const openedProfile = activeProfile();
+let seat = initialSeat();
+export const profileChanged = () => activeProfile() !== openedProfile;
+export const needsSelection = () => seat === null || profileChanged();
 export function localReview(route: string, input?: unknown): Promise<Snapshot> {
   const acting = route === "/seat" ? switchSeat.parse(input).seat : seat;
+  if (!acting || profileChanged() || !canSelectSeat(acting)) throw Error("FORBIDDEN");
   if (route === "/run" && !input) throw Error("INVALID");
   return new Promise((resolve, reject) => {
     const open = indexedDB.open("vinakin.marketing.preview.v10", 1);
@@ -72,7 +102,14 @@ export function localReview(route: string, input?: unknown): Promise<Snapshot> {
       let failure: unknown;
       tx.oncomplete = () => {
         db.close();
-        if (route === "/seat") seat = acting;
+        if (route === "/seat") {
+          seat = acting;
+          try {
+            sessionStorage.setItem(viewKey + "." + activeProfile(), acting);
+          } catch {
+            /* Only keep the selection in this window. */
+          }
+        }
         resolve(result);
       };
       tx.onabort = () => {
@@ -81,6 +118,7 @@ export function localReview(route: string, input?: unknown): Promise<Snapshot> {
       };
       read.onsuccess = () => {
         try {
+          if (profileChanged()) throw Error("FORBIDDEN");
           const wall = Date.now();
           const room: Room = read.result ?? { state: initial(wall) };
           const changed = transition(

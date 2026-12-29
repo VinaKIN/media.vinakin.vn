@@ -52,9 +52,31 @@
   :root .shell.light:is(.hr, .vn-business, .ts) > aside,
   .vc-app.vc-day .cw-rail,
   html[data-theme="light"][data-lv] .vn-marketing .sb {
-    --vk-rail: var(--vk-card);
-    --vk-rail-line: var(--vk-line);
+    --vk-rail: #fff;
+    --vk-rail-line: #dce6f4;
   }
+
+  :root .shell.light:is(.hr,.vn-business,.ts) > aside:not(.rk-side),
+  :root .shell.light :is(.sc-nav,.pay12-nav),
+  :root .vc-app.vc-day .cw-rail,
+  html[data-theme="light"][data-lv] .vn-marketing .sb {
+    background: #fff;
+    border-inline-end: 1px solid #dce6f4;
+    scrollbar-color: #c0cfe3 transparent;
+  }
+  :root .shell.light :is(.h-aside,.ts-side,.sc-nav,.pay12-nav,aside nav) :is(a,button)[aria-current="page"],
+  :root .vc-app.vc-day .cw-rail button[aria-current="page"],
+  html[data-theme="light"][data-lv] .vn-marketing .sb .ni.active {
+    background: linear-gradient(105deg,#236ed5,#1961bd);
+    color: #fff;
+    border-radius: 9px;
+    box-shadow: 0 10px 15px -9px #176ac287;
+    font-weight: 600;
+  }
+  :root .shell.light :is(.h-aside,.ts-side,.sc-nav,.pay12-nav,aside nav) :is(a,button)[aria-current="page"] svg,
+  :root .vc-app.vc-day .cw-rail button[aria-current="page"] svg,
+  html[data-theme="light"][data-lv] .vn-marketing .sb .ni.active svg { color: inherit; }
+  .vk-suite-links a:is(:hover,:focus-visible) { outline: 2px solid currentColor;outline-offset: -2px; }
 
   :root .shell.light.hr {
     --cc-card: var(--vk-card);

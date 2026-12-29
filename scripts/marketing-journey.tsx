@@ -30,8 +30,8 @@ export function mountMarketingJourney() {
   // The public standalone preview has no CRM session or access to account data.
   if (!Reflect.get(window, "vkV5") && !location.pathname.includes("/v5/")) {
     const entry = document.createElement("a");
-    entry.href = "marketing.html";
-    entry.textContent = "Mở CRM Marketing V10B →";
+    entry.href = "marketing-v10.html";
+    entry.textContent = "Mở CRM Marketing V10 →";
     entry.style.cssText =
       "display:inline-flex;align-items:center;background:#175bcc;color:white;font-size:15px;font-weight:600;border-radius:10px;padding:10px 16px;margin:12px 0;text-decoration:none";
     banner.after(entry);
@@ -75,8 +75,8 @@ export function mountMarketingJourney() {
       root.render(
         <>
         <PreviewDock portable marketing />
-        {!Reflect.get(window, "vkV5") && <a href="marketing-v10.html#dashboard" style={{display:"inline-flex", alignItems:"center", gap:10, margin:"12px 0", color:"#fff", background:"#155cb9", fontWeight:600, borderRadius:10, padding:"11px 16px", textDecoration:"none"}}>
-          Mở CRM Marketing V10 ↗
+        {!Reflect.get(window, "vkV5") && <a href="marketing-v10.html#map" style={{display:"inline-flex", alignItems:"center", gap:10, margin:"12px 0", color:"#fff", background:"#155cb9", fontWeight:600, borderRadius:10, padding:"11px 16px", textDecoration:"none"}}>
+          Xem sơ đồ vận hành ↗
         </a>}
         <JourneyBoard
           key={saved.data}

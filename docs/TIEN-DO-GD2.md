@@ -1,5 +1,14 @@
 # Nhân sự và Chấm công
 
+## Bàn Làm Việc và sơ đồ Marketing · 29/12/2026
+
+- Trang gốc và VinaKIN ID mở Bàn Làm Việc sau khi bản xem thử xác nhận đăng nhập. Mở thẳng `index.html` để tra cứu Marketing cũ. Dấu trang `marketing.html` trên web chuyển sang V10. Bản trước vẫn ở `marketing.html?archive=1`. Không đổi cổng thử quyền V5.
+- Vào CRM Marketing → Sơ đồ vận hành để xem từng mục theo vai trò, mở màn hình liên quan và in. Mục Đề xuất nâng cấp là hướng phát triển. Đường đi là quy trình nghiệp vụ. Các kênh thật vẫn tắt.
+- Đối chiếu V10B cần dùng cùng địa chỉ web và trình duyệt đã lưu. Bấm kiểm tra, chọn nhu cầu mới và xác nhận nhập. Hệ thống bỏ qua mẫu có sẵn, ngăn trùng theo email hoặc điện thoại và kiểm tra phiên bản khi lưu. Cần bổ sung địa bàn và xác minh quyền liên hệ trước khi bàn giao. Không chuyển tự động bài viết, kịch bản, lịch sử, quyền gửi hoặc người phụ trách.
+- Trên menu ứng dụng, mở Tìm kiếm, Cảnh báo hoặc Tài khoản để tới Bàn Làm Việc. Khách hàng trong CRM Kinh doanh có danh sách nhu cầu Marketing đã bàn giao. Liên kết chỉ mang mã nhu cầu. Đây là đối chiếu tại trình duyệt, không tự tạo khách hay đơn trong sổ Kinh doanh.
+- Phạm vi dùng chung trong dữ liệu giả định gồm Giám đốc và Sale Hoàng Anh. Không gán QLKD thiếu mã đội hoặc Đại lý vào nhóm Marketing. Quyền trên máy chủ không thay đổi.
+- Kiểm tra bằng `node --import tsx --test tests/suite-bridge.test.ts` và `node --test tests/browser/marketing-map.test.mjs` sau khi xuất trang tĩnh.
+
 ## Chuyển ứng dụng từ Bàn Làm Việc · 29/12/2026
 
 - Trên trang xem thử, ô CRM Marketing, mục ứng dụng và mục đã ghim mở `marketing-v10.html`. Chọn **Marketing cũ** để tra cứu `index.html`. Hai trang vẫn lưu riêng, chuyển trang không sao chép hay ghi đè dữ liệu. Giữ trang mô phỏng quyền V5 trong phạm vi riêng.

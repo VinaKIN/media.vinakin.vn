@@ -4,6 +4,7 @@ import { PageStudio } from "../shared/shell/PageStudio";
 import { mountMarketingJourney } from "./marketing-journey";
 import { mountMarketingTools } from "./marketing-tools";
 import { mountMarketingLogin } from "./marketing-login";
+import { bindEntry } from "./suite-entry";
 import { attachLauncher } from "../components/crm/launcher-behavior";
 import { themeKey, themeName } from "../components/crm/theme";
 attachLauncher(document.querySelector<HTMLDivElement>("#vk-picker"));
@@ -26,7 +27,9 @@ document.documentElement.classList.add("vi-starting");
 document.addEventListener("DOMContentLoaded", () => {
   createRoot(document.body.appendChild(document.createElement("div"))).render(createElement(PageStudio));
   try {
-    mountMarketingLogin();
+    const home = bindEntry();
+    if (home) document.title = "VinaKIN · Bàn Làm Việc";
+    mountMarketingLogin(home);
   } finally {
     document.documentElement.classList.remove("vi-starting");
   }

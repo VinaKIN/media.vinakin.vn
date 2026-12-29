@@ -1,4 +1,6 @@
 import { Workbench } from "./Workbench";
+import { OperationMap } from "./OperationMap";
+import { SuiteLinks } from "../../../shared/shell/SuiteLinks";
 import { Follow } from "./Follow";
 import { alarms } from "../operations";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -10,6 +12,7 @@ import {
   Bell,
   Presentation,
   LayoutDashboard,
+  Network,
   Users,
   BriefcaseBusiness,
   Globe2,
@@ -54,6 +57,7 @@ import { Upload, Create } from "./Intake";
 import type { Lead as Contact } from "./imports/logic";
 import { Alerts, WorkCard, isTicket } from "./Controls";
 import { useReview } from "./client";
+import { canSelectSeat, needsSelection, profileChanged } from "../browser";
 import {
   empty,
   roleOf,
@@ -77,6 +81,7 @@ import "./operations.css";
 import "../../../shared/ui/marketing-device.css";
 import "../../../shared/ui/phone-nav.css";
 import "./system.css";
+import "./map.css";
 import { themeKey, themeName } from "../../../components/crm/theme";
 declare const LOGO: string;
 declare const MASCOT: string;
@@ -171,10 +176,15 @@ function App() {
     now = snapshot?.now ?? 0;
   const [cid, setCid] = useState("C1");
   const [fold, setFold] = useState<string[]>([]);
-  const [page, setPage] = useState<Page>(anchored);
+  const [requested, setPage] = useState<Page>(anchored);
+  const page = canVisit(seat,requested) ? requested :
+    seat === "Huy" ? "Email" : seat === "Quản trị" ? "Trung tâm kết nối" : "Dashboard";
+  const [mapping,setMapping] = useState(location.hash === "#map");
+  const heading = mapping ? "Sơ đồ vận hành" : page;
   function go(next: Page) {
-    if (location.hash !== "#" + anchors[next])
-      history.pushState(null, "", "#" + anchors[next]);
+    setMapping(false);
+    if (location.hash !== "#" + anchors[next] || location.search)
+      history.pushState(null, "", location.pathname + "#" + anchors[next]);
     setPage(next);
   }
   const [mobile, expand] = useState(false),
@@ -188,7 +198,10 @@ function App() {
     [label, title] = useState(""),
     [focus, setFocus] = useState<Criteria>({}),
     [dash, period] = useState<Criteria>({}),
-    [f, apply] = useState<Criteria>({});
+    [f, apply] = useState<Criteria>(() => {
+      const id = new URLSearchParams(location.search).get("ticket");
+      return id && /^(NK|TN)-\d+$/.test(id) && location.hash==="#sales" ? {query:id}: {};
+    });
 
   const [dark, night] = useState(initialDark);
   function toggleTheme() {
@@ -306,6 +319,7 @@ function App() {
   useEffect(() => {
     const sync = () => {
       const next = anchored();
+      setMapping(location.hash === "#map");
       setPage(
         canVisit(seat, next)
           ? next
@@ -318,8 +332,17 @@ function App() {
       show(false);
       intakeMode("");
     };
+    // A tab can return from the browser cache with a different shared profile.
+    function checkProfile(){
+      if(profileChanged()) location.reload();
+    }
+    const listen = ["pageshow","focus","vk-group","hashchange"];
+    for(const event of listen) window.addEventListener(event,checkProfile);
     window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+    return () => {
+      for(const event of listen) window.removeEventListener(event,checkProfile);
+      window.removeEventListener("hashchange", sync);
+    };
   }, [seat, open]);
   function navigate(p: Page, criteria: Criteria = {}) {
     close();
@@ -449,7 +472,7 @@ function App() {
         className="navitem"
         key={p}
         aria-label={p}
-        aria-current={p === page ? "page" : undefined}
+        aria-current={!mapping && p === page ? "page" : undefined}
         title={p}
         onClick={() => navigate(p)}
       >
@@ -496,6 +519,11 @@ function App() {
       }
     : null;
   const source = snapshot?.marketing ?? snapshot?.emailSources;
+  if (needsSelection()) return <main className="loading">
+    <h1>Chưa có quyền Marketing</h1>
+    <p>Tài khoản hiện tại chưa có phạm vi Marketing tương ứng. Không hiển thị hồ sơ.</p>
+    <a href="home.html">Bàn Làm Việc</a>
+  </main>;
   if (!snapshot)
     return (
       <main className="loading">
@@ -544,6 +572,12 @@ function App() {
                 <X />
               </button>
             </div>
+            <button className="navitem op-toggle" title="Sơ đồ vận hành" aria-label="Sơ đồ vận hành"
+              aria-current={mapping?"page":undefined} onClick={()=>{
+                close(); setMapping(true); history.pushState(null,"","#map"); window.scrollTo(0,0);
+              }}>
+              <Network/><span>Sơ đồ vận hành</span>
+            </button>
             <nav ref={navigation} aria-label="CRM Marketing">
               {areas.map(([name, list]) => {
                 const available = list.filter((p) => canVisit(seat, p));
@@ -594,7 +628,7 @@ function App() {
               </div>
               <span className="crumb">CRM Marketing</span>
               <ChevronRight className="crumb" size={15} />
-              <strong title={page}>{page}</strong>
+              <strong title={heading}>{heading}</strong>
               <button
                 className="icon compactOnly"
                 aria-label="Mở menu"
@@ -680,6 +714,9 @@ function App() {
                   </button>
                 </p>
               )}
+              {mapping ? <OperationMap key={seat} visit={navigate} allowed={tag=>canVisit(seat,tag)}
+                canImport={seat==="Giám đốc"||seat==="Marketing"} data={tickets} busy={saving}
+                submit={async cmd=>!!(await run(cmd))}/> : <>
               {ctx && page !== "Email" && page !== "Workflow" && (
                 <Workbench
                   key={`workbench:${seat}:${page}`}
@@ -812,6 +849,7 @@ function App() {
               {page === "Trung tâm kết nối" && (
                 <Monitor s={s} role={role} open={navigate} />
               )}
+              </>}
               <footer>
                 Dữ liệu giả định · VinaKIN Marketing V10 · Lưu riêng ở trình
                 duyệt này · Không gửi ra ngoài ·{" "}
@@ -894,7 +932,15 @@ function App() {
                 <>
                   <a className="item" href="home.html">Bàn Làm Việc · VinaKIN</a>
                   <MenuLink className="item" id="business" href="business.html#crm-workspace" name="CRM Kinh doanh · Bộ hồ sơ riêng" />
+                  <MenuLink className="item" id="chat" href="chat.html" name="VINAKIN CHAT" />
+                  <MenuLink className="item" id="hr" href="hr.html" name="Nhân sự" />
+                  <MenuLink className="item" id="people" href="people.html" name="Thông tin nhân sự" />
+                  <MenuLink className="item" id="workflow" href="workflow.html" name="Workflow nội bộ" />
+                  <MenuLink className="item" id="payroll" href="payroll.html" name="Bảng lương" />
+                  <MenuLink className="item" id="settings" href="settings.html" name="Thiết lập chung" />
+                  <a className="item" href="mail.html?from=marketing-v10">Mail nội bộ</a>
                   <MenuLink className="item" id="marketing" href="index.html" name="Marketing cũ" />
+                  <SuiteLinks/>
                   {pages.map((p, i) => {
                     const Icon = isTool(p) ? icons[p] : navIcons[i];
                     return (
@@ -915,11 +961,12 @@ function App() {
               )}
               {pane === "account" && (
                 <>
+                  <a href="home.html#suite-account" className="item">Tài khoản cá nhân · Bàn Làm Việc</a>
                   <p>
                     Chuyển vai để kiểm tra từng bước trên cùng bộ dữ liệu cục
                     bộ.
                   </p>
-                  {seats.map((r) => (
+                  {seats.filter((r)=>canSelectSeat(r)).map((r) => (
                     <button
                       key={r}
                       className="item"
@@ -1045,6 +1092,7 @@ function App() {
               )}
               {pane === "alerts" && (
                 <>
+                  <a href="home.html#suite-alerts" className="item">Cảnh báo liên ứng dụng</a>
                   {tasks.map(([p, num, label]) => (
                     <button
                       key={p}
@@ -1125,6 +1173,7 @@ function App() {
                       <ArrowUpRight />
                     </button>
                   )}
+                  {pane === "search" && <a href="home.html#suite-search" className="item">Tìm trên Bàn Làm Việc</a>}
                   {pane === "search" &&
                     pages
                       .filter(

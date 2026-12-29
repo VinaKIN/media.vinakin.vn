@@ -6,5 +6,11 @@ import { LoginPreview } from "../modules/identity/LoginPreview";
 if (location.protocol === "file:") {
   createRoot(document.getElementById("root")!).render(<LoginPreview />);
 } else {
-  location.replace("index.html");
+  const scoped = Reflect.get(window, "vkV5") || location.pathname.includes("/v5/");
+  try {
+    if (!scoped) sessionStorage.setItem("vk.entry.home", "1");
+    location.replace("index.html");
+  } catch {
+    location.replace(scoped ? "index.html" : "./");
+  }
 }

@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { attachLauncher } from "./launcher-behavior";
+import { SuiteLinks } from "../../shared/shell/SuiteLinks";
 import { PreviewDock } from "../../modules/hub/Dock";
 import { PageStudio } from "../../shared/shell/PageStudio";
 import { marketingEntry, canOpenMarketingPreview } from "../../shared/shell/marketing-entry";
@@ -287,6 +288,7 @@ export function LauncherMenu({
           <Megaphone size={16} aria-hidden /> Marketing cũ
         </a>
       )}
+      {portable && previews && v10 && <SuiteLinks/>}
       <span className="vk-note" role="status" aria-live="polite"></span>
     </div>
     {portable&&previews&&!marketing&&<PageStudio/>}

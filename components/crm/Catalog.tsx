@@ -1,4 +1,5 @@
 "use client";
+import { MarketingRecords } from "../../shared/shell/MarketingRecords";
 import { kinds as excelSources } from "../../modules/excel/logic/catalog";
 import { useState, useEffect, Fragment, type ReactNode } from "react";
 import { menu, type ModuleSlug } from "../../config/business-menu.config";
@@ -351,6 +352,8 @@ export default function Catalog({
                 </div>
               </div>
             )}
+            {portable && !live && !preview && !presenting && !dealer && slug==="crm-customers" &&
+              <MarketingRecords role={role} mode="sales"/>}
             {live && slug === "crm-customers" && customers}
             {live && slug === "crm-activities" && visits}
             {live &&

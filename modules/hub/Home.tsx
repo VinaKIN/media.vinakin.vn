@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState, useEffect } from "react";
+import { MarketingRecords } from "../../shared/shell/MarketingRecords";
 import {
   Activity,
   ArrowRight,
@@ -120,6 +121,22 @@ function Screen({
   const [panel, show] = useState("");
   const [start, setStart] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
+  const ready = !!h;
+  useEffect(()=>{
+    if(!portable || !ready || "vkV5" in window) return;
+    const openPanel=()=>{
+      const target=location.hash;
+      if (target==="#suite-alerts") {
+        show(""); setStart(""); setView("Cảnh báo");
+      } else if(target==="#suite-search") show("Tìm kiếm");
+      else if(target==="#suite-account") show("Tài khoản");
+      else return;
+      history.replaceState(null,"",location.pathname+location.search);
+    };
+    openPanel();
+    window.addEventListener("hashchange",openPanel);
+    return ()=>window.removeEventListener("hashchange",openPanel);
+  },[portable,ready]);
   useEffect(() => {
     const handle = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -298,6 +315,7 @@ function Screen({
           </select>
         </div>
         {(view==="Cảnh báo"||view==="Vận hành") && <a className="vh-line" href={(portable?"settings.html":"/settings")+"#desk/alerts"}><Bell/>Kiểm tra tiếp nhận, công nợ và giao hàng <ChevronRight/></a>}
+        {portable && view==="Cảnh báo" && <MarketingRecords role={role} mode="alerts"/>}
         <HomeBoard
           key={view + role + start}
           h={h}
@@ -393,8 +411,9 @@ function Panel({
             <ChevronRight />
           </a>
         ))}
+        {h.portable && <MarketingRecords role={h.role} mode="search" query={q}/>}
         {!rooms.length && !results.length && (
-          <p>Không có kết quả trong phạm vi của bạn.</p>
+          <p>Chưa có kết quả từ Kinh doanh và Chat trong phạm vi của bạn.</p>
         )}
       </>
     );
@@ -482,9 +501,7 @@ function Panel({
       {h.portable && (
         <a
           className="vh-line"
-          href={typeof location !== "undefined" && location.protocol === "file:"
-            ? "vinakin-id.html"
-            : "index.html"}
+          href="vinakin-id.html"
         >
           <LogOut />
           Quay về VinaKIN ID

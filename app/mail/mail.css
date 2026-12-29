@@ -290,6 +290,17 @@
   grid-column: 1;
   grid-row: 2;
 }
+.vm:not([data-dark="true"]) .vm-side {
+  border-inline-end: 1px solid #dce6f4;
+  scrollbar-color: #c0cfe3 transparent;
+}
+.vm:not([data-dark="true"]) .vm-side .vm-link[aria-current="page"] {
+  color: white;
+  background: linear-gradient(105deg,#236ed5,#1961bd);
+  border-radius: 9px;
+  box-shadow: 0 10px 15px -9px #176ac287;
+}
+.vm:not([data-dark="true"]) .vm-side .vm-link[aria-current="page"] svg { color: inherit; }
 .vm .vm-main {
   grid-column: 2;
   grid-row: 2;
