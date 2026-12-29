@@ -19,7 +19,7 @@ import {
   type Book,
 } from "./logic/model";
 
-type Props = Context & { role: string; id: string; portable: boolean };
+type Props = Context & { masked?: boolean; role: string; id: string; portable: boolean };
 export const owner = (t: Task) => (t.stage === 0 ? t.tech : t.sales);
 export const status = (t: Task) =>
   ["", "Chờ quản lý duyệt hủy", "Chờ giám đốc duyệt hủy", "Đã hủy"][t.cancel] ||
@@ -133,6 +133,7 @@ export function Detail(props: Props) {
   }
   if (app === "payroll" && p && entry) {
     const s = pay(b, entry);
+    const amount = (v:number) => props.masked ? "••••••" : cash(v);
     return (
       <div className="ts-body">
         <div className="ts-identity">
@@ -156,21 +157,21 @@ export function Detail(props: Props) {
               }).map(([k, v]) => (
                 <div key={k}>
                   {k}
-                  <b>{cash(v || 0)}</b>
+                  <b>{amount(v || 0)}</b>
                 </div>
               ))}
             </div>
             <div className="ts-identity">
-              Thực nhận<b>{cash(s.net)}</b>
+              Thực nhận<b>{amount(s.net)}</b>
             </div>
           </>
         ) : (
           <>
-            <p>Lương cơ bản · {cash(entry.base)}</p>
-            <p>{s.formula}</p>
+            <p>Lương cơ bản · {amount(entry.base)}</p>
+            <p>{props.masked ? "Đang che số tiền và hệ số tính lương" : s.formula}</p>
             <p>Công thức áp dụng · {s.source}</p>
             <p>
-              {s.points} điểm KPI · Hiệu suất {cash(s.bonus)}
+              {s.points} điểm KPI · Hiệu suất {amount(s.bonus)}
             </p>
             <small>
               Tổng lương theo công, hiệu suất, thưởng và thu nhập khác trừ khấu
@@ -386,7 +387,8 @@ export function Review({
   save,
   role,
   dirty,
-}: Context & { role: string }) {
+  masked,
+}: Context & { role: string;masked?: boolean }) {
   const [selected, set] = useState(b.checks[period] ?? []);
   const [error, fail] = useState("");
   const done = locked(b, period);
@@ -431,7 +433,7 @@ export function Review({
             />
             {name}
             <b>
-              {i > 1 ? cash(totals[i]) : totals[i] + (i ? " điểm" : " công")}
+              {i > 1 ? masked ? "••••••" : cash(totals[i]) : totals[i] + (i ? " điểm" : " công")}
             </b>
           </label>
         ))}

@@ -35,6 +35,7 @@ import {
   HeaderPanel,
   HeaderTools,
 } from "../../components/crm/SuiteHeader";
+import { Components } from "../payroll/Components";
 import { LauncherMenu } from "../../components/crm/Launcher";
 import { useTheme } from "../../components/crm/Appearance";
 import { TaskMascot } from "../../components/crm/TaskMascot";
@@ -64,6 +65,10 @@ function subscribe(fn: () => void) {
 }
 const browse: Nav = (patch) => {
   const url = new URL(location.href);
+  if("tab" in patch && patch.tab!=="components"){
+    url.searchParams.delete("payFilter");
+    url.searchParams.delete("catalog");
+  }
   for (const [k, value] of Object.entries(patch)) {
     if (value) url.searchParams.set(k, value);
     else url.searchParams.delete(k);
@@ -89,9 +94,11 @@ function read(today: string) {
 export function Teamspace({
   app,
   portable = false,
+  labRole,
 }: {
   app: App;
   portable?: boolean;
+  labRole?: "finance"|"director";
 }) {
   const [book, setBook] = useState<Book | null>(null);
   const [issue, setIssue] = useState("");
@@ -116,9 +123,10 @@ export function Teamspace({
         {issue || "Đang mở " + names[app] + "…"}
       </div>
     );
-  return <Shell app={app} portable={portable} b={book} update={setBook} />;
+  return <Shell labRole={labRole} app={app} portable={portable} b={book} update={setBook} />;
 }
 function Shell({
+  labRole,
   app,
   portable,
   b,
@@ -126,6 +134,7 @@ function Shell({
 }: {
   app: App;
   portable: boolean;
+  labRole?: "finance"|"director";
   b: Book;
   update: (b: Book) => void;
 }) {
@@ -162,6 +171,12 @@ function Shell({
     [note, say] = useState(""),
     [error, warn] = useState(""),
     [masked, mask] = useState(true);
+  useEffect(()=>{
+    if (!payroll) return;
+    function hide(){if(document.hidden) mask(true)}
+    document.addEventListener('visibilitychange',hide);
+    return ()=>document.removeEventListener('visibilitychange',hide)
+  },[payroll]);
   const roles: Record<string, string> = people
     ? { hr: "Nhân sự" }
     : work
@@ -173,9 +188,9 @@ function Shell({
       : { finance: "Kế toán", director: "Giám đốc" };
   for (const p of b.staff.filter((p) => p.phase === 2))
     roles[p.id] = p.name + " · " + p.title;
-  const role = Object.hasOwn(roles, params.get("role") ?? "")
+  const role = labRole ?? (Object.hasOwn(roles, params.get("role") ?? "")
     ? params.get("role")!
-    : initial[app];
+    : initial[app]);
   const editor = role === initial[app];
   const period = /^20\d\d-(0[1-9]|1[0-2])$/.test(params.get("period") ?? "")
     ? params.get("period")!
@@ -212,6 +227,7 @@ function Shell({
             : "Phiếu của tôi",
       Icon: List,
     },
+    ...(payroll && admin ? [{ id: "components", title: "Thành phần lương", Icon: Boxes }] : []),
     ...(!payroll && (admin || work)
       ? [
           {
@@ -248,6 +264,7 @@ function Shell({
           : "list"),
     )!;
   const view = params.get("view") ?? "";
+  const catalog = payroll && tab.id === "components";
   const desk = work && ["desk", "projects"].includes(tab.id);
   const extra =
     work &&
@@ -391,7 +408,7 @@ function Shell({
   };
   return (
     <div className={"shell ts" + (light ? " light" : "")}>
-      <LauncherMenu suite={app} portable={portable} light={light} />
+      <LauncherMenu showDock={!payroll} suite={app} portable={portable} light={light} />
       <header className="ts-head vn-head">
         <SuiteBrand href={link(app)}>
           <span>{names[app]}</span>
@@ -401,7 +418,7 @@ function Shell({
           light={light}
           toggle={toggle}
           search={{
-            label: work
+            label: catalog ? "Tìm tên hoặc mã thành phần…" : work
               ? extra
                 ? "Tìm việc, phiếu, người phụ trách…"
                 : desk
@@ -416,7 +433,7 @@ function Shell({
               : "Tìm tên hoặc mã nhân viên…",
             run: find,
           }}
-          create={
+          create={catalog ? undefined :
             extra
               ? tab.id === "board" && editor
                 ? {
@@ -508,6 +525,7 @@ function Shell({
                 Vai trò
                 <select
                   aria-label="Vai trò"
+                  disabled={!!labRole}
                   value={role}
                   onChange={(e) => {
                     e.currentTarget
@@ -552,6 +570,7 @@ function Shell({
           {names[app]}
         </div>
         <nav aria-label="Chức năng">
+          {payroll && <button onClick={()=>window.location.assign(portable?"payroll.html":"/payroll")}><WalletCards size={18}/>Kỳ lương</button>}
           {side.map((t) => (
             <button
               key={t.id}
@@ -600,7 +619,7 @@ function Shell({
       </aside>
       <main className="ts-content">
         {work && <WorkMenu {...{ v, nav, tabs, roles }} />}
-        {flow ? (
+        {catalog ? <Components key={role} role={role} server={!!labRole} back={()=>nav({tab:"list",view:"",q:"",metric:""})}/> : flow ? (
           <>
             <FlowDesk
               key={role}
@@ -651,6 +670,9 @@ function Shell({
               </div>
               <div className="ts-row">
                 {people && admin && (
+                  <a className="ts-btn" href={(portable ? "hr.html" : "/hr")+"#shifts"}>Quản lý ca làm việc</a>
+                )}
+                {people && admin && (
                   <button
                     type="button"
                     className="ts-btn vk-people-switch"
@@ -682,6 +704,7 @@ function Shell({
                     {tab.id === "list" ? "Bảng tiến độ" : "Danh sách"}
                   </button>
                 )}
+                {payroll && admin && <button className="ts-btn" onClick={()=>nav({tab:"components",view:"",q:"",metric:""})}><Boxes size={17}/>Thành phần lương</button>}
                 {(payroll || tab.id === "scores") && (
                   <input
                     className="ts-month"
@@ -782,6 +805,7 @@ function Shell({
                 </button>
               </div>
             )}
+            {review && !closed && checked<7 && <button className="ts-btn" style={{margin:"0 0 12px",height:"auto",padding:"10px 14px",whiteSpace:"normal"}} onClick={()=>open("review")}>Còn {7-checked} nguồn cần đối soát · Kiểm tra trước khi chốt <ArrowUpRight size={16}/></button>}
             {note && (
               <p className="ts-notice" role="status">
                 {note}
@@ -806,10 +830,16 @@ function Shell({
           dirty={unsaved}
           error={error}
         >
+          {payroll && allowed && ["review",...ids].includes(view) && <button className="ts-btn" onClick={()=>mask(!masked)}>{masked?"Hiện số tiền":"Ẩn số tiền"}</button>}
           {!allowed ? (
             <p className="ts-body">
               Không có bản ghi hoặc vai trò hiện tại chưa được phép thực hiện.
             </p>
+          ) : payroll && ["settings","new","import"].includes(view) ? (
+            <>
+              {masked && <div className="ts-body"><h3>Đang che số tiền</h3><p>Mở số tiền để tiếp tục với biểu mẫu này.</p><button className="ts-btn" onClick={()=>mask(false)}>Hiện số tiền</button></div>}
+              <div style={{display:masked?"none":"contents"}}>{view==="new"?<Add {...context}/>:view==="import"?<Importer {...context}/>:<SettingsForm {...context}/>}</div>
+            </>
           ) : view === "new" ? (
             <Add {...context} />
           ) : view === "import" ? (
@@ -817,11 +847,11 @@ function Shell({
           ) : view === "settings" ? (
             <SettingsForm {...context} />
           ) : view === "review" ? (
-            <Review {...context} role={role} />
+            <Review {...context} role={role} masked={masked} />
           ) : inboxTask && v.quick === "yes" ? (
             <QuickQuote {...context} role={role} id={view} warn={warn} />
           ) : (
-            <Detail {...context} id={view} role={role} portable={portable} />
+            <Detail {...context} id={view} role={role} portable={portable} masked={masked} />
           )}
         </Drawer>
       )}

@@ -1,0 +1,125 @@
+import { initial, stateSchema } from "../logic/catalog";
+import { verifyTemplate } from "./calculator";
+import { apply, project, seedBook } from "./book";
+import type { Book, Action, Role } from "./model";
+import type { Catalog } from "../logic/catalog";
+const storage = "vk.pay.period.preview.1";
+function readCatalog() {
+  const raw = localStorage.getItem("vk.pay.m2.preview.v1");
+  return raw ? stateSchema.parse(JSON.parse(raw)) : initial();
+}
+export function validateReferences(catalog: Catalog, b?: Book) {
+  if (!b) {
+    const data = localStorage.getItem(storage);
+    if (!data) return;
+    b = JSON.parse(data) as Book;
+  }
+  for (const t of b.templates)
+    if (!t.deleted && t.active) verifyTemplate(t, catalog.items);
+}
+export const unique = () => crypto.randomUUID();
+type ResponseData = {
+  book: Book;
+  catalog?: Catalog;
+  expires?: number;
+  ticket?: string;
+};
+export function session(role: Role, server: boolean) {
+  let ticket = "",
+    expires = 0;
+  let challenge: { period: string; code: string; until: number } | undefined;
+  async function request(body?: object) {
+    const res = await fetch("/payroll/lab/period", {
+      method: body ? "POST" : "GET",
+      cache: "no-store",
+      headers: {
+        "content-type": "application/json",
+        "idempotency-key": unique(),
+        "x-preview-ticket": ticket,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json();
+    if (!res.ok) throw Error(data.message || "Không mở được phòng thử.");
+    return data;
+  }
+  function verify(period: string, code?: string) {
+    const last = challenge;
+    challenge = undefined;
+    if (
+      !last ||
+      last.until < Date.now() ||
+      last.period !== period ||
+      last.code !== code
+    )
+      throw Error("Mã sai hoặc hết hạn. Lấy mã mới.");
+  }
+  function local(
+    version?: number,
+    command?: Action,
+    code?: string,
+  ): ResponseData {
+    const raw = localStorage.getItem(storage);
+    const catalog = readCatalog();
+    let state: Book = raw ? JSON.parse(raw) : seedBook(unique);
+    if (command) {
+      if (state.revision !== version)
+        throw Error("Kỳ lương đã thay đổi ở cửa sổ khác. Hãy tải lại.");
+      if (command.op === "approve") verify(command.period, code);
+      if (
+        role === "employee" &&
+        state.settings.protect &&
+        expires <= Date.now()
+      )
+        throw Error("Mở khóa lại để tiếp tục.");
+      state = apply(
+        state,
+        role,
+        command,
+        catalog,
+        new Date().toISOString(),
+        unique,
+      );
+    }
+    if (command || !raw) localStorage.setItem(storage, JSON.stringify(state));
+    return {
+      book: project(state, role, expires > Date.now()),
+      catalog,
+      expires,
+    };
+  }
+  const atomic = (work: () => ResponseData) =>
+    navigator.locks
+      ? navigator.locks.request(storage, work)
+      : Promise.resolve(work());
+  return {
+    read: (): Promise<ResponseData> =>
+      server ? request() : atomic(() => local()),
+    write: (
+      version: number,
+      command: Action,
+      code?: string,
+    ): Promise<ResponseData> =>
+      server
+        ? request({ task: "write", version, command, code })
+        : atomic(() => local(version, command, code)),
+    async challenge(period: string): Promise<string> {
+      if (server) return (await request({ task: "challenge", period })).code;
+      const code = String(
+        100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000),
+      );
+      challenge = { code, period, until: Date.now() + 120000 };
+      return code;
+    },
+    async unlock(code: string): Promise<ResponseData> {
+      if (server) {
+        const data = await request({ task: "unlock", code });
+        ticket = data.ticket;
+        return data;
+      }
+      verify("", code);
+      expires = Date.now() + 300000;
+      return atomic(() => local());
+    },
+  };
+}

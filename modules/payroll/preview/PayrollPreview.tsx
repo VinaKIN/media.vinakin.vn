@@ -5,27 +5,44 @@ import { useTheme } from "../../../components/crm/Appearance";
 import { LauncherMenu } from "../../../components/crm/Launcher";
 import { SuiteBrand, HeaderTools } from "../../../components/crm/SuiteHeader";
 import { Teamspace } from "../../teamspace/public";
+import { RunDesk } from "../run/RunDesk";
+import type { Role } from "../run/model";
 import { mountDesk } from "./desk";
 
 // Preserve old links to a period, staff member, or form, including links from HOME.
 function showTeamspace() {
   const query = new URLSearchParams(window.location.search);
+  if (query.get("tour") === "76") return "tour";
+  if (query.get("tab") === "run") return "run";
   return ["tab", "role", "period", "view", "metric", "q", "unit", "quick"].some(
     (k) => query.has(k),
-  );
+  )
+    ? "old"
+    : "run";
 }
 function subscribe(update: () => void) {
   window.addEventListener("popstate", update);
   return () => window.removeEventListener("popstate", update);
 }
 
-export function PayrollPreview({ portable = false }: { portable?: boolean }) {
-  const existing = useSyncExternalStore(subscribe, showTeamspace, () => false);
-  return existing ? (
-    <Teamspace app="payroll" portable={portable} />
-  ) : (
-    <Desk portable={portable} />
+export function PayrollPreview({
+  portable = false,
+  labRole,
+}: {
+  portable?: boolean;
+  labRole?: Role;
+}) {
+  const existing = useSyncExternalStore(
+    subscribe,
+    showTeamspace,
+    () => "loading",
   );
+  if (existing === "loading")
+    return <div role="status">Đang mở Tiền lương…</div>;
+  if (existing === "old" && labRole !== "hr" && labRole !== "employee")
+    return <Teamspace app="payroll" portable={portable} labRole={labRole} />;
+  if (existing === "tour" && !labRole) return <Desk portable={portable} />;
+  return <RunDesk portable={portable} fixed={labRole} />;
 }
 
 function Desk({ portable }: { portable: boolean }) {
@@ -54,7 +71,12 @@ function Desk({ portable }: { portable: boolean }) {
         overflow: "hidden",
       }}
     >
-      <LauncherMenu suite="payroll" portable={portable} light={light} showDock={false} />
+      <LauncherMenu
+        suite="payroll"
+        portable={portable}
+        light={light}
+        showDock={false}
+      />
       <header className="ts-head vn-head" style={{ flexShrink: 0 }}>
         <SuiteBrand href={home}>
           <span>Bảng lương</span>

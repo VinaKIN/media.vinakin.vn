@@ -122,7 +122,7 @@ for (const [page, title] of Object.entries({
 })) {
   // Keep the V5 permission simulator on its existing role-scoped entry.
   if (page === "payroll") {
-    const styles = [...foundation, "app/workspace.css", ...appearance, "app/teamspace.css", "app/mascot.css", "app/suite-guides.css"];
+    const styles = [...foundation, "app/workspace.css", ...appearance, "app/teamspace.css", "app/payroll/components.css", ...(!previewV5 ? ["app/payroll/run.css"] : []), "app/mascot.css", "app/suite-guides.css"];
     if (!previewV5) writeNormal("payroll.html", standalone("scripts/payroll.tsx", title + " · VinaKIN", styles));
     writeV5("payroll.html", standalone("scripts/teamspace.tsx", title + " · VinaKIN", styles));
     continue;

@@ -134,7 +134,7 @@ export function Workspace({
     ? ["Tất cả hồ sơ", "Đang làm việc", "Chờ hồ sơ", "Chờ bàn giao"]
     : work
       ? ["Tất cả việc", "Đang xử lý", "Quá hạn", "Hoàn thành"]
-      : ["Tổng nhân viên", "Có điểm KPI", "Có tạm ứng", "Cần kiểm tra"];
+      : ["Tổng nhân viên", "Có điểm KPI", "Có tạm ứng", "Dòng lương cần kiểm tra"];
   const rows: Row[] = people
     ? active.map((p) => ({
         id: p.id,
@@ -415,7 +415,8 @@ export function Workspace({
           {admin && (
             <button
               className="ts-btn"
-              disabled={!exportRows.length}
+              title={app==="payroll" && masked ? "Hiện số tiền trước khi xuất" : undefined}
+              disabled={!exportRows.length || (app==="payroll" && masked)}
               onClick={() =>
                 download(app + "-" + period, [
                   columns.map((i) => headers[i]),

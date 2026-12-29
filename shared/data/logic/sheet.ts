@@ -144,7 +144,10 @@ const columnOf = (ref: string) =>
     (n, c) => n * 26 + c.charCodeAt(0) - 64,
     0,
   ) - 1;
-export async function readXlsx(data: ArrayBuffer): Promise<Sheet[]> {
+export async function readXlsx(
+  data: ArrayBuffer,
+  valuesOnly = false,
+): Promise<Sheet[]> {
   const file = await unzip(data);
   const book = await file("xl/workbook.xml");
   if (!book) fail("Tệp không phải .xlsx hoặc đã hỏng.");
@@ -193,6 +196,13 @@ export async function readXlsx(data: ArrayBuffer): Promise<Sheet[]> {
           ref = attr(head, "r"),
           type = attr(head, "t"),
           raw = plain(/<v[^>]*>([\s\S]*?)<\/v>/.exec(body)?.[1] ?? "");
+        if (valuesOnly && (type === "e" || /<f(?:\s|\/|>)/.test(body))) {
+          fail(
+            "Ô " +
+              (/^[A-Z]{1,3}\d{1,7}$/.test(ref) ? ref : "Excel") +
+              " chứa lỗi hoặc công thức. Hãy dán giá trị rồi nhập lại.",
+          );
+        }
         const value =
           type === "s"
             ? (shared[Number(raw)] ?? "")
@@ -239,7 +249,19 @@ function letter(i: number): string {
     String.fromCharCode(65 + (i % 26))
   );
 }
-export function writeXlsx(sheets: Sheet[]): Uint8Array<ArrayBuffer> {
+export type SheetDesign = {
+  styles: string;
+  worksheet: (
+    sheet: Sheet,
+    index: number,
+    escape: (value: string) => string,
+    column: (index: number) => string,
+  ) => string;
+};
+export function writeXlsx(
+  sheets: Sheet[],
+  design?: SheetDesign,
+): Uint8Array<ArrayBuffer> {
   const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
     main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
     rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
@@ -264,11 +286,13 @@ export function writeXlsx(sheets: Sheet[]): Uint8Array<ArrayBuffer> {
     // Style 1 is text, so Excel does not turn 00123 into 123 when retyped.
     [
       "xl/styles.xml",
-      `${head}<styleSheet xmlns="${main}"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf numFmtId="49" applyNumberFormat="1"/><xf numFmtId="49" fontId="1" applyNumberFormat="1" applyFont="1"/></cellXfs></styleSheet>`,
+      design?.styles ??
+        `${head}<styleSheet xmlns="${main}"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf numFmtId="49" applyNumberFormat="1"/><xf numFmtId="49" fontId="1" applyNumberFormat="1" applyFont="1"/></cellXfs></styleSheet>`,
     ],
     ...sheets.map((s, i): [string, string] => [
       `xl/worksheets/sheet${i + 1}.xml`,
-      `${head}<worksheet xmlns="${main}"><cols><col min="1" max="${Math.max(1, ...s.rows.map((r) => r.length))}" width="22" style="1" customWidth="1"/></cols><sheetData>${s.rows.map((r, y) => `<row r="${y + 1}">${r.map((v, x) => (v ? `<c r="${letter(x)}${y + 1}" s="${y ? 1 : 2}" t="inlineStr"><is><t xml:space="preserve">${safe(v)}</t></is></c>` : "")).join("")}</row>`).join("")}</sheetData></worksheet>`,
+      design?.worksheet(s, i, safe, letter) ??
+        `${head}<worksheet xmlns="${main}"><cols><col min="1" max="${Math.max(1, ...s.rows.map((r) => r.length))}" width="22" style="1" customWidth="1"/></cols><sheetData>${s.rows.map((r, y) => `<row r="${y + 1}">${r.map((v, x) => (v ? `<c r="${letter(x)}${y + 1}" s="${y ? 1 : 2}" t="inlineStr"><is><t xml:space="preserve">${safe(v)}</t></is></c>` : "")).join("")}</row>`).join("")}</sheetData></worksheet>`,
     ]),
   ];
   const encoder = new TextEncoder(),
@@ -316,11 +340,15 @@ export function writeXlsx(sheets: Sheet[]): Uint8Array<ArrayBuffer> {
   }
   return out;
 }
-export async function readSheets(name: string, data: ArrayBuffer) {
+export async function readSheets(
+  name: string,
+  data: ArrayBuffer,
+  valuesOnly = false,
+) {
   if (data.byteLength > maxFile) fail("Tệp vượt 10 MB. Hãy chia nhỏ.");
   if (/\.xls$/i.test(name))
     fail("Tệp .xls đời cũ. Mở bằng Excel rồi lưu lại thành .xlsx.");
-  if (/\.xlsx$/i.test(name)) return readXlsx(data);
+  if (/\.xlsx$/i.test(name)) return readXlsx(data, valuesOnly);
   if (!/\.(csv|txt|tsv)$/i.test(name)) fail("Chỉ nhận tệp .xlsx hoặc .csv.");
   let text: string;
   try {

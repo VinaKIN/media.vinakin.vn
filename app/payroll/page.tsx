@@ -1,5 +1,7 @@
 import { PayrollPreview } from "@/modules/payroll/preview/PayrollPreview";
 import "../teamspace.css";
+import "./components.css";
+import "./run.css";
 
 export const metadata = { title: "Bảng lương · VinaKIN" };
 export const dynamic = "force-dynamic";
