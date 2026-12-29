@@ -1,5 +1,6 @@
 import { NetworkMap } from "./NetworkMap";
-import { findSite } from "../logic/overview";
+import { selectedSite } from "../logic/network";
+import { active, initialRegistry } from "../logic/registry";
 import {
   BadgePercent,
   HandCoins,
@@ -276,14 +277,10 @@ export function Entitlements({ book, actor }: Context) {
     </article>
   );
 }
-export function Organisation({
-  portable,
-  actor,
-  change,
-  book,
-  siteId,
-}: Context & { siteId?: string }) {
-  const entry = findSite(siteId);
+export function Organisation(ctx: Context & {siteId?:string}) {
+  const {portable,actor,change,book,siteId}=ctx;
+  const entry = selectedSite(book.network,siteId);
+  const unit=active((book.registry??initialRegistry()).rows,"unit").find(x=>x.id===entry.unit);
   const site = entry.name;
   const heading = useRef<HTMLHeadingElement>(null);
   const [next, to] = useState("NV-02");
@@ -293,11 +290,13 @@ export function Organisation({
         <h2 ref={heading} tabIndex={-1}>
           <Network size={20} /> Cơ cấu tại {site}
         </h2>
+        {entry.address&&<p>{entry.address}</p>}
+        {entry.unit&&<p>Đơn vị phụ trách · {unit?.name??"Cần đối chiếu lại đơn vị"}</p>}
         <div className="sc-tree">
           <b>VinaKIN</b>
           <div>
             <span>
-              <Store size={18} /> Showroom {site}
+              <Store size={18} /> {entry.showroom?"Showroom":"Điểm phối hợp"} {site}
             </span>
             {entry.warehouse && (
               <span>
@@ -306,7 +305,7 @@ export function Organisation({
             )}
           </div>
         </div>
-        <details open>
+        {entry.showroom && <details open>
           <summary>Đội kinh doanh · {site}</summary>
           <div className="sc-tree">
             <b>Quản lý</b>
@@ -341,7 +340,7 @@ export function Organisation({
               </button>
             </>
           )}
-        </details>
+        </details>}
         <p>
           Thông tin nhân sự giữ hồ sơ gốc. Chỉ đối chiếu bằng mã đã xác minh.
         </p>
@@ -350,6 +349,7 @@ export function Organisation({
         </a>
       </article>
       <NetworkMap
+        ctx={ctx}
         selected={entry.id}
         onReselect={() => {
           heading.current?.focus({ preventScroll: true });

@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { PageStudio } from "../../../shared/shell/PageStudio";
+import { MenuLink } from "../../../shared/shell/appearance";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
@@ -621,9 +623,9 @@ function App() {
                   Bản xem thử · Chỉ lưu trên trình duyệt này. Không nhập dữ liệu
                   thật.
                 </span>
-                <a href="index.html">Marketing cũ</a>
-                <a href="business.html#crm-workspace">CRM Kinh doanh</a>
-                <a href="chat.html">VINAKIN CHAT</a>
+                <MenuLink id="marketing" href="index.html" name="Marketing cũ" />
+                <MenuLink id="business" href="business.html#crm-workspace" name="CRM Kinh doanh" />
+                <MenuLink id="chat" href="chat.html" name="VINAKIN CHAT" />
               </div>
               {offline && (
                 <p className="notice" role="alert">
@@ -1131,4 +1133,4 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("app")!).render(<App />);
+createRoot(document.getElementById("app")!).render(<><App /><PageStudio standalone /></>);

@@ -204,7 +204,7 @@ function Versions({ checks }: { checks: Review[] }) {
   );
 }
 
-function Inbox({ items }: { items: Ticket[] }) {
+function Inbox({ items, places }: { items: Ticket[]; places:number }) {
   return (
     <article className="sc-inbox">
       <div className="sc-heading">
@@ -213,7 +213,8 @@ function Inbox({ items }: { items: Ticket[] }) {
           <ArrowUpRight size={18} />
         </a>
       </div>
-      {items.length ? (
+      {places>0&&<a className="sc-row" href="#audit"><ClipboardCheck size={17}/><span>Địa điểm<small>{places} đề nghị chờ duyệt</small></span><ChevronRight size={16}/></a>}
+      {items.length || places ? (
         items.slice(0, 3).map((t) => (
           <a key={t.id} className="sc-row" href="#audit">
             <ClipboardCheck size={17} />
@@ -243,12 +244,14 @@ function Inbox({ items }: { items: Ticket[] }) {
 }
 
 export function Overview({
+  ctx,
   book,
   canOperate,
   crm,
   pending,
   checks,
 }: Pick<Context, "book"> & {
+  ctx?: Context;
   canOperate?: boolean;
   crm: boolean;
   pending: Ticket[];
@@ -259,12 +262,13 @@ export function Overview({
     ? documentImpact([...m.rows("quote"), ...m.rows("order")], m.db.settings)
     : null;
   const synced = checks.filter((x) => !x.pending).length;
+  const places=ctx?.actor==="admin"||ctx?.actor==="director"?book.network?.pending.length??0:0;
   return (
     <>
       <div className="sc-stats">
         {(
           [
-            [ClipboardCheck, pending.length, "Phiếu chờ duyệt", "audit"],
+            [ClipboardCheck, pending.length+places, "Phiếu chờ duyệt", "audit"],
             docs
               ? ([
                   FileClock,
@@ -299,9 +303,9 @@ export function Overview({
       </div>
       <div className="sc-overgrid">
         {docs ? <Volume rows={docs.rows} /> : <Versions checks={checks} />}
-        <NetworkMap />
+        <NetworkMap ctx={ctx} />
         {docs && <Versions checks={checks} />}
-        <Inbox items={pending} />
+        <Inbox items={pending} places={places} />
         <article className={"sc-shortcuts" + (docs ? " sc-wide" : "")}>
           <h2>Kiểm tra nhanh</h2>
           <div>

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { attachLauncher } from "./launcher-behavior";
 import { PreviewDock } from "../../modules/hub/Dock";
+import { PageStudio } from "../../shared/shell/PageStudio";
 
 export function LauncherButton() {
   return (
@@ -179,6 +180,7 @@ export function LauncherMenu({
       aria-label="Chọn phân hệ"
       ref={attachLauncher}
       data-scope={previews ? "preview" : "main"}
+      data-layout={portable&&previews?"preview":undefined}
     >
       <section className="vk-pick-tools" aria-label="Tìm và sắp xếp ứng dụng">
         <span className="vk-find-row">
@@ -229,6 +231,7 @@ export function LauncherMenu({
           <span className="vk-hint"></span>
         </section>
       </section>
+      {portable&&previews&&<button hidden type="button" className="vk-manage-page"><Settings size={16}/> Chỉnh trang và menu</button>}
       <section className="vk-directory" aria-label="Danh sách ứng dụng">
         <section className="vk-app-group" aria-label="Ứng dụng chính">
           <p>Ứng dụng chính</p>
@@ -260,6 +263,7 @@ export function LauncherMenu({
           </section>
         )}
       </section>
+      {portable&&previews&&<section hidden className="vk-custom-tables" aria-label="Bảng tùy chỉnh" />}
       {previews && !chat && (
         <section className="vk-desk-links" aria-label="Lối tắt cá nhân và công trình">
           <a href={homeHref} aria-current={home ? "page" : undefined}>
@@ -272,6 +276,7 @@ export function LauncherMenu({
       )}
       <span className="vk-note" role="status" aria-live="polite"></span>
     </div>
+    {portable&&previews&&!marketing&&<PageStudio/>}
     </>
   );
 }

@@ -1,3 +1,5 @@
+import {currentLayout,activeAdmin,openStudio,watchLayout,tablesForMenu} from "../../shared/shell/preview";
+import {appNames,menu} from "../../shared/shell/layout";
 const limit = 4;
 const defaults = [
   "people",
@@ -67,6 +69,42 @@ export function attachLauncher(root: HTMLDivElement | null) {
     picker.querySelectorAll<HTMLElement>(".vk-app-group"),
   );
   const ids = [...apps.keys()];
+  const customizable = picker.dataset.layout==="preview";
+  const manage=query<HTMLButtonElement>(".vk-manage-page");
+  const tables=query<HTMLElement>(".vk-custom-tables");
+  const excluded=new Set<string>();
+  const aliases=new Map<string,string>();
+  function syncLayout(){
+    if(!customizable)return;
+    if(manage)manage.hidden=!activeAdmin();
+    const state=currentLayout();
+    if(tables){
+      const prefix=location.pathname.includes("/v5/")?"":"v5/";
+      tables.replaceChildren(...tablesForMenu(state).map(row=>{
+        const link=document.createElement("a");
+        link.href=prefix+"permissions.html#app."+encodeURIComponent(row.code);
+        link.textContent=row.title+" · Bảng tùy chỉnh";
+        return link;
+      }));
+    }
+    restoreDensity();
+    const workflow=picker.querySelector<HTMLAnchorElement>(".vk-desk-links a[href*='workflow']");
+    if(workflow)workflow.hidden=!!menu(state,"workflow")?.hidden;
+    excluded.clear();
+    aliases.clear();
+    state.apps.forEach((item,i)=>{
+      const app=apps.get(item.id);
+      if(!app)return;
+      const original=appNames[item.id];
+      if(item.name!==original)aliases.set(item.id,item.name);
+      const text=app.querySelector<HTMLElement>(".vk-app-label :is(strong,b)");
+      if(text&&text.textContent!==item.name)text.textContent=item.name;
+      app.dataset.name=item.name;
+      const slot=app.closest<HTMLElement>(".vk-workflow-row")??app;
+      slot.style.order=String(i+1);
+      if(item.hidden)excluded.add(item.id);
+    });
+  }
   const key = "vk.launcher.pins.v1." + picker.dataset.scope;
   const controller = new AbortController();
   const options = { signal: controller.signal };
@@ -78,6 +116,10 @@ export function attachLauncher(root: HTMLDivElement | null) {
   };
   let localOnly = false;
   function restoreDensity() {
+    const mode=customizable?currentLayout().density:"personal";
+    density.disabled=mode!=="personal";
+    density.title=density.disabled?"Quản trị đã chọn bố cục chung":"Bố cục gọn cho các ứng dụng";
+    if(density.disabled){showDensity(mode==="compact");return}
     if (localOnly) return;
     try {
       showDensity(localStorage.getItem(densityKey) === "1");
@@ -107,7 +149,7 @@ export function attachLauncher(root: HTMLDivElement | null) {
   let touch: { id: number; x: number; y: number; app: string } | undefined;
   let suppress = false;
   const appName = (id: string) =>
-    id === "hr" ? "Chấm công" : apps.get(id)!.dataset.name!;
+    aliases.get(id)??(id === "hr" ? "Chấm công" : apps.get(id)!.dataset.name!);
   const closest = (event: Event, selector: string) =>
     event.target instanceof Element
       ? event.target.closest<HTMLElement>(selector)
@@ -115,7 +157,7 @@ export function attachLauncher(root: HTMLDivElement | null) {
   function restore() {
     if (volatile) return;
     try {
-      pins = readPins(localStorage.getItem(key), ids);
+      pins = readPins(localStorage.getItem(key), ids.filter(id=>!excluded.has(id)));
     } catch {
       volatile = true;
     }
@@ -218,7 +260,9 @@ export function attachLauncher(root: HTMLDivElement | null) {
     const term = searchApp(search.value);
     let found = 0;
     for (const app of apps.values()) {
-      app.hidden = !!term && !searchApp(app.textContent ?? "").includes(term);
+      app.hidden = excluded.has(app.dataset.app!) || (!!term && !searchApp(app.textContent ?? "").includes(term));
+      const row=app.closest<HTMLElement>(".vk-workflow-row");
+      if(row)row.hidden=app.hidden;
       if (!app.hidden) found++;
     }
     for (const group of groups)
@@ -228,6 +272,13 @@ export function attachLauncher(root: HTMLDivElement | null) {
     directory.dataset.single = String(
       groups.filter((g) => !g.hidden).length === 1,
     );
+    if(tables){
+      for(const link of Array.from(tables.querySelectorAll("a"))){
+        link.hidden=editing||!searchApp(link.textContent??"").includes(term);
+        if(!link.hidden)found++;
+      }
+      tables.hidden=!tables.querySelector("a:not([hidden])");
+    }
     message.textContent = found
       ? ""
       : "Không tìm thấy ứng dụng. Thử tên khác hoặc bỏ từ khóa.";
@@ -241,6 +292,7 @@ export function attachLauncher(root: HTMLDivElement | null) {
     if (fromGrid) edit.focus({ preventScroll: true });
   }
   function reset() {
+    syncLayout();
     restore();
     editing = false;
     search.value = "";
@@ -359,7 +411,10 @@ export function attachLauncher(root: HTMLDivElement | null) {
       }
       if (event.key === "Enter" && event.target === search) {
         event.preventDefault();
-        directory.querySelector<HTMLElement>(".vk-app:not([hidden])")?.click();
+        const first=groups.find(g=>!g.hidden);
+        const match=Array.from(first?.querySelectorAll<HTMLElement>(".vk-app:not([hidden])")??[])
+          .sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top)[0];
+        (match??tables?.querySelector<HTMLElement>("a:not([hidden])"))?.click();
       }
       const id = closest(event, ".vk-favorite-app")?.dataset.app;
       if (editing && id && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
@@ -475,6 +530,8 @@ export function attachLauncher(root: HTMLDivElement | null) {
     },
     options,
   );
+  manage?.addEventListener("click",openStudio,options);
+  const stop=customizable?watchLayout(()=>{syncLayout();restore();draw();filter()}):null;
   reset();
-  return () => controller.abort();
+  return () => {controller.abort();stop?.()};
 }

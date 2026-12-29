@@ -3,7 +3,7 @@ import { MapPinned, Network, ShieldCheck, ArrowRight } from "lucide-react";
 import { useSales } from "../../../components/crm/useSales";
 import { searchApp } from "../../../components/crm/launcher-behavior";
 import { provinces } from "../logic/lists";
-import { sites } from "../logic/overview";
+import { visibleSites, type Place } from "../logic/network";
 import { silhouette } from "./NetworkMap";
 import { Changes, Editor } from "./Editor";
 import type { Registry } from "../logic/registry";
@@ -45,7 +45,7 @@ const lead = (a?: Area) =>
 const summary = (keys: Metric[]) =>
   keys.map((k) => titles[k]).join(" · ") || "Không cấp chỉ số miền";
 const dn = (s: string) => s.split("-").reverse().join("/");
-function Zones({ zone, pick }: { zone: Region; pick: (z: Region) => void }) {
+function Zones({ zone, pick, sites }: { zone: Region; pick: (z: Region) => void; sites:Place[] }) {
   const id = useId();
   return (
     <div className="tz-map">
@@ -68,13 +68,9 @@ function Zones({ zone, pick }: { zone: Region; pick: (z: Region) => void }) {
             />
           ))}
         </g>
-        {[
-          [76, 40],
-          [109, 113],
-          [85, 176],
-        ].map(([x, y], i) => (
+        {sites.map(({x,y,id}, i) => (
           <circle
-            key={x}
+            key={id}
             cx={x}
             cy={y}
             r={5}
@@ -264,6 +260,7 @@ function Assignment({
   );
 }
 function RegionPanel(p: Panel) {
+  const sites=visibleSites(p.ctx.book.network).filter(s=>s.showroom);
   const { ctx, reg, state, tab } = p,
     m = useSales(),
     director = ctx.actor === "director",
@@ -451,7 +448,7 @@ function RegionPanel(p: Panel) {
                 <MapPinned size={18} />
                 Bản đồ phân vùng
               </h2>
-              <Zones zone={selected} pick={pickZone} />
+              <Zones zone={selected} pick={pickZone} sites={sites} />
               <small>
                 Chọn vùng màu hoặc tên miền. Sơ đồ minh họa theo showroom, không
                 thể hiện địa giới hành chính hay vị trí GPS.

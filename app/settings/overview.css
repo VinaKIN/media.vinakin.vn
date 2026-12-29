@@ -322,6 +322,36 @@
   display: grid;
   grid-template-rows: repeat(3, 1fr);
 }
+.sc-network .sc-heading {flex-wrap:wrap;gap:6px}
+.sc-main .sc-network .net-action {margin-left:auto;color:var(--blue);gap:5px}
+.sc-main .sc-network a.sc-point {max-width:42%;overflow-wrap:anywhere;line-height:1.15}
+.sc-network .sc-sites b {overflow-wrap:anywhere}
+.sc-network .sc-geography {grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.sc-network .sc-sites[data-many] {max-height:232px;overflow:auto;grid-template-rows:none}
+.net-panel,.net-panel fieldset,.net-panel section {display:grid;gap:14px;min-width:0}
+.net-panel fieldset {padding:0;border:0;align-content:start}
+.net-panel .vk-tabs {display:flex;flex-wrap:wrap;gap:4px}
+.net-panel .vk-tabs button[aria-pressed=true] {color:var(--blue);background:var(--tint);border-color:var(--blue)}
+.net-panel .net-choose {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.net-panel .net-choose select {flex:1;min-width:130px}
+.net-panel .net-choose button {width:auto}
+.net-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;min-width:0}
+.net-position {min-width:0;padding:10px;border:1px solid var(--stroke);border-radius:14px;background:var(--sc-grid)}
+.net-position > svg[viewBox] {display:block;margin:auto;height:226px;width:100%;touch-action:none;cursor:crosshair}
+.net-position small,.net-panel fieldset small {display:flex;align-items:center;gap:6px}
+.net-position small svg {flex:none;width:16px;height:16px}
+.net-position>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.net-panel label {display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:6px}
+.net-panel label input[type=range] {padding:0;min-width:0;margin:0;width:100%;box-sizing:border-box}
+.net-panel details {border-bottom:1px solid var(--stroke);padding:10px 0}
+.net-panel summary {cursor:pointer;font-weight:650;overflow-wrap:anywhere}
+@media(max-width:650px){
+  .net-fields {grid-template-columns:minmax(0,1fr)}
+  .net-panel button,.sc-main .sc-network .net-action {min-height:40px}
+  .sc-network .sc-heading h2 {flex:1;font-size:15px}
+  .sc-main .sc-network .net-action {padding-inline:6px;font-size:12px}
+  .net-position > svg[viewBox] {height:185px}
+}
 .sc-sites a {
   padding: 9px 4px;
   display: flex;

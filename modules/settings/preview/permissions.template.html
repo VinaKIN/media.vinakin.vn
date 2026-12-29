@@ -2295,6 +2295,12 @@ function startPreview(){
  }
  window.addEventListener('hashchange',readRoute);
  readRoute();
+ const studio=new URLSearchParams(location.search).get('studio');
+ if(acAdmin()&&studio&&location.hash==='#3.2'){
+   const index=['business','marketing','stock','finance','hr','payroll','chat','settings','workflow','people'].indexOf(studio);
+   if(index>=0&&vAppIds().includes(index))vApp(index,3);
+   if(studio==='new')dCard();
+ }
  loadLibrary();
 }
 startPreview();

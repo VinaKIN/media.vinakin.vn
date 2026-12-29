@@ -60,8 +60,11 @@ import {
 } from "./center/Labs";
 import { Catalog, TableDensity } from "./center/Catalog";
 import { settingsStorage as storage } from "./logic/grid-density";
+import {activeAdmin,openStudio} from "../../shared/shell/preview";
 import { DocumentImpact } from "./center/DocumentImpact";
 import { Overview } from "./center/Overview";
+import { NetworkTools } from "./center/NetworkEditor";
+import { silhouette } from "./center/NetworkMap";
 import { Directory, directoryLinks } from "./center/Directory";
 import { CompanyProfile } from "./center/CompanyProfile";
 import { Verification } from "./center/Verification";
@@ -151,7 +154,9 @@ export function Center({ portable = false }: { portable?: boolean }) {
     watch,
     () => {
       try {
-        return chosen(sessionStorage)?.actor ?? demo;
+        const selected=chosen(sessionStorage)?.actor ?? demo;
+        if(portable&&selected==="admin"&&!activeAdmin())return null;
+        return selected;
       } catch {
         return null;
       }
@@ -165,6 +170,7 @@ export function Center({ portable = false }: { portable?: boolean }) {
         <article role="alert">
           {problem ||
             "Không thể xác minh vai trò vào Thiết lập. Vui lòng chọn lại tài khoản."}
+          {portable&&<p><a href="vinakin-id.html">Chọn tài khoản mẫu</a></p>}
         </article>
       </main>
     );
@@ -274,6 +280,7 @@ function Workspace({
   const gaps = checks.filter((item) => item.pending);
 
   const canAudit = director || actor === "admin";
+  const networkPending = canAudit ? (book.network?.pending.length ?? 0) : 0;
   const regionPending = canAudit ? (book.territories?.pending.length ?? 0) : 0;
   const projectPending = director
     ? (book.territories?.visits.filter((v) => v.stage === "Chờ duyệt").length ??
@@ -302,6 +309,7 @@ function Workspace({
   const change: Context["change"] = (next, message, bank, saved, failed) => {
     const save = () => {
       try {
+          if(m.portable&&actor==="admin"&&!activeAdmin())throw Error("Vai trò đã đổi. Hãy mở lại Thiết lập.");
         if (!data || read() !== raw)
           throw Error(
             "Dữ liệu vừa đổi hoặc không đọc được. Tải lại để kiểm tra.",
@@ -379,7 +387,7 @@ function Workspace({
         <small>{rightsPending + regionPending}</small>
       )}
       {key === "org" && projectPending > 0 && <small>{projectPending}</small>}
-      {key === "audit" && pending.length > 0 && <small>{pending.length}</small>}
+      {key === "audit" && pending.length+networkPending > 0 && <small>{pending.length+networkPending}</small>}
     </a>
   ));
   const review = <Queue {...ctx} />;
@@ -399,6 +407,7 @@ function Workspace({
               title="Thông báo"
               count={
                 pending.length +
+                networkPending +
                 gaps.length +
                 rightsPending +
                 regionPending +
@@ -406,8 +415,9 @@ function Workspace({
               }
             >
               <p>
-                {pending.length} phiếu chờ · {gaps.length} mục cần đối soát
+                {pending.length+networkPending} phiếu chờ · {gaps.length} mục cần đối soát
               </p>
+              {networkPending > 0 && <a href="#audit">{networkPending} đề nghị địa điểm</a>}
               {regionPending > 0 && (
                 <a href="#roles/regional">
                   {regionPending} đề nghị quyền xem miền
@@ -461,6 +471,7 @@ function Workspace({
             {title}
           </h1>
           <div className="sc-actions">
+            {m.portable&&actor==="admin"&&<button type="button" onClick={openStudio} className="sc-primary"><Layers3 size={16}/>Chỉnh trang</button>}
             {(id === "overview" || id === "roles") && (
               <a
                 className="sc-primary"
@@ -525,6 +536,7 @@ function Workspace({
           <Directory ctx={ctx} page={id} tab={ruleKey}>
             {id === "overview" && (
               <Overview
+                ctx={ctx}
                 book={book}
                 canOperate={actor === "warehouse" || director}
                 pending={pending}
@@ -597,6 +609,10 @@ function Workspace({
               ))}
             {id === "audit" && (
               <>
+                {networkPending > 0 && <article className="sc-heading">
+                  <h2>Địa điểm chờ duyệt</h2>
+                  <NetworkTools ctx={ctx} shape={silhouette}/>
+                </article>}
                 {review}
                 <Verification {...ctx} />
                 <article>

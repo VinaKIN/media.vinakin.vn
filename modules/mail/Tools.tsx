@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useLayout } from "../../shared/shell/appearance";
+import { appNames, menu } from "../../shared/shell/layout";
 import { mailLink, marketingLink, originOf } from "./links";
 import {
   ArrowLeft,
@@ -113,21 +115,26 @@ export function AppLinks({
   prefs: Preferences;
   dock?: boolean;
 }) {
+  const config=useLayout(portable);
+  const ids={people:"hr",sales:"business",work:"workflow",home:"home",settings:"settings",chat:"chat",marketing:"marketing"};
   return (
     <>
       {(dock
         ? prefs.dock.filter((id) => prefs.visible.includes(id))
-        : apps.map((a) => a.id)
+        : apps.map((a) => a.id).sort((a,b)=>config.apps.findIndex(x=>x.id===ids[a])-config.apps.findIndex(x=>x.id===ids[b]))
       ).map((id) => {
         const app = apps.find((a) => a.id === id)!;
+        const entry=menu(config,ids[id]);
+        if(entry?.hidden)return null;
+        const label=entry&&entry.name!==appNames[entry.id]?entry.name:app.label;
         const Icon = appIcons[id];
         const from = id === "marketing" && originOf(window.location.search);
         return (
           <a
             key={id}
             className="vm-app"
-            aria-label={app.label}
-            title={app.label}
+            aria-label={label}
+            title={label}
             href={
               from
                 ? marketingLink(portable, from)
@@ -142,7 +149,7 @@ export function AppLinks({
                 <i aria-label="Có tin mới" />
               )}
             </span>
-            {!dock && app.label}
+            {!dock && label}
           </a>
         );
       })}

@@ -106,7 +106,7 @@ export function CompanyProfile(ctx: Context) {
             riêng.
           </p>
         </article>
-        <NetworkMap />
+        <NetworkMap ctx={ctx} />
       </div>
     );
   const count = groups

@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { PageStudio } from "../../../shared/shell/PageStudio";
+import { MenuLink } from "../../../shared/shell/appearance";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
@@ -724,8 +726,8 @@ function App() {
               {pane === "apps" && (
                 <>
                   <a className="item" href="home.html">VinaKIN HOME</a>
-                  <a className="item" href="business.html#crm-workspace">CRM Kinh doanh · Bộ hồ sơ riêng</a>
-                  <a className="item" href="index.html">Marketing cũ</a>
+                  <MenuLink className="item" id="business" href="business.html#crm-workspace" name="CRM Kinh doanh · Bộ hồ sơ riêng" />
+                  <MenuLink className="item" id="marketing" href="index.html" name="Marketing cũ" />
                   {pages.map((p, i) => {
                     const Icon = isTool(p) ? icons[p] : navIcons[i];
                     return (
@@ -1080,4 +1082,4 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("app")!).render(<App />);
+createRoot(document.getElementById("app")!).render(<><App /><PageStudio standalone /></>);

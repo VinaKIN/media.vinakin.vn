@@ -1,3 +1,6 @@
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { PageStudio } from "../shared/shell/PageStudio";
 import { mountMarketingJourney } from "./marketing-journey";
 import { mountMarketingTools } from "./marketing-tools";
 import { mountMarketingLogin } from "./marketing-login";
@@ -21,6 +24,7 @@ function syncMode() {
 // Keep its fields out of view until the shared frame has taken ownership.
 document.documentElement.classList.add("vi-starting");
 document.addEventListener("DOMContentLoaded", () => {
+  createRoot(document.body.appendChild(document.createElement("div"))).render(createElement(PageStudio));
   try {
     mountMarketingLogin();
   } finally {

@@ -1,5 +1,13 @@
 # Nhân sự và Chấm công
 
+## Quản trị giao diện trên các trang mẫu · 29/12/2026
+
+- Trong Thiết lập, chọn vai trò thử Quản trị hệ thống rồi chọn Chỉnh trang. Trên trang có menu chín ô, chọn Chỉnh trang và menu. Đổi tên, ẩn hoặc sắp xếp ứng dụng theo nhóm, chỉnh màu, logo thanh đầu và độ gọn. Xem trước rồi lưu. Mục Lịch sử giữ tám lần lưu gần nhất. Ẩn lối tắt chỉ đổi giao diện.
+- Mục Chức năng dẫn đến bộ tạo ứng dụng, biểu mẫu riêng, nhóm, vai trò, cơ cấu và phạm vi theo phòng ban. Quyền và các bước duyệt vẫn do chức năng tương ứng kiểm tra.
+- Khi đã lưu một bảng tùy chỉnh trong Phân quyền, mở menu chín ô trên ứng dụng chính bằng đúng tài khoản vừa chọn. Chỉ bảng đang hoạt động có quyền đọc mới hiện. Tên trên menu và tên trong danh mục quyền được quản lý riêng.
+- Trong Tổng quan, chọn Chỉnh sơ đồ để sửa tên, địa chỉ mẫu và vị trí minh họa. Điểm phối hợp mới và đổi đơn vị phụ trách cần Giám đốc chọn Xem xét. Lịch sử sơ đồ lưu 30 thao tác. Khôi phục phân công vẫn cần duyệt.
+- Chỉ dùng dữ liệu mẫu trong cùng trình duyệt. Trang đăng nhập, chứng từ đã phát hành và tọa độ chấm công giữ nguyên.
+
 ## Thiết lập · Mạng lưới vận hành · 29/12/2026
 
 - Chọn chấm tròn, nhãn thành phố hoặc dòng bên cạnh để mở cùng một sơ đồ. Dùng Tab và Enter để chọn bằng bàn phím. Chọn lại thành phố đang xem để trở về tiêu đề cơ cấu.
