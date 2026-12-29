@@ -22,6 +22,7 @@
 !scripts/**
 !tests/
 !tests/**
+!integration/zalo/bot-gateway.ts
 !intake-worker/worker.ts
 !intake-worker/drain.ts
 !intake-worker/schema.sql

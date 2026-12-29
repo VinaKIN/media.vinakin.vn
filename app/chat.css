@@ -4,6 +4,214 @@
   font-weight: 400 700;
   font-display: swap;
 }
+.vc-zalo-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  max-width: 100%;
+}
+.vc-zalo-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  border: 1px solid var(--vc-line);
+  border-radius: 10px;
+  padding: 13px;
+}
+.vc-zalo-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vc-zalo-section h3 {
+  font-size: 15px;
+}
+.vc-zalo-section p,
+.vc-zalo-section li {
+  color: var(--vc-muted);
+  overflow-wrap: anywhere;
+}
+.vc-zalo-section ol {
+  margin: 0;
+  padding-left: 22px;
+}
+.vc-zalo-state {
+  width: fit-content;
+  max-width: 100%;
+  background: var(--vc-note);
+  border: 1px solid var(--vc-border);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+.vc-zalo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  width: fit-content;
+  padding: 7px 9px;
+  color: var(--vc-blue);
+  border: 1px solid var(--vc-line);
+  border-radius: 8px;
+  text-decoration: none;
+}
+.vc-zalo-safe {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: var(--vc-muted);
+  font-size: 13px;
+}
+.vc-zalo-safe svg {
+  flex-shrink: 0;
+}
+.cw-modal:has(.vc-zalo-setup) {
+  width: min(1120px, calc(100% - 20px));
+  max-width: calc(100% - 20px);
+}
+.vc-zalo-tabs,
+.vc-zalo-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.vc-app .vc-zalo-tabs button,
+.vc-app .vc-zalo-section button {
+  padding: 8px 10px;
+  min-height: 40px;
+  border: 1px solid var(--vc-line);
+  border-radius: 8px;
+}
+.vc-app .vc-zalo-tabs button[aria-pressed="true"],
+.vc-app .vc-zalo-thread[aria-pressed="true"] {
+  background: var(--vc-selected);
+  border-color: var(--vc-blue);
+}
+.vc-zalo-preview-bar {
+  margin-bottom: 12px;
+}
+.vc-zalo-preview-bar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  margin-left: auto;
+  color: var(--vc-muted);
+}
+.vc-zalo-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.vc-zalo-metrics span {
+  border: 1px solid var(--vc-line);
+  border-radius: 8px;
+  padding: 8px;
+}
+.vc-zalo-metrics strong {
+  display: block;
+  font-size: 20px;
+  color: var(--vc-blue);
+}
+.vc-zalo-grid {
+  display: grid;
+  grid-template-columns: minmax(185px, 1fr) minmax(230px, 1.55fr) minmax(
+      170px,
+      1fr
+    );
+  gap: 9px;
+  margin-top: 10px;
+  align-items: start;
+}
+.vc-zalo-grid section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vc-zalo-grid label {
+  display: grid;
+  gap: 4px;
+  color: var(--vc-muted);
+}
+.vc-zalo-grid :is(select, input:not([type="checkbox"]), textarea),
+.vc-app .vc-zalo-preview-bar select {
+  min-width: 0;
+  min-height: 40px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--vc-line);
+  border-radius: 8px;
+  background: var(--vc-surface);
+  color: var(--vc-ink);
+}
+.vc-app .vc-zalo-grid .vc-zalo-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--vc-accent);
+}
+.vc-zalo-grid .vc-zalo-check {
+  display: flex;
+  min-height: 40px;
+  gap: 6px;
+  align-items: center;
+}
+.vc-zalo-grid .vc-zalo-thread {
+  display: flex;
+  justify-content: flex-start;
+  gap: 7px;
+  text-align: left;
+  width: 100%;
+  align-items: flex-start;
+}
+.vc-zalo-thread svg {
+  flex-shrink: 0;
+}
+.vc-zalo-thread small,
+.vc-zalo-bubble small {
+  display: block;
+  color: var(--vc-muted);
+  font-size: 12px;
+}
+.vc-zalo-setup button:enabled:hover {
+  border-color: var(--vc-blue);
+}
+.vc-zalo-bubble button {
+  margin-top: 8px;
+}
+.vc-zalo-messages {
+  display: grid;
+  gap: 8px;
+  max-height: 300px;
+  overflow: auto;
+}
+.vc-zalo-bubble {
+  background: var(--vc-note);
+  border-radius: 9px;
+  padding: 10px;
+  white-space: pre-wrap;
+}
+.vc-zalo-bubble.outgoing {
+  background: var(--vc-selected);
+}
+.vc-app .vc-zalo-grid .vc-zalo-primary {
+  background: var(--vc-accent);
+  color: var(--vc-cta-text);
+}
+.vc-zalo-grid button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (max-width: 760px) {
+  .vc-zalo-grid {
+    grid-template-columns: 1fr;
+  }
+  .vc-zalo-preview-bar label {
+    margin-left: 0;
+  }
+  .vc-zalo-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 body:has(.vc-app) {
   margin: 0;
 }

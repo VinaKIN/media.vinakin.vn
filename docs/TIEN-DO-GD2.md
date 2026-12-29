@@ -496,3 +496,10 @@ Việc theo dõi tự sinh dùng ngày duyệt làm hạn minh họa. Ưu tiên 
 - Quản lý danh mục tách Vận hành kho và Trung tâm dữ liệu. Kho cập nhật hai mã đã chốt theo Q04. Nhân sự, Mua hàng, Kỹ thuật phụ trách danh mục tương ứng. Theo phòng ban lọc tài khoản và xem riêng một vai trò, không cộng quyền.
 - Kết nối giữ menu Thiết lập. Giám đốc cập nhật hồ sơ và chọn Quản lý logo để đổi ảnh cho chứng từ mới. Bản cũ không có chỉ số phiên bản ảnh tiếp tục dùng nhận diện trước đây.
 - Chạy tests/settings-sync.test.ts và kiểm tra ở 390 và 1.280 px. Thử cả hai chiều của số đăng ký, trường hợp xung đột phiên bản, chuyển vai trò và tải lại. Chỉ dùng dữ liệu mẫu.
+
+## Zalo CRM trong VinaKIN CHAT · 29/12/2026
+
+- Trong Chat, mở **Chức năng khác → Chăm sóc khách hàng · Zalo** bằng vai trò có quyền nhắn tin nội bộ. Dùng dữ liệu mẫu để lọc hội thoại, phân công, gắn công trình, lập nháp và chuyển vai trò thử để duyệt. Chỉ mô phỏng gửi và duyệt đề xuất đơn. Đóng hộp thư sẽ xóa trạng thái thử.
+- Kênh thật giữ tắt. Bản chạy thật không hiện hội thoại mẫu. Không có nơi nhập khóa, không đăng ký webhook, không đọc Zalo cá nhân. Mở Zalo Web thủ công không ghi nhận đã gửi. Mã Bot tách khỏi Zalo OA, chỉ được gọi từ kiểm thử với dữ liệu giả.
+- Trước khi xem xét mở kênh, quản trị cần xác minh tài khoản, quyền nhóm và cấu hình bí mật trên máy chủ. Cần hoàn tất kiểm tra phiên và quyền, giới hạn yêu cầu, lưu bền vững chống trùng, hàng đợi gửi, mẫu đã duyệt và đồng ý theo mục đích. Nếu gửi chưa rõ kết quả, đối chiếu trước khi thử lại.
+- Đối chiếu tài liệu Zalo ngày 29/12/2026, chưa thử với nền tảng thật. [Tạo Bot](https://docs.zaloplatforms.com/docs/BOT/create_bot) · [Webhook](https://docs.zaloplatforms.com/docs/BOT/webhook) · [Xác thực webhook](https://docs.zaloplatforms.com/docs/BOT/apis/setWebhook) · [Thông tin Bot](https://docs.zaloplatforms.com/docs/BOT/apis/getMe) · [Gửi văn bản](https://docs.zaloplatforms.com/docs/BOT/apis/sendMessage).

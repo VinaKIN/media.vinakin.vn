@@ -1,18 +1,19 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
-import { CircleAlert, RefreshCw, MessagesSquare } from "lucide-react";
+import { CircleAlert, RefreshCw, MessagesSquare, Link2 } from "lucide-react";
 import { useTheme } from "../crm/Appearance";
 import { HeaderPanel, HeaderTools, SuiteBrand } from "../crm/SuiteHeader";
 import { LauncherMenu } from "../crm/Launcher";
 import { useGroup } from "../crm/useGroup";
-import { positions, titles } from "../../lib/group/model";
+import { can, positions, titles } from "../../lib/group/model";
 import { meOf, person, personas } from "../../lib/group/chat-people";
 import { LiveInbox } from "./LiveInbox";
 import { Desk } from "./rooms/Desk";
 import { useDevice } from "./rooms/store";
 import { useBack, useCleanHistory } from "./useBack";
 import { usePhoneKeyboard } from "./usePhoneKeyboard";
+import { ZaloChannelPanel } from "./ZaloChannelPanel";
 
 type InboxProps = {
   live?: boolean;
@@ -59,6 +60,7 @@ export default function ChatApp({
     device = useDevice();
   const [inboxTarget, setInboxTarget] = useState<HTMLSpanElement | null>(null);
   const [searching, setSearch] = useState(false);
+  const [zaloOpen, setZaloOpen] = useState(false);
   const start = selected ? (showDetails && !live ? "details" : "room") : "auto";
   const [pane, show] = useState<"auto" | "list" | "room" | "details">(start);
   useCleanHistory();
@@ -106,6 +108,12 @@ export default function ChatApp({
           }
           extras={
             <>
+              {v && can(v, "internal") && can(v, "message") && (
+                <button type="button" onClick={() => setZaloOpen(true)}>
+                  <Link2 size={17} />
+                  Chăm sóc khách hàng · Zalo
+                </button>
+              )}
               {live && (
                 <button type="button" onClick={refresh}>
                   <RefreshCw size={17} />
@@ -153,6 +161,7 @@ export default function ChatApp({
                           ?.hidePopover();
                         switchRole(next.role);
                         setSearch(false);
+                        setZaloOpen(false);
                         show(start);
                       }}
                     >
@@ -173,6 +182,9 @@ export default function ChatApp({
           }
         />
       </header>
+      {zaloOpen && v && can(v, "internal") && can(v, "message") && (
+        <ZaloChannelPanel live={live} close={() => setZaloOpen(false)} />
+      )}
       {error && (
         <div className="vc-alert" role="alert">
           <CircleAlert size={16} />
