@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { SlipIdentity, SlipTable } from "./SlipTable";
 import { Panel } from "../Panels";
 import { type Desk, money, units } from "./ledger";
 import {
@@ -714,14 +715,8 @@ export function Release({
           </p>
           <details>
             <summary>Kiểm tra phiếu trước khi phát hành</summary>
-            <p>
-              {ctx.book.settings.title} · {sample.employee.name}
-            </p>
-            <p>
-              Thu nhập {money(sample.gross)} đ · Khấu trừ {money(sample.deduct)}{" "}
-              đ · Tạm ứng {money(sample.input.advance)} đ
-            </p>
-            <b>Thực lĩnh {money(sample.net)} đ</b>
+            <SlipIdentity c={c} r={sample} />
+            <SlipTable key={sample.employee.id} r={sample} />
           </details>
           <button onClick={() => trial(true)}>Gửi thử cho tôi</button>
           {test && (

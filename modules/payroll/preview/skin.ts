@@ -126,6 +126,18 @@ code,.code{font:12px/1.55 Consolas,"Courier New",monospace;overflow-wrap:anywher
 .blank{padding:32px 18px;text-align:center;color:var(--tg)}
 .blank h3{margin-bottom:6px}
 .paid{color:var(--g);font-weight:650}
+.tour-person{display:flex;gap:12px;align-items:center}
+.tour-person>b{display:grid;place-items:center;color:var(--gold);background:#122e50;width:36px;height:36px;border-radius:50%}
+.tour-sheet{max-height:64dvh;overflow:auto;border:1px solid var(--line);scrollbar-width:thin;scroll-padding-top:35px}
+.tour-sheet table{width:100%;table-layout:fixed;border-spacing:0;font-size:13px}
+.tour-sheet th{position:sticky;top:0;z-index:1;text-transform:uppercase;text-align:left;font-size:11px;line-height:1.4;background:var(--soft);padding:7px 9px}
+.tour-sheet td{border-top:1px solid var(--line);padding:9px;vertical-align:top}
+.tour-sheet summary{display:block;line-height:1.5}
+.tour-sheet small{font-weight:400;font-size:11.5px;margin-top:2px}
+.tour-sheet th:last-child,.tour-sheet td:last-child{text-align:right;width:34%}
+.tour-sheet td:last-child{color:var(--g);font-weight:600}
+.tour-sheet tbody tr:last-child{background:var(--soft)}
+@media(max-width:520px){.tour-sheet th:last-child{width:39%}.tour-sheet td{padding-inline:6px;font-size:12px}.tour-sheet th{font-size:10px;padding-inline:6px}}
 .slipline{border-top:1px solid var(--line);padding:11px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,36%);gap:9px;align-items:start}
 .slipline .title{margin-top:2px}
 .slipline small{margin-top:3px}

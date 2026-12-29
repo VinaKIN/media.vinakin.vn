@@ -25,6 +25,7 @@ import {
 } from "./logic/filter";
 export function Panel({
   title,
+  heading,
   children,
   close,
   footer,
@@ -33,6 +34,7 @@ export function Panel({
   compact = false,
 }: {
   title: string;
+  heading?: ReactNode;
   children: ReactNode;
   close: () => void;
   footer?: ReactNode;
@@ -81,7 +83,7 @@ export function Panel({
       }}
     >
       <div className="p-head">
-        <h2>{title}</h2>
+        {heading ?? <h2>{title}</h2>}
         <button className="p-icon" aria-label="Đóng" onClick={close}>
           <X />
         </button>

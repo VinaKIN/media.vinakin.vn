@@ -1,158 +1,170 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { fold } from "../logic/catalog";
-import { Printer, Eye, EyeOff } from "lucide-react";
+import { Printer, Eye, EyeOff, Ellipsis } from "lucide-react";
 import { type Cycle, type Result, type Slip } from "./model";
 import { type Desk, money } from "./ledger";
 import { Panel } from "../Panels";
 import { formatMonth } from "./book";
 import { Ask } from "./Forms";
-import { lines } from "../logic/public-sample";
-function Detail({ r, formula }: { r: Result; formula: boolean }) {
-  const { employee: e, input: x } = r;
-  const values: Record<string, string | number> = {
-    CHI_TIEU: e.target,
-    TONG_DOANH_SO: x.sales,
-    TI_LE_HOAN_THANH: e.target
-      ? ((100 * x.sales) / e.target).toLocaleString("vi-VN", {
-          maximumFractionDigits: 2,
-        }) + "%"
-      : "—",
-    LUONG_CHUC_DANH: r.wage,
-    PHU_CAP: r.allowance,
-    LUONG_HIEU_SUAT: x.kpi,
-    "BHXH + BHYT + BHTN": r.insurance,
-    SO_CONG_CHUAN: r.standard,
-    TONG_CONG_DI_LAM_THUC_TE_THEO_NGAY: x.days,
-    HOA_HONG_B2C: x.commission,
-    CONG_THU_NHAP_KHAC: x.other,
-    GIAM_TRU_KHAC: r.otherDed,
-    TONG_THU_NHAP: r.gross,
-    THUE_TNCN: r.tax,
-    THUC_LINH: r.net,
-  };
-  const byName: Record<string, string | number> = {
-    "Mã nhân sự": e.id,
-    "Tên nhân sự": e.name,
-    "Tên vị trí": e.job,
-    "Tổng các khoản giảm trừ": r.deduct - r.tax,
-    "Thu nhập trước thuế TNCN": r.gross - r.deduct + r.tax,
-  };
-  for (const v of r.extras) if (v.show) values[v.code] = v.amount;
-  const pair = (name: string, value: string | number) => (
-    <div className="rk-pair" key={name}>
-      <span>{name}</span>
-      <b>{typeof value === "number" ? money(value) : value}</b>
-    </div>
-  );
-  return (
-    <>
-      <h3>Thu nhập và khấu trừ · đồng</h3>
-      {formula && (
-        <div className="rk-note">
-          <code>
-            LUONG_CHUC_DANH · Lương áp dụng × {x.days} / {r.standard}
-          </code>
-          <br />
-          <code>THUC_LINH · TONG_THU_NHAP − TONG_KHAU_TRU − TAM_UNG</code>
-        </div>
-      )}
-      {pair("Lương theo công · " + x.days + "/" + r.standard, r.wage)}
-      {pair("Phụ cấp", r.allowance)}
-      {pair("Hiệu suất", x.kpi)}
-      {pair("Sản phẩm", x.product)}
-      {pair("Làm thêm", x.overtime)}
-      {pair("Hoa hồng", x.commission)}
-      {pair("Thu nhập khác", x.other)}
-      {r.extras
-        .filter((v) => v.show)
-        .map((v) => (
-          <div key={v.code}>
-            {pair(v.kind + " · " + v.name, v.amount)}
-            {formula && (
-              <code>
-                {v.code} · {v.formula || "Theo nguồn dữ liệu"}
-              </code>
-            )}
-          </div>
-        ))}
-      {r.extras.some((v) => !v.show) &&
-        pair(
-          "Khoản gộp khác (thu trừ chi)",
-          r.extras
-            .filter((v) => !v.show)
-            .reduce(
-              (n, v) => n + (v.kind === "Thu nhập" ? 1 : -1) * v.amount,
-              0,
-            ),
-        )}
-      {pair("Tổng thu nhập", r.gross)}
-      {pair("Bảo hiểm", r.insurance)}
-      {pair("Thuế TNCN", r.tax)}
-      {pair("Khấu trừ khác", r.otherDed)}
-      {pair("Tổng trừ trước tạm ứng", r.deduct)}
-      {pair("Tạm ứng", x.advance)}
-      <div className="rk-note">
-        <b>
-          {money(r.gross)} − {money(r.deduct)} − {money(x.advance)} ={" "}
-          {money(r.net)} đ
-        </b>
-      </div>
-      <details>
-        <summary>Giải thích bảo hiểm và thuế</summary>
-        {r.insParts.map((n, i) => pair(["BHXH", "BHYT", "BHTN"][i], n))}
-        {pair("Giảm trừ gia cảnh", r.relief)}
-        {pair("Căn cứ thuế lũy tiến", r.taxable)}
-        {r.bands.map((n, i) => pair("Thuế bậc " + (i + 1), n))}
-        {pair("Thuế " + e.tax.toLowerCase(), r.tax)}
-      </details>
-      <details>
-        <summary>Đối chiếu {lines.length} dòng VinaKIN</summary>
-        <p>Dấu — chỉ khoản chưa được phân bổ hoặc chưa có nguồn.</p>
-        {lines.map(([label, key]) =>
-          pair(label, values[key] ?? byName[label] ?? "—"),
-        )}
-      </details>
-    </>
-  );
-}
+import { SlipIdentity, SlipTable } from "./SlipTable";
+
 export function SlipView({
   ctx,
   c,
   r,
   close,
+  visible = true,
 }: {
   ctx: Desk;
   c: Cycle;
   r: Result;
   close: () => void;
+  visible?: boolean;
 }) {
   const s = c.slips.find((v) => v.person === r.employee.id),
     own = ctx.role === "employee",
     settings = { ...ctx.book.settings, ...s?.presentation };
   const [ask, set] = useState(false),
     [formulas, showFormulas] = useState(false),
+    [masked, mask] = useState(!visible),
+    [info, showInfo] = useState(false),
+    [menu, more] = useState(false),
+    options = useRef<HTMLDivElement>(null),
+    sheet = useRef<HTMLDivElement>(null),
+    canPrint =
+      own && !!s && settings.allowPrint !== false && !masked && !r.issue,
+    canExplain = !own || !!s?.allowFormula,
     respond =
       !!s && !s.obsolete && ["Chờ xác nhận", "Đã phản hồi"].includes(s.state);
+  useEffect(() => {
+    if (!menu) return;
+    const outside = (e: PointerEvent) => {
+      if (!options.current?.contains(e.target as Node)) more(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [menu]);
+  const go = (end: boolean) => {
+    const box = sheet.current?.querySelector<HTMLElement>(".rk-statement");
+    if (box) {
+      box.scrollTop = end ? box.scrollHeight : 0;
+      box.focus({ preventScroll: true });
+    }
+    more(false);
+  };
+  const heading = (
+    <>
+      <SlipIdentity c={c} r={r} />
+      <button
+        type="button"
+        className="rk-mask"
+        title={masked ? "Hiện số tiền" : "Ẩn số tiền"}
+        aria-label={masked ? "Hiện số tiền" : "Ẩn số tiền"}
+        onClick={() => {
+          mask(!masked);
+          showFormulas(false);
+        }}
+      >
+        {masked ? <Eye /> : <EyeOff />}
+        <span>{masked ? "Hiện số" : "Ẩn số"}</span>
+      </button>
+      <div
+        className="rk-slip-options"
+        ref={options}
+        onKeyDown={(e) => {
+          if (menu && e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            more(false);
+            options.current?.querySelector("button")?.focus();
+          }
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) more(false);
+        }}
+      >
+        <button
+          type="button"
+          className="p-icon"
+          aria-label="Tùy chọn phiếu lương"
+          aria-expanded={menu}
+          onClick={() => more(!menu)}
+        >
+          <Ellipsis />
+        </button>
+        {menu && (
+          <div className="rk-slip-menu">
+            <button onClick={() => go(false)}>Đầu phiếu</button>
+            <button onClick={() => go(true)}>Đến thu nhập thực nhận</button>
+            {canExplain && (
+              <button
+                disabled={masked}
+                aria-pressed={formulas}
+                onClick={() => {
+                  showFormulas(!formulas);
+                  more(false);
+                }}
+              >
+                {formulas ? "Ẩn công thức" : "Hiển thị công thức"}
+              </button>
+            )}
+            <button
+              onClick={() => {
+                more(false);
+                showInfo(true);
+              }}
+            >
+              Thông tin và phản hồi
+            </button>
+            {own && s && (
+              <a href={ctx.home + "?tab=run&as=employee&slip=" + s.id}>
+                Liên kết riêng của phiếu
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+    </>
+  );
   return (
     <Panel
-      side
+      wide
       title={"Phiếu lương · " + formatMonth(c.month)}
+      heading={heading}
       close={close}
       footer={
         <>
+          <button className="rk-slip-meta" onClick={() => showInfo(true)}>
+            {s
+              ? s.obsolete
+                ? "Đã điều chỉnh · Chỉ tra cứu"
+                : s.state + " · Hạn " + s.due.split("-").reverse().join("/")
+              : "Thông tin phiếu"}
+            {s?.thread?.length || s?.answer || s?.question
+              ? " · Xem trao đổi"
+              : ""}
+          </button>
           {own && s && (
             <>
               {settings.allowPrint !== false && (
                 <button
+                  disabled={!canPrint}
+                  title={
+                    masked ? "Hiện số tiền trước khi in" : "In phiếu lương"
+                  }
                   onClick={async () => {
                     if (
-                      await ctx.send({ op: "print", period: c.id, slip: s.id })
+                      canPrint &&
+                      (await ctx.send({
+                        op: "print",
+                        period: c.id,
+                        slip: s.id,
+                      }))
                     )
                       window.print();
                   }}
                 >
-                  <Printer />
-                  In / PDF
+                  <Printer /> In / PDF
                 </button>
               )}
               {respond && (
@@ -160,6 +172,12 @@ export function SlipView({
                   <button onClick={() => set(true)}>Khiếu nại</button>
                   <button
                     className="p-primary"
+                    disabled={masked || !!r.issue}
+                    title={
+                      masked
+                        ? "Hiện số tiền để kiểm tra trước khi xác nhận"
+                        : undefined
+                    }
                     onClick={async () => {
                       if (
                         await ctx.send({
@@ -181,72 +199,62 @@ export function SlipView({
         </>
       }
     >
-      <div
-        className="rk-slip"
-        data-print={own && settings.allowPrint === false ? "off" : "on"}
-      >
-        {settings.logo && <small>VinaKIN · {c.name}</small>}
-        <h2>{settings.title}</h2>
-        <h3>
-          {r.employee.name} · {r.employee.id}
-        </h3>
-        <p>
-          {r.employee.unit} · {r.employee.job}
-        </p>
-        <div className="rk-total">
-          Thực lĩnh <strong>{money(r.net)} đ</strong>
+      <div ref={sheet} className="rk-slip" data-print={canPrint ? "on" : "off"}>
+        <div className="rk-slip-paper">
+          {settings.logo && <small>VinaKIN · {c.name}</small>}
+          <h2>{settings.title}</h2>
+          <SlipIdentity c={c} r={r} />
         </div>
-        {s && (
-          <>
-            <p>
-              {s.state} · Hạn {s.due.split("-").reverse().join("/")}
-            </p>
-            {s.obsolete && (
-              <p className="rk-error">
-                Kỳ này đã được điều chỉnh. Phiếu chỉ để tra cứu.
-              </p>
-            )}
-            {s.thread?.length ? (
-              s.thread.map((m, i) => (
-                <p key={i} className="rk-note">
-                  <small>{new Date(m.at).toLocaleString("vi-VN")}</small>
-                  {m.from === "finance" ? "Kế toán" : "Thắc mắc"} · {m.text}
-                </p>
-              ))
-            ) : (
-              <>
-                {s.question && (
-                  <p className="rk-note">Thắc mắc · {s.question}</p>
-                )}
-                {s.answer && <p className="rk-note">Kế toán · {s.answer}</p>}
-              </>
-            )}
-          </>
-        )}
-        {(!own || s?.allowFormula) && (
-          <button
-            className="rk-permalink"
-            aria-pressed={formulas}
-            onClick={() => showFormulas(!formulas)}
-          >
-            {formulas ? "Ẩn công thức" : "Hiển thị công thức"}
-          </button>
-        )}
-        <Detail r={r} formula={formulas && (!own || !!s?.allowFormula)} />
-        {own && s && (
-          <a
-            className="rk-permalink"
-            href={ctx.home + "?tab=run&as=employee&slip=" + s.id}
-          >
-            Liên kết riêng của phiếu
-          </a>
-        )}
-        <p>{s?.note ?? settings.personalNote}</p>
-        <p>
-          {settings.signature} · {settings.manager || "VinaKIN"}
-        </p>
-        <small>Dữ liệu giả định · Không dùng để chi trả</small>
+        <SlipTable r={r} masked={masked} formulas={formulas && canExplain} />
+        <div className="rk-slip-paper">
+          <p>{s?.note ?? settings.personalNote}</p>
+          <p>
+            {settings.signature} · {settings.manager || "VinaKIN"}
+          </p>
+          <small>Dữ liệu giả định · Không dùng để chi trả</small>
+        </div>
       </div>
+      {info && (
+        <Panel title="Thông tin và phản hồi" close={() => showInfo(false)}>
+          {settings.logo && <small>VinaKIN · {c.name}</small>}
+          <h2>{settings.title}</h2>
+          <p>
+            {r.employee.name} · {r.employee.unit} · {r.employee.job}
+          </p>
+          {s && (
+            <>
+              <p>
+                {s.state} · Hạn {s.due.split("-").reverse().join("/")}
+              </p>
+              {s.obsolete && (
+                <p className="rk-error">
+                  Kỳ này đã được điều chỉnh. Phiếu chỉ để tra cứu.
+                </p>
+              )}
+              {s.thread?.length ? (
+                s.thread.map((m, i) => (
+                  <p key={i} className="rk-note">
+                    <small>{new Date(m.at).toLocaleString("vi-VN")}</small>
+                    {m.from === "finance" ? "Kế toán" : "Thắc mắc"} · {m.text}
+                  </p>
+                ))
+              ) : (
+                <>
+                  {s.question && (
+                    <p className="rk-note">Thắc mắc · {s.question}</p>
+                  )}
+                  {s.answer && <p className="rk-note">Kế toán · {s.answer}</p>}
+                </>
+              )}
+            </>
+          )}
+          <p>{s?.note ?? settings.personalNote}</p>
+          <p>
+            {settings.signature} · {settings.manager || "VinaKIN"}
+          </p>
+          <small>Dữ liệu giả định · Không dùng để chi trả</small>
+        </Panel>
+      )}
       {ask && s && (
         <Ask
           title="Gửi khiếu nại"
@@ -426,6 +434,7 @@ export function Mine({
           ctx={ctx}
           c={current}
           r={current.rows[0]}
+          visible={visible}
           close={() => view("")}
         />
       )}

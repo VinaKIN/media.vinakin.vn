@@ -34,7 +34,9 @@ export function mountDesk(host, legacy, onRole) {
   search.placeholder = "Tìm theo tên, mã hoặc công thức…";
   search.setAttribute("aria-label", "Tìm kiếm");
   const $ = (id) =>
-      id === "search" ? island.querySelector("#search") : root.getElementById(id),
+      id === "search"
+        ? island.querySelector("#search")
+        : root.getElementById(id),
     E = (x) =>
       String(x ?? "")
         .replaceAll("&", "&amp;")
@@ -126,7 +128,7 @@ export function mountDesk(host, legacy, onRole) {
     revision: 1,
     note: "",
     confirm: false,
-    sliptab: 0,
+    sliptab: 1,
     detail: false,
     category: 0,
     tab: 0,
@@ -1628,14 +1630,7 @@ export function mountDesk(host, legacy, onRole) {
   function mine() {
     const { current, period, vals, inc, adv, netVal } = slipNumbers(),
       difference = current ? netVal - 9400000 : 0;
-    const group = {
-      1: "Hồ sơ",
-      4: "Doanh số và chỉ tiêu",
-      11: "Lương và công",
-      18: "Hoa hồng và khoản cộng",
-      25: "Khoản trừ",
-      27: "Tổng hợp",
-    };
+
     const statusText = s.confirm
       ? "Đã xác nhận"
       : s.inquiry
@@ -1651,7 +1646,9 @@ export function mountDesk(host, legacy, onRole) {
           t = vals[i],
           amt =
             typeof t === "number"
-              ? shown(t)
+              ? s.hide
+                ? "••••••"
+                : t.toLocaleString("en-US")
               : n > 3 && s.hide
                 ? "••••••"
                 : E(t);
@@ -1677,12 +1674,12 @@ export function mountDesk(host, legacy, onRole) {
               : "Số liệu minh họa trong bản chụp kỳ.");
         if (s.display.zero && t === 0 && ![27, 28, 29, 30, 31].includes(n))
           return "";
-        return `${group[n] ? `<div class="slipgroup">${group[n]}</div>` : ""}${n === 31 && adv ? info("Trừ tạm ứng " + shown(adv) + " sau dòng 30. Giữ đủ 31 dòng gốc.", "blue") : ""}<div class="slipline"><details><summary class="title">${n}. ${E(z.label)}</summary><small>${extra}</small>${!s.confirm ? B("Hỏi về dòng này", "ask:" + n, "link") : ""}</details><span class="amount ${n === 31 ? "positive" : ""}">${amt}</span></div>`;
+        return `<tr><td><details><summary>${E(z.label)}<small>Miêu tả: ${n === 31 && adv ? "Đã trừ tạm ứng " + shown(adv) : extra}</small></summary>${!s.confirm ? B("Hỏi về dòng này", "ask:" + n, "link") : tag("Đã xác nhận", "green")}</details></td><td>${amt}</td></tr>`;
       })
       .join("");
-    return `<div class="stack">${periodTabs()}<div class="hero"><div class="row"><div><div class="eyebrow">NV-M01 · Tháng ${period} · Phiếu 1</div><small>Thực lĩnh theo phiếu</small><b class="money">${shown(netVal)}</b>${label()}</div>${B(ic("eye") + (s.hide ? "Hiện số" : "Che số"), "mask", "gold")}</div></div><div class="split">
+    return `<div class="stack">${periodTabs()}<div class="card row"><div class="tour-person"><b aria-hidden="true">NV</b><div><h2>${E(vals[1])}</h2><small>Lương T${period} · 01/${period} – ${current ? 31 : 30}/${period}</small></div></div>${B(ic("eye") + (s.hide ? "Hiện số" : "Che số"), "mask", "secondary")}</div><div class="split">
  <div class="card stack">${tabs(["Tóm tắt", s.display.zero ? "Chi tiết" : "Đủ 31 dòng", "So kỳ trước", "Cả năm"], s.sliptab, "sliptab")}
- ${s.sliptab === 3 ? yearSummary() : s.sliptab === 0 ? `<div>${row("Tổng thu nhập", "Các khoản được cộng một lần", shown(inc))}${row("Bảo hiểm nhân viên", "Tổng các phần nhân viên đóng", shown(-500000))}${row("Thuế thu nhập cá nhân", "Giá trị ví dụ", shown(0))}${row("Sau thuế và bảo hiểm", "Trước khấu trừ khác", shown(inc - 500000))}${row("Các khoản khác", "Minh họa khoản đã xử lý", shown(-100000))}${row("Tạm ứng", "Tách khỏi tổng khấu trừ", shown(-adv))}${row("Thực lĩnh", "Đối chiếu với bảng lương", `<b class="paid">${shown(netVal)}</b>`)}</div>${B("Xem cách tính từng dòng →", "sliptab:1", "secondary")}` : s.sliptab === 1 ? `<p class="note">Chọn một dòng để xem giải thích hoặc gửi yêu cầu. Công thức nội bộ được ẩn trong góc nhìn nhân viên.</p><div>${items}</div>` : current ? `<h2>Tháng 12 so với tháng 11/2026</h2>${row("Kỳ trước", "Tháng 11/2026", shown(9400000))}${row("Khoản bổ sung", "Chênh lệch so với lô tháng 11", shown(s.extra - 50000))}${row("Thay đổi hoa hồng", "Nhóm D theo tình trạng thu tiền", shown(s.canEarn ? 0 : -240000))}${row("Tạm ứng kỳ này", "Giảm số còn phải trả", shown(-adv))}${row("Chênh lệch thực lĩnh", "Tổng chênh lệch các khoản", shown(difference))}` : info("Chưa có phiếu tháng 10 để so sánh. Khi tháng 12 được phát hành, hãy mở tháng 12 để so với tháng 11.", "gray")}</div>
+ ${s.sliptab === 3 ? yearSummary() : s.sliptab === 0 ? `<div>${row("Tổng thu nhập", "Các khoản được cộng một lần", shown(inc))}${row("Bảo hiểm nhân viên", "Tổng các phần nhân viên đóng", shown(-500000))}${row("Thuế thu nhập cá nhân", "Giá trị ví dụ", shown(0))}${row("Sau thuế và bảo hiểm", "Trước khấu trừ khác", shown(inc - 500000))}${row("Các khoản khác", "Minh họa khoản đã xử lý", shown(-100000))}${row("Tạm ứng", "Tách khỏi tổng khấu trừ", shown(-adv))}${row("Thực lĩnh", "Đối chiếu với bảng lương", `<b class="paid">${shown(netVal)}</b>`)}</div>${B("Xem cách tính từng dòng →", "sliptab:1", "secondary")}` : s.sliptab === 1 ? `<div class="tour-sheet" role="region" aria-label="Chi tiết phiếu lương" tabindex="0"><table><thead><tr><th scope="col">Tên thành phần lương</th><th scope="col">Giá trị</th></tr></thead><tbody>${items}</tbody></table></div>` : current ? `<h2>Tháng 12 so với tháng 11/2026</h2>${row("Kỳ trước", "Tháng 11/2026", shown(9400000))}${row("Khoản bổ sung", "Chênh lệch so với lô tháng 11", shown(s.extra - 50000))}${row("Thay đổi hoa hồng", "Nhóm D theo tình trạng thu tiền", shown(s.canEarn ? 0 : -240000))}${row("Tạm ứng kỳ này", "Giảm số còn phải trả", shown(-adv))}${row("Chênh lệch thực lĩnh", "Tổng chênh lệch các khoản", shown(difference))}` : info("Chưa có phiếu tháng 10 để so sánh. Khi tháng 12 được phát hành, hãy mở tháng 12 để so với tháng 11.", "gray")}</div>
  <div class="card stack pinned"><div class="row"><h2>Phản hồi của tôi</h2>${label()}</div>${s.inquiry ? info(E(s.inquiry), "amber") : ""}${s.note ? info("Nhân sự trả lời · " + E(s.note), "green") : ""}${s.confirm ? info("Bạn đã xác nhận bản 1 trong phiên thử. Việc xác nhận không phải biên nhận chuyển khoản.", "green") : `<small>Đối chiếu số tiền và chọn đúng khoản cần hỏi. Đây là mô phỏng phản hồi riêng tư.</small>${B("Xác nhận phiếu", "confirmSlip", "primary", !!s.inquiry && !s.note)}${B("Khiếu nại theo dòng", "ask:31", "danger", !!s.inquiry && !s.note)}`}
  ${s.inquiry && !s.note ? B("Đổi góc nhìn sang Nhân sự", "role:2", "secondary") : ""}<small>Điều chỉnh sau khóa lập kỳ riêng và lưu phiên bản. Bản chụp cũ không thay đổi.</small></div></div></div>`;
   }
@@ -1732,7 +1729,7 @@ export function mountDesk(host, legacy, onRole) {
     Object.assign(
       s,
       s.archive[n] || { inquiry: "", note: "", confirm: false },
-      { selectedPeriod: n, hide: true, sliptab: 0 },
+      { selectedPeriod: n, hide: true, sliptab: 1 },
     );
   }
   const settings = [

@@ -962,3 +962,375 @@
     overflow-wrap: anywhere;
   }
 }
+
+
+/* Phiếu hai cột. Chỉ phần bảng cuộn, đầu phiếu và tác vụ luôn hiện. */
+.rk.ts dialog.modal73:has(> .p-scroll > .rk-slip) {
+  width: min(888px, 96vw);
+  height: min(880px, 95dvh);
+  max-height: 95dvh;
+  border-radius: 14px;
+}
+.rk.ts .modal73:has(> .p-scroll > .rk-slip) > .p-scroll {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.rk.ts .modal73:has(> .p-scroll > .rk-slip) > .p-head {
+  padding: 14px 18px;
+  gap: 5px;
+  position: relative;
+  z-index: 5;
+}
+.rk .rk-slip {
+  min-height: 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.rk .rk-slip-paper {
+  display: none;
+}
+.rk .rk-identity {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.rk .rk-identity > span {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #122e50;
+  color: #ffe2a0;
+  font-weight: 700;
+  flex: none;
+  font-size: 13px;
+  box-shadow: inset 0 0 0 1px #b79c67;
+}
+.rk.ts .pc .rk-identity h2 {
+  font-size: 17px;
+  line-height: 1.28;
+  margin: 0 0 3px;
+}
+.rk.ts .pc .rk-identity small {
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 400;
+}
+.rk .pc details > .rk-identity {
+  margin: 14px 0;
+}
+.rk.ts
+  .pc
+  .p-head:has(.rk-identity)
+  button:not(:hover):not([aria-pressed="true"]) {
+  background: transparent;
+  border-color: transparent;
+}
+.rk.ts .pc .rk-mask {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  flex: none;
+}
+.rk .rk-slip-options {
+  position: relative;
+}
+.rk .rk-slip-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(244px, 75vw);
+  display: grid;
+  padding: 6px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 26px #00133820;
+  max-height: 65dvh;
+  overflow: auto;
+}
+.rk.ts .pc .rk-slip-menu :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  border-color: transparent;
+  padding: 9px 12px;
+  color: var(--ink);
+  font-size: 14px;
+  text-decoration: none;
+  border-radius: 8px;
+  min-height: 40px;
+}
+.rk .rk-slip-menu a:hover {
+  background: var(--wash);
+}
+.rk.ts .pc .p-foot:has(.rk-slip-meta) {
+  padding: 10px 16px;
+}
+.rk.ts .pc button.rk-slip-meta {
+  margin-right: auto;
+  color: var(--cool);
+  font-size: 13px;
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 6px;
+  text-align: left;
+}
+.rk .rk-statement {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  border: 1px solid var(--line);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 65%, var(--paper))
+    transparent;
+  scroll-padding-top: 38px;
+}
+.rk .pc details > .rk-statement {
+  max-height: min(480px, 55dvh);
+}
+.rk.ts .pc .rk-statement table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  margin: 0;
+  table-layout: fixed;
+}
+.rk.ts .pc .rk-statement tbody tr:hover {
+  position: static;
+  box-shadow: none;
+}
+.rk.ts .pc .rk-statement th {
+  height: 30px;
+  font-size: 11px;
+  padding: 6px 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--mist);
+  border-bottom: 1px solid var(--line);
+  white-space: normal;
+  line-height: 1.35;
+}
+.rk.ts.light .pc .rk-statement {
+  --line: #d6dee6;
+  --muted: #607086;
+  --green: #007552;
+  --mist: #f3f5f7;
+  --ink: #102842;
+}
+.rk.ts .pc .rk-statement th:last-child {
+  text-align: right;
+  width: 32%;
+}
+.rk.ts .pc .rk-statement tbody td {
+  padding: 0;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+  line-height: 1.4;
+  text-overflow: clip;
+  font-size: 13px;
+}
+.rk.ts .pc .rk-statement tr:last-child td {
+  border-bottom: none;
+}
+.rk.ts .pc .rk-statement tbody td:last-child {
+  padding: 10px;
+  text-align: right;
+  color: var(--green);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rk.ts .pc .rk-statement tbody td[data-missing="true"] {
+  color: var(--muted);
+}
+.rk.ts .pc .rk-statement td button {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  min-height: 52px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  padding: 9px 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 1;
+}
+.rk.ts .pc .rk-statement td button:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: -2px;
+}
+.rk.ts .pc .rk-statement td button:not(:disabled):hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rk.ts .pc .rk-statement td button strong {
+  font-weight: 650;
+}
+.rk.ts .pc .rk-statement td button small {
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.rk.ts .pc .rk-statement tr.rk-takehome td {
+  background: color-mix(in srgb, var(--green) 6%, var(--paper));
+  font-weight: 700;
+}
+.rk .rk-slip-detail,
+.rk .rk-slip-rule {
+  display: block;
+  margin: 0 10px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.rk .rk-slip-detail > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+.rk .rk-slip-detail b {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.rk .rk-slip-detail code {
+  flex-basis: 100%;
+}
+@media (max-width: 720px) {
+  .rk.ts dialog.modal73:has(> .p-scroll > .rk-slip) {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .rk.ts .modal73:has(> .p-scroll > .rk-slip) > .p-scroll {
+    padding: 9px;
+  }
+  .rk.ts .modal73:has(> .p-scroll > .rk-slip) > .p-head {
+    padding: 11px 9px;
+    gap: 1px;
+  }
+  .rk .rk-identity {
+    gap: 8px;
+  }
+  .rk .rk-identity > span {
+    width: 30px;
+    height: 30px;
+    font-size: 11px;
+  }
+  .rk.ts .pc .rk-identity h2 {
+    font-size: 16px;
+  }
+  .rk.ts .pc .rk-identity small {
+    font-size: 11px;
+  }
+  .rk.ts .pc .rk-statement th:last-child {
+    width: 37%;
+  }
+  .rk.ts .pc .rk-statement th {
+    padding-inline: 7px;
+    font-size: 10.5px;
+  }
+  .rk.ts .pc .rk-statement tbody td:last-child {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .rk.ts .pc .rk-statement td button {
+    padding-inline: 7px;
+    font-size: 12.5px;
+  }
+  .rk.ts .pc .rk-statement td button small {
+    font-size: 11px;
+  }
+  .rk.ts .pc .p-foot:has(.rk-slip-meta) {
+    padding: 5px 8px calc(8px + env(safe-area-inset-bottom));
+    gap: 3px;
+    justify-content: space-between;
+  }
+  .rk.ts .pc .p-foot:has(.rk-slip-meta) button {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .rk.ts .pc button.rk-slip-meta {
+    justify-content: flex-start;
+    flex: 1 0 100%;
+  }
+  .rk.ts .pc .rk-mask span {
+    display: none;
+  }
+  .rk.ts .pc .rk-mask {
+    width: 40px;
+  }
+}
+@media print {
+  body .rk .rk-slip[data-print="on"],
+  body .rk .rk-slip .rk-slip-paper,
+  body .rk .rk-slip .rk-statement {
+    display: block;
+    position: static;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    border: 0;
+  }
+  .rk .rk-slip .rk-slip-paper {
+    padding: 5px 0;
+  }
+  .rk.ts .pc .rk-statement thead {
+    display: table-header-group;
+  }
+  .rk.ts .pc .rk-statement th {
+    position: static;
+  }
+  .rk.ts .pc .rk-statement tr {
+    break-inside: avoid;
+  }
+  .rk.ts .pc .rk-statement tbody td:last-child,
+  .rk.ts .pc .rk-statement td button {
+    min-height: 0;
+    padding: 3px 6px;
+    font-size: 9pt;
+  }
+  .rk.ts .pc .rk-statement td button small {
+    font-size: 8pt;
+    margin-top: 0;
+  }
+  .rk .rk-slip-rule,
+  .rk .rk-slip-detail,
+  .rk .rk-slip .rk-identity > span {
+    display: none;
+  }
+  body:has(.rk-slip)
+    :is(
+      .p-head,
+      .p-foot,
+      .rk-side,
+      .ts-head,
+      .rk-main > :not(dialog):not(:has(.rk-slip))
+    ) {
+    display: none !important;
+  }
+  body:has(.rk-slip) dialog:not(:has(.rk-slip)) {
+    display: none !important;
+  }
+}
