@@ -1,4 +1,5 @@
 import { buildSync } from "esbuild";
+import { chatbotExamples } from "./chatbot-samples";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -25,6 +26,7 @@ export function exportMarketing() {
     target: "es2022",
     define: {
       "process.env.NODE_ENV": '"production"',
+      CHATBOT_EXAMPLES: JSON.stringify(chatbotExamples()),
       LOGO: picture("logo/vinakin-logo.svg", "svg+xml"),
       MASCOT: picture("mascot2/mkt/vk-mkt-01-s.webp", "webp"),
     },

@@ -1,0 +1,393 @@
+.botCenter {
+  container-type: inline-size;
+  --bot-line: color-mix(in srgb, var(--blue) 52%, var(--edge));
+}
+.botCenter.vstack {
+  gap: 13px;
+}
+.botCenter .card {
+  min-width: 0;
+  padding: 17px;
+}
+.botCenter .botSummary {
+  padding: 12px 16px;
+}
+.botCenter button:focus-visible,
+.botCenter summary:focus-visible,
+.botCenter a:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.botActions,
+.botArchive,
+.botTabs,
+.botStats span,
+.botSearch,
+.botLead span svg {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.botActions {
+  gap: 8px 20px;
+  font-weight: 600;
+}
+.botActions b,
+.botCenter a,
+.botActions button:not(.btn):hover,
+.botCenter summary:hover {
+  color: var(--blue);
+}
+.botActions > button:nth-last-child(2) {
+  margin-left: auto;
+}
+.botArchive {
+  font-size: 12px;
+  color: var(--sub);
+  margin-top: 8px;
+}
+.botArchive > button {
+  color: var(--blue);
+  display: inline-flex;
+  padding: 4px;
+}
+.botStats,
+.botNodes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.botCenter .botStats .card {
+  padding: 12px 14px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+.botStats span {
+  font-size: 13px;
+  color: var(--sub);
+  font-weight: 600;
+  flex-wrap: nowrap;
+  line-height: 1.35;
+}
+.botStats svg,
+.botNodes svg {
+  color: var(--blue);
+  flex: none;
+}
+.botStats b {
+  font-size: 25px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.botTabs {
+  border-bottom: 1px solid var(--edge);
+  gap: 3px;
+}
+.botTabs button {
+  color: var(--sub);
+  font-size: 14px;
+  padding: 10px 13px;
+  border-radius: 9px 9px 0 0;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+}
+.botTabs button:hover,
+.botTabs button[aria-selected="true"] {
+  color: var(--blue);
+  background: var(--card);
+  border-bottom-color: var(--blue);
+}
+.botNodes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.botNodes button,
+.botBrain {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  background: var(--lite);
+  border: 1px solid var(--edge);
+  padding: 13px 9px;
+  border-radius: 12px;
+  text-align: left;
+  color: var(--fg);
+  font-weight: 650;
+}
+.botNodes small,
+.botBrain small,
+.botLead small,
+.botConversation summary small:last-child {
+  display: block;
+  font-size: 12px;
+  color: var(--sub);
+  font-weight: 400;
+  margin-top: 3px;
+}
+.botNodes button:hover {
+  background: var(--tint);
+  border-color: var(--blue);
+}
+.botBrain {
+  background: linear-gradient(110deg, #10397a, #1465ca);
+  border: none;
+  color: white;
+  padding: 10px 17px;
+  max-width: 100%;
+  margin: auto;
+  font-size: 16px;
+  box-shadow: 0 5px 15px #12449a26;
+}
+.botBrain small {
+  color: #ecf5ff;
+  font-size: 13px;
+}
+.botBrain .botPortrait {
+  height: 60px;
+  width: 52px;
+  flex: none;
+  background: center/contain no-repeat;
+}
+.botCenter .vbar .push {
+  margin-left: 0;
+  margin-right: auto;
+}
+.botBrain:hover {
+  filter: brightness(1.09);
+}
+.botPaths {
+  display: block;
+  width: 100%;
+  height: 32px;
+  stroke: var(--bot-line);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.6px;
+  fill: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .botFlow:hover .botPaths {
+    animation: botTrace 2s linear infinite;
+  }
+  @keyframes botTrace {
+    to {
+      stroke-dashoffset: -36;
+    }
+  }
+}
+.botChannels {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: 0;
+}
+.botChannels button {
+  flex-direction: column;
+  text-align: center;
+  gap: 7px;
+  background: var(--card);
+}
+.botChannels button:nth-child(4) svg {
+  color: var(--fg);
+}
+.botChannels button:nth-child(5) svg {
+  color: #d74393;
+}
+.botChannels button:nth-child(6) svg {
+  color: var(--green);
+}
+.botCenter .botPhone {
+  border: 1px solid var(--bot-line);
+  box-shadow: inset 0 4px 0 var(--blue);
+}
+.botPhone label {
+  display: grid;
+  gap: 5px;
+}
+.botPhone .opBox {
+  white-space: pre-wrap;
+}
+.botPhone form.opBox {
+  white-space: normal;
+  display: grid;
+  gap: 10px;
+}
+.botCenter .botSearch {
+  flex-wrap: nowrap;
+  color: var(--sub);
+}
+.botCenter .botSearch input {
+  flex: 1;
+  min-width: 0;
+}
+.botCenter .botConversation,
+.botCenter .botScript {
+  border-bottom: 1px solid var(--edge);
+  margin: 0;
+}
+.botCenter .botScript p {
+  white-space: pre-wrap;
+  margin-bottom: 12px;
+}
+.botScript button {
+  margin-bottom: 12px;
+}
+.botConversation summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.botConversation summary small:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.botAvatar {
+  background: var(--tint);
+  color: var(--blue);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: bold;
+  width: 35px;
+  height: 35px;
+}
+.botConversation[open] summary svg {
+  transform: rotate(90deg);
+}
+.botDialog {
+  background: var(--lite);
+  padding: 12px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+.botDialog section {
+  margin-top: 8px;
+  white-space: pre-wrap;
+}
+.botLead {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.botLead span svg {
+  display: inline-block;
+  vertical-align: middle;
+  color: var(--blue);
+}
+@container (max-width: 960px) {
+  .botActions > button:nth-last-child(2) {
+    margin-left: 0;
+  }
+  .botStats span {
+    flex-wrap: wrap;
+  }
+  .botNodes button {
+    flex-direction: column;
+    text-align: center;
+    gap: 5px;
+  }
+  .botTabs button {
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+}
+@container (max-width: 760px) {
+  .botCenter .vsplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .botChannels {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .botNodes {
+    gap: 7px;
+  }
+  .botNodes button {
+    font-size: 13px;
+    padding: 10px 5px;
+  }
+  .botPaths {
+    height: 20px;
+    width: 2px;
+    background: var(--bot-line);
+    margin: auto;
+  }
+  .botPaths path {
+    display: none;
+  }
+  .botCenter .botStats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .botCenter .botStats .card {
+    padding: 10px;
+  }
+  .botStats span {
+    font-size: 12px;
+  }
+  .botStats b {
+    font-size: 20px;
+  }
+  .botTabs button {
+    border-radius: 9px;
+  }
+}
+@container (max-width: 520px) {
+  .botCenter .card {
+    padding: 12px;
+  }
+  .botActions {
+    gap: 10px;
+    font-size: 12px;
+  }
+  .botCenter .botActions > .btn {
+    flex: 1;
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+  .botStats span {
+    gap: 4px;
+  }
+  .botCenter .botStats .card:nth-child(5) {
+    grid-column: span 2;
+  }
+  .botStats svg {
+    display: none;
+  }
+  .botNodes:not(.botChannels),
+  .botLead {
+    grid-template-columns: 1fr;
+  }
+  .botNodes:not(.botChannels) button {
+    flex-direction: row;
+    gap: 12px;
+    justify-content: flex-start;
+    text-align: left;
+    padding-left: 14px;
+  }
+  .botChannels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .botBrain {
+    font-size: 14px;
+    padding: 10px;
+  }
+  .botBrain small {
+    font-size: 12px;
+  }
+  .botTabs button {
+    padding: 8px;
+  }
+  .botCenter input {
+    max-width: 100%;
+    min-width: 0;
+  }
+}

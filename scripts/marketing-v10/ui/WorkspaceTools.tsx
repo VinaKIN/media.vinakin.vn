@@ -234,7 +234,7 @@ export function CampaignCare({ ctx, d, exec }: Props) {
   );
 }
 
-export function Knowledge({ ctx, d, page, exec }: Props) {
+export function Knowledge({ ctx, d, page, exec }: Props | (Pick<Props, "ctx" | "d"> & {page:"Trung tâm Chatbot"; exec?:never})) {
   const [brand, set] = useState(products[0]);
   const [question, ask] = useState("");
   const [conversation, chat] = useState<string[]>([]);

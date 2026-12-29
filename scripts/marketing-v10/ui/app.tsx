@@ -82,6 +82,7 @@ import "../../../shared/ui/marketing-device.css";
 import "../../../shared/ui/phone-nav.css";
 import "./system.css";
 import "./map.css";
+import "./chatbot.css";
 import { themeKey, themeName } from "../../../components/crm/theme";
 declare const LOGO: string;
 declare const MASCOT: string;

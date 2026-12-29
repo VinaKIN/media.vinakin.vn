@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChatbotCenter } from "./ChatbotCenter";
 import {
   ArrowRight,
   SlidersHorizontal,
@@ -656,9 +657,11 @@ function Tracking({ ctx }: { ctx: Ctx }) {
 function Config({
   ctx,
   category,
+  draft,
 }: {
   ctx: Ctx;
   category: Kind<"config">["name"];
+  draft?: { title: string; text: string };
 }) {
   const { m, act } = ctx,
     items = m.settings.filter((x) => x.name === category);
@@ -689,14 +692,14 @@ function Config({
             : category === "Người gửi"
               ? "Tên hiển thị"
               : "Tên"}
-          <input required name="name" maxLength={150} />
+          <input required name="name" maxLength={150} defaultValue={draft?.title} />
         </label>
         <label>
           {category === "Trường bổ sung" ? "Gợi ý nhập trên Form" : "Nội dung"}
           {category === "Người gửi" ? (
             <input type="email" required name="body" />
           ) : (
-            <textarea rows={4} maxLength={5000} name="body" required />
+            <textarea rows={4} maxLength={5000} name="body" required defaultValue={draft?.text} />
           )}
         </label>
         <button className="btn primary">Lưu cấu hình thử</button>
@@ -917,12 +920,12 @@ function Module({ ctx, page }: { ctx: Ctx; page: Tool }) {
     case "Cài đặt":
       return <Settings ctx={ctx} />;
     case "Tri thức AI":
+      return <Config ctx={ctx} category="Tài liệu" />;
     case "Trung tâm Chatbot":
       return (
-        <Config
-          ctx={ctx}
-          category={page === "Tri thức AI" ? "Tài liệu" : "Trả lời"}
-        />
+        <ChatbotCenter ctx={ctx} editor={(draft) =>
+          <Config key={draft?.key} ctx={ctx} category="Trả lời" draft={draft} />
+        } />
       );
     case "SMS Brandname":
     case "Zalo ZNS":
