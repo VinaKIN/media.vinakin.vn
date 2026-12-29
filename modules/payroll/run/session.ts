@@ -1,19 +1,65 @@
-import { initial, stateSchema } from "../logic/catalog";
+import { parseFormula } from "../logic/formula";
+import { initial, stateSchema, live } from "../logic/catalog";
 import { payrollRequest } from "../transport";
 import { verifyTemplate } from "./calculator";
 import { apply, project, seedBook } from "./book";
-import type { Book, Action, Role } from "./model";
+import type { Book, Action, Role, Template } from "./model";
 import type { Catalog } from "../logic/catalog";
 const storage = "vk.pay.period.preview.1";
 function readCatalog() {
   const raw = localStorage.getItem("vk.pay.m2.preview.v1");
   return raw ? stateSchema.parse(JSON.parse(raw)) : initial();
 }
-export function validateReferences(catalog: Catalog, b?: Book) {
+export function bookUsages(book: Book, code: string) {
+  const uses = (t?: Template) =>
+    t?.columns.some(
+      (c) =>
+        c.code === code ||
+        (!!c.formula && parseFormula(c.formula).codes.includes(code)),
+    );
+  return [
+    ...book.templates
+      .filter((t) => !t.deleted && uses(t))
+      .map((t) => "Mẫu bảng lương " + t.name),
+    ...book.periods
+      .filter(
+        (p) =>
+          !p.deleted &&
+          (uses(p.layout ?? book.templates.find((t) => t.id === p.template)) ||
+            p.rows.some((r) =>
+              r.extras.some(
+                (x) =>
+                  x.code === code ||
+                  (!!x.formula && parseFormula(x.formula).codes.includes(code)),
+              ),
+            )),
+      )
+      .map((p) => "Bảng lương " + p.name),
+  ];
+}
+export function validateReferences(
+  catalog: Catalog,
+  b?: Book,
+  previous?: Catalog,
+) {
   if (!b) {
     const data = localStorage.getItem(storage);
     if (!data) return;
     b = JSON.parse(data) as Book;
+  }
+  if (previous) {
+    const remaining = new Set(catalog.items.filter(live).map((x) => x.code));
+    for (const row of previous.items.filter(live)) {
+      if (remaining.has(row.code)) continue;
+      const where = bookUsages(b, row.code);
+      if (where.length)
+        throw Error(
+          row.code +
+            " đang dùng tại " +
+            where.join(", ") +
+            ". Hãy ngừng theo dõi.",
+        );
+    }
   }
   for (const t of b.templates)
     if (!t.deleted && t.active) verifyTemplate(t, catalog.items);

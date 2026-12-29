@@ -1,3 +1,4 @@
+import { outcomes } from "../../lib/crm/marketing-outcomes";
 import { useState } from "react";
 import { useSales } from "./useSales";
 import { boardOf } from "../../lib/crm/workspace";
@@ -59,7 +60,12 @@ export function Header() {
     slug = m.slug,
     { data, f } = useBoard();
   if (slug === "crm-workspace") return null;
-  if (m.params.full && m.params.view && ["customer","deal"].includes(m.db[m.params.view]?.kind)) return null;
+  if (
+    m.params.full &&
+    m.params.view &&
+    ["customer", "deal"].includes(m.db[m.params.view]?.kind)
+  )
+    return null;
   const page = menu.find((x) => x.slug === slug)!;
   const kind = Object.entries(route).find(([, value]) => value === slug)?.[0];
   const count = Object.values(m.db).filter((x) => x.kind === kind).length;
@@ -629,6 +635,38 @@ export function Reports() {
                   <option key={x}>{x}</option>
                 ))}
               </select>
+            )}
+            {tab === "Nguồn khách" && !metric && m.role === "director" && (
+              <button
+                onClick={() => {
+                  const file = outcomes(
+                    m.db,
+                    m.role,
+                    own,
+                    from,
+                    to,
+                    Date.now(),
+                  );
+                  if (!file.rows.length) {
+                    window.alert(
+                      "Không có đơn đã ghi hoặc đã hủy truy được về Lead trong kỳ này.",
+                    );
+                    return;
+                  }
+                  const a = document.createElement("a");
+                  a.href = URL.createObjectURL(
+                    new Blob([JSON.stringify(file)], {
+                      type: "application/json",
+                    }),
+                  );
+                  a.download =
+                    "Doi-soat-Marketing-" + from + "-" + to + ".json";
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                }}
+              >
+                Xuất đối soát Marketing
+              </button>
             )}
             {tab === "Nhân viên" && (
               <button

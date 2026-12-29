@@ -1,3 +1,11 @@
+import { deskCommand, manage, advanceDesk, stopFor } from "./desk";
+import { allowed } from "./suite";
+import {
+  emailAction,
+  initialEmail,
+  handleEmail,
+  type Hub,
+} from "../email-hub/engine";
 import { task } from "./spec";
 import { advance, applyTask, fresh, type Marketing } from "./suite";
 import { z } from "zod";
@@ -30,6 +38,7 @@ import {
 
 export const seats = [
   ...team,
+  "Huy",
   "Bảo Trâm",
   "Hoàng Anh",
   "Khánh Vy",
@@ -37,7 +46,11 @@ export const seats = [
 ] as const;
 export type Seat = (typeof seats)[number];
 export const roleOf = (u: Seat): User =>
-  u === "QLKD 2" ? "QLKD" : (team.find((t) => t === u) ?? "Sale");
+  u === "Huy"
+    ? "Marketing"
+    : u === "QLKD 2"
+      ? "QLKD"
+      : (team.find((t) => t === u) ?? "Sale");
 export const seller = (u: Seat) => (u === "Sale" ? owners[0] : u);
 export const seatName = (u: Seat) =>
   roleOf(u) === "Sale"
@@ -115,7 +128,16 @@ const entry = z
       (!l.email || goodEmail(l.email)),
   );
 const id = required;
+const appointment = z.int().positive().max(253402275599000);
+export function localMoment(ts: number) {
+  const iso = new Date(ts + 7 * 3600000).toISOString();
+  return (
+    iso.slice(11, 16) + " · " + iso.slice(0, 10).split("-").reverse().join("/")
+  );
+}
 export const command = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.literal("email"), action: emailAction }),
+  z.strictObject({ op: z.literal("desk"), action: deskCommand }),
   z.strictObject({
     op: z.literal("add"),
     entries: z.array(entry).min(1).max(12000),
@@ -129,9 +151,32 @@ export const command = z.discriminatedUnion("op", [
     interest: required,
     brand: required,
   }),
-  z.strictObject({ op: z.literal("assign"), id, place: address }),
+  z.strictObject({
+    op: z.literal("assign"),
+    id,
+    place: address,
+    supplement: required.optional(),
+  }),
+  z.strictObject({ op: z.literal("return"), id, note: required }),
+  z.strictObject({ op: z.literal("confirmCall"), id, note: required }),
+  z.strictObject({
+    op: z.enum(["refer", "redirect", "revoke", "ackDealer"]),
+    id,
+  }),
   z.strictObject({ op: z.literal("take"), id }),
-  z.strictObject({ op: z.literal("reply"), id, note: required }),
+  z.strictObject({
+    op: z.literal("reply"),
+    id,
+    note: required,
+    nextAt: appointment.optional(),
+  }),
+  z.strictObject({
+    op: z.literal("follow"),
+    id,
+    note: required,
+    expected: appointment,
+    nextAt: appointment.optional(),
+  }),
   z.strictObject({
     op: z.literal("step"),
     brand: z.enum(brands),
@@ -139,7 +184,7 @@ export const command = z.discriminatedUnion("op", [
     fault: z.enum(faults),
   }),
   z.strictObject({ op: z.literal("round") }),
-  z.strictObject({ op: z.literal("clock") }),
+  z.strictObject({ op: z.literal("clock"), day: z.literal(true).optional() }),
   z.strictObject({ op: z.literal("marketing"), task }),
 ]);
 export type Command = z.infer<typeof command>;
@@ -150,6 +195,18 @@ export const envelope = z.strictObject({
 });
 export const switchSeat = z.strictObject({ seat: z.enum(seats) });
 export type Ticket = Lead & {
+  rework?: { note: string; from: string };
+  assignedAt?: number;
+  acceptedAt?: number;
+  respondedAt?: number;
+  shareProof?: string;
+  phoneProof?: string;
+  referral?: {
+    dealer: string;
+    sentAt: number;
+    accepted?: number;
+    prior: string[];
+  };
   lastScoreAt?: number;
   contactId: string;
   place: Place;
@@ -159,6 +216,7 @@ export type Ticket = Lead & {
   history: string[];
 };
 export type Review = {
+  email?: Hub;
   marketing: Marketing;
   flow: State;
   leads: Ticket[];
@@ -213,20 +271,36 @@ function sampleContact(r: Lead, i: number) {
 }
 export const nowFor = (s: Review, wall: number) =>
   clockStart + Math.max(0, wall - s.began) + s.minutes * 60000;
+export const dayMs = 86400000;
+export const dealerLate = (r: Ticket, now: number) =>
+  !!r.referral &&
+  r.referral.accepted === undefined &&
+  now >= r.referral.sentAt + dayMs;
 export function work(r: Ticket, now: number) {
-  return { ...r, late: r.stage < 6 && r.due < now };
+  return {
+    ...r,
+    late:
+      dealerLate(r, now) ||
+      (r.callAt !== undefined ? r.callAt < now : r.stage < 6 && r.due < now),
+  };
 }
 export function alarms(r: Ticket, now: number) {
-  if (r.stage === 6) return [];
+  if (r.rework)
+    return work(r, now).late ? ["Quá hạn", "Cần bổ sung"] : ["Cần bổ sung"];
   const a = [
-    r.stage < 4
-      ? r.place.region
-        ? "Chờ bàn giao"
-        : "Thiếu địa bàn"
-      : r.stage === 4
-        ? "Chờ Sale nhận"
-        : "Chưa ghi phản hồi",
+    r.callAt !== undefined
+      ? "Hẹn gọi lại"
+      : r.stage < 4
+        ? r.place.region
+          ? "Chờ bàn giao"
+          : "Thiếu địa bàn"
+        : r.stage === 4
+          ? "Chờ Sale nhận"
+          : "Chưa ghi phản hồi",
   ];
+  if (r.stage === 6 && !r.callAt) a.length = 0;
+  if (r.referral && !r.referral.accepted)
+    a.push(dealerLate(r, now) ? "Cần chuyển đại lý" : "Chờ đại lý");
   if (work(r, now).late) a.unshift("Quá hạn");
   return a;
 }
@@ -257,6 +331,21 @@ export function view(s: Review, u: Seat, now: number) {
     data,
     flow,
     marketing: manager(u) ? s.marketing : null,
+    email: manager(u) || u === "Huy" ? (s.email ?? initialEmail(s)) : null,
+    emailSources:
+      u === "Huy"
+        ? {
+            campaigns: s.marketing.campaigns,
+            posts: s.marketing.posts.filter((p) =>
+              ["Đã duyệt", "Đã lên lịch", "Đã đăng thử"].includes(p.status),
+            ),
+            grants: s.marketing.grants,
+            stopped: s.marketing.stopped,
+          }
+        : null,
+    emailTasks: (s.email?.tasks ?? []).filter((task) =>
+      s.leads.some((t) => t.id === task.lead && visible(u, t)),
+    ),
   };
 }
 export type Snapshot = ReturnType<typeof view>;
@@ -280,13 +369,21 @@ const routingKey = (r: Pick<Lead, "brand" | "interest">, p: Place) =>
     [r.brand, r.interest, p.project, p.kind, p.region, p.ward].map(norm),
   );
 export function dispatch(s: Review, u: Seat, c: Command, now: number) {
+  if (c.op === "email") return handleEmail(s, u, c.action, now, routeLead);
+  if (u === "Huy") throw Error("FORBIDDEN");
   const history = (msg: string) =>
     time(now) + " · " + seatName(u) + " · " + msg;
+  if (c.op === "desk") {
+    manage(s, u, c.action, now);
+    advanceDesk(s, now, allowed);
+    return;
+  }
   if (c.op === "marketing") return applyTask(s, u, c.task, now);
   if (c.op === "clock") {
     if (u !== "Giám đốc") throw Error("FORBIDDEN");
-    s.minutes += 31;
-    advance(s, now + 31 * 60000);
+    const delta = c.day ? 1440 : 31;
+    s.minutes += delta;
+    advance(s, now + delta * 60000);
     return;
   }
   if (c.op === "step" || c.op === "round") throw Error("INVALID");
@@ -294,16 +391,110 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number) {
     c.op !== "add"
       ? s.leads.find((r) => r.id === c.id && visible(u, r))
       : undefined;
-  if (c.op === "take" || c.op === "reply") {
+  if (c.op === "return") {
     if (!original || roleOf(u) !== "Sale") throw Error("FORBIDDEN");
-    if (original.stage !== (c.op === "take" ? 4 : 5)) throw Error("STALE");
-    original.stage++;
+    if (![4, 5].includes(original.stage) || original.referral)
+      throw Error("STALE");
+    original.rework = { note: c.note, from: original.owner };
+    original.stage = 3;
+    stopFor(s.marketing, original.id, "Cần bổ sung", now);
+    original.history.push(history("Trả về Marketing · " + c.note));
+    return;
+  }
+  if (
+    c.op === "confirmCall" ||
+    c.op === "refer" ||
+    c.op === "redirect" ||
+    c.op === "revoke" ||
+    c.op === "ackDealer"
+  ) {
+    if (!original || roleOf(u) !== "Sale" || original.stage < 5)
+      throw Error("FORBIDDEN");
+    const t = original,
+      prev = t.referral;
+    if (c.op === "revoke") {
+      delete t.shareProof;
+      delete t.phoneProof;
+      delete t.referral;
+      t.history.push(history("Thu hồi chia sẻ với đại lý"));
+      return;
+    }
+    if (!t.shareProof || t.place.kind !== "Công trình") throw Error("NO_SHARE");
+    if (c.op === "confirmCall") {
+      if (prev) throw Error("STALE");
+      t.phoneProof = c.note;
+      t.history.push(history("Xác nhận qua cuộc gọi · " + c.note));
+      return;
+    }
+    if (!t.phoneProof || !regions.includes(t.region)) throw Error("NO_SHARE");
+    if (c.op === "ackDealer") {
+      if (!prev || prev.accepted || dealerLate(t, now)) throw Error("STALE");
+      prev.accepted = now;
+      t.history.push(history("Ghi nhận phản hồi · " + prev.dealer));
+      return;
+    }
+    if (c.op === "redirect" ? !dealerLate(t, now) : !!prev)
+      throw Error("STALE");
+    const prior = prev ? [...prev.prior, prev.dealer] : [];
+    // Danh sách mô phỏng riêng theo địa bàn, không truyền dữ liệu ra cổng.
+    const dealer = ["Thiên Lam", "An Phú", "Việt An"]
+      .map((name) => name + " · " + t.region)
+      .find((name) => !prior.includes(name));
+    if (!dealer) throw Error("NO_DEALER");
+    t.referral = { dealer, prior, sentAt: now };
+    t.history.push(history("Chuyển thử cho đại lý · " + dealer));
+    return;
+  }
+  if (c.op === "take" || c.op === "reply" || c.op === "follow") {
+    if (!original || roleOf(u) !== "Sale") throw Error("FORBIDDEN");
+    if (c.op === "take") {
+      if (original.stage !== 4) throw Error("STALE");
+      stopFor(s.marketing, original.id, "Sale đã nhận", now);
+      original.stage = 5;
+      original.acceptedAt = now;
+      original.history.push(history("Đã nhận"));
+      for (const j of s.marketing.jobs) {
+        if (
+          j.lead === original.id &&
+          ["Chờ gửi", "Chờ tương tác"].includes(j.status)
+        )
+          j.status = "Đã chặn";
+      }
+      return;
+    }
+    if (
+      c.op === "follow"
+        ? original.stage !== 6 || c.expected !== original.callAt
+        : original.stage !== 5
+    )
+      throw Error("STALE");
+    if (
+      c.nextAt !== undefined &&
+      (c.nextAt <= now || c.nextAt === original.callAt)
+    )
+      throw Error("INVALID");
+    const action =
+      c.op === "reply"
+        ? "Đã liên hệ"
+        : c.nextAt
+          ? "Đổi lịch"
+          : "Hoàn tất cuộc hẹn";
+    original.stage = 6;
+    original.respondedAt ??= now;
+    if (c.nextAt !== undefined) original.callAt = c.nextAt;
+    else delete original.callAt;
     original.history.push(
-      history(c.op === "take" ? "Đã nhận" : "Đã liên hệ · " + c.note),
+      history(
+        action +
+          " · " +
+          c.note +
+          (c.nextAt ? " · Hẹn " + localMoment(c.nextAt) : ""),
+      ),
     );
     return;
   }
   if (!manager(u)) throw Error("FORBIDDEN");
+  if (!("place" in c)) throw Error("INVALID");
   const place = c.place;
   function placeTicket(t: Ticket, keep: string, send: boolean) {
     const m = routeLead(place, keep);
@@ -313,6 +504,11 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number) {
     t.basis = m.basis;
     const hand = send && !!m.owner;
     t.owner = hand ? m.owner : send ? "Chờ phân công" : "Chưa phân công";
+    if (hand) {
+      t.assignedAt = now;
+      delete t.acceptedAt;
+      t.due = responseDeadline(new Date(now)).getTime();
+    }
     t.stage = hand ? 4 : send ? 3 : 0;
     t.history.push(
       history(
@@ -322,6 +518,13 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number) {
             ? "Chờ xác định địa bàn"
             : "Lưu tại Marketing",
       ),
+    );
+  }
+  function knownOwner(t: Ticket) {
+    return (
+      s.leads.find(
+        (r) => r.contactId === t.contactId && (r.stage >= 4 || r.rework),
+      )?.owner ?? ""
     );
   }
   if (c.op === "assign") {
@@ -335,12 +538,11 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number) {
       )
     )
       throw Error("DUPLICATE");
-    placeTicket(
-      original,
-      s.leads.find((r) => r.contactId === original.contactId && r.stage >= 4)
-        ?.owner ?? "",
-      true,
-    );
+    if (original.rework && !c.supplement) throw Error("MISSING");
+    if (c.supplement)
+      original.history.push(history("Bổ sung · " + c.supplement));
+    placeTicket(original, original.rework?.from ?? knownOwner(original), true);
+    delete original.rework;
     return;
   }
   if (c.op === "need" && !original?.intake) throw Error("FORBIDDEN");
@@ -378,10 +580,7 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number) {
       contacts.push(e);
     }
   }
-  const known = original
-    ? s.leads.find((r) => r.contactId === original.contactId && r.stage >= 4)
-        ?.owner
-    : "";
+  const known = original ? knownOwner(original) : "";
   const fresh = contacts.map((e) => {
     const contactId = original?.contactId ?? "LH-" + (s.serial + 1);
     const t: Ticket = {
@@ -408,5 +607,8 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number) {
     placeTicket(t, known ?? "", c.op === "need" || c.queue);
     return t;
   });
+  if (original && s.marketing.attribution[original.id])
+    for (const r of fresh)
+      s.marketing.attribution[r.id] = s.marketing.attribution[original.id];
   s.leads.unshift(...fresh);
 }

@@ -5,6 +5,7 @@ import { useTheme } from "../../../components/crm/Appearance";
 import { LauncherMenu } from "../../../components/crm/Launcher";
 import { SuiteBrand, HeaderTools } from "../../../components/crm/SuiteHeader";
 import { Teamspace } from "../../teamspace/public";
+import { PayShell } from "../PayShell";
 import { RunDesk } from "../run/RunDesk";
 import type { Role } from "../run/model";
 import { mountDesk } from "./desk";
@@ -12,6 +13,7 @@ import { mountDesk } from "./desk";
 // Preserve old links to a period, staff member, or form, including links from HOME.
 function showTeamspace() {
   const query = new URLSearchParams(window.location.search);
+  if (query.get("tab")==="components" || query.has("section")) return "components";
   if (query.get("tour") === "76") return "tour";
   if (query.get("tab") === "run") return "run";
   return ["tab", "role", "period", "view", "metric", "q", "unit", "quick"].some(
@@ -39,6 +41,7 @@ export function PayrollPreview({
   );
   if (existing === "loading")
     return <div role="status">Đang mở Tiền lương…</div>;
+  if (existing === "components") return <PayShell portable={portable} fixed={labRole??document.querySelector<HTMLMetaElement>('meta[name="pay-catalog-role"]')?.content}/>;
   if (existing === "old" && labRole !== "hr" && labRole !== "employee")
     return <Teamspace app="payroll" portable={portable} labRole={labRole} />;
   if (existing === "tour" && !labRole) return <Desk portable={portable} />;

@@ -186,8 +186,11 @@
   }
 
   const attr=el=>[el.getAttribute('aria-label'),el.title,el.innerText?.slice(0,100)].filter(Boolean).join(' ').trim();
+  // Tách thao tác bị chặn khỏi chú thích hiển thị khi người dùng xin quyền.
+  const lockedOps=new WeakMap();
   function opOf(b){
     if(b.hasAttribute('data-ask')||b.closest('#v5request,#v5scope,#v5dock'))return;
+    if(lockedOps.has(b))return lockedOps.get(b);
     const s=attr(b);
     if(/^(đóng|hủy|quay lại|tìm kiếm|thoát|bỏ qua|xem |mở rộng|thu gọn|bộ lọc|làm mới|về |trình bày)/i.test(s))return;
     if(/tải (tệp )?mẫu|tải file mẫu/i.test(s))return;
@@ -218,6 +221,7 @@
     if(page.row==null)return;
     const op=opOf(el);
     if(op!=null&&!can(page.row,op)){
+      lockedOps.set(el,op);
       el.dataset.vlock=String(op);el.setAttribute('aria-disabled','true');
       if(!el.title)el.title='Yêu cầu quyền '+p.rights[op];
     }
@@ -257,6 +261,7 @@
    '@media(max-width:700px){#v5dock{bottom:79px;left:6px}#v5dock:not([open]) summary{max-width:75px;overflow:hidden;white-space:nowrap}}@media print{#v5dock{display:none}}';
   style.textContent+='#v5dock .v5ops{max-width:320px;padding:8px 10px;border-top:1px solid #d6e0f2}#v5dock .v5ops small{display:block;margin-bottom:6px}#v5dock .v5ops button,#v5dock .v5ops span{background:#edf3ff;color:#1b4a8c;border:0;display:inline-block;margin:2px;padding:6px 9px;border-radius:7px;font:500 13px/1.5 Segoe UI,Arial}#v5dock .v5ops button{cursor:pointer;color:#653607;background:#fff1d3}#v5dock .v5ops span{color:#04604f;background:#dff7ef}';
   if(!mount)style.textContent+='html body{background:#f6f9fe!important;display:block!important;height:auto!important;overflow:auto!important}body>:not(#v5scope,#v5request){display:none!important}';
+  style.textContent+='#v5request[open]{position:fixed;inset:0;margin:auto;height:fit-content!important;min-height:0!important;width:min(430px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:22px;border:1px solid #cddff3;border-radius:16px}#v5request form{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;text-align:left}#v5request form>:not(button){grid-column:1/-1;margin:0}#v5request strong{font-size:21px}#v5request p{color:#395a7d;overflow-wrap:anywhere}#v5request p:empty{display:none}#v5request label{font-weight:600}#v5request input{margin-top:6px;font-weight:400}#v5request button{min-height:44px}#v5request button:focus-visible{outline:3px solid #fbbd4a;outline-offset:2px}';
   document.head.append(style);
   addEventListener('DOMContentLoaded',()=>{
     if(!mount){fallback();return}

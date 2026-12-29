@@ -15,6 +15,7 @@ export function exportMarketing() {
     entryPoints: ["scripts/marketing-v10/ui/app.tsx"],
     outfile: "marketing-v10.js",
     write: false,
+    loader: { ".svg": "dataurl", ".ttf": "dataurl", ".webp": "dataurl" },
     bundle: true,
     platform: "browser",
     format: "iife",
@@ -34,12 +35,16 @@ export function exportMarketing() {
     return data.replaceAll("\r\n", "\n");
   }
   const js = asset(".js").replace(/<\/script/gi, "<\\/script");
-  const css = asset(".css");
+  const css =
+    asset(".css") +
+    ".mkt .vn-head .vn-logo{background-image:url(" +
+    picture("logo/vinakin-logo.svg", "svg+xml") +
+    ")}";
   const digest = createHash("sha256").update(js).digest("base64");
   const policy =
     "default-src 'none'; script-src 'sha256-" +
     digest +
-    "'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'";
+    "'; style-src 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'";
   writeFileSync(
     "marketing-v10.html",
     `<!doctype html>

@@ -92,6 +92,7 @@ export const task = z.discriminatedUnion("kind", [
     interest: text,
     medium: text,
     opt: z.boolean(),
+    share: z.boolean().optional(),
     project: value,
     addressKind: z.enum(["Công trình", "Điểm kinh doanh"]).optional(),
     extra: z
@@ -166,6 +167,12 @@ export const task = z.discriminatedUnion("kind", [
   }),
   z.strictObject({ kind: z.literal("cancel"), id: text }),
   z.strictObject({
+    kind: z.literal("shift"),
+    id: text,
+    action: z.enum(["Nhận trực", "Chuyển ca", "Nhận ca", "Hủy chuyển"]),
+    note: value,
+  }),
+  z.strictObject({
     kind: z.literal("message"),
     id: text,
     body: copy,
@@ -173,7 +180,7 @@ export const task = z.discriminatedUnion("kind", [
   }),
   z.strictObject({
     kind: z.literal("inbound"),
-    source: z.enum(["Facebook", "Zalo OA"]),
+    source: z.enum(["Facebook", "Zalo OA", "Chatbot"]),
     name: text,
     body: copy,
   }),

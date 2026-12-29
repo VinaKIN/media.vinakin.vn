@@ -29,13 +29,15 @@ export function SlipTable({
   r,
   masked = false,
   formulas = false,
+  combined = false,
 }: {
   r: Result;
   masked?: boolean;
   formulas?: boolean;
+  combined?: boolean;
 }) {
   const [expanded, toggle] = useState("");
-  const rows = slipRows(r, formulas && !masked);
+  const rows = slipRows(r, formulas && !masked, combined);
   if (r.issue) return <p role="alert">Chưa thể hiển thị phiếu. {r.issue}</p>;
   return (
     <div

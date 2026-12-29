@@ -18,6 +18,7 @@ export const faults = [
   "Mất kết nối",
   "Mất phản hồi",
   "Sai thương hiệu",
+  "Sai phiên bản",
 ] as const;
 export type Fault = (typeof faults)[number];
 export const actors: Role[] = [
@@ -177,7 +178,19 @@ export function change(
     c.retries++;
     c.fault = fault;
     if (fault === "Mất kết nối") title = "Chưa gửi được · cổng ngoại tuyến";
-    else if (fault === "Sai thương hiệu") {
+    else if (fault === "Sai phiên bản") {
+      try {
+        receive(c, brand, c.ref, c.version - 1, c.crm);
+        throw Error("Cổng đã nhận bản cũ");
+      } catch (err) {
+        if (
+          !(err instanceof Error) ||
+          err.message !== "Phiên bản cũ hoặc xung đột"
+        )
+          throw err;
+      }
+      title = "Cổng từ chối phiên bản cũ";
+    } else if (fault === "Sai thương hiệu") {
       const dest = s.cases[other(brand)];
       try {
         receive(dest, brand, c.ref, 2, c.crm);
@@ -240,6 +253,7 @@ export const regions = [
   "Bình Dương",
 ];
 export type Lead = {
+  callAt?: number;
   intake?: Contact;
   id: string;
   name: string;

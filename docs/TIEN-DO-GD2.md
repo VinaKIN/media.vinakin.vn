@@ -1,5 +1,12 @@
 # Nhân sự và Chấm công
 
+## Bốn phần thực hành trên trang mẫu · 29/12/2026
+
+- [Email Marketing](https://media.vinakin.vn/marketing-v10.html#email) và [bản đối chiếu](https://media.vinakin.vn/marketing.html#email) dùng dữ liệu giả định để soạn, duyệt, chạy thử, phản hồi, giao việc và xem báo cáo. Không gửi email thật.
+- [Bảng lương](https://media.vinakin.vn/payroll.html?tab=components&studio=T%C3%A1c%20%C4%91%E1%BB%99ng) mở phần mô phỏng tác động với số tiền ẩn. Các tệp nhập và bản nháp chỉ dùng để thực hành. Máy chủ thử danh mục lương không được chạy trên web.
+- [Workflow](https://media.vinakin.vn/workflow.html) cho kiểm tra trùng tên trước khi nhập. Chỉ tạo bản riêng khi người dùng chọn, giữ nguyên quy trình đã có.
+- [Bán hàng, mốc 4](https://media.vinakin.vn/crm-7-moc.html#m4-7) bổ sung [ba hành trình](https://media.vinakin.vn/crm-guide/ban-hang/index.html) sau 38 đường dẫn nghiệp vụ. Chủ nhà mô phỏng hai lần xác nhận và thời hạn đại lý phản hồi. Công trình và Đại lý dùng ảnh giao dịch mẫu trên máy tính và điện thoại. Phiếu góp ý vẫn lưu theo 7 mốc. Không phát sinh đơn, chuyển liên hệ hay ghi doanh số thật.
+
 ## Quản trị giao diện trên các trang mẫu · 29/12/2026
 
 - Trong Thiết lập, chọn vai trò thử Quản trị hệ thống rồi chọn Chỉnh trang. Trên trang có menu chín ô, chọn Chỉnh trang và menu. Đổi tên, ẩn hoặc sắp xếp ứng dụng theo nhóm, chỉnh màu, logo thanh đầu và độ gọn. Xem trước rồi lưu. Mục Lịch sử giữ tám lần lưu gần nhất. Ẩn lối tắt chỉ đổi giao diện.

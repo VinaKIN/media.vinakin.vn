@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { APP_NAME, preferenceKey } from "./config";
-import { campaignLink, mailLink, originOf } from "./links";
+import { campaignLink, mailLink, marketingLink, originOf } from "./links";
 import { accounts, type Message, type Location } from "./logic/inbox";
 import { category, viewFromUrl, viewUrl } from "./logic/navigation";
 import { defaults, readSettings, type Preferences } from "./logic/preferences";
@@ -454,6 +454,15 @@ function Mailbox({ portable = false, settingsPage = false }: Options) {
           </p>
           <div className="vm-preview">{letter.body}</div>
           {letter.file && <p>{letter.file} · Tên tệp minh họa</p>}
+          {portable && from && letter.account === "projects" && (
+            <p>
+              <a className="vm-text" href={marketingLink(true, from) + "#email-inbox"}>
+                Mở phản hồi và giao việc trong Email Marketing
+              </a>
+              <br />
+              Chọn nhu cầu trong hộp thư chung. Nội dung và tệp của thư này được giữ trong Mail.
+            </p>
+          )}
         </Dialog>
       )}
       {warning && (

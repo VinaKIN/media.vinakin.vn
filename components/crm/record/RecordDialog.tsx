@@ -123,6 +123,31 @@ export function RecordDialog({
     m.run({ id: row.id, action: "mark", data }, "Đã cập nhật.");
   const preferences = (
     <>
+      {m.portable &&
+        !m.previewProfile &&
+        typeof window !== "undefined" &&
+        !("vkV5" in window) &&
+        !row.mergedInto &&
+        ["customer", "contact", "deal", "quote"].includes(row.kind) && (
+          <>
+            <button
+              type="button"
+              onClick={() => window.open("mail.html", "_blank", "noopener,noreferrer")}
+            >
+              Mở Mail nội bộ
+            </button>
+            {m.role === "director" && (
+              <button
+                type="button"
+                onClick={() =>
+                  window.open("marketing-v10.html#email-groups", "_blank", "noopener,noreferrer")
+                }
+              >
+                Nhóm nhận và thẻ Email
+              </button>
+            )}
+          </>
+        )}
       {own && (
         <>
           <button

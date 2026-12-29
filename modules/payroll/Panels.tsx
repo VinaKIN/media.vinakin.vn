@@ -160,15 +160,71 @@ export function Criteria({
   items,
   initial,
   only,
+  anchor,
   onApply,
   close,
 }: {
   items: Item[];
   initial: Rule[];
   only?: Column;
+  anchor?: HTMLButtonElement;
   onApply: (v: Rule[]) => void;
   close: () => void;
 }) {
+  const ref = useRef<HTMLElement>(null);
+  const closeRef = useRef(close);
+  useLayoutEffect(() => {
+    closeRef.current = close;
+  }, [close]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    function key(e: KeyboardEvent) {
+      if (e.key === "Escape") closeRef.current();
+    }
+    function click(e: PointerEvent) {
+      if (
+        anchor &&
+        !el?.contains(e.target as Node) &&
+        !anchor.contains(e.target as Node)
+      )
+        closeRef.current();
+    }
+    function place() {
+      if (!anchor || !el) return;
+      const rect = anchor.getBoundingClientRect();
+      el.style.left =
+        Math.max(
+          8,
+          Math.min(
+            innerWidth - el.offsetWidth - 8,
+            rect.right - el.offsetWidth,
+          ),
+        ) + "px";
+      el.style.top =
+        Math.max(
+          8,
+          Math.min(innerHeight - el.offsetHeight - 8, rect.bottom + 6),
+        ) + "px";
+    }
+    place();
+    el.querySelector<HTMLElement>(
+      anchor
+        ? ".p-criteria input,.p-criteria select:last-child"
+        : "input[type=search]",
+    )?.focus({ preventScroll: true });
+    document.addEventListener("keydown", key);
+    document.addEventListener("pointerdown", click);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      document.removeEventListener("keydown", key);
+      document.removeEventListener("pointerdown", click);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+      anchor?.focus({ preventScroll: true });
+    };
+  }, [anchor]);
   const make = (key: Column): Rule => ({
     key,
     op: categorical(key) ? "Bằng" : "Chứa",
@@ -184,7 +240,11 @@ export function Criteria({
     close();
   };
   return (
-    <section className="p-filter" aria-label="Bộ lọc">
+    <section
+      ref={ref}
+      className={only ? "p-filter p-popover" : "p-filter"}
+      aria-label={only ? "Lọc " + headings[only] : "Bộ lọc"}
+    >
       <div className="p-row">
         <Filter />
         <b>{only ? "Lọc " + headings[only] : "Bộ lọc"}</b>
@@ -299,12 +359,14 @@ export type Layout = {
   pins: Column[];
   width: Partial<Record<Column, number>>;
 };
-export function layout(advanced: boolean): Layout {
+export function layout(advanced: boolean, system = false): Layout {
   return {
     order: keys,
-    shown: advanced
-      ? common
-      : ["code", "name", "type", "nature", "formula", "status"],
+    shown: system
+      ? ["code", "name", "type", "nature", "kind", "formula"]
+      : advanced
+        ? common
+        : ["code", "name", "type", "nature", "formula", "status"],
     pins: ["code"],
     width: { name: 230, formula: 230, code: 174, status: 161 },
   };
@@ -324,11 +386,13 @@ export function Columns({
   apply,
   close,
   advanced,
+  system = false,
 }: {
   value: Layout;
   apply: (v: Layout) => void;
   close: () => void;
   advanced: boolean;
+  system?: boolean;
 }) {
   const [v, set] = useState(value),
     [q, search] = useState(""),
@@ -349,9 +413,9 @@ export function Columns({
       close={close}
       footer={
         <>
-          <button onClick={() => set(layout(advanced))}>
+          <button onClick={() => set(layout(advanced, system))}>
             <RotateCcw />
-            Mặc định
+            Khôi phục mặc định
           </button>
           <button onClick={close}>Hủy</button>
           <button
@@ -363,7 +427,7 @@ export function Columns({
             }}
           >
             <Check />
-            Lưu bố cục
+            Lưu
           </button>
         </>
       }

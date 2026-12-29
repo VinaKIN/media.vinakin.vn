@@ -2,14 +2,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { payrollRequest } from "./transport";
 import {
   ArrowLeft,
+  ChartNoAxesCombined,
+  History,
+  SlidersHorizontal,
+  Star,
+  CheckCircle2,
+  Bookmark,
   Boxes,
-  BookOpen,
+  Check,
   Building2,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   Columns3,
   FileSpreadsheet,
   Filter,
@@ -35,6 +37,8 @@ import {
   library,
   live,
   stateSchema,
+  setTrialLibrary,
+  type Command,
   types,
 } from "./logic/catalog";
 import {
@@ -56,10 +60,19 @@ import {
   UnitTree,
   type Layout,
 } from "./Panels";
+import { Pagination } from "./Pagination";
 import { Picker } from "./Picker";
 import { Draft, Editor, createDraft, duplicate } from "./Editor";
 import { Sheet } from "./Sheet";
 import { validateReferences } from "./run/session";
+import { Impact, isTab, type StudioTab } from "./Impact";
+import {
+  Personal,
+  readPrefs,
+  type Preferences,
+  Revisions,
+  Bulk,
+} from "./StudioTools";
 import { Sample } from "./Sample";
 
 const storageKey = "vk.pay.m2.preview.v1";
@@ -67,19 +80,28 @@ function readLocal() {
   const s = localStorage.getItem(storageKey);
   return s ? stateSchema.parse(JSON.parse(s)) : initial();
 }
-async function request(body?: unknown, key?: string, signal?: AbortSignal) {
+const api = "/api/salary-components";
+async function request(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  key?: string,
+  signal?: AbortSignal,
+) {
   const { response, data } = await payrollRequest(
-    "/payroll/lab",
-    body === undefined
-      ? {}
-      : {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Idempotency-Key": key ?? crypto.randomUUID(),
-          },
-          body: JSON.stringify(body),
-        },
+    path,
+    {
+      method,
+      ...(body
+        ? {
+            headers: {
+              "Content-Type": "application/json",
+              "Idempotency-Key": key ?? crypto.randomUUID(),
+            },
+            body: JSON.stringify(body),
+          }
+        : {}),
+    },
     signal,
   );
   if (!response.ok || !data?.ok)
@@ -91,13 +113,66 @@ async function request(body?: unknown, key?: string, signal?: AbortSignal) {
     );
   return data.data;
 }
+async function loadTrial(signal: AbortSignal) {
+  const result = await request(
+    api + "?snapshot=1",
+    "GET",
+    undefined,
+    undefined,
+    signal,
+  );
+  signal.throwIfAborted();
+  setTrialLibrary(result.library);
+  return stateSchema.parse(result.catalog);
+}
+function send({ op, version }: Command, key: string) {
+  if (op.action === "save")
+    return request(
+      api + (op.previous ? "/" + encodeURIComponent(op.previous) : ""),
+      op.previous ? "PUT" : "POST",
+      { version, item: op.item },
+      key,
+    );
+  if (op.action === "remove" && op.codes.length === 1)
+    return request(
+      api + "/" + encodeURIComponent(op.codes[0]),
+      "DELETE",
+      { version },
+      key,
+    );
+  if (op.action === "batch")
+    return request(
+      api + "/bulk-settings",
+      "POST",
+      { version, ids: op.codes, units: op.units, visible: op.visible },
+      key,
+    );
+  const path = {
+    remove: "bulk-delete",
+    restore: "restore",
+    add: "from-system",
+    stop: "bulk-status",
+    resume: "bulk-status",
+  }[op.action];
+  return request(
+    api + "/" + path,
+    "POST",
+    {
+      version,
+      ids: op.codes,
+      ...(path === "bulk-status" ? { active: op.action === "resume" } : {}),
+    },
+    key,
+  );
+}
 const labels = {
   list: "Thành phần lương",
   trash: "Thùng rác",
   system: "Danh mục của hệ thống",
-  pick: "Thêm từ thư viện",
+  pick: "Thêm từ danh mục của hệ thống",
 };
 const verbs = {
+  batch: "Cập nhật",
   add: "Thêm",
   remove: "Xóa",
   restore: "Khôi phục",
@@ -108,7 +183,7 @@ const message = (e: unknown) =>
   e instanceof Error && e.name === "Error"
     ? e.message
     : "Không thể lưu hoặc đọc dữ liệu. Kiểm tra kết nối, quyền lưu trên máy và tải lại.";
-function readLayout(prefix: string, mode: boolean) {
+function readLayout(prefix: string, mode: boolean, system = false) {
   try {
     const saved: Layout = JSON.parse(
       localStorage.getItem(prefix + mode) ?? "null",
@@ -126,7 +201,7 @@ function readLayout(prefix: string, mode: boolean) {
     )
       return saved;
   } catch {}
-  return layout(mode);
+  return layout(mode, system);
 }
 function readFilter(): Query {
   const params = new URLSearchParams(location.search);
@@ -159,15 +234,70 @@ export function Components({
     [busy, lock] = useState(false);
   const [filter, set] = useState<Query>(readFilter),
     [selected, select] = useState<string[]>([]);
-  const [advanced, mode] = useState(false),
-    [view, arrange] = useState<Layout>(() => readLayout(prefix, false));
-  const [criteria, showCriteria] = useState<{ only?: Column }>(),
+  const system = filter.screen === "system";
+  const [advanced, mode] = useState(true),
+    [view, arrange] = useState<Layout>(() =>
+      readLayout(prefix + (system ? "system." : ""), true, system),
+    );
+  const [criteria, showCriteria] = useState<{
+      only?: Column;
+      anchor?: HTMLButtonElement;
+    }>(),
     [overlay, show] = useState<"columns" | "sample" | "units" | "pick">(),
     [orgs, choose] = useState<string[]>([]);
+  const [popup, pop] = useState<"add" | "status">();
+  const statusRef = useRef<HTMLButtonElement>(null),
+    addRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!popup) return;
+    const anchor = popup === "add" ? addRef.current : statusRef.current;
+    const dismiss = (e: PointerEvent) => {
+      if (!anchor?.parentElement?.contains(e.target as Node)) pop(undefined);
+    };
+    const cancel = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        pop(undefined);
+        anchor?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", cancel);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", cancel);
+    };
+  }, [popup]);
   const [draft, edit] = useState<Draft>(),
     [formId, renew] = useState(0),
     [pending, ask] = useState<Exclude<Op, { action: "save" }>>(),
     [notice, say] = useState("");
+  const preferenceKey = storageKey + ".studio." + role;
+  const [prefs, personalize] = useState(() => readPrefs(preferenceKey)),
+    [tool, setTool] = useState<"bulk" | "personal" | "history" | undefined>(
+      () =>
+        new URLSearchParams(location.search).get("custom") === "1"
+          ? "personal"
+          : undefined,
+    ),
+    [studio, setStudio] = useState<StudioTab | undefined>(() => {
+      const value = new URLSearchParams(location.search).get("studio");
+      return isTab(value) ? value : undefined;
+    }),
+    [highlight, mark] = useState("");
+  const apply = (p: Preferences) => {
+    personalize(p);
+    try {
+      localStorage.setItem(preferenceKey, JSON.stringify(p));
+    } catch {
+      say("Tùy chọn chỉ hiệu lực trong lần mở này.");
+    }
+  };
+  function closeStudio() {
+    setStudio(undefined);
+    const url = new URL(location.href);
+    url.searchParams.delete("studio");
+    window.history.replaceState(window.history.state, "", url);
+  }
   const retry = useRef({ body: "", key: "" });
   const [reload, setReload] = useState(0);
   const refresh = useCallback(() => {
@@ -180,10 +310,7 @@ export function Components({
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    const fetchData = async () =>
-      server
-        ? stateSchema.parse(await request(undefined, undefined, signal))
-        : readLocal();
+    const fetchData = async () => (server ? loadTrial(signal) : readLocal());
     fetchData()
       .then((data) => {
         if (!signal.aborted) update(data);
@@ -198,7 +325,10 @@ export function Components({
   }, [server, reload]);
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => say(""), 3200);
+    const timer = setTimeout(() => {
+      say("");
+      mark("");
+    }, 3200);
     return () => clearTimeout(timer);
   }, [notice]);
   const { screen, rules } = filter,
@@ -207,6 +337,7 @@ export function Components({
   useEffect(() => {
     const url = new URL(location.href);
     if (url.searchParams.get("tab") !== "components") return;
+    url.searchParams.delete("custom");
     if (list) url.searchParams.delete("catalog");
     else url.searchParams.set("catalog", screen);
     const saved = Object.fromEntries(
@@ -228,7 +359,60 @@ export function Components({
     filter.offset,
     Math.max(0, Math.floor((all.length - 1) / filter.size) * filter.size),
   );
-  const page = all.slice(offset, offset + filter.size);
+  // Giữ toàn bộ tham chiếu cho trình soạn công thức. Danh sách dùng trang từ máy chủ theo đúng phiên bản.
+  const [result, acceptPage] = useState<{
+    catalog: Catalog;
+    filter: Query;
+    rows: Item[];
+    total: number;
+  }>();
+  useEffect(() => {
+    if (!server || !catalog) return;
+    const controller = new AbortController(),
+      signal = controller.signal;
+    const params = new URLSearchParams({
+      screen: filter.screen,
+      search: filter.q,
+      status: filter.status,
+      filters: JSON.stringify(filter.rules),
+      page: String(1 + Math.floor(offset / filter.size)),
+      pageSize: String(filter.size),
+    });
+    if (filter.sort)
+      params.set("sort", filter.sort + ":" + (filter.desc ? "desc" : "asc"));
+    for (const org of filter.orgs) params.append("unitIds", org);
+    const handle = setTimeout(
+      () => {
+        request(api + "?" + params, "GET", undefined, undefined, signal)
+          .then((data) => {
+            if (signal.aborted) return;
+            if (data.version !== catalog.revision) {
+              report("Danh mục vừa thay đổi ở phiên khác. Hãy tải lại.");
+              return;
+            }
+            acceptPage({
+              catalog,
+              filter,
+              rows: data.items,
+              total: data.total,
+            });
+          })
+          .catch((e) => {
+            if (!signal.aborted) report(message(e));
+          });
+      },
+      filter.q ? 180 : 0,
+    );
+    return () => {
+      clearTimeout(handle);
+      controller.abort();
+    };
+  }, [server, catalog, filter, offset]);
+  const current =
+    result && result.catalog === catalog && result.filter === filter
+      ? result
+      : undefined;
+  const page = current?.rows ?? all.slice(offset, offset + filter.size);
   const cols = view.order
     .filter((k) => view.shown.includes(k))
     .sort(
@@ -240,6 +424,14 @@ export function Components({
   };
   const navigate = (s: Query["screen"]) => {
     showCriteria(undefined);
+    if ((s === "system") !== system)
+      arrange(
+        readLayout(
+          prefix + (s === "system" ? "system." : ""),
+          advanced,
+          s === "system",
+        ),
+      );
     patch({ ...emptyQuery, size: filter.size, screen: s });
     select([]);
     report("");
@@ -254,7 +446,10 @@ export function Components({
   const order = (v: Layout) => {
     arrange(v);
     try {
-      localStorage.setItem(prefix + advanced, JSON.stringify(v));
+      localStorage.setItem(
+        prefix + (system ? "system." : "") + advanced,
+        JSON.stringify(v),
+      );
     } catch {
       say("Chỉ giữ bố cục trong lần mở này.");
     }
@@ -278,15 +473,14 @@ export function Components({
         const body = JSON.stringify(command);
         if (body !== retry.current.body)
           retry.current = { body, key: crypto.randomUUID() };
-        next = stateSchema.parse(
-          await request({ task: "change", command }, retry.current.key),
-        );
+        next = stateSchema.parse(await send(command, retry.current.key));
       } else {
-        next = change(readLocal(), command);
-        validateReferences(next);
+        next = change(readLocal(), command, new Date().toISOString());
+        validateReferences(next, undefined, catalog);
         localStorage.setItem(storageKey, JSON.stringify(next));
       }
       update(next);
+      mark(op.action === "save" ? op.item.code : op.codes[0]);
       ask(undefined);
       select([]);
       show(undefined);
@@ -317,7 +511,10 @@ export function Components({
           "Danh mục vừa thay đổi ở cửa sổ khác. Tải lại trước khi xuất Excel.",
         );
       const rows = server
-        ? await request({ task: "export", spec, version: catalog.revision })
+        ? await request(api + "/export", "POST", {
+            spec,
+            version: catalog.revision,
+          })
         : exportRows(catalog.items, spec);
       download("thanh-phan-luong", rows);
       say("Đã tạo tệp Excel · " + (rows.length - 1) + " dòng");
@@ -355,29 +552,126 @@ export function Components({
     filter.orgs.length
   );
   return (
-    <div className="pc p-work">
-      <div className="p-title">
-        <div>
-          <button
-            className="p-back"
-            onClick={list ? back : () => navigate("list")}
-          >
-            <ArrowLeft />
-            {list ? "Bảng lương kỳ" : "Thành phần lương"}
+    <div
+      className="pc p-work"
+      data-motion={prefs.motion}
+      data-dense={prefs.dense}
+    >
+      {!!selected.length && (
+        <div className="p-row p-batch">
+          <b>Đã chọn {selected.length}</b>
+          <button aria-label="Bỏ chọn" onClick={() => select([])}>
+            <X />
+            Bỏ chọn
           </button>
+          {screen === "system" ? (
+            <button onClick={excel} disabled={busy}>
+              <FileSpreadsheet />
+              Xuất dòng đã chọn
+            </button>
+          ) : trash ? (
+            <button onClick={() => queue("restore")}>
+              <RotateCcw />
+              Khôi phục
+            </button>
+          ) : (
+            <>
+              {admin && (
+                <button onClick={() => setTool("bulk")}>
+                  <SlidersHorizontal />
+                  Sửa hàng loạt
+                </button>
+              )}
+              {active.some(
+                (r) =>
+                  selected.includes(r.code) && r.status === "Đang theo dõi",
+              ) && (
+                <button className="p-warn" onClick={() => queue("stop")}>
+                  <PauseCircle />
+                  Ngừng theo dõi
+                </button>
+              )}
+              {active.some(
+                (r) =>
+                  selected.includes(r.code) && r.status === "Ngừng theo dõi",
+              ) && (
+                <button onClick={() => queue("resume")}>
+                  <PlayCircle />
+                  Theo dõi lại
+                </button>
+              )}
+              <button disabled={busy} onClick={excel}>
+                <FileSpreadsheet />
+                Xuất khẩu
+              </button>
+              <button className="p-remove" onClick={() => queue("remove")}>
+                <Trash2 />
+                Xóa
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      <div className="p-title" hidden={!!selected.length}>
+        <div>
+          {!list && (
+            <button
+              className="p-back p-return"
+              onClick={() => navigate("list")}
+            >
+              <ArrowLeft />
+              Thành phần lương
+            </button>
+          )}
           <h1>{labels[screen]}</h1>
         </div>
         {catalog && (
           <div className="p-row p-tools">
             {list && (
               <>
-                <button onClick={() => show("sample")}>
+                <button
+                  className="pa-launch"
+                  onClick={() => setStudio("Tác động")}
+                >
+                  <ChartNoAxesCombined />
+                  Mô phỏng
+                </button>
+                <button
+                  className="p-icon"
+                  title="Lịch sử phiên bản"
+                  aria-label="Lịch sử phiên bản"
+                  onClick={() => setTool("history")}
+                >
+                  <History />
+                </button>
+                <button
+                  className="p-icon"
+                  title="Cá nhân hóa"
+                  aria-label="Cá nhân hóa"
+                  onClick={() => setTool("personal")}
+                >
+                  <SlidersHorizontal />
+                </button>
+                <button
+                  onClick={back}
+                  title="Bảng lương kỳ"
+                  aria-label="Bảng lương kỳ"
+                  className="p-icon"
+                >
+                  <Layers3 />
+                </button>
+                <button
+                  className="p-icon"
+                  title="Phiếu mẫu"
+                  aria-label="Phiếu mẫu"
+                  onClick={() => show("sample")}
+                >
                   <ReceiptText />
-                  Phiếu mẫu
                 </button>
                 <button onClick={() => navigate("system")}>
-                  <BookOpen />
-                  Thư viện
+                  <SquarePen />
+                  Danh mục của hệ thống
                 </button>
                 <button
                   title="Thùng rác"
@@ -400,18 +694,32 @@ export function Components({
                 </button>
                 <button
                   className="p-primary"
-                  title="Thêm từ thư viện"
-                  aria-label="Thêm từ thư viện"
-                  onClick={picker}
+                  ref={addRef}
+                  title="Cách thêm"
+                  aria-label="Cách thêm"
+                  aria-expanded={popup === "add"}
+                  onClick={() => pop(popup === "add" ? undefined : "add")}
                 >
                   <ChevronDown />
                 </button>
+                {popup === "add" && (
+                  <div className="p-fly">
+                    <button
+                      onClick={() => {
+                        pop(undefined);
+                        picker();
+                      }}
+                    >
+                      Chọn từ danh mục của hệ thống
+                    </button>
+                  </div>
+                )}
               </div>
             )}
             {admin && screen === "system" && (
               <button className="p-primary" onClick={picker}>
                 <Plus />
-                Thêm từ thư viện
+                Thêm từ danh mục của hệ thống
               </button>
             )}
           </div>
@@ -423,7 +731,9 @@ export function Components({
         </p>
       )}
       {loading ? (
-        <p role="status">Đang mở danh mục…</p>
+        <p className="pa-loading" role="status">
+          Đang mở danh mục…
+        </p>
       ) : (
         catalog && (
           <>
@@ -473,6 +783,35 @@ export function Components({
               </p>
             )}
             {!admin && <p className="p-tag">Giám đốc · Chỉ xem</p>}
+            {list &&
+              (prefs.filters.length > 0 ||
+                prefs.stars.some((k) => active.some((r) => r.code === k))) && (
+                <div className="pa-shortcuts" aria-label="Đã lưu">
+                  {prefs.filters.map((f) => (
+                    <button
+                      key={"f" + f.title}
+                      onClick={() => {
+                        select([]);
+                        patch({ ...f.filter, screen: "list", offset: 0 });
+                      }}
+                    >
+                      <Bookmark />
+                      {f.title}
+                    </button>
+                  ))}
+                  {prefs.stars.map((k) => {
+                    const item = active.find((r) => r.code === k);
+                    return (
+                      item && (
+                        <button key={"s" + k} onClick={() => detail(item)}>
+                          <Star />
+                          {item.name}
+                        </button>
+                      )
+                    );
+                  })}
+                </div>
+              )}
             <section className="p-box">
               <div className="p-toolbar">
                 <label className="p-search">
@@ -480,7 +819,7 @@ export function Components({
                   <input
                     type="search"
                     aria-label="Tìm thành phần"
-                    placeholder="Tìm tên hoặc mã…"
+                    placeholder="Tìm kiếm"
                     maxLength={160}
                     value={filter.q}
                     onChange={(e) => patch({ q: e.target.value })}
@@ -498,18 +837,40 @@ export function Components({
                       <Building2 />
                       {filter.orgs.length
                         ? "Đơn vị (" + filter.orgs.length + ")"
-                        : "Đơn vị"}
+                        : "Tất cả đơn vị"}
                       <ChevronDown />
                     </button>
-                    <select
-                      aria-label="Trạng thái"
-                      value={filter.status}
-                      onChange={(e) => patch({ status: e.target.value })}
-                    >
-                      <option value="">Mọi trạng thái</option>
-                      <option>Đang theo dõi</option>
-                      <option>Ngừng theo dõi</option>
-                    </select>
+                    <div className="p-select">
+                      <button
+                        ref={statusRef}
+                        aria-label="Trạng thái"
+                        aria-expanded={popup === "status"}
+                        onClick={() =>
+                          pop(popup === "status" ? undefined : "status")
+                        }
+                      >
+                        Trạng thái: <b>{filter.status || "Tất cả"}</b>
+                        <ChevronDown />
+                      </button>
+                      {popup === "status" && (
+                        <div className="p-fly">
+                          {["", "Đang theo dõi", "Ngừng theo dõi"].map((x) => (
+                            <button
+                              key={x}
+                              aria-pressed={filter.status === x}
+                              onClick={() => {
+                                pop(undefined);
+                                patch({ status: x });
+                                statusRef.current?.focus();
+                              }}
+                            >
+                              {x || "Tất cả"}
+                              {filter.status === x && <Check />}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </>
                 )}
                 {screen === "system" && (
@@ -530,18 +891,21 @@ export function Components({
                       patch({ rules: next });
                     }}
                   >
-                    <option value="">Tất cả loại thành phần</option>
+                    <option value="">Loại thành phần: Tất cả</option>
                     {types.map((t) => (
                       <option key={t}>{t}</option>
                     ))}
                   </select>
                 )}
                 <button
+                  className="p-icon"
+                  title="Bộ lọc"
+                  aria-label="Bộ lọc"
                   onClick={() => showCriteria(criteria ? undefined : {})}
                   aria-pressed={!!criteria || !!rules.length}
                 >
                   <Filter />
-                  Lọc{rules.length ? " (" + rules.length + ")" : ""}
+                  {rules.length || ""}
                 </button>
                 <div className="p-modes">
                   {[false, true].map((m) => (
@@ -550,7 +914,13 @@ export function Components({
                       aria-pressed={m === advanced}
                       onClick={() => {
                         mode(m);
-                        arrange(readLayout(prefix, m));
+                        arrange(
+                          readLayout(
+                            prefix + (system ? "system." : ""),
+                            m,
+                            system,
+                          ),
+                        );
                       }}
                     >
                       {m ? "Nâng cao" : "Cơ bản"}
@@ -578,10 +948,11 @@ export function Components({
                   <button
                     disabled={!all.length || busy}
                     onClick={excel}
-                    title="Xuất dòng đã chọn hoặc toàn bộ kết quả lọc"
+                    className="p-icon"
+                    title="Xuất khẩu"
+                    aria-label="Xuất khẩu"
                   >
                     <FileSpreadsheet />
-                    Excel
                   </button>
                 )}
               </div>
@@ -603,57 +974,11 @@ export function Components({
                   </button>
                 </div>
               )}
-              {!!selected.length && (
-                <div className="p-row p-batch">
-                  <button aria-label="Bỏ chọn" onClick={() => select([])}>
-                    <X />
-                    {selected.length} đã chọn
-                  </button>
-                  {screen === "system" ? (
-                    <button onClick={excel} disabled={busy}>
-                      <FileSpreadsheet />
-                      Xuất dòng đã chọn
-                    </button>
-                  ) : trash ? (
-                    <button onClick={() => queue("restore")}>
-                      <RotateCcw />
-                      Khôi phục
-                    </button>
-                  ) : (
-                    <>
-                      {active.some(
-                        (r) =>
-                          selected.includes(r.code) &&
-                          r.status === "Đang theo dõi",
-                      ) && (
-                        <button onClick={() => queue("stop")}>
-                          <PauseCircle />
-                          Ngừng theo dõi
-                        </button>
-                      )}
-                      {active.some(
-                        (r) =>
-                          selected.includes(r.code) &&
-                          r.status === "Ngừng theo dõi",
-                      ) && (
-                        <button onClick={() => queue("resume")}>
-                          <PlayCircle />
-                          Theo dõi lại
-                        </button>
-                      )}
-                      <button onClick={() => queue("remove")}>
-                        <Trash2 />
-                        Xóa
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
               <div className="p-split-body">
                 <div className="p-table-wrap">
                   {page.length ? (
                     <Sheet
-                      {...{ page, filter, patch, selected, select }}
+                      {...{ page, filter, patch, selected, select, highlight }}
                       layout={view}
                       saveLayout={order}
                       columns={cols}
@@ -663,7 +988,9 @@ export function Components({
                       }
                       open={detail}
                       editable={admin && list}
-                      criteria={(k) => showCriteria({ only: k })}
+                      criteria={(k, anchor) =>
+                        showCriteria({ only: k, anchor })
+                      }
                     />
                   ) : (
                     <div className="p-empty">
@@ -673,75 +1000,38 @@ export function Components({
                           ? "Không có kết quả"
                           : trash
                             ? "Thùng rác trống"
-                            : "Chưa có thành phần"}
+                            : "Chưa có thành phần lương"}
                       </h3>
+                      {list && !filtered && (
+                        <p>Thêm mới dữ liệu thành phần lương</p>
+                      )}
                       <button
-                        onClick={() => navigate(filtered ? screen : "list")}
+                        onClick={() =>
+                          list && !filtered && admin
+                            ? open(createDraft())
+                            : navigate(filtered ? screen : "list")
+                        }
                       >
-                        {filtered ? "Bỏ lọc" : "Về danh mục"}
+                        {filtered
+                          ? "Bỏ lọc"
+                          : list && admin
+                            ? "+ Thêm mới"
+                            : "Về danh mục"}
                       </button>
                     </div>
                   )}
-                  <div className="p-pages">
-                    <b aria-live="polite">
-                      {all.length ? offset + 1 : 0}–{offset + page.length} /{" "}
-                      {all.length}
-                    </b>
-                    <select
-                      aria-label="Số dòng mỗi trang"
-                      value={filter.size}
-                      onChange={(e) => patch({ size: Number(e.target.value) })}
-                    >
-                      {[25, 50, 100].map((n) => (
-                        <option key={n} value={n}>
-                          {n} dòng
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      className="p-icon"
-                      aria-label="Trang đầu"
-                      disabled={!offset}
-                      onClick={() => patch({ offset: 0 })}
-                    >
-                      <ChevronsLeft />
-                    </button>
-                    <button
-                      className="p-icon"
-                      aria-label="Trang trước"
-                      disabled={!offset}
-                      onClick={() => patch({ offset: offset - filter.size })}
-                    >
-                      <ChevronLeft />
-                    </button>
-                    <button
-                      className="p-icon"
-                      aria-label="Trang sau"
-                      disabled={offset + page.length >= all.length}
-                      onClick={() => patch({ offset: offset + filter.size })}
-                    >
-                      <ChevronRight />
-                    </button>
-                    <button
-                      className="p-icon"
-                      aria-label="Trang cuối"
-                      disabled={offset + page.length >= all.length}
-                      onClick={() =>
-                        patch({
-                          offset:
-                            Math.floor((all.length - 1) / filter.size) *
-                            filter.size,
-                        })
-                      }
-                    >
-                      <ChevronsRight />
-                    </button>
-                  </div>
+                  <Pagination
+                    total={current?.total ?? all.length}
+                    offset={offset}
+                    size={filter.size}
+                    change={(offset, size) => patch({ offset, size })}
+                  />
                 </div>
                 {criteria && (
                   <Criteria
                     key={criteria.only ?? "all"}
                     only={criteria.only}
+                    anchor={criteria.anchor}
                     items={screen === "system" ? library : items}
                     initial={rules}
                     onApply={(rules) => patch({ rules })}
@@ -761,8 +1051,51 @@ export function Components({
       )}
       {notice && (
         <div className="p-toast" role="status">
+          <CheckCircle2 />
           {notice}
         </div>
+      )}
+      {catalog && studio && (
+        <Impact
+          start={studio}
+          catalog={catalog}
+          admin={admin}
+          close={closeStudio}
+        />
+      )}
+      {list && admin && tool === "bulk" && (
+        <Bulk
+          selected={selected}
+          close={() => setTool(undefined)}
+          submit={(op) => {
+            setTool(undefined);
+            ask(op);
+          }}
+        />
+      )}
+      {list && tool === "personal" && (
+        <Personal
+          prefs={prefs}
+          apply={apply}
+          filter={filter}
+          run={(f) => {
+            select([]);
+            patch({ ...f, screen: "list", offset: 0 });
+          }}
+          items={active}
+          close={() => setTool(undefined)}
+        />
+      )}
+      {catalog && tool === "history" && (
+        <Revisions
+          catalog={catalog}
+          admin={admin}
+          close={() => setTool(undefined)}
+          reopen={(current, prior) => {
+            setTool(undefined);
+            open({ original: current, current: prior });
+          }}
+        />
       )}
       {overlay === "pick" && (
         <Picker
@@ -783,6 +1116,7 @@ export function Components({
           apply={order}
           close={() => show(undefined)}
           advanced={advanced}
+          system={system}
         />
       )}
       {overlay === "units" && (
@@ -828,11 +1162,21 @@ export function Components({
           message={
             verbs[pending.action] +
             " " +
-            pending.codes.length +
-            " thành phần đã chọn?" +
-            (pending.action === "remove"
-              ? " Có thể khôi phục trong Thùng rác."
-              : "")
+            (pending.codes.length === 1
+              ? (items.find((x) => x.code === pending.codes[0])?.name ??
+                pending.codes[0])
+              : pending.codes.length + " thành phần đã chọn") +
+            "?" +
+            (pending.action === "batch"
+              ? [
+                  pending.units && " Đơn vị mới · " + pending.units.join(", "),
+                  pending.visible && " Trên phiếu · " + pending.visible,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : pending.action === "remove"
+                ? " Có thể khôi phục trong Thùng rác."
+                : "")
           }
           busy={busy}
           danger={pending.action === "remove"}

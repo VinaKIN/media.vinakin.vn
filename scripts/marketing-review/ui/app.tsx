@@ -65,7 +65,7 @@ import "./intake.css";
 import "./review.css";
 import { tools, areas, icons, isTool, todo, type Ctx } from "./kit";
 import { Suite, Overview, Connectors } from "./Suite";
-import { inboxLink } from "../../../modules/mail/links";
+import { EmailHub, SaleTasks } from "../../email-hub/Hub";
 import "./creative/workbench.css";
 import "./suite.css";
 import "../../../shared/ui/marketing-device.css";
@@ -114,8 +114,10 @@ const anchors: Record<Page, string> = {
   GERTIO: "gertio",
   ROMADIO: "romadio",
 };
-const anchored = () =>
-  pages.find((p) => anchors[p] === location.hash.slice(1)) ?? "Dashboard";
+const anchored = (): Page =>
+  ["#email-groups", "#email-inbox"].includes(location.hash)
+    ? "Email"
+    : pages.find((p) => anchors[p] === location.hash.slice(1)) ?? "Dashboard";
 type Pane =
   "search" | "guide" | "alerts" | "records" | "reset" | "apps" | "account" | "";
 const navIcons = [
@@ -127,11 +129,13 @@ const navIcons = [
   Radio,
 ];
 const canVisit = (u: Seat, p: Page) =>
-  isTool(p)
-    ? u === "Giám đốc" || u === "Marketing"
-    : pages.indexOf(p) > 2
-      ? canPortal(u)
-      : u !== "Quản trị";
+  u === "Huy"
+    ? p === "Email" || p === "Workflow"
+    : isTool(p)
+      ? u === "Giám đốc" || u === "Marketing"
+      : pages.indexOf(p) > 2
+        ? canPortal(u)
+        : u !== "Quản trị";
 const actorTitle: Record<User, string> = {
   "Giám đốc": "Toàn bộ hồ sơ thử",
   Marketing: "Tiếp nhận và bàn giao",
@@ -308,7 +312,13 @@ function App() {
     apply({});
     period({});
     if (!canVisit(r, page))
-      go(canPortal(r) ? "Trung tâm kết nối" : "Dashboard");
+      go(
+        r === "Huy"
+          ? "Email"
+          : canPortal(r)
+            ? "Trung tâm kết nối"
+            : "Dashboard",
+      );
     if (id) {
       const row = next.data.find((t) => t.id === id);
       if (row) {
@@ -354,10 +364,6 @@ function App() {
     if (pane === "search") input.current?.focus();
   }, [pane]);
   function openMenuItem(p: Page) {
-    if (p === "Email" && canVisit(seat, p)) {
-      window.location.assign(inboxLink("marketing"));
-      return;
-    }
     navigate(p);
   }
   function menu(p: Page, j: number) {
@@ -368,7 +374,7 @@ function App() {
         key={p}
         aria-label={p}
         aria-current={p === page ? "page" : undefined}
-        title={p === "Email" ? "Mở hộp thư nội bộ" : p}
+        title={p}
         onClick={() => openMenuItem(p)}
       >
         <Icon />
@@ -418,6 +424,7 @@ function App() {
         },
       }
     : null;
+  const source = snapshot?.marketing ?? snapshot?.emailSources;
   if (!snapshot)
     return (
       <main className="loading">
@@ -635,13 +642,53 @@ function App() {
                   </button>
                 </p>
               )}
-              {ctx && isTool(page) && (
-                <Suite
-                  key={page + seat}
-                  page={page}
-                  ctx={ctx}
-                  mailHref={page === "Email" && canVisit(seat, page) ? inboxLink("marketing") : undefined}
+              {page === "CRM Kinh doanh" && (
+                <SaleTasks
+                  origin="marketing"
+                  tasks={snapshot.emailTasks}
+                  tickets={tickets}
+                  user={seat}
+                  open={(id) => pick(tickets.find((x) => x.id === id) ?? null)}
+                  act={async (action) => !!(await run({ op: "email", action }))}
                 />
+              )}
+              {source &&
+              snapshot.email &&
+              (page === "Email" || page === "Workflow") ? (
+                <EmailHub
+                  key={page}
+                  hub={snapshot.email}
+                  origin="marketing"
+                  workflow={page === "Workflow"}
+                  now={now}
+                  user={seat}
+                  tickets={tickets}
+                  posts={source.posts}
+                  campaigns={source.campaigns}
+                  env={{ marketing: source }}
+                  canExport={access(role, "export") && seat !== "Huy"}
+                  exec={async (action) =>
+                    !!(await run({ op: "email", action }))
+                  }
+                  change={selectRole}
+                  go={navigate}
+                  open={(id) => pick(tickets.find((t) => t.id === id) ?? null)}
+                  upload={() => {
+                    navigate("Lead Data");
+                    intakeMode("upload");
+                  }}
+                >
+                  {ctx && (
+                    <>
+                      <Suite key={page + seat} page={page} ctx={ctx} />
+                    </>
+                  )}
+                </EmailHub>
+              ) : (
+                ctx &&
+                isTool(page) && (
+                  <Suite key={page + seat} page={page} ctx={ctx} />
+                )
               )}
               {ctx && page === "Trung tâm kết nối" && <Connectors ctx={ctx} />}
               {snapshot.direct &&
@@ -725,15 +772,32 @@ function App() {
             </main>
             {!mobile && !pane && !lead && (
               <nav className="vk-phone-bar" aria-label="Lối tắt Marketing">
-                {(["Dashboard","Lead Data","Chiến dịch","Báo cáo"] as const)
-                  .filter(p=>canVisit(seat,p))
-                  .map(p=>{
-                    const Icon=isTool(p)?icons[p]:navIcons[pages.indexOf(p)];
-                    return <button key={p} type="button" aria-current={p===page?"page":undefined} onClick={()=>navigate(p)}>
-                      <Icon />{p==="Dashboard"?"Tổng quan":p==="Lead Data"?"Khách hàng":p}
-                    </button>
+                {(["Dashboard", "Lead Data", "Chiến dịch", "Báo cáo"] as const)
+                  .filter((p) => canVisit(seat, p))
+                  .map((p) => {
+                    const Icon = isTool(p)
+                      ? icons[p]
+                      : navIcons[pages.indexOf(p)];
+                    return (
+                      <button
+                        key={p}
+                        type="button"
+                        aria-current={p === page ? "page" : undefined}
+                        onClick={() => navigate(p)}
+                      >
+                        <Icon />
+                        {p === "Dashboard"
+                          ? "Tổng quan"
+                          : p === "Lead Data"
+                            ? "Khách hàng"
+                            : p}
+                      </button>
+                    );
                   })}
-                <button type="button" onClick={()=>expand(true)}><Menu />Thêm</button>
+                <button type="button" onClick={() => expand(true)}>
+                  <Menu />
+                  Thêm
+                </button>
               </nav>
             )}
           </div>

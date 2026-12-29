@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 import { types, type Item } from "./logic/catalog";
 import { filterRows, emptyQuery } from "./logic/filter";
+import { Pagination } from "./Pagination";
 import { Panel } from "./Panels";
 
 export function Picker({
@@ -20,14 +21,15 @@ export function Picker({
   const [q, search] = useState(""),
     [type, choose] = useState(""),
     [selected, select] = useState<string[]>([]),
-    [offset, page] = useState(0);
+    [offset, page] = useState(0),
+    [size, resize] = useState(25);
   const rows = filterRows(items, {
     ...emptyQuery,
     screen: "pick",
     q,
     rules: type ? [{ key: "type", op: "Bằng", value: type }] : [],
   });
-  const subset = rows.slice(offset, offset + 25);
+  const subset = rows.slice(offset, offset + size);
   const toggle = (codes: string[], checked: boolean) =>
     select(
       checked
@@ -37,7 +39,7 @@ export function Picker({
   return (
     <Panel
       wide
-      title="Chọn từ danh mục của hệ thống"
+      title="Thêm từ danh mục của hệ thống"
       close={() => {
         if (!busy) close();
       }}
@@ -90,37 +92,58 @@ export function Picker({
         </select>
       </div>
       {subset.length ? (
-        <div className="p-library">
-          <label>
-            <input
-              type="checkbox"
-              aria-label="Chọn cả trang"
-              checked={subset.every((r) => selected.includes(r.code))}
-              onChange={(e) =>
-                toggle(
-                  subset.map((r) => r.code),
-                  e.target.checked,
-                )
-              }
-            />
-            Chọn cả trang
-          </label>
-          {subset.map((r) => (
-            <label key={r.code}>
-              <input
-                type="checkbox"
-                checked={selected.includes(r.code)}
-                onChange={(e) => toggle([r.code], e.target.checked)}
-              />
-              <span>
-                {r.name}
-                <small>{r.code}</small>
-              </span>
-              <small>
-                {r.type} · {r.kind}
-              </small>
-            </label>
-          ))}
+        <div className="p-library-grid">
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  <input
+                    type="checkbox"
+                    aria-label="Chọn cả trang"
+                    checked={subset.every((r) => selected.includes(r.code))}
+                    ref={(el) => {
+                      if (el)
+                        el.indeterminate =
+                          subset.some((r) => selected.includes(r.code)) &&
+                          !subset.every((r) => selected.includes(r.code));
+                    }}
+                    onChange={(e) =>
+                      toggle(
+                        subset.map((r) => r.code),
+                        e.target.checked,
+                      )
+                    }
+                  />
+                </th>
+                <th>Mã thành phần</th>
+                <th>Tên thành phần</th>
+                <th>Loại thành phần</th>
+                <th>Kiểu giá trị</th>
+              </tr>
+            </thead>
+            <tbody>
+              {subset.map((r) => (
+                <tr
+                  key={r.code}
+                  onClick={() => toggle([r.code], !selected.includes(r.code))}
+                >
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={"Chọn " + r.code}
+                      checked={selected.includes(r.code)}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) => toggle([r.code], e.target.checked)}
+                    />
+                  </td>
+                  <td title={r.code}>{r.code}</td>
+                  <td title={r.name}>{r.name}</td>
+                  <td>{r.type}</td>
+                  <td>{r.kind}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       ) : (
         <p>
@@ -129,21 +152,15 @@ export function Picker({
             : "Đã thêm hết các thành phần trong thư viện."}
         </p>
       )}
-      <div className="p-pages">
-        <b>
-          {rows.length ? offset + 1 : 0}–{offset + subset.length} /{" "}
-          {rows.length}
-        </b>
-        <button disabled={!offset} onClick={() => page(offset - 25)}>
-          Trang trước
-        </button>
-        <button
-          disabled={offset + 25 >= rows.length}
-          onClick={() => page(offset + 25)}
-        >
-          Trang sau
-        </button>
-      </div>
+      <Pagination
+        offset={offset}
+        size={size}
+        total={rows.length}
+        change={(n, s) => {
+          page(n);
+          resize(s);
+        }}
+      />
     </Panel>
   );
 }

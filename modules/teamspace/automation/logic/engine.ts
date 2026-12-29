@@ -242,45 +242,76 @@ export function requireActor(
   if (permission === "approve" && actor === maker)
     throw Error("Người lập không được tự duyệt.");
 }
+// Compare the displayed Vietnamese spelling, retaining accents and đ.
+// Whitespace and combining marks can vary between spreadsheets.
+function batchKey(value: string) {
+  return value.normalize("NFC").trim().replace(/\s+/gu, " ").toLowerCase();
+}
+
+export function reviewBatch(
+  rows: string[][],
+  names: string[],
+  templates: string[],
+  positions: number[] = [],
+) {
+  const [head, ...body] = rows
+    .map((cells, i) => ({ cells, line: positions[i] ?? i + 1 }))
+    .filter(({ cells }) => cells.some((v) => v.trim()));
+  if (!head || !body.length || body.length > 100)
+    throw Error("Nhập từ 1 đến 100 dòng theo tệp mẫu.");
+  const headers = head.cells.map(batchKey);
+  const cols = ["Tên luồng", "Thư mục", "Tên mẫu"].map((x) =>
+    headers.indexOf(batchKey(x)),
+  );
+  if (cols.includes(-1) || new Set(headers).size !== headers.length)
+    throw Error("Cột bị thiếu hoặc trùng. Kiểm tra hàng đầu.");
+  const existing = new Map(names.map((name) => [batchKey(name), name]));
+  const first = new Map<string, number>();
+  const keys = templates.map(batchKey);
+  return body.map(({ cells, line }) => {
+    const [name, folder, template] = cols.map((i) => (cells[i] || "").trim());
+    const idx = keys.indexOf(batchKey(template));
+    const issue = !name
+      ? "thiếu tên luồng"
+      : !folder
+        ? "thiếu thư mục"
+        : !template
+          ? "thiếu tên mẫu"
+          : name.length > 90
+            ? "tên luồng vượt 90 ký tự"
+            : folder.length > 50
+              ? "thư mục vượt 50 ký tự"
+              : idx < 0
+                ? "tên mẫu không được hỗ trợ"
+                : "";
+    if (issue) throw Error(`Dòng ${line} ${issue}. Chưa nhập dòng nào.`);
+    const key = batchKey(name);
+    const existingName = existing.get(key);
+    const previousLine = first.get(key);
+    if (previousLine === undefined) first.set(key, line);
+    return { name, folder, idx, line, existingName, previousLine };
+  });
+}
+
+type ReviewedRow = ReturnType<typeof reviewBatch>[number];
+
+export function needsReview(row: ReviewedRow) {
+  return row.existingName !== undefined || row.previousLine !== undefined;
+}
+
+// Non-interactive callers have no way to confirm a duplicate.
 export function validBatch(
   rows: string[][],
   names: string[],
   templates: string[],
 ) {
-  const [head, ...body] = rows.filter((row) => row.some((v) => v.trim()));
-  if (!head || !body.length || body.length > 100)
-    throw Error("Nhập từ 1 đến 100 dòng theo tệp mẫu.");
-  const cols = ["Tên luồng", "Thư mục", "Tên mẫu"].map((x) =>
-    head.findIndex((h) => h.trim() === x),
-  );
-  if (
-    cols.includes(-1) ||
-    new Set(head.map((h) => h.trim())).size !== head.length
-  )
-    throw Error("Cột bị thiếu hoặc trùng. Kiểm tra hàng đầu.");
-  const seen = new Set(names.map((x) => x.toLowerCase()));
-  return body.map((r, j) => {
-    const [name, folder, template] = cols.map((i) => (r[i] || "").trim());
-    const idx = templates.findIndex(
-      (t) => t.toLowerCase() === template.toLowerCase(),
-    );
-    if (
-      !name ||
-      !folder ||
-      name.length > 90 ||
-      folder.length > 50 ||
-      idx < 0 ||
-      seen.has(name.toLowerCase())
-    )
-      throw Error(
-        "Dòng " +
-          (j + 2) +
-          " thiếu trường, trùng tên hoặc sai mẫu. Chưa nhập dòng nào.",
-      );
-    seen.add(name.toLowerCase());
-    return { name, folder, idx };
-  });
+  const reviewed = reviewBatch(rows, names, templates);
+  const duplicate = reviewed.find(needsReview);
+  if (duplicate)
+    throw Error(`Dòng ${duplicate.line} trùng tên. Chưa nhập dòng nào.`);
+  return reviewed.map(({ name, folder, idx }) => ({ name, folder, idx }));
 }
+
 export function safeRoles(rows: string[][], removed: number) {
   if (!rows.some((r, i) => i !== removed && r[2].includes("Quản trị hệ thống")))
     throw Error("Cần giữ ít nhất một quản trị hệ thống.");

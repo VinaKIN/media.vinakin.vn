@@ -25,6 +25,7 @@ export function Sheet({
   columns,
   selectable,
   selected,
+  highlight,
   select,
   open,
   editable,
@@ -40,10 +41,11 @@ export function Sheet({
   columns: Column[];
   selectable: boolean;
   selected: string[];
+  highlight: string;
   select: (s: string[]) => void;
   open: (r: Item, edit?: boolean) => void;
   editable: boolean;
-  criteria: (k: Column) => void;
+  criteria: (k: Column, anchor: HTMLButtonElement) => void;
 }) {
   const drag = useRef<Column | null>(null);
   const all = page.length > 0 && page.every((r) => selected.includes(r.code));
@@ -101,7 +103,7 @@ export function Sheet({
   const actions = (r: Item) => (
     <div className="p-quick" onClick={(e) => e.stopPropagation()}>
       <button
-        className="p-icon"
+        className="p-icon p-warn"
         title={r.status === "Đang theo dõi" ? "Ngừng theo dõi" : "Theo dõi lại"}
         aria-label={
           (r.status === "Đang theo dõi" ? "Ngừng theo dõi " : "Theo dõi lại ") +
@@ -121,6 +123,7 @@ export function Sheet({
       >
         <Copy />
       </button>
+      {edit(r)}
       <button
         className="p-icon p-remove"
         title="Xóa"
@@ -131,7 +134,7 @@ export function Sheet({
       </button>
     </div>
   );
-  const width = (k: Column) => layout.width[k] ?? 182;
+  const width = (k: Column) => layout.width[k] ?? 156;
   const pinned = columns.filter((k) => layout.pins.includes(k));
   const position = (k: Column) =>
     pinned.includes(k)
@@ -204,8 +207,15 @@ export function Sheet({
                         ? "descending"
                         : "ascending"
                   }
-                  onDragOver={(e) => e.preventDefault()}
+                  onDragOver={(e) => {
+                    if (drag.current) {
+                      e.preventDefault();
+                      e.currentTarget.dataset.drop = "true";
+                    }
+                  }}
+                  onDragLeave={(e) => delete e.currentTarget.dataset.drop}
                   onDrop={(e) => {
+                    delete e.currentTarget.dataset.drop;
                     e.preventDefault();
                     if (drag.current)
                       saveLayout({
@@ -248,7 +258,7 @@ export function Sheet({
                       title="Lọc cột"
                       aria-label={"Lọc " + headings[k]}
                       aria-pressed={filter.rules.some((x) => x.key === k)}
-                      onClick={() => criteria(k)}
+                      onClick={(e) => criteria(k, e.currentTarget)}
                     >
                       <Filter />
                     </button>
@@ -268,7 +278,13 @@ export function Sheet({
               <tr
                 key={r.code}
                 onClick={() => open(r)}
-                className={selected.includes(r.code) ? "picked" : ""}
+                className={
+                  selected.includes(r.code)
+                    ? "picked"
+                    : highlight === r.code
+                      ? "pa-saved"
+                      : ""
+                }
               >
                 {selectable && (
                   <td className="p-first" onClick={(e) => e.stopPropagation()}>
@@ -284,14 +300,11 @@ export function Sheet({
                     ) : k === "formula" && cell(r, k) ? (
                       <Syntax value={cell(r, k)} />
                     ) : (
-                      cell(r, k) || "—"
+                      cell(r, k) || "_"
                     )}
                   </td>
                 ))}
-                <td className="p-last">
-                  {editable && actions(r)}
-                  {edit(r)}
-                </td>
+                <td className="p-last">{editable ? actions(r) : edit(r)}</td>
               </tr>
             ))}
           </tbody>
@@ -302,7 +315,13 @@ export function Sheet({
         {page.map((r) => (
           <article
             key={r.code}
-            className={selected.includes(r.code) ? "picked" : ""}
+            className={
+              selected.includes(r.code)
+                ? "picked"
+                : highlight === r.code
+                  ? "pa-saved"
+                  : ""
+            }
           >
             <div className="p-row">
               {selectable && check(r)}

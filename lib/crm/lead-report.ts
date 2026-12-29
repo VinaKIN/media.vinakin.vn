@@ -29,19 +29,15 @@ export function median(values: number[]) {
   if (!v.length) return undefined;
   return v.length % 2 ? v[mid] : Math.round((v[mid - 1] + v[mid]) / 2);
 }
-export function leadReport(
-  db: DB,
-  own: (r: Row) => boolean,
-  from: string,
-  to: string,
-  by = leadReportBy[0],
-) {
+export function firstOrders(db: DB, includeCancelled = false) {
   const leads = list(db, "lead").sort(
       (a, b) =>
         (a.web?.received ?? a.date).localeCompare(b.web?.received ?? b.date) ||
         a.id.localeCompare(b.id),
     ),
-    orders = list(db, "order").filter(confirmed),
+    orders = list(db, "order").filter(
+      (o) => confirmed(o) || (includeCancelled && o.status === "Đã hủy"),
+    ),
     given = new Map<string, Row[]>(),
     taken = new Set<string>();
   // Oldest lead first, over all time, so the period shown cannot move an order.
@@ -55,7 +51,9 @@ export function leadReport(
       db[r.customer ?? ""]?.date === r.handled &&
       !orders.some(
         (o) =>
-          resolveCustomer(db, o.customer ?? "") === client && o.date < born(r),
+          confirmed(o) &&
+          resolveCustomer(db, o.customer ?? "") === client &&
+          o.date < born(r),
       );
     const mine = orders.filter(
       (o) =>
@@ -68,6 +66,16 @@ export function leadReport(
     for (const o of mine) taken.add(o.id);
     given.set(r.id, mine);
   }
+  return { leads, given };
+}
+export function leadReport(
+  db: DB,
+  own: (r: Row) => boolean,
+  from: string,
+  to: string,
+  by = leadReportBy[0],
+) {
+  const { leads, given } = firstOrders(db);
   const groups = new Map<string, Row[]>();
   for (const r of leads) {
     const day = born(r);

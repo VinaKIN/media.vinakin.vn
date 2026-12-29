@@ -65,6 +65,7 @@ const icons = [
   ScanLine,
 ];
 const reasons: Record<Fault, string> = {
+  "Sai phiên bản": "Từ chối phiên bản cũ, giữ nguyên hạng và chờ gửi lại.",
   "Thành công": "Cổng phản hồi sau khi ghi nhận hạng mới.",
   "Mất kết nối":
     "Cổng chưa nhận được yêu cầu. Khôi phục đường truyền rồi gửi lại cùng mã.",

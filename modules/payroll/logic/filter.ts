@@ -14,7 +14,7 @@ export const headings = {
   formula: "Giá trị",
   note: "Mô tả",
   origin: "Nguồn tạo",
-  visible: "Hiển thị trên phiếu",
+  visible: "Hiển thị trên phiếu lương",
   status: "Trạng thái",
 };
 export type Column = keyof typeof headings;

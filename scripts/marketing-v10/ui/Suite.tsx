@@ -20,7 +20,6 @@ import {
   options,
   nameOf,
   amount,
-  icons,
 } from "./kit";
 import { Contacts, Inbox, Groups, Creative, Delivery, Workflow } from "./Care";
 import { Reports, Costs } from "./Reports";
@@ -124,8 +123,12 @@ function Guide({ ctx }: { ctx: Ctx }) {
       "Tự động hóa",
       [
         ["Workflow", "Lưu quy trình", did("workflow")],
-        ["Email", "Thử hai tiêu đề A/B", m.batches.some(b => !!b.alternate)],
-        ["Workflow", "Chạy lịch chăm sóc lặp", m.batches.some(b => b.series && b.sent.length > 0)],
+        ["Email", "Thử hai tiêu đề A/B", m.batches.some((b) => !!b.alternate)],
+        [
+          "Workflow",
+          "Chạy lịch chăm sóc lặp",
+          m.batches.some((b) => b.series && b.sent.length > 0),
+        ],
         [
           "Workflow",
           "Kiểm tra nhánh xử lý",
@@ -229,7 +232,13 @@ function Posts({ ctx, calendar }: { ctx: Ctx; calendar: boolean }) {
     .filter((x) => (calendar ? x.due > 0 : x.campaign === cid))
     .filter((x) => !status || x.status === status);
   if (calendar) rows.sort((a, b) => b.due - a.due);
-  const ref = m.settings.find((s) => s.name === "Tài liệu"),
+  const ref = m.desk?.library.find(
+      (a) =>
+        a.status === "Đã duyệt" &&
+        a.public &&
+        a.expires > ctx.now &&
+        a.brand === m.campaigns.find((c) => c.id === cid)?.brand,
+    ),
     p = m.posts.find((x) => x.id === edit);
   return (
     <>
@@ -312,14 +321,14 @@ function Posts({ ctx, calendar }: { ctx: Ctx; calendar: boolean }) {
                     "\n" +
                     nameOf(m, cid) +
                     "\n" +
-                    (ref?.body ||
+                    (ref?.answer ||
                       "Khám phá giải pháp mở rộng không gian tại showroom.") +
                     "\nĐặt lịch nhận mẫu cùng VinaKIN."
                   ).trim(),
                 )
               }
             >
-              Chèn gợi ý theo mẫu
+              {ref ? "Chèn gợi ý · " + ref.source : "Chèn gợi ý theo mẫu"}
             </button>
             <button
               type="button"
@@ -922,8 +931,7 @@ function Module({ ctx, page }: { ctx: Ctx; page: Tool }) {
       return <Creative ctx={ctx} surface={page} />;
   }
 }
-export function Suite({ ctx, page, mailHref }: { ctx: Ctx; page: Tool; mailHref?: string }) {
-  const Icon = icons[page];
+export function Suite({ ctx, page }: { ctx: Ctx; page: Tool }) {
   const specific = [
     "Studio nội dung",
     "Landing page",
@@ -941,16 +949,8 @@ export function Suite({ ctx, page, mailHref }: { ctx: Ctx; page: Tool; mailHref?
   ].includes(page);
   return (
     <div className="vkit vstack">
-      <div className="vbar vtitle">
-        <h2>
-          <Icon size={23} /> {page}
-        </h2>
-        {mailHref && (
-          <a className="btn" style={{ color: "var(--blue)", textDecoration: "none" }} href={mailHref}>
-            <icons.Email size={17} /> Mở hộp thư nội bộ
-          </a>
-        )}
-        {specific && (
+      {specific && (
+        <div className="vbar vtitle">
           <label className="vcheck push">
             <SlidersHorizontal size={17} />
             Chiến dịch
@@ -966,8 +966,8 @@ export function Suite({ ctx, page, mailHref }: { ctx: Ctx; page: Tool; mailHref?
               ))}
             </select>
           </label>
-        )}
-      </div>
+        </div>
+      )}
       <Module key={specific ? ctx.cid : page} ctx={ctx} page={page} />
     </div>
   );

@@ -13,7 +13,7 @@ import { Drawer } from "./Leads";
 import { PlaceFields } from "./Controls";
 import { products, regions, norm } from "./logic";
 import { categories } from "./imports/logic";
-import { time, empty } from "../operations";
+import { time, empty, routeLead } from "../operations";
 import { design, type Art, type Surface } from "./creative/studio";
 import { packTemplate } from "./creative/templates";
 import { Studio, Artwork } from "./creative/Editor";
@@ -88,6 +88,7 @@ function Intake({
           project: place.project,
           addressKind: place.kind,
           opt: d.has("opt"),
+          share: d.has("share"),
           extra: attrs
             .map((s, i) => ({ label: s.title, value: val(d, "field" + i) }))
             .filter((x) => x.value),
@@ -153,6 +154,16 @@ function Intake({
         </label>
       )}
       <PlaceFields place={place} onChange={change} />
+      <small>
+        Khách mới · {routeLead(place).owner || "Chờ bổ sung địa bàn"} · Khách cũ
+        giữ người phụ trách
+      </small>
+      {!thread && place.kind === "Công trình" && (
+        <label className="opsCheck">
+          <input type="checkbox" name="share" /> Đồng ý chia sẻ nhu cầu công
+          trình và thông tin liên hệ với đại lý khu vực
+        </label>
+      )}
       <label className="vcheck">
         <input type="checkbox" name="opt" /> Đồng ý nhận Email Marketing cho lần
         thử
@@ -944,7 +955,12 @@ export function Inbox({ ctx }: { ctx: Ctx }) {
           if (
             await act({
               kind: "inbound",
-              source: val(d, "source") === "Facebook" ? "Facebook" : "Zalo OA",
+              source:
+                val(d, "source") === "Chatbot"
+                  ? "Chatbot"
+                  : val(d, "source") === "Facebook"
+                    ? "Facebook"
+                    : "Zalo OA",
               name: val(d, "name"),
               body: val(d, "body"),
             })
@@ -957,7 +973,7 @@ export function Inbox({ ctx }: { ctx: Ctx }) {
         }}
       >
         <select aria-label="Kênh" name="source">
-          {options(["Facebook", "Zalo OA"])}
+          {options(["Facebook", "Zalo OA", "Chatbot"])}
         </select>
         <input required name="name" placeholder="Tên khách" />
         <input required name="body" placeholder="Tin nhắn đến" />
@@ -1039,14 +1055,109 @@ export function Inbox({ ctx }: { ctx: Ctx }) {
               </form>
             </article>
             <article className="card vstack">
+              <h3>Trực hội thoại</h3>
+              <small>
+                {t.owner ?? "Chưa nhận trực"}
+                {t.transfer && " · Chờ " + t.transfer + " nhận ca"}
+              </small>
+              {!t.owner && (
+                <button
+                  className="btn"
+                  onClick={() =>
+                    act({
+                      kind: "shift",
+                      id: t.id,
+                      action: "Nhận trực",
+                      note: "",
+                    })
+                  }
+                >
+                  Nhận trực
+                </button>
+              )}
+              {t.transfer === ctx.seat && (
+                <button
+                  className="btn primary"
+                  onClick={() =>
+                    act({
+                      kind: "shift",
+                      id: t.id,
+                      action: "Nhận ca",
+                      note: "",
+                    })
+                  }
+                >
+                  Nhận ca
+                </button>
+              )}
+              {t.owner === ctx.seat &&
+                (t.transfer ? (
+                  <button
+                    className="btn"
+                    onClick={() =>
+                      act({
+                        kind: "shift",
+                        id: t.id,
+                        action: "Hủy chuyển",
+                        note: "",
+                      })
+                    }
+                  >
+                    Hủy chuyển
+                  </button>
+                ) : (
+                  <form
+                    className="vform"
+                    key={t.id}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void act({
+                        kind: "shift",
+                        id: t.id,
+                        action: "Chuyển ca",
+                        note: val(new FormData(e.currentTarget), "handover"),
+                      });
+                    }}
+                  >
+                    <input
+                      required
+                      maxLength={150}
+                      name="handover"
+                      placeholder="Điều cần xử lý tiếp"
+                    />
+                    <button className="btn">
+                      Bàn giao cho{" "}
+                      {ctx.seat === "Marketing" ? "Giám đốc" : "Marketing"}
+                    </button>
+                  </form>
+                ))}
               <h3>Hồ sơ khách</h3>
               <button
                 className="btn"
+                disabled={!lead && !!t.owner && t.owner !== ctx.seat}
                 onClick={() => (lead ? ctx.pick(lead) : show(true))}
               >
                 {lead ? "Mở " + lead.id : "Tạo Lead"}
               </button>
               <h3>Câu trả lời nhanh</h3>
+              {m.desk?.library
+                .filter(
+                  (a) =>
+                    a.status === "Đã duyệt" &&
+                    a.public &&
+                    a.brand === lead?.brand &&
+                    a.expires > ctx.now,
+                )
+                .map((a) => (
+                  <button
+                    key={a.id}
+                    className="task"
+                    onClick={() => type(a.answer)}
+                  >
+                    {a.question} · {a.source}
+                  </button>
+                ))}
+              <small>Bản nháp nội bộ · kiểm tra trước khi sử dụng</small>
               {m.settings
                 .filter((x) => x.name === "Trả lời")
                 .map((x, i) => (

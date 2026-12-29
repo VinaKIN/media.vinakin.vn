@@ -1,3 +1,9 @@
+import {
+  emailAction,
+  initialEmail,
+  handleEmail,
+  type Hub,
+} from "../email-hub/engine";
 import { task } from "./spec";
 import { advance, applyTask, fresh, type Marketing } from "./suite";
 import { z } from "zod";
@@ -30,6 +36,7 @@ import {
 
 export const seats = [
   ...team,
+  "Huy",
   "Bảo Trâm",
   "Hoàng Anh",
   "Khánh Vy",
@@ -37,7 +44,11 @@ export const seats = [
 ] as const;
 export type Seat = (typeof seats)[number];
 export const roleOf = (u: Seat): User =>
-  u === "QLKD 2" ? "QLKD" : (team.find((t) => t === u) ?? "Sale");
+  u === "Huy"
+    ? "Marketing"
+    : u === "QLKD 2"
+      ? "QLKD"
+      : (team.find((t) => t === u) ?? "Sale");
 export const seller = (u: Seat) => (u === "Sale" ? owners[0] : u);
 export const seatName = (u: Seat) =>
   roleOf(u) === "Sale"
@@ -123,6 +134,7 @@ export function localMoment(ts: number) {
   );
 }
 export const command = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.literal("email"), action: emailAction }),
   z.strictObject({
     op: z.literal("add"),
     entries: z.array(entry).min(1).max(12000),
@@ -178,6 +190,7 @@ export type Ticket = Lead & {
   history: string[];
 };
 export type Review = {
+  email?: Hub;
   direct?: boolean;
   marketing: Marketing;
   flow: State;
@@ -284,6 +297,21 @@ export function view(s: Review, u: Seat, now: number) {
     data,
     flow,
     marketing: manager(u) ? s.marketing : null,
+    email: manager(u) || u === "Huy" ? (s.email ?? initialEmail(s)) : null,
+    emailSources:
+      u === "Huy"
+        ? {
+            campaigns: s.marketing.campaigns,
+            posts: s.marketing.posts.filter((p) =>
+              ["Đã duyệt", "Đã lên lịch", "Đã đăng thử"].includes(p.status),
+            ),
+            grants: s.marketing.grants,
+            stopped: s.marketing.stopped,
+          }
+        : null,
+    emailTasks: (s.email?.tasks ?? []).filter((task) =>
+      s.leads.some((t) => t.id === task.lead && visible(u, t)),
+    ),
   };
 }
 export type Snapshot = ReturnType<typeof view>;
@@ -307,6 +335,8 @@ const routingKey = (r: Pick<Lead, "brand" | "interest">, p: Place) =>
     [r.brand, r.interest, p.project, p.kind, p.region, p.ward].map(norm),
   );
 export function dispatch(s: Review, u: Seat, c: Command, now: number) {
+  if (c.op === "email") return handleEmail(s, u, c.action, now, routeLead);
+  if (u === "Huy") throw Error("FORBIDDEN");
   const history = (msg: string) =>
     time(now) + " · " + seatName(u) + " · " + msg;
   if (c.op === "marketing") return applyTask(s, u, c.task, now);

@@ -5,6 +5,7 @@ import { openReview } from "../browser";
 
 const local = openReview();
 const messages: Record<string, string> = {
+  TIME_CLASH:"Khung giờ đã có người đặt hoặc đã qua. Chọn giờ khác.",
   NO_CONSENT: "Nhóm chưa có liên hệ đồng ý nhận tin qua kênh này.",
   SESSION: "Phiên thử đã hết hạn. Tải lại trang để vào lại.",
   INVALID:

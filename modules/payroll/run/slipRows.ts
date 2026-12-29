@@ -25,7 +25,11 @@ type Row = {
 };
 
 // Use the period snapshot only. Zero is a value, an unallocated amount is not.
-export function slipRows(r: Result, allowFormula: boolean): Row[] {
+export function slipRows(
+  r: Result,
+  allowFormula: boolean,
+  combined = false,
+): Row[] {
   const { employee: e, input: x } = r;
   const beforeTax = r.deduct - r.tax;
   const visible = r.extras.filter((v) => v.show);
@@ -68,7 +72,9 @@ export function slipRows(r: Result, allowFormula: boolean): Row[] {
     SO_CONG_CHUAN: "Số ngày công chuẩn của kỳ",
     TONG_CONG_DI_LAM_THUC_TE_THEO_NGAY: "Số ngày công thực tế trong kỳ",
     DIEM_HIEU_SUAT: "Điểm KPI trong kỳ",
-    HOA_HONG_B2C: "Hoa hồng bán lẻ trong kỳ",
+    HOA_HONG_B2C: combined
+      ? "Hoa hồng đủ điều kiện theo đơn hàng"
+      : "Hoa hồng bán lẻ trong kỳ",
     HOA_HONG_CHUC_VU__KIEM_NHIEM:
       "Hoa hồng theo vị trí hoặc nhiệm vụ kiêm nhiệm",
     CONG_THU_NHAP_KHAC: "Thu nhập bổ sung đã ghi nhận",
@@ -137,7 +143,7 @@ export function slipRows(r: Result, allowFormula: boolean): Row[] {
       item("Lương hiệu suất", x.kpi),
       item("Sản phẩm", x.product),
       item("Làm thêm", x.overtime),
-      item("Hoa hồng B2C", x.commission),
+      item(combined ? "Hoa hồng bán hàng" : "Hoa hồng B2C", x.commission),
       item("Cộng thu nhập khác", x.other),
       ...supplementary(true),
     ],
@@ -190,7 +196,7 @@ export function slipRows(r: Result, allowFormula: boolean): Row[] {
               : "tổng các khoản giảm trừ.")
           : (origin[key] ?? e.unit + " · " + e.job);
     return {
-      label,
+      label: combined && key === "HOA_HONG_B2C" ? "Hoa hồng bán hàng" : label,
       value,
       description:
         value === undefined && key !== "TI_LE_HOAN_THANH"

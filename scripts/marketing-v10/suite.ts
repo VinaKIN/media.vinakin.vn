@@ -1,7 +1,10 @@
+import { type Desk, advanceDesk, trigger } from "./desk";
+import { advanceEmail } from "../email-hub/engine";
 import { z } from "zod";
 import { changeSchedule, responses, schedule } from "./cadence";
 import {
   command,
+  routeLead,
   dispatch,
   time,
   type Review,
@@ -46,6 +49,8 @@ type Job = {
   clickOnly?: boolean;
 };
 type Thread = {
+  owner?: Seat;
+  transfer?: Seat;
   id: string;
   name: string;
   source: string;
@@ -65,6 +70,7 @@ type Batch = TaskOf<"batch"> & {
   clicked?: string[];
 };
 export type Marketing = {
+  desk?: Desk;
   seq: number;
   campaigns: { id: string; name: string; brand: string; budget: number }[];
   posts: Post[];
@@ -287,12 +293,12 @@ function record(db: Review, t: Ticket, event: string, now: number, delta = 0) {
   t.history.push(time(now) + " · " + event);
 }
 function hand(db: Review, t: Ticket, now: number) {
-  if (t.stage >= 4) return;
+  if (t.stage >= 4 || t.rework) return;
   dispatch(db, "Marketing", { op: "assign", id: t.id, place: t.place }, now);
 }
 export function advance(db: Review, now: number) {
   const m = db.marketing;
-  let changed = false;
+  let changed = advanceDesk(db, now, allowed);
   for (const t of db.leads)
     if (
       t.lastScoreAt !== undefined &&
@@ -338,6 +344,7 @@ export function advance(db: Review, now: number) {
       b.status = "Đã chạy thử";
       changed = true;
     }
+  if (advanceEmail(db, now, routeLead)) changed = true;
   if (m.workflow.state !== "Đang chạy") return changed;
   for (const j of m.jobs) {
     const t = map.get(j.lead);
@@ -455,6 +462,17 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
         ["Đăng thử", "Lên lịch"].includes(c.action)
       ) {
         if (c.action === "Lên lịch" && !c.minutes) throw Error("INVALID");
+        const due = now + c.minutes * 60000;
+        if (
+          c.action === "Lên lịch" &&
+          m.posts.some(
+            (x) =>
+              x.status === "Đã lên lịch" &&
+              x.channel === p.channel &&
+              Math.floor(x.due / 60000) === Math.floor(due / 60000),
+          )
+        )
+          throw Error("TIME_CLASH");
         p.due = now + (c.action === "Đăng thử" ? 0 : c.minutes * 60000);
         p.status = "Đã lên lịch";
       } else throw Error("STALE");
@@ -495,6 +513,7 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
       )
         throw Error("INVALID");
       const thread = m.threads.find((t) => t.id === c.thread);
+      if (thread?.owner && thread.owner !== seat) throw Error("FORBIDDEN");
       if (c.thread && (!thread || thread.lead)) throw Error("STALE");
       const link = m.links.find(
         (l) => l.url === c.url && l.campaign === c.campaign,
@@ -505,7 +524,10 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
         (c.opt && !goodEmail(c.email))
       )
         throw Error("INVALID");
-      const medium = thread?.source ?? link?.source ?? c.medium;
+      const medium =
+        thread?.source === "Chatbot"
+          ? "Website"
+          : (thread?.source ?? link?.source ?? c.medium);
       const place = {
         region: c.region,
         ward: c.ward,
@@ -560,9 +582,18 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
       else dispatch(db, seat, add, now);
       const t = db.leads[0];
       for (const x of c.extra ?? []) t.history.push(x.label + " · " + x.value);
+      if (c.share && !thread && place.kind === "Công trình") {
+        t.shareProof =
+          "Biểu mẫu " +
+          (c.asset || "web") +
+          " · Đồng ý riêng cho đại lý · " +
+          time(now);
+        t.history.push(t.shareProof);
+      }
       t.source = medium;
       m.attribution[t.id] = c.campaign;
       if (thread) thread.lead = t.id;
+      else trigger(m, t.id, "Nhận Form", now);
       record(
         db,
         t,
@@ -578,6 +609,7 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
         !m.workflow.audience || (group && members([t], group).length > 0);
       if (
         !known &&
+        !m.desk?.runs.some((r) => r.lead === t.id) &&
         matches &&
         m.workflow.state === "Đang chạy" &&
         mail &&
@@ -731,9 +763,34 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
         messages: [{ dir: "Khách", body: c.body, at: now }],
       });
       break;
+    case "shift": {
+      const t = m.threads.find((t) => t.id === c.id);
+      if (!t) throw Error("INVALID");
+      if (c.action === "Nhận trực" && !t.owner) t.owner = seat;
+      else if (
+        c.action === "Chuyển ca" &&
+        t.owner === seat &&
+        !t.transfer &&
+        c.note
+      )
+        t.transfer = seat === "Marketing" ? "Giám đốc" : "Marketing";
+      else if (c.action === "Nhận ca" && t.transfer === seat) {
+        t.owner = seat;
+        delete t.transfer;
+      } else if (c.action === "Hủy chuyển" && t.owner === seat && t.transfer)
+        delete t.transfer;
+      else throw Error("STALE");
+      t.messages.push({
+        dir: "Nội bộ",
+        body: seat + " · " + c.action + (c.note ? " · " + c.note : ""),
+        at: now,
+      });
+      break;
+    }
     case "message": {
       const t = m.threads.find((t) => t.id === c.id);
       if (!t) throw Error("INVALID");
+      if (t.owner && t.owner !== seat && !c.internal) throw Error("FORBIDDEN");
       t.messages.push({
         dir: c.internal ? "Nội bộ" : "Trả lời thử",
         body: c.body,

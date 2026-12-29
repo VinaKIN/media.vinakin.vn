@@ -1,0 +1,859 @@
+.shell.ts.pay12 {
+  --brand: #0e9a62;
+  --em: #08764c;
+  --shade: #e6f5ef;
+  display: grid;
+  grid-template: 48px minmax(0, 1fr) / 235px minmax(0, 1fr);
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  font:
+    13px/1.45 Inter,
+    Helvetica,
+    Arial,
+    sans-serif;
+  letter-spacing: normal;
+}
+.shell.ts.pay12.light {
+  background: #f4f5f8;
+  --fg: #101828;
+  --soft: #576379;
+  color: var(--fg);
+}
+.shell.ts.pay12:not(.light) {
+  --em: #84e8c7;
+  --shade: #154a50;
+}
+.pay12-head,
+.pay12-nav,
+.pay12-content {
+  min-width: 0;
+  min-height: 0;
+}
+.pay12 :is(.pay12-head, .pay12-nav, .pay12-links, .pay12-start) :is(a, button) {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.pay12 :is(.pay12-head, .pay12-nav) svg {
+  height: 18px;
+  width: 18px;
+  flex-shrink: 0;
+}
+.pay12 .pay12-head {
+  grid-column: 1/-1;
+  position: relative;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 16px;
+  background: #0e9a62;
+  color: #fff;
+  z-index: 9;
+}
+.pay12 .pay12-head button {
+  justify-content: center;
+  height: 34px;
+  min-width: 34px;
+  padding: 0 7px;
+  color: white;
+}
+.pay12 .pay12-head button:hover {
+  background: #0002;
+}
+.pay12 .pay12-head .pay12-brand {
+  font-size: 17px;
+  font-weight: 700;
+  padding: 0 8px;
+  color: #fff;
+  white-space: nowrap;
+}
+.pay12-brand .pay12-mark {
+  background: white;
+  border-radius: 7px;
+  width: 30px;
+  height: 30px;
+  display: block;
+  background-position: center;
+  background-size: 22px;
+  background-repeat: no-repeat;
+  padding: 4px;
+}
+.pay12 .pay12-head .pay12-search {
+  width: min(30vw, 440px);
+  background: #00492c4a;
+  color: white;
+  margin: 0 auto;
+  justify-content: flex-start;
+  padding: 0 10px;
+}
+.pay12-search kbd {
+  margin-left: auto;
+  font:
+    11px Inter,
+    Arial;
+  border: 1px solid #ffffff70;
+  border-radius: 4px;
+  padding: 0 5px;
+}
+.pay12 .pay12-head .pay12-user {
+  background: #ecfff4;
+  color: #17503e;
+  font-weight: bold;
+  border-radius: 50%;
+}
+.pay12 .pay12-head .pay12-menu {
+  display: none;
+}
+.pay12 .pay12-nav {
+  padding: 15px;
+  background: var(--ts-tile);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-right: 1px solid #809ab226;
+  z-index: 7;
+}
+.pay12 .pay12-nav :is(button, a) {
+  width: 100%;
+  height: 36px;
+  flex-shrink: 0;
+  text-align: left;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.pay12
+  .pay12-nav
+  :is(
+    a:hover,
+    button:hover,
+    button[aria-expanded="true"],
+    a[aria-current],
+    button[aria-current]
+  ),
+.pay12-links a:hover {
+  background: var(--shade);
+  color: var(--em);
+}
+.pay12 .pay12-nav [aria-current] {
+  font-weight: bold;
+}
+.pay12-nav button svg:nth-child(2) {
+  margin-left: auto;
+  width: 15px;
+}
+.pay12-nav > div {
+  position: relative;
+}
+.pay12-nav .pay12-sub {
+  position: absolute;
+  top: -6px;
+  left: 100%;
+  padding: 6px;
+  min-width: 209px;
+  border-radius: 8px;
+  background: var(--ts-tile);
+  box-shadow: 0 8px 32px #142c4326;
+  border: 1px solid #8297a92e;
+  z-index: 3;
+}
+.pay12 .pay12-nav .pay12-theme {
+  margin-top: auto;
+  border-top: 1px solid #809ab22e;
+}
+.pay12 .pay12-content {
+  overflow: auto;
+  padding: 20px;
+  position: relative;
+}
+.pay12 .pay12-content h1 {
+  font-size: 20px;
+  line-height: 28px;
+  margin: 0;
+  letter-spacing: 0;
+  font-weight: 700;
+}
+.pay12.light .pay12-content h1 {
+  color: #212121;
+}
+.pay12 .pay12-links {
+  display: grid;
+  gap: 2px;
+}
+.pay12 .pay12-links a {
+  padding: 10px;
+}
+.pay12-links input {
+  width: 100%;
+  position: sticky;
+  top: 0;
+}
+.pay12-start {
+  max-width: 1060px;
+  margin: auto;
+}
+.pay12-paths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.pay12 .pay12-start .pay12-paths a,
+.pay12-destination {
+  display: grid;
+  padding: 24px;
+  background: var(--ts-tile);
+  border-radius: 8px;
+}
+.pay12 .pay12-start .pay12-paths a:hover {
+  box-shadow: 0 0 0 1px var(--em);
+}
+.pay12-paths b {
+  font-size: 16px;
+}
+.pay12-paths svg,
+.pay12-destination svg {
+  color: var(--em);
+}
+.pay12-destination {
+  margin-top: 16px;
+}
+.pay12 .pay12-destination a {
+  padding: 8px 0;
+  color: var(--em);
+}
+.pay12.light .pc {
+  --paper: #fff;
+  --active: #08764c;
+  --wash: #e6f5ef;
+  --cool: #175eb9;
+  --line: #dfe5eb;
+  --mist: #f7f9fa;
+}
+.pay12 .pc {
+  font-size: 13px;
+}
+.pay12 .pc :is(button, input, select, textarea, summary) {
+  font-size: 13px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 7px;
+}
+.pay12 .pc button.p-primary {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.pay12 .pc .p-primary:not(:disabled):hover {
+  background: #08764c;
+}
+.pay12 .pc input[type="checkbox"] {
+  min-height: auto;
+  padding: 0;
+  accent-color: var(--brand);
+}
+.pay12 .pc :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--em);
+}
+.pay12 .pc .p-title {
+  align-items: center;
+  margin-bottom: 16px;
+}
+.pay12 .p-title .p-tools {
+  align-self: center;
+}
+.pay12 .p-title .p-back {
+  display: none;
+}
+.pay12 .pc .p-stats {
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.pay12 .pc .p-stats button {
+  border-radius: 8px;
+  padding: 12px 14px;
+  min-height: 68px;
+}
+.pay12 .pc .p-stats strong {
+  font-size: 20px;
+}
+.pay12 .pc .p-box {
+  border-radius: 8px;
+  box-shadow: 0 2px 5px #24354f06;
+}
+.pay12 .pc .p-toolbar {
+  padding: 12px;
+  gap: 7px;
+}
+.pay12 .pc table {
+  font-size: 13px;
+}
+.pay12 .pc table :is(th, td) {
+  height: 36px;
+  padding: 0 8px;
+}
+.pay12 .pc :is(th, td) button {
+  min-height: 28px;
+  padding: 3px 4px;
+}
+.pay12 .pc .p-grid {
+  max-height: max(310px, calc(100dvh - 345px));
+}
+.pay12 .pc tbody tr:hover td {
+  background: var(--shade);
+}
+.pay12 .pc .p-pages {
+  gap: 4px;
+  border: 0;
+  flex-wrap: wrap;
+}
+.pay12 .p-pages span:first-child {
+  margin-right: auto;
+}
+.pay12 .p-pages span:nth-child(3) {
+  padding: 0 12px;
+}
+.pay12 .pc .p-pages :is(select, button) {
+  min-height: 30px;
+  padding: 3px;
+}
+.pay12 .pc .p-filter {
+  width: 260px;
+  flex-shrink: 0;
+}
+.pay12 :is(.pay12-head, .pay12-nav) :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+@media (max-width: 1150px) {
+  .pay12 .pay12-content {
+    padding: 14px;
+  }
+  .pay12 .pc .p-grid {
+    max-height: max(310px, calc(100dvh - 380px));
+  }
+}
+@media (max-width: 960px), (max-height: 545px) {
+  .shell.ts.pay12 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pay12 .pay12-head .pay12-menu {
+    display: flex;
+  }
+  .pay12 .pay12-nav {
+    display: none;
+    position: fixed;
+    inset: 48px auto 0 0;
+    width: 250px;
+    box-shadow: 0 10px 40px #0003;
+    overflow: auto;
+  }
+  .pay12 .pay12-nav.is-open {
+    display: flex;
+  }
+  .pay12-nav .pay12-sub {
+    position: static;
+    box-shadow: none;
+    margin-left: 10px;
+  }
+}
+@media (max-width: 720px) {
+  .pay12 .pay12-head {
+    gap: 1px;
+    padding: 0 6px;
+  }
+  .pay12 .pay12-head button {
+    padding: 0;
+    min-width: 40px;
+    height: 40px;
+  }
+  .pay12 .pay12-head .pay12-search {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+    background: none;
+    margin-left: auto;
+    margin-right: 0;
+  }
+  .pay12
+    .pay12-head
+    [data-tool]:not([data-tool="settings"], [data-tool="more"]),
+  .pay12-search :is(span, kbd) {
+    display: none;
+  }
+  .pay12 .pay12-head .pay12-brand {
+    font-size: 15px;
+    gap: 5px;
+    padding: 0 3px;
+  }
+  .pay12
+    .pc
+    :is(
+      button,
+      select,
+      input:not([type="checkbox"], [type="radio"]),
+      .p-pages button
+    ) {
+    min-height: 40px;
+  }
+  .pay12 .pc .p-filter {
+    width: 100%;
+  }
+  .pay12 .pc .p-stats {
+    gap: 7px;
+  }
+  .pay12 .pc .p-stats button {
+    padding: 8px;
+    min-height: 56px;
+  }
+  .pay12 .pc .p-title {
+    gap: 10px;
+  }
+  .pay12 .pay12-content {
+    padding: 12px;
+  }
+}
+@media (max-width: 410px) {
+  .pay12-brand .pay12-mark {
+    display: none;
+  }
+}
+
+.shell.ts.pay12 .pay12-head .vk-switch {
+  margin: 0 !important;
+  position: static;
+  flex: 0 0 auto;
+}
+.shell.ts.pay12.light .pay12-content {
+  background: #f4f5f8;
+}
+.shell.ts.pay12.light .pay12-nav {
+  background: white;
+}
+.pay12 .pay12-nav :is(button, a)[aria-current] {
+  box-shadow: inset 3px 0 var(--brand) !important;
+}
+@media (min-width: 961px) and (max-width: 1210px) {
+  .pay12 .pc .p-toolbar .p-modes {
+    display: none;
+  }
+  .pay12 .pc .p-toolbar {
+    gap: 4px;
+  }
+  .pay12 .pc .p-toolbar .p-search {
+    min-width: 150px;
+  }
+}
+
+.pay12 .p-title[hidden] {
+  display: none;
+}
+.pay12 .pc .p-title h1 {
+  font-size: 20px;
+  font-weight: 700;
+}
+.pay12 .p-title .p-return {
+  display: inline-flex;
+}
+.pay12 .p-split,
+.pay12 .p-select,
+.pay12 .p-extra {
+  position: relative;
+}
+.pay12 .pc .p-split > .p-primary:nth-child(2) {
+  padding-inline: 7px;
+  border-left-color: #ffffff55;
+  border-radius: 0 8px 8px 0;
+}
+.pay12 .pc .p-fly,
+.pay12 .pc .p-popover {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px #10294923;
+  z-index: 12;
+}
+.pay12 .p-fly {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 5px);
+  padding: 5px;
+  width: max-content;
+  max-width: min(318px, 87vw);
+}
+.pay12 .pc .p-select .p-fly {
+  left: 0;
+  right: auto;
+  min-width: 100%;
+}
+.pay12 .pc .p-fly button {
+  width: 100%;
+  border: 0 !important;
+  border-radius: 6px !important;
+  padding: 6px 12px !important;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pay12 .pc .p-warn,
+.pay12 .pc .p-quick .p-warn:first-child {
+  color: #cf7100;
+}
+.pay12 .p-batch {
+  margin: 0 0 16px;
+  background: var(--wash);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.pay12 .p-batch .p-remove {
+  border-color: var(--red);
+}
+.pay12 .pc .p-popover {
+  position: fixed;
+  width: min(295px, 96vw);
+  max-height: 90dvh;
+  overflow: auto;
+}
+.pay12 .pc .p-grid table :is(th, td) {
+  font-size: 13px;
+}
+.pay12 .pc .p-grid td.p-last {
+  overflow: visible;
+}
+.pay12 .pc .p-quick {
+  right: 0;
+  padding: 0 6px;
+}
+.pay12 .pc .p-quick button {
+  width: 32px;
+}
+.pay12 .pc .p-state::before {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.pay12 .pc .p-state {
+  display: inline-flex;
+  align-items: center;
+}
+.pay12
+  .pc
+  .p-grid
+  th:not(:hover, :focus-within)
+  .p-icon:not([aria-pressed="true"]) {
+  opacity: 0;
+}
+.pay12 .pc .p-grid th:hover .p-icon,
+.pay12 .pc .p-grid th:focus-within .p-icon {
+  opacity: 1;
+}
+.pay12 .pc .p-library-grid {
+  overflow: auto;
+  max-height: 43dvh;
+}
+.pay12 .pc .p-library-grid table {
+  min-width: 706px;
+  width: 100%;
+}
+.pay12 .pc .p-library-grid th:first-child {
+  width: 44px;
+}
+.pay12 .pc .p-library-grid th:nth-child(2) {
+  width: 33%;
+}
+.pay12 .pc .p-library-grid th:nth-child(3) {
+  width: 32%;
+}
+.pay12 .pc .p-library-grid th:last-child {
+  width: 15%;
+}
+.pay12 dialog.modal73.wide {
+  width: min(815px, 94vw);
+  border-radius: 10px;
+}
+.pay12 dialog.modal73.wide:has(.p-editor, .pc12-detail) {
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: none;
+  inset: 0;
+  margin: 0;
+  border-radius: 0;
+}
+.pay12 dialog:has(.p-editor, .pc12-detail) > .p-head {
+  position: relative;
+  z-index: 2;
+  gap: 12px;
+  justify-content: flex-start;
+  padding: 12px 4vw;
+}
+.pay12 dialog:has(.p-editor, .pc12-detail) > .p-head h2 {
+  margin-right: auto;
+}
+.pay12 dialog:has(.p-editor, .pc12-detail) > .p-scroll {
+  background: var(--mist);
+  padding: 18px 4vw 28px;
+  overscroll-behavior: contain;
+}
+.pay12 dialog:has(.p-editor, .pc12-detail) > .p-foot {
+  background: var(--paper);
+  padding: 10px 4vw;
+}
+.pay12 .pc .pc12-outline {
+  border-color: var(--brand);
+  color: var(--em);
+}
+.pay12 .pc .p-extra summary {
+  list-style: none;
+}
+.pay12 .pc :is(.pc12-detail, .p-editor) {
+  padding: 22px 30px 26px;
+  background: var(--paper);
+  max-width: 1040px;
+  margin: auto;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.pay12 .pc .pc12-detail .p-pair {
+  grid-template-columns: 205px minmax(0, 1fr);
+  border: none;
+  padding: 7px 0;
+  align-items: center;
+}
+.pay12 .pc .pc12-detail dd {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 4px;
+  text-align: left;
+}
+.pay12
+  .pc
+  .pc12-detail
+  .p-pair:is(:nth-child(n + 4):nth-child(-n + 8), :last-child)
+  dd {
+  background: var(--mist);
+}
+.pay12 .pc .pc12-detail dd button {
+  float: right;
+}
+.pay12 .pc .pc12-detail h3,
+.pay12 .pc .p-editor h3 {
+  color: var(--em);
+  font-size: 15px;
+  padding-top: 7px;
+  margin: 0;
+}
+.pay12 .pc .p-editor .p-check input[type="radio"] {
+  min-height: auto;
+  accent-color: var(--brand);
+  width: 15px;
+  height: 15px;
+  padding: 0;
+}
+.pay12 .pc .p-editor .p-check {
+  min-height: 27px;
+}
+.pay12 .pc .pc12-choices .p-row {
+  justify-content: flex-start;
+  gap: 8px 18px;
+}
+.pay12 .pc .p-suggest button {
+  justify-content: start;
+  overflow: hidden;
+  max-width: 100%;
+}
+.pay12 .pc .p-suggest small {
+  margin-left: auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 46%;
+}
+.pay12 .pc .p-suggest b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pay12 .pc .p-editor .p-fields:not(.pc12-aggregate) {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.pay12 .pc .p-editor .p-fx {
+  min-width: 0;
+}
+.pay12 .pc .p-editor input[disabled],
+.pay12 .pc .p-editor select[disabled] {
+  background: var(--mist);
+  color: var(--muted);
+}
+.pay12 .pc .pc12-language {
+  display: flex;
+  gap: 5px;
+}
+.pay12 .pc .p-editor textarea {
+  resize: vertical;
+  min-height: 66px;
+}
+.pay12 .pc .p-syntax {
+  overflow-wrap: anywhere;
+}
+.pay12 .pc .p-op {
+  color: #e44343;
+}
+.pay12 .pc .p-ref {
+  color: var(--cool);
+}
+.pay12 .pc dialog.modal73[aria-label="Tùy chỉnh cột"] {
+  width: min(460px, 96vw);
+  max-height: 88dvh;
+  margin: 6vh 3vw auto auto;
+  border-radius: 10px;
+}
+.pay12 .pc .p-editor .p-row.p-unit-tags {
+  justify-content: flex-start;
+}
+@media (min-width: 781px) {
+  .pay12 .pc .p-editor > .p-fields:not(.pc12-aggregate) > label,
+  .pay12 .pc .p-editor > label:not(.p-check),
+  .pay12 .pc .p-editor .p-fx,
+  .pay12 .pc .pc12-choices {
+    display: grid;
+    gap: 5px 12px;
+    grid-template-columns: 200px minmax(0, 1fr);
+    align-items: center;
+    min-width: 0;
+  }
+  .pay12 .pc .p-editor label > small,
+  .pay12 .pc .p-editor .p-fx > .p-syntax {
+    grid-column: 2;
+  }
+  .pay12 .pc .p-editor .p-fx .p-suggest {
+    top: 35px;
+    left: 212px;
+    width: calc(100% - 212px);
+  }
+  .pay12 .pc .p-editor > .p-check,
+  .pay12 .pc .p-editor > .p-unit-tags,
+  .pay12 .pc .p-editor > .pc12-aggregate,
+  .pay12 .pc .p-editor > .p-try,
+  .pay12 .pc .p-editor > small {
+    margin-left: 212px;
+  }
+  .pay12 .pc .p-editor > .p-unit-tags {
+    margin-top: -9px;
+  }
+  .pay12 .pc .p-editor > .pc12-aggregate small {
+    grid-column: 1/-1;
+  }
+  .pay12 .pc .p-editor > .p-unit summary {
+    border: none;
+    padding: 0;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 780px) {
+  .pay12 .pc :is(.pc12-detail, .p-editor) {
+    padding: 14px;
+  }
+  .pay12 .pc .pc12-detail .p-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pay12 dialog:has(.p-editor, .pc12-detail) > .p-head h2 {
+    font-size: 16px;
+  }
+  .pay12 .pc .p-editor .pc12-aggregate {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pay12 .pc .p-split .p-fly {
+    right: 0;
+    min-width: 240px;
+  }
+  .pay12 .pc .p-grid th .p-icon {
+    opacity: 1 !important;
+  }
+  .pay12 .pc .p-select .p-fly {
+    left: auto;
+    right: 0;
+  }
+  .pay12 .pc .p-library-grid {
+    display: block;
+  }
+}
+@media (hover: none) {
+  .pay12 .pc .p-grid th .p-icon {
+    opacity: 1 !important;
+  }
+}
+
+.pay12 .pc .pc12-detail dd {
+  max-width: none;
+}
+.pay12 .pc .p-grid th:not(:hover, :focus-within) .p-icon[aria-pressed="false"] {
+  position: absolute;
+  right: 5px;
+}
+.pay12 .pc .p-grid th[aria-sort="none"]:not(:hover, :focus-within) .p-sort svg {
+  opacity: 0.58;
+}
+.pay12 .pc .p-library-grid th:nth-child(2) {
+  width: 31%;
+}
+.pay12 .pc .p-library-grid th:nth-child(3) {
+  width: 29%;
+}
+.pay12 .pc .p-library-grid th:nth-child(4) {
+  width: 19%;
+}
+.pay12 .pc .p-library-grid {
+  margin-top: 12px;
+}
+.pay12 .pc .p-unit summary span {
+  color: var(--em);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pay12 .pc .p-editor .p-unit summary {
+  gap: 10px;
+}
+.pay12 .pc .p-unit summary .p-row {
+  display: inline-flex;
+}
+.pay12 .pc .p-state:has(.p-bullet)::before {
+  display: none;
+}
+@media (min-width: 781px) {
+  .pay12 .pc .p-unit summary {
+    display: grid;
+    grid-template-columns: 202px auto 18px;
+    align-items: center;
+  }
+}
+@media (max-width: 780px) {
+  .pay12 .pc .p-toolbar button[aria-label="Tùy chỉnh cột"] {
+    display: inline-flex;
+  }
+  .pay12 .pc .p-split .p-fly {
+    max-width: 78vw;
+  }
+  .pay12 .pc .p-tools {
+    justify-content: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pay12 * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

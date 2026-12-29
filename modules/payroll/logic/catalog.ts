@@ -105,30 +105,58 @@ export function blank(): Item {
     status: "Đang theo dõi",
   };
 }
-const seed = rows.map(([code, name, origin, type, nature, kind, formula]) =>
-  component.parse({
-    ...blank(),
-    code,
-    name,
-    origin: origin === "Tự thêm" ? origin : "Mặc định",
-    type,
-    nature,
-    kind,
-    formula,
-    mode: formula === "=" + code ? "Mặc định" : "Công thức",
-  }),
-);
+export function parseCatalogRows(data: string[][]) {
+  return data.map(([code, name, origin, type, nature, kind, formula]) =>
+    component.parse({
+      ...blank(),
+      code,
+      name,
+      origin: origin === "Tự thêm" ? origin : "Mặc định",
+      type,
+      nature,
+      kind,
+      formula,
+      mode: formula === "=" + code ? "Mặc định" : "Công thức",
+    }),
+  );
+}
+const seed = parseCatalogRows(rows);
 export const library = seed.filter((r) => r.origin === "Mặc định");
 const defaults = new Map(library.map((r) => [r.code, r]));
+// Một phiên thử chạy trong một tiến trình riêng. Không ghi danh mục riêng vào mã tĩnh.
+export function setTrialLibrary(data: unknown) {
+  const source = z.array(component).length(139).parse(data);
+  if (
+    source.some((r, i) => r.origin !== "Mặc định" || r.code !== library[i].code)
+  )
+    throw Error("Danh mục gốc không khớp.");
+  library.splice(0, library.length, ...source);
+  for (const row of source) defaults.set(row.code, row);
+}
+export const revisionSchema = z.strictObject({
+  version: z.number().int().positive(),
+  at: z.string().max(40),
+  action: z.string().max(30),
+  before: component.optional(),
+  after: component,
+});
+export type Revision = z.infer<typeof revisionSchema>;
 export const stateSchema = z.strictObject({
   revision: z.number().int().nonnegative(),
   items: z.array(component).max(3000),
+  history: z.array(revisionSchema).max(500).optional(),
 });
 export type Catalog = z.infer<typeof stateSchema>;
 export function initial(): Catalog {
   return { revision: 0, items: structuredClone(seed.slice(0, 202)) };
 }
 export const operation = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("batch"),
+    codes: z.array(key).min(1).max(200),
+    units: component.shape.units.optional(),
+    visible: component.shape.visible.optional(),
+  }),
   z.strictObject({
     action: z.literal("save"),
     previous: key.optional(),
@@ -184,6 +212,12 @@ export function usages(items: Item[], code: string) {
     ].includes(code)
   )
     used.push("Tổng hợp kỳ lương");
+  if (
+    ["TONG_THU_NHAP", "TONG_KHAU_TRU", "LUONG_KY_NAY", "THUC_LINH"].includes(
+      code,
+    )
+  )
+    used.push("Mẫu bảng lương chuẩn");
   return used;
 }
 function requireRule(ok: unknown, message: string): asserts ok {
@@ -255,7 +289,7 @@ export function validateItem(r: Item, items: Item[], previous?: string) {
     }
   }
   requireRule(
-    r.nature === "Khác" ? !r.cap : r.kind === "Tiền tệ",
+    r.nature === "Khác" ? !r.cap && !r.exceed : r.kind === "Tiền tệ",
     "Kiểm tra định mức và kiểu giá trị.",
   );
   if (r.mode === "Mặc định")
@@ -321,14 +355,34 @@ function checkCap(cap: Value) {
   requireRule(typeof cap === "object", "Định mức phải là số.");
   requireRule(cap.n >= 0n, "Định mức không được âm.");
 }
-export function change(state: Catalog, raw: Command): Catalog {
+export function change(state: Catalog, raw: Command, at?: string): Catalog {
   const { version, op } = command.parse(raw);
   requireRule(
     version === state.revision,
     "Dữ liệu đã thay đổi. Tải lại trước khi lưu.",
   );
   let items = state.items.slice();
-  if (op.action === "save") {
+  if (op.action === "batch") {
+    requireRule(op.visible || op.units, "Chọn nội dung cần đổi.");
+    const ids = new Set(op.codes);
+    requireRule(
+      ids.size === op.codes.length &&
+        items.filter((r) => live(r) && ids.has(r.code)).length === ids.size,
+      "Danh sách có mã trùng, đã xóa hoặc không tồn tại.",
+    );
+    if (op.units)
+      requireRule(
+        new Set(op.units).size === op.units.length &&
+          (op.units.length === 1 || !op.units.includes(units[0])),
+        "Chọn công ty hoặc từng đơn vị, không chọn trùng.",
+      );
+    items = items.map((r) =>
+      ids.has(r.code)
+        ? { ...r, visible: op.visible ?? r.visible, units: op.units ?? r.units }
+        : r,
+    );
+    validate(items);
+  } else if (op.action === "save") {
     validateItem(op.item, items, op.previous);
     if (op.previous)
       items = items.map((i) => (i.code === op.previous ? op.item : i));
@@ -371,7 +425,24 @@ export function change(state: Catalog, raw: Command): Catalog {
     validate(items);
   }
   requireRule(items.length <= 3000, "Danh mục thử đã đầy.");
-  return { revision: version + 1, items };
+  const next: Catalog = { revision: version + 1, items };
+  if (at) {
+    const old = new Map(state.items.map((x) => [x.code, x]));
+    const entries: Revision[] = items
+      .filter((x) => x !== old.get(x.code))
+      .map((after) => ({
+        version: next.revision,
+        at,
+        action:
+          op.action === "save" ? (op.previous ? "edit" : "create") : op.action,
+        before: old.get(
+          op.action === "save" && op.previous ? op.previous : after.code,
+        ),
+        after,
+      }));
+    next.history = entries.concat(state.history ?? []).slice(0, 500);
+  }
+  return next;
 }
 export const examples: Record<string, string> = {
   LUONG_CO_BAN: "10000000",

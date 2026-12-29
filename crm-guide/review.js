@@ -61,6 +61,11 @@ const stages=[
   ]}
 ];
 const labels={ok:'Đồng ý',revise:'Cần chỉnh','':'Chưa xem'};
+// Giữ 38 đường dẫn nghiệp vụ cũ. Phần thực hành bổ sung nằm cuối mốc 4.
+function reviewSteps(i){
+  const steps=stages[i]?.steps;
+  return i===3 ? [...steps,['Thử ba hành trình','crm-guide/ban-hang/index.html','Thử chuyển chủ nhà cho đại lý. Chọn Công trình hoặc Đại lý để xem cách ghi đơn, giao hàng và thu tiền.']] : steps;
+}
 function readState(input){
   let obj;
   try{obj=JSON.parse(input)}catch{}
@@ -98,7 +103,7 @@ function deviceReport(auto,phone){
   if(typeof phone?.memo==='string'&&phone.memo.trim())lines.push(phone.memo.slice(0,800));
   return lines.join('\n');
 }
-if(typeof module!=='undefined')module.exports={stages,readState,summary,report,deviceReport};
+if(typeof module!=='undefined')module.exports={stages,reviewSteps,readState,summary,report,deviceReport};
 else startReview();
 function startReview(){
   const $=id=>document.getElementById(id), key='vk.crm77.review.seven.v1';
@@ -170,9 +175,9 @@ function startReview(){
     b.title=label+' · '+code;
   });
   function show(i,j,exampleKey){
-    const s=stages[i];if(!s?.steps[j])return;
+    const s=stages[i],steps=reviewSteps(i);if(!steps?.[j])return;
     const example=i===1&&j===0 ? examples.find(([key])=>key===exampleKey)||examples[0] : null;
-    const [label,file,hint]=s.steps[j];
+    const [label,file,hint]=steps[j];
     const url=example ? record.replace('KH-108',example[2]) : file;
     $('examples').hidden=!example;
     $('title').hidden=!!example;
@@ -184,9 +189,9 @@ function startReview(){
     $('open').href=url;
     $('crm').title=selection+' · '+label;
     if($('crm').getAttribute('src')!==url)$('crm').src=url;
-    $('step').replaceChildren(...s.steps.map(([name],k)=>new Option((k+1)+' / '+s.steps.length+'   '+name,String(k))));
+    $('step').replaceChildren(...steps.map(([name],k)=>new Option((k+1)+' / '+steps.length+'   '+name,String(k))));
     $('step').value=String(j);
-    $('back').disabled=i===0&&j===0;$('next').disabled=i===6&&j===s.steps.length-1;
+    $('back').disabled=i===0&&j===0;$('next').disabled=i===6&&j===steps.length-1;
     [...$('stages').children].forEach((b,k)=>b.setAttribute('aria-current',k===i?'step':'false'));
     const active=$('stages').children[i];
     $('stages').scrollLeft=active.offsetLeft-($('stages').clientWidth-active.clientWidth)/2;
@@ -195,8 +200,8 @@ function startReview(){
     document.title='VinaKIN · '+selection+' · '+label;
   }
   $('step').onchange=e=>show(current,Number(e.target.value));
-  $('back').onclick=()=>part?show(current,part-1):show(current-1,stages[current-1].steps.length-1);
-  $('next').onclick=()=>part+1<stages[current].steps.length?show(current,part+1):show(current+1,0);
+  $('back').onclick=()=>part?show(current,part-1):show(current-1,reviewSteps(current-1).length-1);
+  $('next').onclick=()=>part+1<reviewSteps(current).length?show(current,part+1):show(current+1,0);
   $('focus').onclick=()=>{
     const mini=document.body.classList.toggle('focus');$('focus').setAttribute('aria-expanded',String(!mini));$('focus').textContent=mini?'Hiện hướng dẫn':'Thu gọn';
   };
@@ -225,10 +230,10 @@ function startReview(){
   };
   function route(){
     const match=location.hash.match(/^#m([1-7])-([1-9])(?:-([a-z-]+))?$/);
-    if(match&&stages[+match[1]-1].steps[+match[2]-1])show(+match[1]-1,+match[2]-1,match[3]);
+    if(match&&reviewSteps(+match[1]-1)[+match[2]-1])show(+match[1]-1,+match[2]-1,match[3]);
     else show(1,0);
   }
-  $('crm').addEventListener('load',()=>{ $('open').title='Mở riêng nội dung '+stages[current].steps[part][0] });
+  $('crm').addEventListener('load',()=>{ $('open').title='Mở riêng nội dung '+reviewSteps(current)[part][0] });
   const bar=document.createElement('div');
   bar.id='reviewFiles';
   bar.style.cssText='display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px;background:#f4f8ff;border-bottom:1px solid #dae5f4;font-size:14px;color:#124e9d';
@@ -282,7 +287,7 @@ function startReview(){
     const go=document.createElement('input');
     go.type='checkbox';
     if(data.current!==null&&(data.current!==current||data.part!==part||(data.example&&data.example!==exampleKey()))){
-      const title=examples.find(([key])=>key===data.example)?.[1]||stages[data.current].steps[data.part][0];
+      const title=examples.find(([key])=>key===data.example)?.[1]||reviewSteps(data.current)[data.part][0];
       const label=add(dialog,'label',' Mở mốc '+(data.current+1)+' · '+title+' (rời trang đang xem)');
       label.prepend(go);
     }
@@ -351,7 +356,7 @@ function parseReview(input){
   if(text.trimStart().startsWith('{')){
     const {format,version,current,part,example,items}=JSON.parse(text);
     check(format==='vinakin.crm77.review'&&version===1);
-    check(Number.isInteger(current)&&Number.isInteger(part)&&stages[current]?.steps[part]);
+    check(Number.isInteger(current)&&Number.isInteger(part)&&reviewSteps(current)?.[part]);
     check(Array.isArray(items)&&items.length===stages.length);
     const state=items.map(({title,choice,note},i)=>{
       check(title===stages[i].title&&Object.hasOwn(labels,choice)&&typeof choice==='string');

@@ -1,5 +1,6 @@
 "use client";
 import { SectionNav } from "../../../shared/ui/SectionNav";
+import { panelIndex } from "../logic/navigation";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -160,7 +161,9 @@ function Workspace({
   closeSearch: () => void;
 }) {
   const api = useMemo(() => session(role, server), [role, server]);
-  const [page, go] = useState(0),
+  const [page, go] = useState(() =>
+      panelIndex(new URLSearchParams(location.search).get("panel"), role),
+    ),
     [state, update] = useState<{
       book: Book;
       catalog?: Catalog;
@@ -364,6 +367,21 @@ function Workspace({
             <a href={home + "?tab=components&role=" + role}>
               <Boxes />
               Thành phần lương
+              <ArrowUpRight />
+            </a>
+          )}
+          {manager && (
+            <a
+              href={
+                home +
+                "?tab=components&role=" +
+                role +
+                "&studio=" +
+                encodeURIComponent("Tác động")
+              }
+            >
+              <Layers />
+              Mô phỏng tác động
               <ArrowUpRight />
             </a>
           )}

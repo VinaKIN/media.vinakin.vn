@@ -1,6 +1,11 @@
+import { localMoment } from "../operations";
 import { useState, type ReactNode, useRef, useEffect } from "react";
 import {
   Plus,
+  Users,
+  UserRoundCheck,
+  Timer,
+  Inbox,
   UploadCloud,
   ArrowDownUp,
   ChevronLeft,
@@ -28,6 +33,7 @@ import {
   channels,
   filterRows,
 } from "./logic";
+import { leadMetrics } from "./metrics";
 import { writeXlsx } from "../../../shared/data/logic/sheet";
 export function Drawer({
   title,
@@ -84,7 +90,11 @@ export function Pill({ row: r }: { row: Lead }) {
         "badge " + (r.stage >= 6 ? "green" : r.stage >= 4 ? "purple" : "")
       }
     >
-      {stages[r.stage]}
+      {r.callAt
+        ? "Hẹn " + localMoment(r.callAt)
+        : "rework" in r && r.rework
+          ? "Cần bổ sung"
+          : stages[r.stage]}
     </span>
   );
 }
@@ -173,7 +183,9 @@ function cell(k: Col, r: Lead) {
   return k === "day"
     ? String(r.day).padStart(2, "0") + "/12/2026"
     : k === "stage"
-      ? stages[r.stage]
+      ? r.callAt
+        ? "Hẹn " + localMoment(r.callAt)
+        : stages[r.stage]
       : k === "points" && !r.points
         ? "—"
         : String(r[k]);
@@ -322,40 +334,62 @@ export function Table({
   }
   return (
     <>
-      <div className="rowtitle">
-        <div>
-          <h1>
-            {sales ? "Kinh doanh · Bàn giao" : "Lead Data"}{" "}
-            <span className="badge">{items.length}</span>
-          </h1>
-          <p>
-            {sales
-              ? "Theo dõi hồ sơ đã chuyển và người phụ trách"
-              : "Quản lý nhu cầu theo thương hiệu và khu vực"}
-          </p>
-        </div>
-        <div className="tools">
-          {create && (
-            <button className="btn" onClick={create}>
-              <Plus />
-              Tạo Lead
+      <section className="kpis leadKpis" aria-label="Chỉ số Lead trong phạm vi">
+        {leadMetrics(data, sales).map(({ label, total, filter }, index) => {
+          const Icon = [Users, UserRoundCheck, Timer, Inbox][index];
+          const active = Object.keys({ ...f, ...filter }).every(
+            (key) => Reflect.get(f, key) === Reflect.get(filter, key),
+          );
+          return (
+            <button
+              key={label}
+              className={"card metric m" + index}
+              aria-pressed={active}
+              onClick={() => update(active ? {} : filter)}
+            >
+              <span className="flex">
+                <i className="mark">
+                  <Icon size={17} />
+                </i>
+                {label}
+              </span>
+              <strong className="number">{total}</strong>
             </button>
-          )}
-          {upload && (
-            <button className="btn primary" onClick={upload}>
-              <UploadCloud />
-              Nhập khẩu
-            </button>
-          )}
-          {canExport && (
-            <button className="btn" disabled={!items.length} onClick={download}>
-              <Download />
-              Xuất Excel
-            </button>
-          )}
-        </div>
-      </div>
+          );
+        })}
+      </section>
       <article className="card gridcard">
+        <div className="rowtitle">
+          <h2 className="flex">
+            <Users size={18} />
+            {sales ? "Bàn giao Kinh doanh" : "Danh sách Lead"}
+            <small>{items.length} kết quả</small>
+          </h2>
+          <div className="tools">
+            {upload && (
+              <button className="btn" onClick={upload}>
+                <UploadCloud />
+                Nhập khẩu
+              </button>
+            )}
+            {canExport && (
+              <button
+                className="btn"
+                disabled={!items.length}
+                onClick={download}
+              >
+                <Download />
+                Xuất Excel
+              </button>
+            )}
+            {create && (
+              <button className="btn primary" onClick={create}>
+                <Plus />
+                Tạo Lead
+              </button>
+            )}
+          </div>
+        </div>
         <div className="tools">
           <label className="search">
             <Search />
@@ -450,6 +484,14 @@ export function Table({
                   <tr key={r.id} onClick={() => select(r)}>
                     <td>
                       <button className="name">
+                        <span aria-hidden="true" className="leadAvatar">
+                          {r.name
+                            .trim()
+                            .split(/\s+/)
+                            .slice(-2)
+                            .map((word) => word[0])
+                            .join("")}
+                        </span>
                         <b>{r.name}</b>
                         <small>
                           {r.id}

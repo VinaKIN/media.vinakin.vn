@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Calculator,
+  ArrowLeft,
+  Languages,
+  Ellipsis,
+  Variable,
   ChevronDown,
   Copy,
   Eye,
@@ -57,16 +61,18 @@ export function Syntax({ value }: { value: string }) {
     </span>
   );
 }
-function Formula({
+export function FormulaEditor({
   label,
   value,
   set,
   items,
+  disabled = false,
 }: {
   label: string;
   value: string;
   set: (s: string) => void;
   items: Item[];
+  disabled?: boolean;
 }) {
   const [open, toggle] = useState(false),
     [pos, at] = useState(0),
@@ -89,11 +95,22 @@ function Formula({
         Number(fold(a[1]).startsWith(term)),
     )
     .slice(0, 7);
-  const show = open && suggestions.length > 0;
-  function insert(code: string) {
+  const show = open && suggestions.length > 0 && !disabled;
+  const listId = "suggest-" + label.replaceAll(" ", "-");
+  const [needle, search] = useState("");
+  const parameters = items
+    .filter(
+      (i) => live(i) && fold(i.name + " " + i.code).includes(fold(needle)),
+    )
+    .slice(0, 6);
+  function insert(code: string, exact = false) {
+    const from = exact ? (ref.current?.selectionStart ?? value.length) : start;
     const head =
-      (value.startsWith("=") ? "" : "=") + value.slice(0, start) + code;
-    set(head + value.slice(pos));
+      (value.startsWith("=") ? "" : "=") + value.slice(0, from) + code;
+    const end = ref.current?.selectionEnd ?? pos;
+    if (head.length + value.length - end > 600) return;
+    set(head + value.slice(end));
+    at(head.length);
     toggle(false);
     requestAnimationFrame(() => {
       ref.current?.focus();
@@ -106,6 +123,20 @@ function Formula({
       <b>{label}</b>
       <input
         ref={ref}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes("application/x-pay-code")) {
+            e.preventDefault();
+            e.currentTarget.dataset.drop = "true";
+          }
+        }}
+        onDragLeave={(e) => delete e.currentTarget.dataset.drop}
+        onDrop={(e) => {
+          e.preventDefault();
+          delete e.currentTarget.dataset.drop;
+          const code = e.dataTransfer.getData("application/x-pay-code");
+          if (!disabled && items.some((x) => live(x) && x.code === code))
+            insert(code, true);
+        }}
         type="text"
         autoComplete="off"
         spellCheck={false}
@@ -116,7 +147,14 @@ function Formula({
           show ? "suggest-" + label.replaceAll(" ", "-") : undefined
         }
         maxLength={600}
-        placeholder="= Nhập mã, tên hoặc hàm"
+        disabled={disabled}
+        aria-activedescendant={show ? listId + "-" + index : undefined}
+        placeholder={
+          label.startsWith("Phần ")
+            ? "Chỉ cần nhập giá trị cho 1 trong 2 phần chịu thuế và miễn thuế"
+            : "Tự động gợi ý công thức và tham số khi gõ"
+        }
+        onSelect={(e) => at(e.currentTarget.selectionStart ?? 0)}
         value={value}
         onFocus={(e) => {
           at(e.target.selectionStart ?? 0);
@@ -133,10 +171,20 @@ function Formula({
           const s = e.target.value;
           at(e.target.selectionStart ?? 0);
           pick(0);
-          toggle(s.length === 0 || /[\p{L}_ =]$/u.test(s));
+          toggle(
+            /[\p{L}_ =]$/u.test(
+              s.slice(0, e.target.selectionStart ?? s.length),
+            ),
+          );
           set(s);
         }}
         onKeyDown={(e) => {
+          if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !show) {
+            e.preventDefault();
+            toggle(true);
+            pick(0);
+            return;
+          }
           if (!show) return;
           if (e.key === "Escape") {
             e.preventDefault();
@@ -150,7 +198,7 @@ function Formula({
                 suggestions.length,
             );
           }
-          if (e.key === "Enter" || (e.key === "Tab" && term)) {
+          if (e.key === "Enter" || (e.key === "Tab" && !e.shiftKey && term)) {
             e.preventDefault();
             insert(suggestions[index]?.[1] ?? suggestions[0][1]);
           }
@@ -167,18 +215,79 @@ function Formula({
               key={c}
               type="button"
               role="option"
+              id={listId + "-" + i}
               tabIndex={-1}
               aria-selected={index === i}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => insert(c)}
             >
-              {n}
-              <small>{c}</small>
+              <Variable />
+              <b>{n}</b>
+              <small>({c})</small>
             </button>
           ))}
         </div>
       )}
       {value && <Syntax value={value} />}
+      {label === "Giá trị" && !disabled && (
+        <details className="pa-formulas">
+          <summary>Kéo thả tham số</summary>
+          <input
+            aria-label="Tìm tham số"
+            placeholder="Tìm tên hoặc mã"
+            value={needle}
+            onChange={(e) => search(e.target.value)}
+          />
+          <small>Chọn hoặc kéo mã vào công thức để chèn tại con trỏ.</small>
+          <div className="pa-choices">
+            {parameters.map((x) => (
+              <button
+                type="button"
+                key={x.code}
+                title={x.name}
+                draggable
+                onDragStart={(e) =>
+                  e.dataTransfer.setData("application/x-pay-code", x.code)
+                }
+                onClick={() => insert(x.code, true)}
+              >
+                {x.code}
+              </button>
+            ))}
+            {!parameters.length && <span>Không tìm thấy tham số</span>}
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}
+function Choices<T extends string>({
+  label,
+  value,
+  list,
+  set,
+}: {
+  label: string;
+  value: T;
+  list: readonly T[];
+  set: (x: T) => void;
+}) {
+  return (
+    <div className="pc12-choices" role="radiogroup" aria-label={label}>
+      <b>{label}</b>
+      <div className="p-row">
+        {list.map((x) => (
+          <label key={x} className="p-check">
+            <input
+              type="radio"
+              name={label}
+              checked={x === value}
+              onChange={() => set(x)}
+            />
+            {x === "Khi khác 0" ? "Chỉ hiển thị nếu giá trị khác 0" : x}
+          </label>
+        ))}
+      </div>
     </div>
   );
 }
@@ -236,6 +345,11 @@ function Simulation({ r, items }: { r: Item; items: Item[] }) {
           ? "Nhập các số cách nhau bằng dấu chấm phẩy cho phạm vi đã chọn."
           : "Thử với giá trị đầu vào của từng mã. Nhập 0,1 cho tỷ lệ 10%."}
       </p>
+      {!!codes.length && (
+        <div className="pa-flow">
+          <span>{codes.join(", ")}</span> → <b>{r.code || "Thành phần mới"}</b>
+        </div>
+      )}
       {codes.map((k) => (
         <label key={k}>
           {items.find((x) => x.code === k)?.name ?? k}
@@ -294,8 +408,12 @@ export function Editor({
     [discard, ask] = useState(false),
     [problem, report] = useState(""),
     [simulate, toggle] = useState(false);
+  const [quick, unitDialog] = useState(false),
+    [selection, choose] = useState<string[]>(r.units);
+  const [englishHint, hint] = useState("");
   const [submitted, submitAttempt] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
+  const [invalid, identify] = useState("");
   const dirty = JSON.stringify(r) !== JSON.stringify(draft.current);
   useEffect(() => {
     if (!dirty) return;
@@ -318,11 +436,15 @@ export function Editor({
   const used = draft.original ? usages(items, draft.original.code) : [];
   const update = (patch: Partial<Item>) => {
     report("");
+    identify("");
     set({ ...r, ...patch });
   };
   const fx = (key: "cap" | "formula" | "taxable" | "exempt", label: string) => (
-    <Formula
+    <FormulaEditor
       label={label}
+      disabled={
+        key === "taxable" ? !!r.exempt : key === "exempt" ? !!r.taxable : false
+      }
       value={r[key]}
       items={items}
       set={(s) => update({ [key]: s })}
@@ -351,28 +473,43 @@ export function Editor({
       );
     } catch (e) {
       report((e as Error).message);
-      scroll.current?.scrollIntoView({ block: "start" });
+      const reason = (e as Error).message;
+      const field = !r.name.trim()
+        ? "name"
+        : !r.units.length
+          ? "unit"
+          : !r.code.trim() || /^Mã |^Không thể đổi mã/.test(reason)
+            ? "code"
+            : "formula";
+      identify(field);
+      requestAnimationFrame(() => {
+        const root = scroll.current;
+        const target = root?.querySelector<HTMLElement>(
+          field === "formula"
+            ? '[aria-label="Giá trị"], .p-fx input:not(:disabled), [aria-invalid=true]'
+            : '[data-pay-field="' + field + '"]',
+        );
+        const focus = target ?? root;
+        focus?.scrollIntoView({ block: target ? "center" : "start" });
+        target?.focus({ preventScroll: true });
+      });
     }
   }
   const feedback = (problem || error) && <p role="alert">{problem || error}</p>;
   if (draft.readOnly)
     return (
       <Panel
-        side
+        wide
         title={r.name}
         close={back}
-        footer={
+        heading={
           <>
-            <button onClick={close}>Quay lại</button>
+            <button className="p-icon" aria-label="Quay lại" onClick={back}>
+              <ArrowLeft />
+            </button>
+            <h2>{r.name}</h2>
             {editable && (
               <>
-                <button className="p-remove" onClick={remove}>
-                  Xóa
-                </button>
-                <button onClick={() => switchTo(duplicate(r))}>
-                  <Copy />
-                  Nhân bản
-                </button>
                 <button
                   className="p-primary"
                   onClick={() => switchTo({ ...draft, readOnly: false })}
@@ -380,45 +517,131 @@ export function Editor({
                   <PenLine />
                   Sửa
                 </button>
+                <details className="p-extra">
+                  <summary aria-label="Chức năng khác" title="Chức năng khác">
+                    <Ellipsis />
+                  </summary>
+                  <div className="p-fly">
+                    <button onClick={() => switchTo(duplicate(r))}>
+                      <Copy />
+                      Nhân bản
+                    </button>
+                    <button className="p-remove" onClick={remove}>
+                      Xóa
+                    </button>
+                  </div>
+                </details>
               </>
             )}
           </>
         }
       >
-        <div className="p-row">
-          <span className="p-tag">{r.origin}</span>
-          <span className="p-tag">{r.status}</span>
+        <div className="pc12-detail">
+          <div className="p-row">
+            <span className="p-tag">{r.origin}</span>
+            <span className="p-tag">{r.status}</span>
+          </div>
+          <button className="p-try" onClick={() => toggle(!simulate)}>
+            <Calculator />
+            {simulate ? "Đóng tính thử" : "Tính thử với số mẫu"}
+            <ArrowRight />
+          </button>
+          {simulate && <Simulation r={r} items={items} />}
+          <dl>
+            {keys.map((k) => (
+              <div className="p-pair" key={k}>
+                <dt>{headings[k]}</dt>
+                <dd>
+                  {k === "formula" ? (
+                    <Syntax value={expression(r) || "Nhập theo kỳ"} />
+                  ) : (
+                    cell(r, k) || "_"
+                  )}
+                  {k === "units" && editable && (
+                    <button
+                      className="p-icon"
+                      aria-label="Sửa nhanh đơn vị"
+                      onClick={() => {
+                        choose(r.units);
+                        unitDialog(true);
+                      }}
+                    >
+                      <PenLine />
+                    </button>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {!other && (
+            <p>
+              Cho phép giá trị tính vượt quá định mức ·{" "}
+              {r.exceed ? "Có" : "Không"}
+            </p>
+          )}
+          {partial && (
+            <p>
+              Phần {r.taxable ? "chịu thuế" : "miễn thuế"}{" "}
+              <Syntax value={r.taxable || r.exempt} />
+            </p>
+          )}
+          <h3>Đang sử dụng</h3>
+          <p>
+            {used.join(", ") || "Chưa có công thức hay phiếu mẫu tham chiếu."}
+          </p>
         </div>
-        <button className="p-try" onClick={() => toggle(!simulate)}>
-          <Calculator />
-          {simulate ? "Đóng tính thử" : "Tính thử với số mẫu"}
-          <ArrowRight />
-        </button>
-        {simulate && <Simulation r={r} items={items} />}
-        <dl>
-          {keys.map((k) => (
-            <div className="p-pair" key={k}>
-              <dt>{headings[k]}</dt>
-              <dd>
-                {k === "formula" ? (
-                  <Syntax value={expression(r) || "Nhập theo kỳ"} />
-                ) : (
-                  cell(r, k) || "—"
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <h3>Đang sử dụng</h3>
-        <p>
-          {used.join(", ") || "Chưa có công thức hay phiếu mẫu tham chiếu."}
-        </p>
+        {quick && (
+          <Panel
+            compact
+            title="Sửa nhanh đơn vị"
+            close={() => {
+              if (!busy) unitDialog(false);
+            }}
+            footer={
+              <>
+                {feedback}
+                <button disabled={busy} onClick={() => unitDialog(false)}>
+                  Hủy bỏ
+                </button>
+                <button
+                  className="p-primary"
+                  disabled={busy || !selection.length}
+                  onClick={() =>
+                    save(
+                      {
+                        action: "save",
+                        previous: r.code,
+                        item: {
+                          ...r,
+                          units: units.filter((u) => selection.includes(u)),
+                        },
+                      },
+                      false,
+                    )
+                  }
+                >
+                  Lưu
+                </button>
+              </>
+            }
+          >
+            <UnitTree value={selection} change={choose} />
+          </Panel>
+        )}
       </Panel>
     );
   return (
     <Panel
       wide
       title={draft.original ? "Sửa thành phần" : "Thêm thành phần"}
+      heading={
+        <>
+          <button className="p-icon" aria-label="Quay lại" onClick={back}>
+            <ArrowLeft />
+          </button>
+          <h2>{draft.original ? "Sửa thành phần" : "Thêm thành phần"}</h2>
+        </>
+      }
       close={back}
       footer={
         <>
@@ -427,7 +650,11 @@ export function Editor({
             Hủy bỏ
           </button>
           {!draft.original && (
-            <button disabled={busy} onClick={() => submit(true)}>
+            <button
+              className="pc12-outline"
+              disabled={busy}
+              onClick={() => submit(true)}
+            >
               <Plus />
               Lưu và thêm
             </button>
@@ -443,9 +670,9 @@ export function Editor({
         </>
       }
     >
-      <div className="p-editor" ref={scroll}>
+      <div className="p-editor" data-error-field={invalid} ref={scroll}>
         <div className="p-row">
-          <span className="p-tag">Nguồn tạo · {r.origin}</span>
+          <span className="p-tag">{r.origin}</span>
           <small>* Bắt buộc</small>
         </div>
         <h3>Thông tin thành phần</h3>
@@ -453,6 +680,7 @@ export function Editor({
           <label>
             Tên thành phần *
             <input
+              data-pay-field="name"
               aria-invalid={submitted && !r.name.trim()}
               data-first
               maxLength={180}
@@ -470,9 +698,70 @@ export function Editor({
             )}
           </label>
           <label>
+            Tên tiếng Anh
+            <span className="pc12-language">
+              <input
+                aria-label="Tên tiếng Anh"
+                maxLength={180}
+                value={r.english}
+                onChange={(e) => {
+                  update({ english: e.target.value });
+                  hint("");
+                }}
+              />
+              {draft.original && (
+                <button
+                  type="button"
+                  className="p-icon"
+                  title="Tra tên tiếng Anh trong từ điển trên máy"
+                  aria-label="Gợi ý tiếng Anh"
+                  onClick={() => {
+                    const words: Record<string, string> = {
+                      bhxh: "Social insurance",
+                      bhyt: "Health insurance",
+                      bhtn: "Unemployment insurance",
+                      "cong doan phi": "Union dues",
+                      "luong co ban": "Basic salary",
+                      "tong thu nhap": "Total income",
+                      "tong khau tru": "Total deductions",
+                      "thuc linh": "Net pay",
+                      "tam ung": "Advance",
+                      "ho ten": "Full name",
+                      "luong ky nay": "Current salary",
+                      "phu cap": "Allowance",
+                      "tien thuong": "Bonus",
+                    };
+                    hint(
+                      words[fold(r.name)] ??
+                        "Chưa có trong từ điển. Vui lòng nhập tên tiếng Anh.",
+                    );
+                  }}
+                >
+                  <Languages />
+                </button>
+              )}
+            </span>
+            {englishHint && (
+              <small role="status">
+                {englishHint}{" "}
+                {!englishHint.startsWith("Chưa") && (
+                  <button
+                    onClick={() => {
+                      update({ english: englishHint });
+                      hint("");
+                    }}
+                  >
+                    Dùng gợi ý
+                  </button>
+                )}
+              </small>
+            )}
+          </label>
+          <label>
             Mã thành phần *
             <input
-              aria-invalid={submitted && !r.code.trim()}
+              data-pay-field="code"
+              aria-invalid={(submitted && !r.code.trim()) || invalid === "code"}
               maxLength={100}
               disabled={locked}
               value={r.code}
@@ -480,31 +769,20 @@ export function Editor({
                 manualCode(true);
                 update({ code: e.target.value.toUpperCase() });
               }}
-              placeholder="Mã viết liền"
+              placeholder="Nhập mã viết liền"
             />
             {submitted && !r.code.trim() && (
               <small className="p-validation">Không được để trống</small>
             )}
           </label>
-          <label>
-            Tên tiếng Anh
-            <input
-              maxLength={180}
-              value={r.english}
-              onChange={(e) => update({ english: e.target.value })}
-            />
-          </label>
-          <Selector
-            label="Loại thành phần *"
-            value={r.type}
-            list={types}
-            locked={locked}
-            set={(type) => update({ type })}
-          />
         </div>
         <details className="p-unit">
-          <summary aria-invalid={submitted && !r.units.length}>
-            Đơn vị áp dụng * · {r.units.join(", ") || "Chọn đơn vị"}{" "}
+          <summary
+            data-pay-field="unit"
+            aria-invalid={submitted && !r.units.length}
+          >
+            Đơn vị áp dụng *{" "}
+            <span>{r.units.length ? "Thay đổi đơn vị" : "Chọn đơn vị"}</span>
             <ChevronDown />
           </summary>
           <UnitTree
@@ -515,7 +793,7 @@ export function Editor({
           />
         </details>
         {submitted && !r.units.length && (
-          <small className="p-validation">Chọn đơn vị áp dụng</small>
+          <small className="p-validation">Không được để trống</small>
         )}
         {r.units.length > 0 && (
           <div className="p-row p-unit-tags">
@@ -532,6 +810,14 @@ export function Editor({
             ))}
           </div>
         )}
+        <Selector
+          label="Loại thành phần *"
+          value={r.type}
+          list={types}
+          locked={locked}
+          set={(type) => update({ type })}
+        />
+
         <h3>Cách tính</h3>
         <div className="p-fields">
           <Selector
@@ -551,23 +837,9 @@ export function Editor({
               })
             }
           />
-          <Selector
-            label="Kiểu giá trị"
-            value={r.kind}
-            list={kinds}
-            locked={!other}
-            set={(kind) =>
-              update({
-                kind,
-                ...(["Ngày", "Chữ"].includes(kind)
-                  ? { mode: "Công thức", target: "" }
-                  : {}),
-              })
-            }
-          />
         </div>
         {income ? (
-          <Selector
+          <Choices
             label="Tùy chọn thuế"
             value={r.tax}
             list={taxes}
@@ -596,35 +868,68 @@ export function Editor({
                 checked={r.exceed}
                 onChange={(e) => update({ exceed: e.target.checked })}
               />
-              Cho phép giá trị tính vượt quá định mức
+              Cho phép giá trị tính vượt quá định mức <Info />
             </label>
           </>
         )}
-        <div className="p-buttons">
-          {(["Công thức", "Cộng tổng", "Mặc định"] as const).map((m) =>
-            (m === "Mặc định" && !locked) ||
-            (m === "Cộng tổng" && ["Chữ", "Ngày"].includes(r.kind)) ? null : (
-              <button
-                key={m}
-                aria-pressed={r.mode === m}
-                onClick={() =>
-                  update({
-                    mode: m,
-                    formula:
-                      m === "Mặc định"
-                        ? (library.find((i) => i.code === r.code)?.formula ??
-                          "")
-                        : m === "Cộng tổng"
-                          ? ""
-                          : r.formula,
-                    target: "",
-                  })
-                }
-              >
-                {m}
-              </button>
-            ),
-          )}
+        <Selector
+          label="Kiểu giá trị"
+          value={r.kind}
+          list={kinds}
+          locked={!other}
+          set={(kind) =>
+            update({
+              kind,
+              ...(["Ngày", "Chữ"].includes(kind)
+                ? { mode: "Công thức", target: "" }
+                : {}),
+            })
+          }
+        />
+
+        <div
+          className="pc12-choices"
+          role="radiogroup"
+          aria-label="Cách xác định giá trị"
+        >
+          <b>Cách xác định giá trị</b>
+          <div>
+            {(["Cộng tổng", "Công thức", "Mặc định"] as const).map((m) =>
+              (m === "Mặc định" && !locked) ||
+              (m === "Cộng tổng" && ["Chữ", "Ngày"].includes(r.kind)) ? null : (
+                <label key={m} className="p-check">
+                  <input
+                    type="radio"
+                    name="formula-mode"
+                    checked={r.mode === m}
+                    onChange={() =>
+                      update({
+                        mode: m,
+                        formula:
+                          m === "Mặc định"
+                            ? (library.find((i) => i.code === r.code)
+                                ?.formula ?? "")
+                            : m === "Cộng tổng" || r.mode === "Mặc định"
+                              ? ""
+                              : r.formula,
+                        target: "",
+                      })
+                    }
+                  />
+                  {m === "Cộng tổng"
+                    ? "Tự động cộng tổng giá trị của các nhân viên"
+                    : m === "Công thức"
+                      ? "Tính theo công thức tự đặt"
+                      : "Theo công thức mặc định của chương trình"}
+                  {m === "Mặc định" && (
+                    <span title="Dùng lại công thức gốc trong danh mục hệ thống.">
+                      <Info />
+                    </span>
+                  )}
+                </label>
+              ),
+            )}
+          </div>
         </div>
         {r.mode === "Công thức" ? (
           <>
@@ -639,7 +944,7 @@ export function Editor({
             <Info /> Theo công thức mặc định · {r.formula || "Dữ liệu nguồn"}
           </p>
         ) : (
-          <div className="p-fields">
+          <div className="p-fields pc12-aggregate">
             <Selector
               label="Phạm vi cộng"
               list={scopes}
@@ -652,7 +957,7 @@ export function Editor({
                 value={r.target}
                 onChange={(e) => update({ target: e.target.value })}
               >
-                <option value="">Chọn thành phần</option>
+                <option value="">Chọn thành phần lương để cộng giá trị</option>
                 {items
                   .filter(
                     (i) =>
@@ -667,11 +972,22 @@ export function Editor({
                   ))}
               </select>
             </label>
+            <small title="Phạm vi cộng" className="pc12-scope">
+              <Info />{" "}
+              {r.scope === scopes[0]
+                ? "Nhân viên cùng đơn vị với người được tính."
+                : r.scope === scopes[1]
+                  ? "Nhân viên thuộc quyền quản lý."
+                  : "Các đơn vị trong cơ cấu tổ chức."}
+            </small>
           </div>
         )}
         {partial && (
           <>
-            <p>Nhập một phần. Phần còn lại sẽ tính từ tổng giá trị.</p>
+            <p>
+              <b>Trong đó:</b> Nhập một phần. Phần còn lại sẽ tính từ tổng giá
+              trị.
+            </p>
             <div className="p-fields">
               {fx("taxable", "Phần chịu thuế")}
               {fx("exempt", "Phần miễn thuế")}
@@ -683,12 +999,6 @@ export function Editor({
           {simulate ? "Đóng tính thử" : "Tính thử công thức"} <ArrowRight />
         </button>
         {simulate && <Simulation r={r} items={items} />}
-        <Selector
-          label="Hiển thị trên phiếu lương"
-          value={r.visible}
-          list={visibility}
-          set={(visible) => update({ visible })}
-        />
         <label>
           Mô tả
           <textarea
@@ -697,6 +1007,16 @@ export function Editor({
             onChange={(e) => update({ note: e.target.value })}
           />
         </label>
+        <Choices
+          label="Hiển thị trên phiếu lương"
+          value={r.visible}
+          list={visibility}
+          set={(visible) => update({ visible })}
+        />
+        <div className="p-pair">
+          <b>Nguồn tạo</b>
+          <span>{r.origin}</span>
+        </div>
         {used.length > 0 && <p>Ảnh hưởng tới {used.join(", ")}</p>}
       </div>
       {discard && (

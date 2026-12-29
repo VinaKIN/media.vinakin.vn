@@ -3,6 +3,10 @@ import type { Seat, Snapshot, Command } from "../operations";
 
 import { localReview } from "../browser";
 const messages: Record<string, string> = {
+  TIME_CLASH: "Khung giờ đã được sử dụng. Hãy chọn giờ khác.",
+  NO_SHARE: "Cần đủ địa bàn, đồng ý trên Form và xác nhận khi gọi.",
+  NO_DEALER: "Đã hết đại lý thử trong khu vực. Báo QLKD để phân công.",
+  MISSING: "Vui lòng bổ sung thông tin trước khi giao lại.",
   NO_CONSENT: "Nhóm chưa có liên hệ đồng ý nhận tin qua kênh này.",
   STORAGE:
     "Không lưu được trên trình duyệt này. Kiểm tra dung lượng và quyền lưu dữ liệu trang web.",

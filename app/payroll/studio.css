@@ -1,0 +1,904 @@
+/* Tiền lương · phạm vi chỉ trong bản duyệt danh mục */
+@keyframes pa-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes pa-right {
+  from {
+    opacity: 0.35;
+    transform: translateX(65px);
+  }
+}
+@keyframes pa-ok {
+  from {
+    opacity: 0;
+    transform: scale(0.72) rotate(-18deg);
+  }
+}
+@keyframes pa-saved {
+  0%,
+  58% {
+    background: var(--shade);
+    box-shadow:
+      inset 0 1px var(--brand),
+      inset 0 -1px var(--brand);
+  }
+}
+@keyframes pa-load {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes pa-field {
+  from {
+    opacity: 0.25;
+    transform: translateY(-5px);
+    clip-path: inset(0 0 75%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.pay12 .p-work {
+  animation: pa-in 0.2s ease-out;
+}
+.pay12 .pay12-nav {
+  isolation: isolate;
+}
+@media (min-width: 961px) and (min-height: 546px) {
+  .pay12 .pay12-nav {
+    position: relative;
+  }
+}
+.pay12 .pay12-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 6px;
+  background: var(--brand);
+  height: 20px;
+  width: 3px;
+  border-radius: 6px;
+  opacity: 0;
+  transform: translateY(var(--pa-y, 0));
+  transition:
+    transform 0.19s,
+    opacity 0.16s;
+  pointer-events: none;
+}
+.pay12 .pay12-nav:is(:hover, :focus-within)::before {
+  opacity: 1;
+}
+.pay12 .pc .p-tools {
+  gap: 6px;
+}
+.pay12 .pc .p-tools .pa-launch {
+  background: var(--shade);
+  color: var(--em);
+  font-weight: 650;
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--paper));
+}
+.pay12 .pc .p-tools .pa-launch:hover {
+  background: var(--em);
+  color: var(--paper);
+}
+.pay12 .p-stats button {
+  transition:
+    box-shadow 0.16s,
+    transform 0.16s;
+}
+.pay12 .p-stats button:not(:disabled):hover {
+  box-shadow: 0 3px 12px #20385b0d;
+  transform: translateY(-1px);
+}
+.pay12 .pc tr:is(:hover, :focus-within) .p-quick {
+  animation: pa-in 0.16s ease-out;
+}
+.pay12 .pc .p-grid td {
+  transition: background-color 0.14s;
+}
+.pay12 .pc .p-grid tr.pa-saved td,
+.pay12 .pc article.pa-saved {
+  animation: pa-saved 2.2s ease-out;
+}
+.pay12 .pc .p-grid [draggable="true"],
+.pay12 .pa-choices [draggable="true"],
+.pay12 .pa-pin {
+  cursor: grab;
+}
+.pay12 .pc [draggable="true"]:active {
+  cursor: grabbing;
+  box-shadow: 0 3px 12px #12274f29;
+  transform: translateY(-2px);
+}
+.pay12 .pc [data-drop="true"],
+.pay12 .pc .pa-drop.is-over {
+  box-shadow: inset 3px 0 var(--brand);
+  background: var(--shade);
+}
+.pay12 .pc .p-toast {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.pay12 .pc .p-toast svg {
+  animation: pa-ok 0.24s ease-out;
+}
+.pay12 .pc .p-editor :is(.p-fx, .p-check, .p-sim, .p-row),
+.pay12 .pc .pa-formulas[open] > *:not(summary) {
+  animation: pa-field 0.18s ease-out;
+}
+.pay12 .pc :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 18%, transparent);
+}
+.pay12 .pa-loading {
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--muted);
+}
+.pay12 .pa-loading:before,
+.pay12 .pa-loading:after {
+  display: block;
+  content: "";
+  height: 68px;
+  margin: 14px 0;
+  background: linear-gradient(
+      110deg,
+      var(--mist) 38%,
+      var(--line),
+      var(--mist) 60%
+    )
+    0 0/200% 100%;
+  animation: pa-load 1.8s linear infinite;
+  border-radius: 9px;
+}
+.pay12 .pa-loading:after {
+  height: 35vh;
+  mask: repeating-linear-gradient(0deg, black 0 28px, transparent 28px 38px);
+}
+.pay12 dialog.modal73.wide:has(.pc12-detail) {
+  width: min(745px, 100vw);
+  margin-left: auto;
+  animation: pa-right 0.22s ease-out;
+}
+.pay12 dialog:has(.pc12-detail) > :is(.p-head, .p-scroll, .p-foot) {
+  padding-inline: clamp(12px, 2vw, 24px);
+}
+.pay12 .pc[data-dense="true"] .p-grid :is(td, th) {
+  height: 30px;
+  font-size: 12px;
+}
+.pay12 .pc[data-dense="true"] .p-grid td button {
+  min-height: 25px;
+  padding-block: 2px;
+}
+.pay12 .pa-shortcuts,
+.pay12 .pa-tabs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.pay12 .pa-shortcuts {
+  margin: -4px 0 12px;
+}
+.pay12 .pc .pa-shortcuts button {
+  white-space: nowrap;
+  min-height: 29px;
+  font-size: 12px;
+  max-width: 275px;
+  overflow: hidden;
+  justify-content: start;
+  flex-shrink: 0;
+}
+.pay12 .pa-shortcuts svg {
+  width: 14px;
+  height: 14px;
+  color: var(--em);
+}
+.pay12 .pa-shortcuts .lucide-star {
+  color: #b98732;
+  fill: #e8c97955;
+}
+.pay12 .pc .pa-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+  min-width: 0;
+}
+.pay12 .pc .pa-stack :is(h3, p),
+.pay12 .pa-heading h2 {
+  margin: 0;
+}
+.pay12 .pc .pa-stack p {
+  line-height: 1.55;
+  color: var(--muted);
+}
+.pay12 .pa-stack :is(select, input) {
+  max-width: 100%;
+}
+.pay12
+  .pa-stack
+  :is(
+    h3,
+    .pa-between,
+    .pa-choices,
+    .pa-flow,
+    .pa-channels,
+    .pa-ask,
+    .pa-pin,
+    .pa-file
+  ),
+.pay12 .pa-choices,
+.pay12 .pa-flow,
+.pay12 .pa-between,
+.pay12 .pa-caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pay12 .pa-stack h3 {
+  font-size: 15px;
+}
+.pay12 .pa-between {
+  justify-content: space-between;
+}
+.pay12 .pa-ask,
+.pay12 .pa-pin {
+  flex-wrap: nowrap;
+}
+.pay12 .pa-ask input,
+.pay12 .pa-pin span {
+  flex: 1;
+  min-width: 0;
+}
+.pay12 .pa-pin {
+  border-radius: 9px;
+  padding: 6px 8px;
+  background: var(--mist);
+}
+.pay12 .pa-pin span {
+  overflow-wrap: anywhere;
+}
+.pay12 .pa-pin svg,
+.pay12 .pa-choices svg {
+  color: var(--em);
+  width: 15px;
+}
+.pay12 .pc .pa-formulas {
+  margin-top: 6px;
+}
+.pay12 .pc .pa-formulas summary {
+  color: var(--em);
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.pay12 .pc .pa-formulas input {
+  display: block;
+  margin: 6px 0;
+}
+.pay12 .pc .pa-choices button,
+.pay12 .pc .pa-overrides button {
+  font-size: 12px;
+  min-height: 29px;
+}
+.pay12 .pa-panel,
+.pay12 .pa-reveal,
+.pay12 .pa-detail,
+.pay12 .pa-version {
+  border-radius: 10px;
+  padding: 14px;
+  background: var(--mist);
+  overflow-wrap: anywhere;
+}
+.pay12 .pc .pa-version summary,
+.pay12 .pc .pa-trace summary {
+  width: 100%;
+  justify-content: space-between;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  min-height: 35px;
+  gap: 8px;
+}
+.pay12 .pa-version summary span {
+  flex: 1;
+}
+.pay12 .pa-version summary small {
+  white-space: nowrap;
+}
+.pay12 .pa-compare {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 16px 1.4fr;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.pay12 .pa-compare strong {
+  color: var(--em);
+}
+.pay12 .pa-compare span {
+  color: var(--muted);
+}
+.pay12 .pc .pa-drop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 12px;
+  border: 1px dashed var(--brand);
+  background: var(--mist);
+  color: var(--em);
+  border-radius: 12px;
+}
+.pay12 .pc .pa-drop input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.pay12 .pa-drop:focus-within {
+  outline: 2px solid var(--em);
+}
+.pay12 .pa-map,
+.pay12 .pa-daily {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(195px, 100%), 1fr));
+  gap: 10px;
+  margin-block: 10px;
+}
+.pay12 .pa-map label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.pay12 .pa-grid-scroll {
+  overflow: auto;
+  max-height: 36dvh;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.pay12 .pc .pa-grid-scroll table {
+  width: max-content;
+  min-width: 100%;
+  table-layout: auto;
+}
+.pay12 .pc .pa-grid-scroll table :is(th, td) {
+  padding: 4px 7px;
+  height: auto;
+  max-width: 280px;
+  white-space: normal;
+}
+.pay12 .pc .pa-grid-scroll table input {
+  width: 145px;
+  padding: 2px 5px;
+}
+.pay12 .pc .pa-grid-scroll tr[data-bad="true"] td {
+  background: color-mix(in srgb, var(--red) 6%, var(--paper));
+  color: var(--red);
+}
+.pay12 .pc .pa-grid-scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--mist);
+}
+.pay12 .pc .pa-file input {
+  width: 225px;
+  max-width: 100%;
+}
+.pay12 dialog.modal73.wide:has(> .p-scroll > .pa-impact) {
+  width: min(940px, 96vw);
+  height: min(835px, 93dvh);
+  max-height: 93dvh;
+  border-radius: 16px;
+}
+.pay12 dialog:has(> .p-scroll > .pa-impact) > .p-scroll {
+  padding: 18px 23px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.pay12 .pa-impact {
+  font-variant-numeric: tabular-nums;
+}
+.pay12 .pa-brand,
+.pay12 .pa-locked {
+  display: grid;
+  place-items: center;
+}
+.pay12 .pa-brand {
+  width: 43px;
+  height: 43px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--shade);
+  color: var(--em);
+}
+.pay12 .pa-brand svg {
+  width: 23px;
+  height: 23px;
+}
+.pay12 .pa-heading {
+  flex: 1;
+  min-width: 0;
+}
+.pay12 .pc .pa-heading h2 {
+  font-size: 19px;
+  line-height: 1.35;
+}
+.pay12 .pc .pa-caption {
+  margin-right: auto;
+}
+.pay12 .pc :is(.pa-caption, .pa-heading small, .pa-impact small) {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--muted);
+}
+.pay12 .pc .pa-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: linear-gradient(
+    115deg,
+    var(--shade),
+    color-mix(in srgb, var(--shade) 25%, var(--paper))
+  );
+  border: 1px solid color-mix(in srgb, var(--brand) 24%, var(--paper));
+  border-radius: 14px;
+  gap: 24px;
+  padding: 16px 22px;
+}
+.pay12 .pa-slider {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.pay12 .pa-slider label {
+  font-weight: 650;
+}
+.pay12 .pa-slider strong {
+  font-size: 21px;
+  color: var(--em);
+}
+.pay12 .pc .pa-slider select {
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  min-height: 29px;
+}
+.pay12 .pc .pa-slider input[type="range"] {
+  width: 100%;
+  height: 22px;
+  min-height: 22px;
+  cursor: pointer;
+  padding: 0;
+  accent-color: var(--brand);
+  margin: 3px 0 0;
+  background: transparent;
+  border: none;
+}
+.pay12 .pa-total {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  border-left: 1px solid color-mix(in srgb, var(--brand) 23%, var(--paper));
+  padding-left: 24px;
+}
+.pay12 .pa-num {
+  font-size: clamp(23px, 2.4vw, 30px);
+  line-height: 1.25;
+  letter-spacing: -0.6px;
+  font-weight: 730;
+  animation: pa-in 0.15s ease-out;
+}
+.pay12 .pa-ok,
+.pay12 .pc .pa-trace .pa-ok {
+  color: var(--em);
+}
+.pay12 .pc .pa-note,
+.pay12 .pc .pa-trace .pa-note {
+  color: #925009;
+}
+.pay12:not(.light) .pc .pa-note,
+.pay12:not(.light) .pc .pa-trace .pa-note {
+  color: #ffd58b;
+}
+.pay12 .pc .pa-overrides {
+  margin-top: 9px;
+}
+.pay12 .pa-tabs {
+  gap: 16px;
+  margin: 13px 0 16px;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+.pay12 .pc .pa-tabs button,
+.pay12 .pc .pa-tabs button:not(:disabled):hover,
+.pay12 .pc .pa-tabs button[aria-pressed="true"] {
+  border-radius: 0;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 11px 3px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+.pay12 .pc .pa-tabs button[aria-pressed="true"] {
+  color: var(--em);
+  border-bottom-color: var(--brand);
+}
+.pay12 .pa-tabs b {
+  font-size: 11px;
+  border-radius: 12px;
+  padding: 1px 6px;
+  background: #f6e5c7;
+  color: #7c4b0a;
+}
+.pay12 .pa-view,
+.pay12 .pa-reveal,
+.pay12 .pa-detail {
+  animation: pa-in 0.18s ease-out;
+}
+.pay12 .pa-list {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  overflow: clip;
+}
+.pay12 .pc .pa-line {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.3fr) 1.25fr 1fr 1fr 18px;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 0;
+  text-align: right;
+  font-weight: 520;
+  align-items: center;
+}
+.pay12 .pc .pa-th {
+  background: var(--mist);
+  font-size: 12px;
+  color: var(--muted);
+}
+.pay12 .pa-line span:first-child {
+  text-align: left;
+}
+.pay12 .pa-line small {
+  display: block;
+}
+.pay12 .pc .pa-line[aria-expanded="true"] {
+  background: var(--shade);
+}
+.pay12 .pa-line svg,
+.pay12 .pa-trace svg {
+  transition: transform 0.18s;
+}
+.pay12 .pa-line[aria-expanded="true"] svg,
+.pay12 .pa-trace details[open] > summary svg {
+  transform: rotate(90deg);
+}
+.pay12 .pa-block + .pa-block {
+  border-top: 1px solid var(--line);
+}
+.pay12 .pa-reveal {
+  border-radius: 0;
+  padding: 12px 16px;
+}
+.pay12 .pa-trace {
+  gap: 5px;
+}
+.pay12 .pa-trace details {
+  background: var(--paper);
+  border-radius: 7px;
+  border: 1px solid var(--line);
+}
+.pay12 .pc .pa-trace summary:hover {
+  background: var(--shade);
+}
+.pay12 .pa-trace summary span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.pay12 .pa-trace summary strong {
+  min-width: 110px;
+  text-align: right;
+}
+.pay12 .pa-reveal .pa-between:last-child {
+  margin-top: 10px;
+}
+.pay12 .pa-detail {
+  margin: 0 9px 9px;
+}
+.pay12 .pa-channels span,
+.pay12 .pa-flow span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  background: var(--shade);
+  color: var(--em);
+  border-radius: 7px;
+  padding: 6px 9px;
+}
+.pay12 .pa-flow span {
+  background: var(--mist);
+  color: var(--ink);
+}
+.pay12 .pa-flow {
+  color: var(--muted);
+  font-size: 12px;
+}
+.pay12 .pc button.pa-alert {
+  justify-content: flex-start;
+  text-align: left;
+  padding: 13px;
+}
+.pay12 .pa-alert svg:first-child {
+  color: #b9802b;
+}
+.pay12 .pa-alert svg:last-child {
+  margin-left: auto;
+}
+.pay12 .pa-locked {
+  padding: 30px 12px;
+  gap: 12px;
+  background: var(--mist);
+  min-height: 180px;
+  border-radius: 12px;
+}
+.pay12 .pa-locked > svg {
+  width: 32px;
+  height: 32px;
+  color: var(--em);
+}
+.pay12 .pa-impact .rk-statement {
+  max-height: 49dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.pay12 .pc .rk-statement table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+}
+.pay12 .pc .rk-statement table :is(th, td) {
+  height: auto;
+  overflow: visible;
+  white-space: normal;
+  text-align: left;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.pay12 .pc .rk-statement th {
+  position: sticky;
+  top: 0;
+  background: var(--mist);
+  z-index: 1;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.pay12 .pc .rk-statement table :is(td, th):last-child {
+  width: 32%;
+  text-align: right;
+}
+.pay12 .pc .rk-statement table td:last-child {
+  color: var(--em);
+  font-weight: 600;
+}
+.pay12 .pc .rk-statement table button {
+  display: grid;
+  gap: 3px;
+  justify-content: start;
+  text-align: left;
+  white-space: normal;
+  height: auto;
+  border: 0;
+  padding: 0;
+  width: 100%;
+  background: transparent;
+}
+.pay12 .pc .rk-statement .rk-takehome td {
+  background: var(--shade);
+}
+.pay12 .pc .rk-slip-detail {
+  background: var(--mist);
+  padding: 8px;
+  display: grid;
+  gap: 5px;
+}
+.pay12 .pc .rk-slip-detail :is(b, code) {
+  display: block;
+}
+@media (max-width: 1150px) {
+  .pay12 .pc .p-title {
+    gap: 9px;
+  }
+  .pay12 .pc .p-tools {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 700px) {
+  .pay12 dialog.modal73.wide:has(> .p-scroll > .pa-impact) {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .pay12
+    dialog:has(> .p-scroll > .pa-impact)
+    > :is(.p-head, .p-scroll, .p-foot) {
+    padding: 12px;
+  }
+  .pay12 .pc .pa-heading h2 {
+    font-size: 16px;
+  }
+  .pay12 .pc .pa-brand {
+    height: 35px;
+    width: 35px;
+  }
+  .pay12 .pc .pa-hide svg {
+    display: block;
+  }
+  .pay12 .pa-hide span,
+  .pay12 .pc .pa-caption,
+  .pay12 .pc .pa-th {
+    display: none;
+  }
+  .pay12 .pc .pa-summary {
+    grid-template-columns: 1fr;
+    gap: 9px;
+    padding: 11px 14px;
+  }
+  .pay12 .pa-total {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 8px 0 0;
+  }
+  .pay12 .pa-tabs {
+    gap: 12px;
+    margin: 8px 0 12px;
+  }
+  .pay12 .pc button.pa-line {
+    grid-template-columns: 1fr auto 16px;
+    gap: 4px 6px;
+    text-align: left;
+    padding: 10px;
+  }
+  .pay12 .pa-line span:first-child {
+    grid-column: 1/3;
+  }
+  .pay12 .pa-line span:nth-child(2),
+  .pay12 .pa-line span:nth-child(3),
+  .pay12 .pa-line strong {
+    grid-column: 1/-1;
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .pay12 .pa-line span:nth-child(2)::before {
+    content: "Doanh số đủ";
+    color: var(--muted);
+  }
+  .pay12 .pa-line span:nth-child(3)::before {
+    content: "Hoa hồng";
+    color: var(--muted);
+  }
+  .pay12 .pa-line strong::before {
+    content: "Δ thực lĩnh";
+    color: var(--muted);
+  }
+  .pay12 .pa-line svg {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .pay12 .pa-reveal {
+    padding: 9px;
+  }
+  .pay12 .pc .pa-trace summary,
+  .pay12 .pc .pa-version summary {
+    flex-wrap: wrap;
+    gap: 5px;
+    text-align: left;
+  }
+  .pay12 .pa-trace summary span {
+    flex-basis: 100%;
+  }
+  .pay12 .pa-trace summary strong {
+    min-width: auto;
+  }
+  .pay12 .pa-compare {
+    grid-template-columns: 1fr 15px 1fr;
+  }
+  .pay12 .pa-compare b {
+    grid-column: 1/-1;
+  }
+  .pay12 .pa-file input {
+    width: 100%;
+  }
+  .pay12 .pc .rk-statement table :is(th, td) {
+    padding: 6px;
+    font-size: 12px;
+  }
+}
+.pay12:has(.p-work[data-motion="Nhẹ"]) * {
+  animation-duration: 0.085s !important;
+  transition-duration: 0.07s !important;
+  animation-iteration-count: 1 !important;
+}
+.pay12:has(.p-work[data-motion="Tắt"]) *,
+.pay12:has(.p-work[data-motion="Tắt"]) *::before {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pay12 *,
+  .pay12 *::before {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.pay12 .pc .p-editor[data-error-field="formula"] [aria-label="Giá trị"],
+.pay12 .pc .p-unit summary[aria-invalid="true"] {
+  border-color: var(--red);
+  outline: 1px solid var(--red);
+}
+.pay12 .pa-daily {
+  max-height: 275px;
+  overflow: auto;
+}
+.pay12 .pa-daily > div {
+  display: grid;
+  gap: 4px;
+  background: var(--paper);
+  border-radius: 7px;
+  padding: 9px;
+}
+.pay12 .pc .pa-trace .pa-detail summary {
+  justify-content: flex-start;
+  color: var(--em);
+  padding-left: 0;
+}
+.pay12 .pc .pa-stack .pa-slip-live summary {
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+}
+
+@media (max-width: 700px) {
+  .pay12 .pa-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    overflow: visible;
+  }
+  .pay12 .pc .pa-tabs button,
+  .pay12 .pc .pa-tabs button[aria-pressed="true"],
+  .pay12 .pc .pa-tabs button:not(:disabled):hover {
+    font-size: 12px;
+    white-space: normal;
+    padding: 8px 1px;
+  }
+  .pay12 .pc .pa-tabs button[aria-pressed="true"] {
+    background: var(--shade);
+  }
+}

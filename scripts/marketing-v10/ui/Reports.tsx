@@ -11,7 +11,7 @@ import { allocated, metrics } from "../suite";
 import { breakdown, deliveryTime, rate } from "../cadence";
 import { spend, sources } from "../spec";
 import { Drawer } from "./Leads";
-function download(sheets: Sheet[]) {
+export function download(sheets: Sheet[]) {
   const url = URL.createObjectURL(
     new Blob([writeXlsx(sheets)], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

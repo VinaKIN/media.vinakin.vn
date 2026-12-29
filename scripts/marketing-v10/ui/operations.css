@@ -1,0 +1,150 @@
+.mkt .workBench,
+.opLine,
+.opsCheck {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.mkt .workBench {
+  justify-content: flex-end;
+  gap: 4px 18px;
+  font-size: 13px;
+}
+.mkt .workBench > .link {
+  padding: 6px 0;
+  min-height: 32px;
+}
+.opLine > .link,
+.workBench .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.opTools,
+.opBox,
+.opTools form,
+.opTools label:not(.opsCheck),
+.opsDetail[open] {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.opTools {
+  font-size: 14px;
+  line-height: 1.48;
+  padding: 2px 1px 16px;
+}
+.opBox,
+.opsDetail {
+  background: var(--lite);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 15px;
+}
+.opBox summary,
+.opsDetail summary,
+.opTools summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--blue);
+  padding: 5px 0;
+}
+.opTools small {
+  color: var(--sub);
+  font-size: 13px;
+}
+.opTools p,
+.opTools h3 {
+  margin: 0;
+}
+.opTools .opLine > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.opTools :is(input:not([type="checkbox"]), textarea, select) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 9px 10px;
+  font: inherit;
+}
+.opTools .opLine > label,
+.opTools .opLine > select,
+.opTools .opLine > input {
+  flex: 1 1 144px;
+}
+.opTools button.btn,
+.opsDetail button.btn {
+  justify-content: center;
+  white-space: normal;
+  min-height: 38px;
+}
+.opTools .opBox details[open] {
+  display: grid;
+  gap: 9px;
+}
+.opTools .opLine .link {
+  padding: 5px 0;
+}
+.opTools .opLine {
+  justify-content: space-between;
+}
+.opTools .opsCheck,
+.opsCheck {
+  cursor: pointer;
+  font-size: 13px;
+}
+.opTools .opsCheck input,
+.mkt .opsCheck input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  flex: none;
+  accent-color: var(--blue);
+}
+.mkt .opWarn {
+  color: var(--orange);
+}
+.mkt .followStrip,
+.mkt .followStrip.assigned {
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+}
+.mkt .opStats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.mkt .opStats strong {
+  font-size: 23px;
+  color: var(--blue);
+}
+@media (max-width: 640px) {
+  .mkt .workBench {
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .mkt .workBench > .link {
+    min-height: 40px;
+  }
+  .opTools button.btn {
+    min-height: 44px;
+  }
+  .opBox {
+    padding: 12px;
+  }
+  .mkt .followStrip,
+  .mkt .followStrip.assigned {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media print {
+  .mkt .workBench {
+    display: none;
+  }
+}

@@ -1,6 +1,8 @@
+import { advanceEmail } from "../email-hub/engine";
 import { z } from "zod";
 import {
   command,
+  routeLead,
   dispatch,
   time,
   type Review,
@@ -323,6 +325,7 @@ export function advance(db: Review, now: number) {
       b.status = "Đã chạy thử";
       changed = true;
     }
+  if (advanceEmail(db, now, routeLead)) changed = true;
   if (m.workflow.state !== "Đang chạy") return changed;
   for (const j of m.jobs) {
     const t = map.get(j.lead);

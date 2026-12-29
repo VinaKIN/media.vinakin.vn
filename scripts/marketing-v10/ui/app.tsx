@@ -1,8 +1,14 @@
+import { Workbench } from "./Workbench";
+import { Follow } from "./Follow";
+import { alarms } from "../operations";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { PageStudio } from "../../../shared/shell/PageStudio";
 import { MenuLink } from "../../../shared/shell/appearance";
 import { createRoot } from "react-dom/client";
 import {
+  Menu,
+  Bell,
+  Presentation,
   LayoutDashboard,
   Users,
   BriefcaseBusiness,
@@ -11,12 +17,9 @@ import {
   Search,
   Sun,
   Moon,
-  Menu,
   ChevronDown,
   ChevronRight,
   ChevronLeft,
-  Bell,
-  Presentation,
   ArrowRight,
   ArrowUpRight,
   Info,
@@ -67,15 +70,17 @@ import "./intake.css";
 import "./review.css";
 import { tools, areas, icons, isTool, todo, type Ctx } from "./kit";
 import { Suite, Overview, Connectors } from "./Suite";
-import { inboxLink } from "../../../modules/mail/links";
 import "./creative/workbench.css";
 import "./suite.css";
+import "./follow.css";
+import "./operations.css";
 import "../../../shared/ui/marketing-device.css";
 import "../../../shared/ui/phone-nav.css";
 import "./system.css";
 import { themeKey, themeName } from "../../../components/crm/theme";
 declare const LOGO: string;
 declare const MASCOT: string;
+import { EmailHub, SaleTasks } from "../../email-hub/Hub";
 const pages = [
   "Dashboard",
   "Lead Data",
@@ -116,8 +121,10 @@ const anchors: Record<Page, string> = {
   GERTIO: "gertio",
   ROMADIO: "romadio",
 };
-const anchored = () =>
-  pages.find((p) => anchors[p] === location.hash.slice(1)) ?? "Dashboard";
+const anchored = (): Page =>
+  ["#email-groups", "#email-inbox"].includes(location.hash)
+    ? "Email"
+    : pages.find((p) => anchors[p] === location.hash.slice(1)) ?? "Dashboard";
 type Pane =
   "search" | "guide" | "alerts" | "records" | "reset" | "apps" | "more" | "account" | "";
 const navIcons = [
@@ -129,11 +136,13 @@ const navIcons = [
   Radio,
 ];
 const canVisit = (u: Seat, p: Page) =>
-  isTool(p)
-    ? u === "Giám đốc" || u === "Marketing"
-    : pages.indexOf(p) > 2
-      ? canPortal(u)
-      : u !== "Quản trị";
+  u === "Huy"
+    ? p === "Email" || p === "Workflow"
+    : isTool(p)
+      ? u === "Giám đốc" || u === "Marketing"
+      : pages.indexOf(p) > 2
+        ? canPortal(u)
+        : u !== "Quản trị";
 const actorTitle: Record<User, string> = {
   "Giám đốc": "Toàn bộ hồ sơ thử",
   Marketing: "Tiếp nhận và bàn giao",
@@ -172,6 +181,8 @@ function App() {
     [slim, compact] = useState(false),
     [pane, drawer] = useState<Pane>(""),
     [present, show] = useState(false);
+  const [reason, filterAlerts] = useState("");
+  const [salesOnly, limitSales] = useState(false);
   const [selected, pick] = useState<Lead | null>(null),
     [q, query] = useState(""),
     [label, title] = useState(""),
@@ -253,6 +264,11 @@ function App() {
       if (fresh && (cmd.op === "need" || cmd.entries.length === 1)) pick(fresh);
       else if (cmd.op === "add")
         message("Đã nhập " + cmd.entries.length + " Lead");
+    } else if (cmd.op === "return") {
+      close();
+      message("Đã trả về Marketing · Chờ bổ sung");
+    } else if (cmd.op === "follow" || cmd.op === "reply") {
+      message(cmd.nextAt ? "Đã lưu lịch gọi lại" : "Đã lưu kết quả");
     } else if (cmd.op === "round") {
       setScenarios({ GERTIO: "Thành công", ROMADIO: "Thành công" });
       close();
@@ -262,10 +278,15 @@ function App() {
   const tasks = snapshot?.marketing
     ? todo(snapshot.marketing).filter(([, n]) => n)
     : [];
+  const overdue =
+    snapshot?.marketing?.desk?.work.filter(
+      (w) => w.state !== "Hoàn tất" && w.owner === seat,
+    ) ?? [];
   const alerts = issues(s),
     waiting = pending(s, role),
-    due = tickets.filter((r) => r.stage < 6),
+    due = tickets.filter((r) => alarms(r, now).length),
     n =
+      overdue.length +
       alerts.length +
       waiting.length +
       due.length +
@@ -275,6 +296,8 @@ function App() {
   const canSee = access(role, "leads");
   const open = useCallback((p: Pane) => {
     pick(null);
+    filterAlerts("");
+    limitSales(false);
     expand(false);
     query("");
     drawer(p);
@@ -324,7 +347,13 @@ function App() {
     apply({});
     period({});
     if (!canVisit(r, page))
-      go(canPortal(r) ? "Trung tâm kết nối" : "Dashboard");
+      go(
+        r === "Huy"
+          ? "Email"
+          : canPortal(r)
+            ? "Trung tâm kết nối"
+            : "Dashboard",
+      );
     if (id) {
       const row = next.data.find((t) => t.id === id);
       if (row) {
@@ -369,13 +398,29 @@ function App() {
   useEffect(() => {
     if (pane === "search") input.current?.focus();
   }, [pane]);
-  function openMenuItem(p: Page) {
-    if (p === "Email" && canVisit(seat, p)) {
-      window.location.assign(inboxLink("marketing-v10"));
-      return;
+  const navigation = useRef<HTMLElement>(null);
+  const ready = !!snapshot;
+  useEffect(() => {
+    const nav = navigation.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !current || !nav.clientHeight) return;
+    const box = nav.getBoundingClientRect();
+    const item = current.getBoundingClientRect();
+    if (item.top < box.top || item.bottom > box.bottom) {
+      nav.scrollTop += item.top - box.top - (box.height - item.height) / 2;
     }
-    navigate(p);
-  }
+  }, [ready, page, seat, mobile, slim, present]);
+
+  useEffect(() => {
+    if (!mobile) return;
+    const opener = document.querySelector<HTMLElement>(
+      '[aria-controls="marketing-nav"]',
+    );
+    navigation.current
+      ?.querySelector<HTMLElement>('[aria-current="page"]')
+      ?.focus({ preventScroll: true });
+    return () => opener?.focus({ preventScroll: true });
+  }, [mobile]);
 
   const launcher = (
     <button
@@ -405,8 +450,8 @@ function App() {
         key={p}
         aria-label={p}
         aria-current={p === page ? "page" : undefined}
-        title={p === "Email" ? "Mở hộp thư nội bộ" : p}
-        onClick={() => openMenuItem(p)}
+        title={p}
+        onClick={() => navigate(p)}
       >
         <Icon />
         <span>{p}</span>
@@ -450,12 +495,16 @@ function App() {
         },
       }
     : null;
+  const source = snapshot?.marketing ?? snapshot?.emailSources;
   if (!snapshot)
     return (
       <main className="loading">
         {offline ? (
           <>
-            <p>Chưa mở được dữ liệu thử. Hãy kiểm tra quyền lưu dữ liệu của trình duyệt.</p>
+            <p>
+              Chưa mở được dữ liệu thử. Hãy kiểm tra quyền lưu dữ liệu của trình
+              duyệt.
+            </p>
             <button onClick={() => location.reload()}>Tải lại</button>
           </>
         ) : (
@@ -469,7 +518,7 @@ function App() {
         (dark ? "dark " : "light ") +
         (slim ? "slim " : "") +
         (mobile ? "mobile " : "") +
-        "shell"
+        "shell mkt"
       }
     >
       {present ? (
@@ -483,7 +532,7 @@ function App() {
               onClick={() => expand(false)}
             />
           )}
-          <aside className="sidebar">
+          <aside className="sidebar" id="marketing-nav">
             <div className="identity">
               {launcher}
               {brand}
@@ -495,7 +544,7 @@ function App() {
                 <X />
               </button>
             </div>
-            <nav>
+            <nav ref={navigation} aria-label="CRM Marketing">
               {areas.map(([name, list]) => {
                 const available = list.filter((p) => canVisit(seat, p));
                 const closed =
@@ -549,6 +598,7 @@ function App() {
               <button
                 className="icon compactOnly"
                 aria-label="Mở menu"
+                aria-controls="marketing-nav"
                 aria-expanded={mobile}
                 onClick={() => expand(true)}
               >
@@ -630,13 +680,81 @@ function App() {
                   </button>
                 </p>
               )}
-              {ctx && isTool(page) && (
-                <Suite
-                  key={page + seat}
-                  page={page}
+              {ctx && page !== "Email" && page !== "Workflow" && (
+                <Workbench
+                  key={`workbench:${seat}:${page}`}
                   ctx={ctx}
-                  mailHref={page === "Email" && canVisit(seat, page) ? inboxLink("marketing-v10") : undefined}
+                  page={page}
+                  exec={async (action) => !!(await run({ op: "desk", action }))}
                 />
+              )}
+              {canSee &&
+                (page === "Lead Data" || page === "CRM Kinh doanh") && (
+                  <Follow
+                    items={due}
+                    now={now}
+                    sales={page === "CRM Kinh doanh"}
+                    choose={(value) => {
+                      open("alerts");
+                      filterAlerts(value);
+                      limitSales(page === "CRM Kinh doanh");
+                    }}
+                  />
+                )}
+              {page === "CRM Kinh doanh" && (
+                <SaleTasks
+                  origin="marketing-v10"
+                  tasks={snapshot.emailTasks}
+                  tickets={tickets}
+                  user={seat}
+                  open={(id) => pick(tickets.find((x) => x.id === id) ?? null)}
+                  act={async (action) => !!(await run({ op: "email", action }))}
+                />
+              )}
+              {source &&
+              snapshot.email &&
+              (page === "Email" || page === "Workflow") ? (
+                <EmailHub
+                  key={page}
+                  hub={snapshot.email}
+                  origin="marketing-v10"
+                  workflow={page === "Workflow"}
+                  now={now}
+                  user={seat}
+                  tickets={tickets}
+                  posts={source.posts}
+                  campaigns={source.campaigns}
+                  env={{ marketing: source }}
+                  canExport={access(role, "export") && seat !== "Huy"}
+                  exec={async (action) =>
+                    !!(await run({ op: "email", action }))
+                  }
+                  change={selectRole}
+                  go={navigate}
+                  open={(id) => pick(tickets.find((t) => t.id === id) ?? null)}
+                  upload={() => {
+                    navigate("Lead Data");
+                    intakeMode("upload");
+                  }}
+                >
+                  {ctx && (
+                    <>
+                      <Workbench
+                        ctx={ctx}
+                        page={page}
+                        exec={async (action) =>
+                          !!(await run({ op: "desk", action }))
+                        }
+                      />
+                      <Suite key={page + seat} page={page} ctx={ctx} />
+                    </>
+                  )}
+                </EmailHub>
+              ) : (
+                ctx &&
+                isTool(page) && (
+                  <Suite key={page + seat} page={page} ctx={ctx} />
+                )
               )}
               {ctx && page === "Trung tâm kết nối" && <Connectors ctx={ctx} />}
               {page === "Dashboard" && (
@@ -661,7 +779,7 @@ function App() {
                 <Table
                   create={canAdd ? () => intakeMode("create") : undefined}
                   upload={canAdd ? () => intakeMode("upload") : undefined}
-                  key={seat + page}
+                  key={`leads:${seat}:${page}`}
                   sales={page === "CRM Kinh doanh"}
                   data={display}
                   f={f}
@@ -695,9 +813,14 @@ function App() {
                 <Monitor s={s} role={role} open={navigate} />
               )}
               <footer>
-                Dữ liệu giả định · VinaKIN Marketing V10 · Lưu riêng ở trình duyệt này · Không gửi ra ngoài ·{" "}
-                <a className="link" href="home.html">VinaKIN HOME</a>{" "}
-                <a className="link" href="index.html">Marketing cũ</a>{" "}
+                Dữ liệu giả định · VinaKIN Marketing V10 · Lưu riêng ở trình
+                duyệt này · Không gửi ra ngoài ·{" "}
+                <a className="link" href="home.html">
+                  VinaKIN HOME
+                </a>{" "}
+                <a className="link" href="index.html">
+                  Marketing cũ
+                </a>{" "}
                 <button className="link" onClick={refresh}>
                   Làm mới · {time(now)}
                 </button>{" "}
@@ -708,15 +831,32 @@ function App() {
             </main>
             {!mobile && !pane && !lead && (
               <nav className="vk-phone-bar" aria-label="Lối tắt Marketing">
-                {(["Dashboard","Lead Data","Chiến dịch","Báo cáo"] as const)
-                  .filter(p=>canVisit(seat,p))
-                  .map(p=>{
-                    const Icon=isTool(p)?icons[p]:navIcons[pages.indexOf(p)];
-                    return <button key={p} type="button" aria-current={p===page?"page":undefined} onClick={()=>navigate(p)}>
-                      <Icon />{p==="Dashboard"?"Tổng quan":p==="Lead Data"?"Khách hàng":p}
-                    </button>
+                {(["Dashboard", "Lead Data", "Chiến dịch", "Báo cáo"] as const)
+                  .filter((p) => canVisit(seat, p))
+                  .map((p) => {
+                    const Icon = isTool(p)
+                      ? icons[p]
+                      : navIcons[pages.indexOf(p)];
+                    return (
+                      <button
+                        key={p}
+                        type="button"
+                        aria-current={p === page ? "page" : undefined}
+                        onClick={() => navigate(p)}
+                      >
+                        <Icon />
+                        {p === "Dashboard"
+                          ? "Tổng quan"
+                          : p === "Lead Data"
+                            ? "Khách hàng"
+                            : p}
+                      </button>
+                    );
                   })}
-                <button type="button" onClick={()=>expand(true)}><Menu />Thêm</button>
+                <button type="button" onClick={() => expand(true)}>
+                  <Menu />
+                  Thêm
+                </button>
               </nav>
             )}
           </div>
@@ -762,7 +902,7 @@ function App() {
                         <button
                           key={p}
                           className="task"
-                          onClick={() => openMenuItem(p)}
+                          onClick={() => navigate(p)}
                         >
                           <Icon />
                           {p}
@@ -882,8 +1022,8 @@ function App() {
                   </p>
                   <p className="notice">
                     Chế độ Trình bày minh họa riêng. Thao tác ngoài Trình bày
-                    lưu ở trình duyệt này. Lịch được kiểm tra khi mở trang. Tải lại
-                    sẽ về vai Giám đốc. Chỉ nhập dữ liệu giả.
+                    lưu ở trình duyệt này. Lịch được kiểm tra khi mở trang. Tải
+                    lại sẽ về vai Giám đốc. Chỉ nhập dữ liệu giả.
                   </p>
                   {canPortal(seat) && (
                     <div className="tools">
@@ -915,6 +1055,17 @@ function App() {
                       <ArrowRight className="push" />
                     </button>
                   ))}
+                  {overdue.map((w) => (
+                    <button
+                      className="task"
+                      key={w.id}
+                      onClick={() => navigate("Dashboard")}
+                    >
+                      <AlertTriangle />
+                      {now > w.due ? "Quá hạn" : "Việc cần làm"} · {w.title} ·{" "}
+                      {w.page}
+                    </button>
+                  ))}
                   {alerts.map((c) => (
                     <button
                       className="task"
@@ -939,7 +1090,10 @@ function App() {
                   ))}
                   {canSee && (
                     <Alerts
-                      items={due}
+                      items={salesOnly ? due.filter((r) => r.stage >= 4) : due}
+                      label={reason}
+                      set={filterAlerts}
+                      salesQueue={salesOnly}
                       now={now}
                       seat={seat}
                       pick={pick}
@@ -982,7 +1136,7 @@ function App() {
                         <button
                           key={p}
                           className="task"
-                          onClick={() => openMenuItem(p)}
+                          onClick={() => navigate(p)}
                         >
                           {p}
                           <ChevronRight className="push" />
@@ -1073,7 +1227,7 @@ function App() {
               )}
               {isTicket(lead) && (
                 <WorkCard
-                  key={lead.id}
+                  key={[lead.id, lead.stage, lead.callAt].join(":")}
                   row={lead}
                   seat={seat}
                   now={now}
