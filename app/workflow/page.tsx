@@ -1,8 +1,9 @@
-import { Teamspace } from "@/modules/teamspace/public";
+import { WorkflowPreview } from "@/modules/teamspace/automation/WorkflowPreview";
 import "../teamspace.css";
 import "./flow.css";
 import "./desk.css";
 import "./kanban.css";
+import "./automation.css";
 
 export const metadata = { title: "Workflow · VinaKIN" };
 export const dynamic = "force-dynamic";
@@ -14,5 +15,5 @@ export default function Page() {
       </p>
     );
   }
-  return <Teamspace app="workflow" />;
+  return <WorkflowPreview />;
 }

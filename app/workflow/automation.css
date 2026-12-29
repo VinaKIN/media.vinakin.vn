@@ -1,0 +1,34 @@
+.wa-shell {
+  min-height: 100dvh;
+  background: #eef2f6;
+  color: #152d4b;
+}
+.wa-header.shell.ts {
+  min-height: 0;
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  overflow: visible;
+  height: auto;
+}
+.wa-header .ts-head.vn-head {
+  position: relative;
+  top: 0;
+  width: 100%;
+}
+/* PreviewDock renders into document.body, outside the Workflow subtree. */
+body:has(.wa-shell .wa-surface[data-editing]) .vh-dock .vh-float > :is(.vh-heads, .vh-fold, .vh-mobile-heads) {
+  display: none;
+}
+body:has(.wa-shell .wa-surface[data-editing]) .vh-dock .vh-float::before {
+  content: none;
+}
+@media (max-width: 680px) {
+  body:has(.wa-shell) .vh-dock .vh-float > :is(.vh-heads, .vh-fold, .vh-mobile-heads) {
+    display: none;
+  }
+  body:has(.wa-shell) .vh-dock .vh-float::before {
+    content: none;
+  }
+}

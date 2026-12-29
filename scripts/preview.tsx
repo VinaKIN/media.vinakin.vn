@@ -127,14 +127,17 @@ for (const [page, title] of Object.entries({
     writeV5("payroll.html", standalone("scripts/teamspace.tsx", title + " · VinaKIN", styles));
     continue;
   }
-  writeFileSync(
-    page + ".html",
-    standalone("scripts/teamspace.tsx", title + " · VinaKIN", [
+  const teamStyles = [
       ...foundation, "app/workspace.css", ...appearance, "app/teamspace.css",
       "app/mascot.css", "app/suite-guides.css",
       ...(page === "workflow" ? ["app/workflow/flow.css", "app/workflow/desk.css", "app/workflow/kanban.css"] : []),
-    ]),
-  );
+  ];
+  if (page === "workflow") {
+    if (!previewV5) writeNormal("workflow.html", standalone("scripts/workflow.tsx", title + " · VinaKIN", [...teamStyles,"app/workflow/automation.css"]));
+    writeV5("workflow.html", standalone("scripts/teamspace.tsx", title + " · VinaKIN", teamStyles));
+  } else {
+    writeFileSync(page + ".html", standalone("scripts/teamspace.tsx", title + " · VinaKIN", teamStyles));
+  }
 }
 const version = createHash("sha256").update(hr).update(readFileSync("assets/crm/navigation.css")).digest("hex").slice(0,16);
 writeFileSync("hr-sw.js", readFileSync("scripts/hr-service-worker.js","utf8").replace("__VERSION__",version).replaceAll("\r\n","\n"));
