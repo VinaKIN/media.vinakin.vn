@@ -64,11 +64,12 @@ for(const file of entries.sort()){
     // A few standalone review forms use the optional HTML head end tag.
     // Marketing limits scripts with a page-specific CSP. Preserve its policy
     // and the exact bytes of the approved script; use a CSS-only notice.
-    const marketing=file==="marketing.html"||file==="marketing-v10.html";
-    const notice=marketing
+    // The attendance service worker also needs the notice when offline.
+    const embeddedNotice=["marketing.html","marketing-v10.html","hr.html","v5/hr.html"].includes(file);
+    const notice=embeddedNotice
       ? '<style id="preview-note">@keyframes vkTrialHide{to{visibility:hidden}}html::after{content:"Bản dùng thử · Không nhập dữ liệu thật";position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom, 0px) + 12px);z-index:2147483600;pointer-events:none;max-width:calc(100vw - 32px);width:max-content;padding:8px 14px;background:#102b4df2;color:#fff4dc;border:1px solid #d3b276;border-radius:12px;text-align:center;font:600 12px/1.5 system-ui;animation:vkTrialHide 0s 5.5s forwards}</style>'
       : '<script src="/preview-note.js" defer></script>';
-    if(marketing)page=page.replace(/<title>/i,"$&Bản thử · ");
+    if(embeddedNotice)page=page.replace(/<title>/i,"$&Bản thử · ");
     const note='<meta name="robots" content="noindex,nofollow">'+notice;
     if (/<\/head>/i.test(page)) page=page.replace(/<\/head>/i,note+"$&");
     else if (/<meta\s+charset=[^>]*>/i.test(page))

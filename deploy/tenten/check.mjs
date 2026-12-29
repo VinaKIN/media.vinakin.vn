@@ -21,7 +21,7 @@ for (const item of build.files) {
   assert.equal(createHash("sha256").update(body).digest("hex"),item.sha256,item.name);
   if(item.name.endsWith(".html")){
     html++;
-    if(/^marketing(-v10)?\.html$/.test(item.name)){
+    if(["marketing.html","marketing-v10.html","hr.html","v5/hr.html"].includes(item.name)){
       assert.ok(body.includes('<style id="preview-note">') && body.includes("Bản dùng thử"),item.name);
       assert.ok(!body.includes("/preview-note.js"),item.name);
     } else assert.ok(body.includes("/preview-note.js"),item.name);
