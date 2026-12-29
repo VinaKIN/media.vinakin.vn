@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from "react";
+import { useRef, useState, type DragEvent, type PointerEvent } from "react";
 import {
   ArrowRight,
   ChevronDown,
@@ -180,6 +180,9 @@ export function Kanban({
     reset();
     if (!source || e.dataTransfer.getData("application/x-vk3") !== source.id)
       return;
+    transfer(source, i, id);
+  }
+  function transfer(source: Card, i: number, id: string) {
     if (source.lane === i) {
       shift(source, id || groups[i].at(-1)?.id);
       return;
@@ -194,6 +197,48 @@ export function Kanban({
       return;
     }
     source.run?.();
+  }
+  const pointer = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    moving: boolean;
+  } | null>(null);
+  const touchTarget = (e: PointerEvent<HTMLSpanElement>) => {
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const lane = hit?.closest<HTMLElement>("[data-lane]");
+    if (!lane || !strip.current?.contains(lane)) return null;
+    return {
+      lane: Number(lane.dataset.lane),
+      id: hit?.closest<HTMLElement>(".w3-card")?.dataset.id || "",
+    };
+  };
+  function moveTouch(e: PointerEvent<HTMLSpanElement>, card: Card) {
+    const start = pointer.current;
+    const el = strip.current;
+    if (!start || start.id !== e.pointerId || !el) return;
+    if (!start.moving) {
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8) return;
+      start.moving = true;
+      grab(card.id);
+      say("");
+      setMenu("");
+    }
+    const box = el.getBoundingClientRect();
+    if (e.clientX < box.left + 32) el.scrollLeft -= 18;
+    if (e.clientX > box.right - 32) el.scrollLeft += 18;
+    const dest = touchTarget(e);
+    hover(dest?.lane ?? -1);
+    aim(dest?.id || "");
+  }
+  function finishTouch(e: PointerEvent<HTMLSpanElement>, card: Card) {
+    const start = pointer.current;
+    if (!start || start.id !== e.pointerId) return;
+    pointer.current = null;
+    reset();
+    if (!start.moving) return;
+    const dest = touchTarget(e);
+    if (dest) transfer(card, dest.lane, dest.id);
   }
   function point(e: DragEvent, i: number) {
     if (!source) return;
@@ -224,7 +269,19 @@ export function Kanban({
             : "Kéo thẻ hoặc bấm nút bên dưới tên việc. Kéo trong cột để đổi ưu tiên."}
         </span>
         <span className="w3-touch">
-          Chạm tên việc để xem chi tiết hoặc dùng nút trên thẻ.
+          {source ? (
+            source.to !== undefined ? (
+              "Thả vào " + labels[source.to] + " để tiếp tục."
+            ) : (
+              source.blocked || "Đổi vị trí trong cột."
+            )
+          ) : (
+            <>
+              <span className="w3-swipe">Vuốt để xem cột. </span>
+              <span className="w3-tablet">Kéo thẻ bằng tay nắm. </span>Chạm nút
+              trên thẻ để tiếp tục.
+            </>
+          )}
         </span>
         {
           <select
@@ -279,7 +336,12 @@ export function Kanban({
           </button>
         </div>
       )}
-      <div className="w3-lanes" ref={strip} data-wide={board === "orders"}>
+      <div
+        className="w3-lanes"
+        ref={strip}
+        data-dragging={!!drag}
+        data-wide={board === "orders"}
+      >
         {groups.map((group, i) => {
           const closed = hidden.includes(i) && !drag,
             valid = source && source.to === i;
@@ -342,7 +404,38 @@ export function Kanban({
                         onDrop={(e) => drop(e, i, c.id)}
                       >
                         <div className="w3-cap">
-                          <GripVertical size={15} />
+                          <span
+                            className="w3-grip"
+                            aria-hidden="true"
+                            onPointerDown={(e) => {
+                              if (
+                                e.pointerType === "mouse" ||
+                                !e.isPrimary ||
+                                window.matchMedia(
+                                  "(max-width: 767px), (max-height: 500px) and (pointer: coarse)",
+                                ).matches
+                              )
+                                return;
+                              e.preventDefault();
+                              e.currentTarget.setPointerCapture(e.pointerId);
+                              pointer.current = {
+                                id: e.pointerId,
+                                x: e.clientX,
+                                y: e.clientY,
+                                moving: false,
+                              };
+                            }}
+                            onPointerMove={(e) => moveTouch(e, c)}
+                            onPointerUp={(e) => finishTouch(e, c)}
+                            onLostPointerCapture={(e) => {
+                              if (pointer.current?.id === e.pointerId) {
+                                pointer.current = null;
+                                reset();
+                              }
+                            }}
+                          >
+                            <GripVertical size={16} />
+                          </span>
                           <span>{c.id}</span>
                           <small data-late={late}>
                             {c.done ? (

@@ -46,7 +46,7 @@ const updated = inject(
     "crm-picker",
     renderToStaticMarkup(<LauncherMenu marketing portable />) +
       '<link rel="stylesheet" href="assets/crm/journey.css">' +
-      '<style>' + (readFileSync("app/access.css", "utf8") + readFileSync("app/hub.css","utf8")).replaceAll('url("/', 'url("').replaceAll("\r\n","\n") + '</style>' +
+      '<style>' + (readFileSync("app/access.css", "utf8") + readFileSync("app/hub.css","utf8") + readFileSync("app/device.css","utf8")).replaceAll('url("/', 'url("').replaceAll("\r\n","\n") + '</style>' +
       "<style>" + readFileSync("app/marketing-mascot.css", "utf8").replaceAll("\r\n", "\n") +
       "\n" + readFileSync("app/calm.css", "utf8").replaceAll("\r\n", "\n") + "</style>" +
       "<script>" + launcher.replace(/<\/script/gi, "<\\/script") + "</script>",
@@ -59,6 +59,7 @@ const updated = inject(
 function standalone(entry: string, title: string, styles: string[]) {
   const js = buildSync({
     entryPoints: [entry],
+    inject: ["scripts/keyboard.ts"],
     write: false,
     bundle: true,
     minify: true,
@@ -68,13 +69,13 @@ function standalone(entry: string, title: string, styles: string[]) {
     legalComments: "inline",
     define: { "process.env.NODE_ENV": '"production"' },
   }).outputFiles[0].text;
-  const css = (entry === "scripts/access-preview.tsx" ? styles : [...styles, "app/calm.css", "app/hub.css"])
+  const css = (entry === "scripts/access-preview.tsx" ? styles : [...styles, "app/calm.css", "app/hub.css", "app/device.css", "shared/ui/phone-nav.css"])
     .map((file) => readFileSync(file, "utf8"))
     .join("\n")
     .replace('@import "../assets/crm/navigation.css";', "")
     .replaceAll('url("/', 'url("')
     .replaceAll("\r\n", "\n");
-  return `<!doctype html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><script>${themeBoot}</script><link rel="icon" type="image/svg+xml" href="assets/logo/vinakin-logo.svg"><link rel="stylesheet" href="assets/crm/navigation.css"><style>${css}</style></head><body><div id="root"></div><script>${js.replace(/<\/script/gi, "<\\/script")}</script></body></html>\n`;
+  return `<!doctype html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>${title}</title><script>${themeBoot}</script><link rel="icon" type="image/svg+xml" href="assets/logo/vinakin-logo.svg"><link rel="stylesheet" href="assets/crm/navigation.css"><style>${css}</style></head><body><div id="root"></div><script>${js.replace(/<\/script/gi, "<\\/script")}</script></body></html>\n`;
 }
 const foundation = [
   "app/style.css",

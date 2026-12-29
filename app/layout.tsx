@@ -17,6 +17,10 @@ import "./calm.css";
 import "./hub.css";
 import "../assets/crm/journey.css";
 import "./crm-focus.css";
+import "./device.css";
+import "../shared/ui/phone-nav.css";
+import { Keyboard } from "../shared/ui/Keyboard";
+export const viewport = {interactiveWidget: "resizes-content"} as const;
 export const metadata = {
   title: "VinaKIN · CRM Kinh doanh",
   icons: { icon: "/assets/logo/vinakin-logo.svg" },
@@ -25,7 +29,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeBoot }} /></head>
-      <body>{children}</body>
+      <body><Keyboard />{children}</body>
     </html>
   );
 }

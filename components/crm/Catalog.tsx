@@ -132,6 +132,16 @@ export default function Catalog({
     document.addEventListener("keydown", keyboard);
     return () => document.removeEventListener("keydown", keyboard);
   }, [presenting, slide]);
+  const visibleMenu = menu
+    .filter(
+      (m) =>
+        !live ||
+        ["crm-workspace", "crm-orders", "crm-quotes"].includes(
+          m.slug,
+        ) ||
+        (!!customers && m.slug === "crm-customers") ||
+        (!!visits && m.slug === "crm-activities"),
+    );
   const shell = (
     <div
       className={[
@@ -240,17 +250,7 @@ export default function Catalog({
       )}
       <aside>
         <nav aria-label="CRM Kinh doanh">
-          {menu
-            .filter(
-              (m) =>
-                !live ||
-                ["crm-workspace", "crm-orders", "crm-quotes"].includes(
-                  m.slug,
-                ) ||
-                (!!customers && m.slug === "crm-customers") ||
-                (!!visits && m.slug === "crm-activities"),
-            )
-            .map((item) => (
+          {visibleMenu.map((item) => (
               <Fragment key={item.slug}>
                 {groups[item.order] && (
                   <div className="group-label">{groups[item.order]}</div>
@@ -300,6 +300,17 @@ export default function Catalog({
           Đóng menu
         </button>
       </aside>
+      {!presenting && !mobile && (
+        <nav className="vk-phone-bar" aria-label="Lối tắt kinh doanh">
+          {visibleMenu.filter(item=>["crm-workspace","crm-customers","crm-deals","crm-orders"].includes(item.slug)).map(item=>(
+            <a key={item.slug} href={href(item.slug)} aria-current={item.slug===active?"page":undefined}>
+              <BusinessMenuIcon name={item.icon} active={item.slug===active}/>
+              {item.slug==="crm-workspace"?"Tổng quan":item.slug==="crm-deals"?"Cơ hội":item.label}
+            </a>
+          ))}
+          <button type="button" onClick={()=>show(true)}><Menu size={19}/>Thêm</button>
+        </nav>
+      )}
       <ExcelProvider>
         <main>
           <div className="sheet">

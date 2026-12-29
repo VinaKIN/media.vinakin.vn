@@ -219,6 +219,25 @@ export function Trend({
           </div>
         )}
       </div>
+      <select
+        className="vk-trend-day"
+        aria-label="Xem khách theo ngày trên biểu đồ"
+        value=""
+        onChange={(e) => {
+          const day = e.currentTarget.value;
+          if (day) open("Ngày " + day + "/12", { day });
+        }}
+      >
+        <option value="" disabled>Chọn ngày để xem khách hàng</option>
+        {all.map((n, i) => {
+          const day = 29 - period + i;
+          return (
+            <option key={day} value={day}>
+              {day}/12 · {n} Lead · {sales[i]} đã bàn giao
+            </option>
+          );
+        })}
+      </select>
     </article>
   );
 }

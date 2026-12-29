@@ -65,6 +65,8 @@ import { tools, areas, icons, isTool, todo, type Ctx } from "./kit";
 import { Suite, Overview, Connectors } from "./Suite";
 import "./creative/workbench.css";
 import "./suite.css";
+import "../../../shared/ui/marketing-device.css";
+import "../../../shared/ui/phone-nav.css";
 declare const LOGO: string;
 declare const MASCOT: string;
 const pages = [
@@ -663,6 +665,19 @@ function App() {
                 </button>
               </footer>
             </main>
+            {!mobile && !pane && !lead && (
+              <nav className="vk-phone-bar" aria-label="Lối tắt Marketing">
+                {(["Dashboard","Lead Data","Chiến dịch","Báo cáo"] as const)
+                  .filter(p=>canVisit(seat,p))
+                  .map(p=>{
+                    const Icon=isTool(p)?icons[p]:navIcons[pages.indexOf(p)];
+                    return <button key={p} type="button" aria-current={p===page?"page":undefined} onClick={()=>navigate(p)}>
+                      <Icon />{p==="Dashboard"?"Tổng quan":p==="Lead Data"?"Khách hàng":p}
+                    </button>
+                  })}
+                <button type="button" onClick={()=>expand(true)}><Menu />Thêm</button>
+              </nav>
+            )}
           </div>
           {canAdd &&
             mode !== "" &&

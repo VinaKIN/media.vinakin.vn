@@ -1,0 +1,347 @@
+/* Nút mở chat và các ảnh đại diện chỉ chiếm phần lề dành riêng. */
+.vh .vh-ball em.vh-in-heads {
+  display: none;
+}
+@media screen and (min-width: 1200px) {
+  body:has(.vh-dock:not(.vh-left)):not(
+      :has(.vn-business, .vh-marketing, .presenting)
+    ) {
+    padding-right: 80px;
+  }
+  body:has(.vh-dock.vh-left):not(
+      :has(.vn-business, .vh-marketing, .presenting)
+    ) {
+    padding-left: 80px;
+  }
+  body:not(:has(.vn-business)) .vh-dock:not(.vh-left) .vh-float {
+    right: 6px;
+  }
+  body:not(:has(.vn-business)) .vh-dock.vh-left .vh-float {
+    left: 6px;
+  }
+}
+@media screen and (min-width: 768px) and (max-width: 1199px) {
+  body:has(.vh-dock:not(.vh-marketing))
+    :is(.shell > .vn-head, .vh-home > .vh-top) {
+    padding-right: 66px;
+  }
+  body:has(.vh-dock) .shell.vn-business > main {
+    margin-right: 0;
+  }
+  body:has(.vh-dock.vh-left) .shell.vn-business {
+    margin-left: 0;
+  }
+  body .vh-dock:not(.vh-marketing) .vh-float:not(:has(.vh-jump)) {
+    inset: 9px 12px auto auto;
+    bottom: auto !important;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  body .vh-dock .vh-float > :is(.vh-fold, .vh-heads, .vq-over),
+  body .vh-dock .vh-float::before {
+    display: none;
+  }
+  body .vh-dock .vh-float .vh-ball {
+    width: 44px;
+    height: 44px;
+  }
+  body .vh-dock .vh-float .vh-ball::before {
+    inset: 2px 1px 0;
+    height: auto;
+  }
+  .vh .vh-ball em.vh-in-heads {
+    display: block;
+  }
+  .vh-dock .vh-ball em {
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    line-height: 16px;
+    font-size: 11px;
+  }
+  .vh-dock .vh-ball > svg {
+    bottom: 10px;
+    width: 22px;
+    height: 22px;
+  }
+  .vh-dock .vh-stack {
+    right: 12px;
+    max-width: calc(100vw - 24px);
+  }
+}
+@media screen and (max-width: 767px),
+  screen and (orientation: landscape) and (max-height: 500px) and (max-width: 959px),
+  screen and (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  /* Giữ cửa sổ khi người dùng chủ động mở Chat từ hồ sơ. */
+  body .vh-dock .vh-float {
+    display: none !important;
+  }
+  body:has(.vh.vh-dock) .shell.vn-business > .vn-head.vn-head {
+    padding-inline: 10px;
+  }
+  body:has(.vh-dock) .shell.vn-business > main {
+    margin-right: 0;
+  }
+  body:has(.vh-dock.vh-left) .shell.vn-business {
+    margin-left: 0;
+  }
+  body:has(.vh-dock)
+    :is(.shell:not(.vn-business) > .vn-head, .vh-home > .vh-top) {
+    padding-right: 10px;
+  }
+  .vh-home .vh-top .vh-brand {
+    min-width: 0;
+  }
+  .vh .vh-hero button {
+    min-height: 42px;
+  }
+  .vh-home .vh-nav button {
+    min-width: 0;
+  }
+  .vh .vh-hero .vh-row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .vh .vh-hero .vh-row :is(button, a) {
+    min-width: 0;
+    padding: 8px 4px;
+    font-size: 12px;
+    text-align: center;
+    gap: 4px;
+    line-height: 1.35;
+    justify-content: center;
+  }
+  .vh .vh-hero .vh-row svg {
+    width: 16px;
+    height: 16px;
+  }
+  .vh .vh-hero .vh-row a svg {
+    display: none;
+  }
+  .ts .ts-content .ts-intro .ts-row {
+    flex-wrap: wrap;
+  }
+  .shell
+    :is(
+      .ts-btn,
+      .sx-actions button,
+      .ts-actions button,
+      .h-drawer footer button,
+      .wf-tabs button,
+      .w3-cap button,
+      .w3-sort button
+    ),
+  .vc-app :is(.vc-icon, .vc-compose button) {
+    min-height: 40px;
+  }
+  .shell :is(.h-drawer, .ts-drawer, .sx-dialog)[open] {
+    width: 100%;
+    max-width: 100%;
+    height: var(--vk-height, 100dvh);
+    max-height: var(--vk-height, 100dvh);
+    margin: 0;
+    top: var(--vk-top, 0px);
+    bottom: auto;
+    border-radius: 0;
+  }
+  .shell .sx-dialog[open] form {
+    max-height: 100%;
+  }
+  .shell :is(.sx-body, .ts-body, .h-content) {
+    scroll-padding-block: 64px 82px;
+  }
+  .shell :is(.sx-actions, .ts-actions, .h-drawer footer) {
+    padding-bottom: max(env(safe-area-inset-bottom), 12px);
+  }
+}
+@media screen and (max-width: 345px) {
+  .vh-home .vh-top .vh-brand i {
+    display: none;
+  }
+}
+@media screen and (max-width: 1100px) {
+  html[data-vk-keyboard]
+    :is(.shell, .ts)
+    :is(.h-drawer, .ts-drawer, .sx-dialog, dialog.modal73)[open] {
+    top: var(--vk-top);
+    bottom: auto;
+    max-height: var(--vk-height);
+    margin-block: 0;
+  }
+  html[data-vk-keyboard] .vc-app {
+    position: fixed;
+    inset: var(--vk-top) 0 auto;
+    height: var(--vk-height);
+  }
+}
+@media screen {
+  .ts .ts-intro .ts-row a.ts-btn[href$="#shifts"] {
+    background: #f1f6ff;
+    border-color: #c5dafa;
+    color: #133f79;
+  }
+}
+@media (pointer: coarse) {
+  .shell :is(input, textarea, select):focus,
+  .vc-app textarea:focus {
+    font-size: max(16px, 1em);
+  }
+}
+.ts .vk-sections {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 6px;
+}
+.ts .vk-sections > nav {
+  flex: 1;
+  min-width: 0;
+}
+.ts .vk-sections button.vk-all-sections {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 9px;
+  flex: none;
+  background: var(--ts-tile);
+  color: var(--gold);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 42px;
+}
+.ts .vk-sections[data-expanded="true"] nav {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  max-height: 50dvh;
+  overflow: auto;
+  align-content: start;
+}
+.ts .vk-sections[data-expanded="true"] nav > :is(button, a) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (max-width: 1100px) {
+  .rk .rk-side:has(.vk-sections[data-expanded="true"]) {
+    align-items: flex-start;
+  }
+  .ts.rk .vk-sections[data-expanded="true"] {
+    flex-direction: column-reverse;
+  }
+  .ts.rk .vk-sections[data-expanded="true"] nav {
+    width: 100%;
+    flex: auto;
+  }
+  .ts.rk .vk-sections[data-expanded="true"] nav > * {
+    flex: 1 0 100%;
+  }
+  .rk .rk-side .rk-person select {
+    max-width: 30vw;
+  }
+  .ts.rk .rk-side nav :is(a, button) {
+    padding: 8px;
+    gap: 5px;
+  }
+}
+@media (max-width: 420px) {
+  .ts.rk .rk-side {
+    flex-wrap: wrap;
+  }
+  .ts.rk .rk-side .vk-sections {
+    flex-basis: 100%;
+  }
+  .ts.rk .rk-side .vk-sections[data-expanded="true"] {
+    flex-direction: row;
+  }
+  .ts.rk .rk-side .vk-sections[data-expanded="true"] nav {
+    flex: 1;
+  }
+  .ts.rk .rk-side .rk-person select {
+    max-width: 100%;
+  }
+  .rk .px-grid table :is(tbody, tfoot) tr td {
+    padding-inline: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vk-sections nav,
+  .w3-lanes {
+    scroll-behavior: auto;
+  }
+}
+
+/* Bao gồm máy tính bảng và cửa sổ hẹp khi phóng to trình duyệt. */
+@media screen and (max-width: 1199px), screen and (pointer: coarse) {
+  :root .vn-head .vn-brand a.vn-mark {
+    min-height: 40px;
+    min-width: 40px;
+    margin-inline: -3px;
+    justify-content: center;
+  }
+  .shell
+    :is(
+      .rk-title,
+      .rk-tools,
+      .sx-actions,
+      .sx-line,
+      .sx-tabs,
+      .vx-toolbar,
+      .sc-heading,
+      .h-switch,
+      .vk-zoom
+    )
+    :is(button, a.sx-link),
+  .shell :is(.ts-search, .ts-select, .rk-tools) input:not([type="checkbox"]),
+  .shell
+    :is(
+      .rk-side,
+      .rk-tools,
+      .rk-top,
+      .ts-select,
+      .w3-role,
+      .wf-month,
+      .sc-heading,
+      .vx-toolbar
+    )
+    select,
+  .shell :is(.sx-rows, .px-grid) :is(th button, button.record),
+  .shell .w3-lane button.w3-lanehead,
+  .shell .cc-week .cc-month,
+  .shell.vn-business aside :is(nav a, button.collapse),
+  .vc-app
+    :is(
+      .cw-heading button,
+      .cw-prompts button,
+      form input[type="text"],
+      form input:not([type]),
+      form .cw-primary
+    ),
+  .meta-b button.btn.btn-sm {
+    min-height: 40px;
+  }
+  .shell .sc-heading > a,
+  .shell .vk-zoom > button,
+  .vc-app form button.cw-primary,
+  .mo button.welx {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .ts .sx-rows .sx-check,
+  .ts .ts-scroll label:has(> input[type="checkbox"]) {
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

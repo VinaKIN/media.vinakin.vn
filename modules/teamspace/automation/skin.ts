@@ -32,6 +32,9 @@ slot::slotted(input){font:14px 'Segoe UI',sans-serif;border:1px solid #a1bddb;ba
 .aw .drawer .content{padding-bottom:40px}
 .aw .head h2{line-height:1.3}
 .aw .tools button{white-space:normal}
+@media (max-width:1199px),(pointer:coarse){
+  .aw :is(.mobile-open,.tools,.hero,.appstats) :is(button,select,input){min-height:40px;min-width:40px}
+}
 .aw main{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
 .aw :is(button,select,input,textarea,a){scroll-margin-block:86px 108px}
 `;

@@ -1,4 +1,5 @@
 "use client";
+import { SectionNav } from "../../../shared/ui/SectionNav";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -343,7 +344,7 @@ function Workspace({
             </b>
           )}
         </div>
-        <nav>
+        <SectionNav label="Tiền lương">
           {menus.map(([label, Icon], i) =>
             i === 0 ||
             finance ||
@@ -377,7 +378,7 @@ function Workspace({
             <BookOpen />
             Cách sử dụng
           </button>
-        </nav>
+        </SectionNav>
       </aside>
       <main className="pc rk-main" data-density={state?.book.settings.density}>
         <div className="rk-title">

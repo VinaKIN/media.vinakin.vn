@@ -1,0 +1,122 @@
+/* Điều hướng chính trên điện thoại. Chừa chỗ bên dưới danh sách và ẩn khi nhập liệu. */
+.shell nav.vk-phone-bar {
+  display: none;
+}
+.vh-pages {
+  display: contents;
+}
+@media screen and (max-width: 767px) and (min-height: 501px) {
+  :root {
+    --vk-bottom: calc(64px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--vk-bottom);
+  }
+  .shell nav.vk-phone-bar,
+  .vh-home .vh-nav .vh-pages,
+  .shell.ts
+    .ts-side:has(> nav button):not(:has(nav button:nth-child(6)))
+    > nav {
+    display: flex;
+    position: fixed;
+    inset: auto 0 0;
+    min-height: var(--vk-bottom);
+    width: 100%;
+    margin: 0;
+    padding: 5px 5px calc(5px + env(safe-area-inset-bottom));
+    gap: 3px;
+    z-index: 18;
+    background: var(--paper, var(--ts-head, var(--ink, var(--card, #fff))));
+    border-top: 1px solid var(--edge, var(--line, #d9e3f3));
+    box-shadow: 0 -3px 14px #162f5010;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    overflow: visible;
+  }
+  .shell nav.vk-phone-bar > :is(a, button),
+  .vh-home .vh-nav .vh-pages button,
+  .shell.ts
+    .ts-side:has(> nav button):not(:has(nav button:nth-child(6)))
+    > nav
+    button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 0%;
+    width: auto;
+    min-width: 0;
+    min-height: 50px;
+    margin: 0;
+    padding: 3px 1px;
+    gap: 4px;
+    border: 0;
+    border-radius: 9px;
+    color: inherit;
+    background: transparent;
+    line-height: 1.22;
+    font-size: clamp(10px, 2.98vw, 12px);
+    font-weight: 550;
+    text-decoration: none;
+    white-space: normal;
+    text-align: center;
+    box-shadow: none;
+    overflow-wrap: anywhere;
+  }
+  .shell nav.vk-phone-bar > :is(a, button)[aria-current="page"],
+  .vh-home .vh-nav .vh-pages button[aria-pressed="true"],
+  .shell.ts
+    .ts-side:has(> nav button):not(:has(nav button:nth-child(6)))
+    > nav
+    button[aria-current="page"] {
+    color: white;
+    background: #115dc1;
+    font-weight: 650;
+  }
+  .shell nav.vk-phone-bar svg,
+  .vh-home .vh-pages svg,
+  .shell.ts .ts-side > nav button svg {
+    width: 19px;
+    height: 19px;
+    flex: none;
+    color: inherit;
+  }
+  .shell:has(> .vk-phone-bar) > main,
+  .content:has(> .vk-phone-bar) > main,
+  .shell.ts:has(.ts-side > nav button) .ts-content,
+  .vh-home > main {
+    padding-bottom: calc(var(--vk-bottom) + 24px);
+    scroll-padding-bottom: calc(var(--vk-bottom) + 16px);
+  }
+  .shell.ts .ts-side:has(> nav button):not(:has(nav button:nth-child(6))) {
+    padding: 0;
+    border: 0;
+  }
+  .vh-home .vh-nav {
+    scroll-margin-top: 66px;
+    display: flex;
+  }
+  .vh-home .vh-nav select {
+    flex: 1;
+  }
+  .shell .content nav.vk-phone-bar {
+    background: var(--card);
+  }
+  body:has(
+      dialog[open],
+      [role="dialog"][aria-modal="true"],
+      input:focus,
+      textarea:focus,
+      [contenteditable="true"]:focus
+    )
+    :is(
+      .shell nav.vk-phone-bar,
+      .vh-home .vh-nav .vh-pages,
+      .shell.ts .ts-side > nav
+    ) {
+    display: none;
+  }
+}
+@media print {
+  .shell nav.vk-phone-bar {
+    display: none !important;
+  }
+}

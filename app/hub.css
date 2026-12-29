@@ -1427,8 +1427,8 @@ body:has(.mb.open) .vh-marketing {
     font-size: 16px;
   }
 }
-@media (max-width: 359px) {
-  .vh-brand b {
+@media (max-width: 379px) {
+  .vh-top .vh-brand b {
     display: none;
   }
   .vh .vh-hero button {

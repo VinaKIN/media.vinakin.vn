@@ -676,8 +676,8 @@ export function Dock({
           ) : (
             <span aria-hidden="true" />
           )}
-          {!quiet && unread > shownUnread && (
-            <em>{unread > 99 ? "99+" : unread}</em>
+          {!quiet && unread > 0 && (
+            <em className={unread <= shownUnread ? "vh-in-heads" : undefined}>{unread > 99 ? "99+" : unread}</em>
           )}
         </button>
       </div>

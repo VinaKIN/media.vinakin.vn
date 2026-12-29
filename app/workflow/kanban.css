@@ -852,3 +852,82 @@
     padding: 6px;
   }
 }
+
+.ts .w3-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ts .w3-swipe,
+.ts .w3-tablet {
+  display: none;
+}
+@media (min-width: 768px) and (pointer: coarse) {
+  .ts .w3-grip {
+    touch-action: none;
+    min-width: 40px;
+    min-height: 40px;
+    margin-left: -8px;
+    background: var(--w3-fill);
+    border-radius: 8px;
+    user-select: none;
+  }
+  .ts .w3-kanban .w3-touch,
+  .ts .w3-kanban .w3-jump {
+    display: block;
+  }
+  .ts .w3-kanban .w3-instruct > span:first-of-type {
+    display: none;
+  }
+  .ts .w3-tablet {
+    display: inline;
+  }
+  .ts .w3-lanes:not([data-dragging="true"]) {
+    scroll-snap-type: x proximity;
+  }
+  .ts .w3-lane {
+    scroll-snap-align: start;
+  }
+  .ts .w3-lanes[data-wide] .w3-lane:not([data-fold="true"]) {
+    min-width: 280px;
+  }
+  .ts .w3-cap {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
+  .ts .w3-lanes {
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .ts .w3-lanes[data-wide] .w3-lane {
+    flex: 0 0 min(92%, 350px) !important;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+  .ts .w3-lane[data-fold="true"] {
+    align-items: stretch;
+  }
+  .ts .w3-lane[data-fold="true"] .w3-lanehead {
+    writing-mode: horizontal-tb;
+  }
+  .ts .w3-grip,
+  .ts .w3-tablet {
+    display: none;
+  }
+  .ts .w3-swipe {
+    display: inline;
+  }
+  .ts .w3-lanes .w3-card button {
+    min-height: 40px;
+  }
+  .ts .w3-instruct select {
+    min-height: 40px;
+  }
+  .ts .w3-kanban[data-board="orders"] {
+    padding-inline: 0;
+  }
+}

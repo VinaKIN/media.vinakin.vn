@@ -1,10 +1,9 @@
 import {
   createContext,
   useContext,
-  useEffect,
-  useRef,
   type ReactNode,
 } from "react";
+import { SectionNav } from "../../../shared/ui/SectionNav";
 import { Search, ChevronRight, LockKeyhole } from "lucide-react";
 import { type Book, fold } from "../logic/model";
 import type { View, Nav } from "../Workspace";
@@ -86,15 +85,8 @@ export function Bar({ p }: { p: number }) {
 }
 export function Tabs({ items }: { items: string[] }) {
   const { v, nav } = useDesk();
-  const bar = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = bar.current;
-    const item = el?.querySelector<HTMLElement>("[aria-pressed=true]");
-    if (item && el)
-      el.scrollLeft = Math.max(0, item.offsetLeft - el.offsetLeft - 16);
-  }, [v.unit]);
   return (
-    <div className="wf-tabs" ref={bar}>
+    <SectionNav label="Chức năng" className="wf-tabs">
       {items.map((label, i) => (
         <button
           key={label}
@@ -104,7 +96,7 @@ export function Tabs({ items }: { items: string[] }) {
           {label}
         </button>
       ))}
-    </div>
+    </SectionNav>
   );
 }
 export function Find({ text }: { text: string }) {

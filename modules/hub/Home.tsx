@@ -253,6 +253,7 @@ function Screen({
           ))}
         </nav>
         <div className="vh-nav">
+          <div className="vh-pages">
           {views.map((id, i) => {
             const Icon = [House, Bell, UserRound, ChartNoAxesCombined][i];
             return (
@@ -262,6 +263,8 @@ function Screen({
                 onClick={() => {
                   setStart("");
                   setView(id);
+                  if (window.matchMedia("(max-width: 767px)").matches)
+                    document.querySelector(".vh-nav")?.scrollIntoView({block:"start"});
                 }}
               >
                 <Icon />
@@ -269,6 +272,7 @@ function Screen({
               </button>
             );
           })}
+          </div>
           <select
             aria-label="Vai trò bản thử"
             value={role}
