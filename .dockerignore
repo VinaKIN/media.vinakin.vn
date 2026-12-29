@@ -37,6 +37,9 @@
 **/*.pem
 **/.env*
 # Các tệp test đọc khi build
+!home.html
+!marketing.html
+!marketing-v10.html
 !business.html
 !chat.html
 !workflow.html

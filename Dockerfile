@@ -10,7 +10,7 @@ WORKDIR /srv
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /srv/.next/standalone ./
 COPY --from=build --chown=node:node /srv/.next/static ./.next/static
-COPY --chown=node:node index.html ./
+COPY --chown=node:node index.html marketing.html marketing-v10.html ./
 COPY --chown=node:node assets ./assets
 COPY --chown=node:node fonts ./fonts
 USER node
