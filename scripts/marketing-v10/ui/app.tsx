@@ -933,7 +933,7 @@ function App() {
                   <a className="item" href="home.html">Bàn Làm Việc · VinaKIN</a>
                   <MenuLink className="item" id="business" href="business.html#crm-workspace" name="CRM Kinh doanh · Bộ hồ sơ riêng" />
                   <MenuLink className="item" id="chat" href="chat.html" name="VINAKIN CHAT" />
-                  <MenuLink className="item" id="hr" href="hr.html" name="Nhân sự" />
+                  <MenuLink className="item" id="hr" href="hr.html" name="Chấm công & Đơn từ" />
                   <MenuLink className="item" id="people" href="people.html" name="Thông tin nhân sự" />
                   <MenuLink className="item" id="workflow" href="workflow.html" name="Workflow nội bộ" />
                   <MenuLink className="item" id="payroll" href="payroll.html" name="Bảng lương" />

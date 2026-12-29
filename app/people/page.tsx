@@ -1,5 +1,6 @@
-import { Teamspace } from "@/modules/teamspace/public";
+import { PeopleDesk } from "@/modules/teamspace/public";
 import "../teamspace.css";
+import "./people.css";
 
 export const metadata = { title: "Thông tin nhân sự · VinaKIN" };
 export const dynamic = "force-dynamic";
@@ -11,5 +12,5 @@ export default function Page() {
       </p>
     );
   }
-  return <Teamspace app="people" />;
+  return <PeopleDesk />;
 }

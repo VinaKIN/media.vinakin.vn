@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { directorySchema } from "./people-data";
 import { exampleStaff } from "../../hr/public";
 
 export const names = {
@@ -110,6 +111,7 @@ const slip = z.object({
   formula: text,
 });
 export const schema = z.object({
+  directory: directorySchema.optional(),
   rev: z.number().int().nonnegative(),
   staff: z.array(person),
   tasks: z.array(task),

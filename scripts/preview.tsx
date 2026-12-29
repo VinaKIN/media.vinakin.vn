@@ -145,7 +145,8 @@ for (const [page, title] of Object.entries({
     if (!previewV5) writeNormal("workflow.html", standalone("scripts/workflow.tsx", title + " · VinaKIN", [...teamStyles,"app/workflow/automation.css", "app/goals/goals.css", "app/goals/forms.css", "app/goals/workspace.css", "app/goals/diagram.css", "app/goals/map.css", "app/goals/studio.css"]));
     writeV5("workflow.html", standalone("scripts/teamspace.tsx", title + " · VinaKIN", teamStyles));
   } else {
-    writeFileSync(page + ".html", standalone("scripts/teamspace.tsx", title + " · VinaKIN", teamStyles));
+    if (!previewV5) writeNormal(page + ".html", standalone("scripts/people.tsx", title + " · VinaKIN", [...teamStyles,"app/people/people.css"]));
+    writeV5(page + ".html", standalone("scripts/teamspace.tsx", title + " · VinaKIN", teamStyles));
   }
 }
 const version = createHash("sha256").update(hr).update(readFileSync("assets/crm/navigation.css")).digest("hex").slice(0,16);

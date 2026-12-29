@@ -71,6 +71,15 @@ export function attachLauncher(root: HTMLDivElement | null) {
   const legacy = picker.querySelector<HTMLAnchorElement>(".vk-legacy-marketing");
   const ids = [...apps.keys()];
   const customizable = picker.dataset.layout==="preview";
+  // When both destinations exist, use the suite names even without a saved layout.
+  if (!customizable && apps.has("people")) {
+    const attendance = apps.get("hr");
+    const label = attendance?.querySelector(".vk-app-label strong");
+    if (attendance && label) {
+      label.textContent = appNames.hr;
+      attendance.dataset.name = appNames.hr;
+    }
+  }
   const manage=query<HTMLButtonElement>(".vk-manage-page");
   const tables=query<HTMLElement>(".vk-custom-tables");
   const excluded=new Set<string>();

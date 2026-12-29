@@ -117,7 +117,20 @@ export function useModel(
   const [route, move] = useState(() => locationState(initial)),
     [term, search] = useState("");
   const [actor, switchActor] = useState(() => sessionStorage.getItem("hr.actor") ?? "VNK03");
+  const [linked] = useState(() => {
+    if (location.hash !== "#people?linked=1") return;
+    const code = sessionStorage.getItem("vk.people.open");
+    const db = snapshot.db;
+    if (!code || !usable(db, actor) || !grants(db, actor, "Hồ sơ", "Xem")) return;
+    const links = new Map(db.staffLinks?.map(x => [x.employee, x.code]));
+    const match = visible(db, actor).filter(p => links.get(p.id) === code);
+    return match.length === 1 ? match[0].id : undefined;
+  });
+  useEffect(() => {
+    if (location.hash === "#people?linked=1") sessionStorage.removeItem("vk.people.open");
+  }, []);
   const [overlay, setOverlay] = useState<Overlay | undefined>(() => {
+      if (linked) return { type: "staff", id: linked };
       const site = new URLSearchParams(location.hash.split("?")[1] ?? "").get("site");
       if (
         site &&
@@ -128,7 +141,7 @@ export function useModel(
         return { type: "projects", id: site };
       return undefined;
     }),
-    [info, notice] = useState(""),
+    [info, notice] = useState(location.hash === "#people?linked=1" && !linked ? "Chưa có mã đã xác minh trong phạm vi được xem." : ""),
     [busy, saving] = useState(false);
   function show(item?: Overlay) {
     if (item) notice("");

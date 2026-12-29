@@ -62,14 +62,14 @@ export const apps = [
     tone: "#008982",
   },
   {
-    label: "Chấm công",
+    label: "Chấm công & Đơn từ",
     file: "hr",
     path: "/hr",
     Icon: CalendarClock,
     tone: "#c45b19",
   },
   {
-    label: "Nhân sự",
+    label: "Thông tin nhân sự",
     file: "people",
     path: "/people",
     Icon: ContactRound,

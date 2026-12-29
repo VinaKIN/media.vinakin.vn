@@ -533,6 +533,14 @@ Việc theo dõi tự sinh dùng ngày duyệt làm hạn minh họa. Ưu tiên 
 - Kết nối giữ menu Thiết lập. Giám đốc cập nhật hồ sơ và chọn Quản lý logo để đổi ảnh cho chứng từ mới. Bản cũ không có chỉ số phiên bản ảnh tiếp tục dùng nhận diện trước đây.
 - Chạy tests/settings-sync.test.ts và kiểm tra ở 390 và 1.280 px. Thử cả hai chiều của số đăng ký, trường hợp xung đột phiên bản, chuyển vai trò và tải lại. Chỉ dùng dữ liệu mẫu.
 
+## Thông tin nhân sự · 29/12/2026
+
+- Bàn Làm Việc và menu ứng dụng có hai lối riêng. **Thông tin nhân sự** mở `people.html`. **Chấm công & Đơn từ** mở `hr.html`. Hồ sơ chỉ liên kết trực tiếp khi có mã đã đối chiếu, bên Chấm công kiểm tra lại phạm vi và quyền xem. Không đồng bộ công, lương hay tài khoản.
+- Bấm **Trình bày** để dùng bộ 248 hồ sơ giả định, hoặc mở `people.html?sample=248`. Tại lần mở đầu có 234 người đang làm, 8 hợp đồng sắp hết hạn và 5 hồ sơ thiếu giấy tờ. Mọi chỉnh sửa mẫu lưu riêng trên trình duyệt. Bấm **Về dữ liệu ban đầu** để mở lại sổ cũ. Không nhập dữ liệu thật.
+- Thử lọc Dashboard, bấm chỉ số, đổi giữa bảng, thẻ và Kanban. Mở tên nhân viên để xem hợp đồng, quá trình công tác, giấy tờ và các mục trong **Thêm**. **Nhập khẩu dữ liệu** nhận tệp XLSX, CSV hoặc bảng dán từ Excel, tối đa 500 dòng. Kiểm tra ghép cột, sửa ô lỗi và chọn dòng hợp lệ trước khi lưu.
+- Kéo thẻ tiếp nhận hoặc nghỉ việc sang bước kế tiếp rồi xác nhận. Kéo một người trong cơ cấu tổ chức để chuẩn bị quyết định. Chỉ ghi nhận văn bản đã duyệt bên ngoài. Bản in là mẫu tham khảo. Thiết lập danh sách giấy tờ, mốc nhắc và định biên theo nhu cầu.
+- Bản xem thử dùng vai trò giả định và dữ liệu trên máy. Phiên nội bộ vẫn đóng. Bước tiếp theo của Chấm công, Chat và máy chủ cần có xác thực, phân quyền từng hồ sơ, sổ lịch sử, đối soát và kiểm tra tích hợp trước khi dùng dữ liệu thật.
+
 ## Zalo CRM trong VinaKIN CHAT · 29/12/2026
 
 - Trong Chat, mở **Chức năng khác → Chăm sóc khách hàng · Zalo** bằng vai trò có quyền nhắn tin nội bộ. Dùng dữ liệu mẫu để lọc hội thoại, phân công, gắn công trình, lập nháp và chuyển vai trò thử để duyệt. Chỉ mô phỏng gửi và duyệt đề xuất đơn. Đóng hộp thư sẽ xóa trạng thái thử.

@@ -7,7 +7,7 @@ export const appNames = {
   marketing: "CRM Marketing",
   business: "CRM Kinh doanh",
   chat: "VINAKIN CHAT",
-  hr: "Nhân sự",
+  hr: "Chấm công & Đơn từ",
   people: "Thông tin nhân sự",
   workflow: "Workflow",
   payroll: "Bảng lương",
