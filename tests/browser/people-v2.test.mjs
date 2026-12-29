@@ -120,6 +120,12 @@ test(
     await p.goto(base + "&tab=list&role=NS015&view=NS015");
     await p.locator(".pp-banner").waitFor();
     assert.equal(await button("Sửa hồ sơ").count(), 0);
+    for (const width of [360, 390, 430]) {
+      await p.setViewportSize({ width, height: 844 });
+      const name = await p.locator(".pp-banner h2").boundingBox();
+      assert.ok(name.width >= width / 2, "Tên cần đủ chỗ bên cạnh ảnh");
+      assert.ok(name.height <= 54, "Tên mẫu không vượt quá hai dòng");
+    }
     assert.equal(
       await p.evaluate(() => document.documentElement.scrollWidth > innerWidth),
       false,

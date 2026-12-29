@@ -8740,6 +8740,53 @@ body:has(.ts-drawer[open]) {
   }
 }
 @media (max-width: 570px) {
+  .pp-shell .ts-drawer > div:has(> .pp-profile) {
+    padding: 0;
+  }
+  .pp-shell .pp-banner {
+    padding: 15px;
+    gap: 10px;
+  }
+  .pp-shell .pp-banner > .pp-bar:first-child {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  .pp-shell .pp-photo {
+    width: 52px;
+    height: 52px;
+    font-size: 19px;
+  }
+  .pp-shell .pp-banner .pp-grow {
+    overflow-wrap: anywhere;
+  }
+  .pp-shell .pp-banner .pp-bar > .pp-bar {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .pp-shell .pp-banner > .pp-bar:last-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .pp-shell .pp-banner > .pp-bar:last-child button {
+    justify-content: center;
+  }
+  .pp-shell .pp-banner > .pp-bar:last-child button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .pp-shell .pp-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 8px 12px;
+  }
+  .pp-shell .pp-tabs select {
+    max-width: 100%;
+    min-height: 40px;
+  }
+  .pp-content {
+    padding: 12px;
+  }
   .pp-fields,
   .pp-shell .pp-fields {
     grid-template-columns: minmax(0, 1fr);
