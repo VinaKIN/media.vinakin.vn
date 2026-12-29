@@ -7,18 +7,23 @@ const maxUnpacked = 60 * 1024 * 1024;
 function fail(message: string): never {
   throw Error(message);
 }
-export function parseText(text: string): string[][] {
+export function parseText(text: string, sourceRows?: number[]): string[][] {
   const source = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
-  const first = source.split("\n", 1)[0];
+  const first = (
+    sourceRows ? source.replace(/^(?:[ \t]*\n)+/, "") : source
+  ).split("\n", 1)[0];
   const mark = ["\t", ";", ","].reduce((best, c) =>
     first.split(c).length > first.split(best).length ? c : best,
   );
   const rows: string[][] = [];
-  let row: string[] = [],
+  let line = 1,
+    start = 1,
+    row: string[] = [],
     cell = "",
     quoted = false;
   for (let i = 0; i < source.length; i++) {
     const c = source[i];
+    if (c === "\n") line++;
     if (quoted) {
       if (c !== '"') cell += c;
       else if (source[i + 1] === '"') {
@@ -30,14 +35,22 @@ export function parseText(text: string): string[][] {
       row.push(cell.trim());
       cell = "";
       if (c === "\n") {
-        rows.push(row);
+        if (row.some(Boolean)) {
+          rows.push(row);
+          sourceRows?.push(start);
+        }
+        start = line;
         row = [];
       }
     } else cell += c;
   }
   if (quoted) fail("Tệp có dấu ngoặc kép chưa đóng.");
-  if (cell || row.length) rows.push([...row, cell.trim()]);
-  return rows.filter((r) => r.some(Boolean));
+  row.push(cell.trim());
+  if (row.some(Boolean)) {
+    rows.push(row);
+    sourceRows?.push(start);
+  }
+  return rows;
 }
 
 const names: Record<string, string> = {
@@ -147,6 +160,7 @@ const columnOf = (ref: string) =>
 export async function readXlsx(
   data: ArrayBuffer,
   valuesOnly = false,
+  firstSheetRows?: number[],
 ): Promise<Sheet[]> {
   const file = await unzip(data);
   const book = await file("xl/workbook.xml");
@@ -186,9 +200,18 @@ export async function readXlsx(
       target.startsWith("/") ? target.slice(1) : "xl/" + target,
     );
     const rows: string[][] = [];
-    for (const line of xml.matchAll(/<row(?:\s[^>]*)?>([\s\S]*?)<\/row>/g)) {
+    let physicalRow = 0;
+    for (const line of xml.matchAll(
+      /<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g,
+    )) {
+      const number = Number(attr(line[1], "r"));
+      physicalRow =
+        Number.isSafeInteger(number) && number > physicalRow
+          ? number
+          : physicalRow + 1;
+      if (!line[2]) continue;
       const row: string[] = [];
-      for (const c of line[1].matchAll(
+      for (const c of line[2].matchAll(
         /<c(\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/c>)/g,
       )) {
         const head = c[1] ?? "",
@@ -218,11 +241,14 @@ export async function readXlsx(
         const at = ref ? columnOf(ref) : row.length;
         if (at < 200) row[at] = value.trim();
       }
-      rows.push(Array.from(row, (v) => v ?? ""));
+      if (row.some(Boolean)) {
+        rows.push(Array.from(row, (v) => v ?? ""));
+        if (!sheets.length) firstSheetRows?.push(physicalRow);
+      }
     }
     sheets.push({
       name: attr(m[1], "name"),
-      rows: rows.filter((r) => r.some(Boolean)),
+      rows,
     });
   }
   return sheets;
@@ -340,15 +366,18 @@ export function writeXlsx(
   }
   return out;
 }
+// Optionally collect original positions for import feedback. The rows exposed
+// to existing consumers still omit blank lines, including in later sheets.
 export async function readSheets(
   name: string,
   data: ArrayBuffer,
   valuesOnly = false,
+  firstSheetRows?: number[],
 ) {
   if (data.byteLength > maxFile) fail("Tệp vượt 10 MB. Hãy chia nhỏ.");
   if (/\.xls$/i.test(name))
     fail("Tệp .xls đời cũ. Mở bằng Excel rồi lưu lại thành .xlsx.");
-  if (/\.xlsx$/i.test(name)) return readXlsx(data, valuesOnly);
+  if (/\.xlsx$/i.test(name)) return readXlsx(data, valuesOnly, firstSheetRows);
   if (!/\.(csv|txt|tsv)$/i.test(name)) fail("Chỉ nhận tệp .xlsx hoặc .csv.");
   let text: string;
   try {
@@ -356,5 +385,5 @@ export async function readSheets(
   } catch {
     return fail("Tệp CSV cần lưu ở dạng UTF-8 để không lỗi dấu tiếng Việt.");
   }
-  return [{ name, rows: parseText(text) }];
+  return [{ name, rows: parseText(text, firstSheetRows) }];
 }
