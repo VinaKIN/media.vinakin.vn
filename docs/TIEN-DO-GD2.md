@@ -1,5 +1,12 @@
 # Nhân sự và Chấm công
 
+## Bàn Làm Việc và vùng Chat nhanh · 29/12/2026
+
+- Giữ đường dẫn `home.html` và `/home`. Tên mới là **Bàn Làm Việc** trên thanh đầu, tiêu đề trình duyệt và đường dẫn về trang này. Tên bàn làm việc riêng trong CRM Kinh doanh giữ nguyên.
+- Lỗi ở máy tính từ 1200 px. Khoảng trống 80 px cho Chat từng thu hẹp toàn bộ trang và làm lộ nền sáng. Nay phần nội dung chừa chỗ bên trong, thanh đầu và nền trải hết chiều rộng trên Bàn Làm Việc, Chấm công, Nhân sự, Workflow và Thiết lập. Khi đổi bên Chat, nội dung Bàn Làm Việc vẫn căn giữa.
+- Hình robot trên nền thành phố là ảnh trang trí lấy từ bộ mascot của VinaKIN, đóng gói WebP tại `assets/welcome/vk-greeting.webp`. Hình và Chat là hai thành phần riêng. Giữ Trợ giúp, Chat, quyền, dữ liệu cũ và quy tắc tính số liệu.
+- Sau `npm run preview:static`, chạy `node --test tests/browser/page-edges.test.mjs` với Chrome. Kiểm tra thêm menu chín ô trên điện thoại, đổi sáng/tối, chuyển ứng dụng và quay về Bàn Làm Việc. Bản thử chỉ dùng dữ liệu giả định.
+
 ## Bốn phần thực hành trên trang mẫu · 29/12/2026
 
 - [Email Marketing](https://media.vinakin.vn/marketing-v10.html#email) và [bản đối chiếu](https://media.vinakin.vn/marketing.html#email) dùng dữ liệu giả định để soạn, duyệt, chạy thử, phản hồi, giao việc và xem báo cáo. Không gửi email thật.

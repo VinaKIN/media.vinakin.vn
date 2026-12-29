@@ -198,11 +198,11 @@ export function LauncherMenu({
             <a
               className="vh-home-link"
               href={homeHref}
-              aria-label="VinaKIN HOME · Trang cá nhân"
-              title="VinaKIN HOME · Trang cá nhân"
+              aria-label="Bàn Làm Việc · VinaKIN"
+              title="Bàn Làm Việc · VinaKIN"
             >
               <House size={17} aria-hidden />
-              <span>HOME</span>
+              <span>Bàn Làm Việc</span>
             </a>
           )}
           <button

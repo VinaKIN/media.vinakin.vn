@@ -4,7 +4,7 @@ export const preferenceKey = "vk.mail.sample.v1";
 export const apps = [
   {
     id: "home",
-    label: "VinaKIN HOME",
+    label: "Bàn Làm Việc · VinaKIN",
     file: "home.html",
     path: "/home",
     color: "#255ee0",

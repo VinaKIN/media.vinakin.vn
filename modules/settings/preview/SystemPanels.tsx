@@ -438,7 +438,7 @@ export function PanelContent({ kind, ctx, close }: { kind: Panel; ctx: Context; 
   return (
     <div className="sys-links">
       <a href="home.html">
-        VinaKIN HOME <ExternalLink size={16} />
+        Bàn Làm Việc · VinaKIN <ExternalLink size={16} />
       </a>
       {apps.map((a) => (
         <a key={a.code} href={a.href}>

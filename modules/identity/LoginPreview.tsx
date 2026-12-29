@@ -329,7 +329,7 @@ export function LoginPreview() {
             được tạo.
           </p>
           <a className="vi-primary" href="home.html">
-            Mở VinaKIN HOME <ArrowRight size={18} />
+            Mở Bàn Làm Việc <ArrowRight size={18} />
           </a>
           <a className="vi-secondary" href="index.html">
             CRM Marketing <ArrowRight size={18} />

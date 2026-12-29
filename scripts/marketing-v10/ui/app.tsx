@@ -437,7 +437,7 @@ function App() {
     </button>
   );
   const brand = (
-    <a className="brand" href="home.html" aria-label="VinaKIN HOME">
+    <a className="brand" href="home.html" aria-label="Bàn Làm Việc · VinaKIN">
       <i aria-hidden="true" className="brandMark" style={{ backgroundImage: "url(" + LOGO + ")" }} />
       <b>VinaKIN</b>
     </a>
@@ -816,7 +816,7 @@ function App() {
                 Dữ liệu giả định · VinaKIN Marketing V10 · Lưu riêng ở trình
                 duyệt này · Không gửi ra ngoài ·{" "}
                 <a className="link" href="home.html">
-                  VinaKIN HOME
+                  Bàn Làm Việc · VinaKIN
                 </a>{" "}
                 <a className="link" href="index.html">
                   Marketing cũ
@@ -892,7 +892,7 @@ function App() {
             >
               {pane === "apps" && (
                 <>
-                  <a className="item" href="home.html">VinaKIN HOME</a>
+                  <a className="item" href="home.html">Bàn Làm Việc · VinaKIN</a>
                   <MenuLink className="item" id="business" href="business.html#crm-workspace" name="CRM Kinh doanh · Bộ hồ sơ riêng" />
                   <MenuLink className="item" id="marketing" href="index.html" name="Marketing cũ" />
                   {pages.map((p, i) => {

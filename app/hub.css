@@ -1,4 +1,4 @@
-/* VinaKIN HOME and the compact chat share tokens without restyling host screens. */
+/* Bàn Làm Việc và Chat nhanh dùng chung bảng màu, tách khỏi trang chủ quản. */
 .vh {
   --paper: #fff;
   --base: #f4f7fc;
@@ -288,7 +288,8 @@ body:has(.vh-home) {
 }
 .vh-brand b {
   font-size: 15px;
-  letter-spacing: 1.1px;
+  letter-spacing: normal;
+  white-space: nowrap;
   color: var(--accent);
   padding-left: 7px;
   border-left: 1px solid var(--edge);
@@ -332,6 +333,9 @@ body:has(.vh-home) {
   grid-template-columns: minmax(0, 1fr);
 }
 .vh .vh-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(22%, 230px);
+  column-gap: 12px;
   padding: 29px 34px;
   color: white;
   border-radius: 21px;
@@ -347,7 +351,22 @@ body:has(.vh-home) {
   font-size: 16px;
   color: #e0edff;
   margin: 8px 0 20px;
-  max-width: 70%;
+  max-width: 100%;
+}
+.vh .vh-hero .vh-greeter {
+  grid-column: 2;
+  grid-row: 1 / 5;
+  align-self: center;
+  pointer-events: none;
+  user-select: none;
+}
+.vh-greeter img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 174px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 8px #00275345);
 }
 .vh-hero b,
 .vh-kicker {
@@ -1152,6 +1171,17 @@ body:has(.vh-home .vh-modal[open]) .vh-home .vh-dock {
 body:has(.mb.open) .vh-marketing {
   display: none;
 }
+@media (max-width: 1050px) {
+  .vh .vh-find {
+    width: 41px;
+    margin: 0;
+    flex: none;
+  }
+  .vh-find span,
+  .vh-find kbd {
+    display: none;
+  }
+}
 @media (max-width: 900px) {
   .vh .vh-pair,
   .vh .vh-extra {
@@ -1174,14 +1204,17 @@ body:has(.mb.open) .vh-marketing {
     gap: 6px;
     padding: 10px 3vw;
   }
-  .vh .vh-find {
-    width: 41px;
-    margin: 0;
-    flex: none;
+  .vh .vh-hero .vh-greeter {
+    grid-row: 1 / 4;
   }
-  .vh-find span,
-  .vh-find kbd {
-    display: none;
+  .vh .vh-hero .vh-row {
+    grid-column: 1 / -1;
+  }
+  .vh .vh-hero .vh-glass {
+    background: #082e61bc;
+  }
+  .vh .vh-hero .vh-glass:hover {
+    background: #0a366d;
   }
   .vh .vh-apps {
     grid-template-columns: repeat(4, 1fr);
@@ -1263,7 +1296,7 @@ body:has(.mb.open) .vh-marketing {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, #06387538, #0c397444 65%, transparent);
+    background: linear-gradient(15deg, #05254d94 30%, #0c39746e 62%, transparent);
     pointer-events: none;
   }
   .vh .vh-hero > * {
@@ -1280,15 +1313,24 @@ body:has(.mb.open) .vh-marketing {
   }
   .vh-top .vh-brand {
     font-size: 16px;
-    gap: 4px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 5px;
+    line-height: 1.2;
   }
   .vh-brand i {
+    grid-row: 1 / 3;
     width: 30px;
     height: 30px;
   }
+  .vh-brand span,
+  .vh-brand b {
+    grid-column: 2;
+  }
   .vh-brand b {
     font-size: 11px;
-    padding-left: 4px;
+    border: 0;
+    padding: 0;
   }
   .vh-top button:not(.vh-find),
   .vh .vh-find,
@@ -1304,12 +1346,18 @@ body:has(.mb.open) .vh-marketing {
   .vh .vh-hero {
     border-radius: 15px;
     padding: 14px 15px;
+    grid-template-columns: minmax(0, 1fr) 24%;
+    column-gap: 6px;
+  }
+  .vh .vh-hero .vh-greeter {
+    grid-row: 1 / 3;
   }
   .vh .vh-hero h1 {
     font-size: 24px;
     max-width: 100%;
   }
   .vh .vh-hero p {
+    grid-column: 1 / -1;
     font-size: 13px;
     max-width: 95%;
     margin: 6px 0 12px;
@@ -1428,8 +1476,22 @@ body:has(.mb.open) .vh-marketing {
   }
 }
 @media (max-width: 379px) {
-  .vh-top .vh-brand b {
-    display: none;
+  .vh .vh-top {
+    gap: 2px;
+    padding-left: 4px;
+  }
+  .vh-top .vh-brand {
+    column-gap: 2px;
+  }
+  .vh-brand i {
+    width: 25px;
+    height: 25px;
+  }
+  .vh .vh-hero .vh-kicker {
+    grid-column: 1 / -1;
+  }
+  .vh .vh-hero .vh-greeter {
+    grid-row: 2;
   }
   .vh .vh-hero button {
     padding: 8px 5px;

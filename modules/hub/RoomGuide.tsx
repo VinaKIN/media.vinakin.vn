@@ -311,7 +311,7 @@ export function ChatGuide({
     return (
       <p role="alert">
         Chưa có quyền dùng trợ lý CRM cho người và phòng đang chọn. Kiểm tra vai
-        trò trên HOME.
+        trò trên Bàn Làm Việc.
       </p>
     );
   return (

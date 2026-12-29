@@ -110,7 +110,7 @@ const chat = standalone("scripts/chat.tsx", "VINAKIN CHAT", [
 ]);
 if (previewV5 || original !== updated) writeFileSync("index.html", updated);
 else writeV5("index.html", updated);
-writeFileSync("home.html",standalone("scripts/home.tsx","VinaKIN HOME",[]));
+writeFileSync("home.html",standalone("scripts/home.tsx","Bàn Làm Việc · VinaKIN",[]));
 writeFileSync("business.html", html);
 writeFileSync("chat.html", chat);
 writeFileSync("vinakin-id.html", standalone("scripts/access-preview.tsx", "VinaKIN ID · Đăng nhập", ["app/access.css"]));

@@ -137,7 +137,7 @@ function Screen({
     return (
       <main className="vh-error">
         <ShieldCheck />
-        <h1>Chưa mở được HOME</h1>
+        <h1>Chưa mở được Bàn Làm Việc</h1>
         <p>
           Kiểm tra vai trò nội bộ và dữ liệu trình duyệt. Không ghi đè dữ liệu
           đã lưu.
@@ -154,7 +154,7 @@ function Screen({
         <LauncherButton />
         <span className="vh-brand">
           <i />
-          VinaKIN <b>HOME</b>
+          <span>VinaKIN</span> <b>Bàn Làm Việc</b>
         </span>
         <button
           className="vh-find"
@@ -204,6 +204,15 @@ function Screen({
       </header>
       <main>
         <section className="vh-hero">
+          <picture className="vh-greeter">
+            <img
+              src={portable ? "assets/welcome/vk-greeting.webp" : "/assets/welcome/vk-greeting.webp"}
+              width={520}
+              height={482}
+              alt=""
+              draggable={false}
+            />
+          </picture>
           <div className="vh-kicker">
             <Activity /> 18 THÁNG 12, 2026 <span>•</span> {titles[role]}
           </div>

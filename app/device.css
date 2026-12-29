@@ -3,15 +3,38 @@
   display: none;
 }
 @media screen and (min-width: 1200px) {
-  body:has(.vh-dock:not(.vh-left)):not(
-      :has(.vn-business, .vh-marketing, .presenting)
-    ) {
-    padding-right: 80px;
+  /* Chừa chỗ trong ứng dụng. Thu hẹp body sẽ làm lộ nền ngoài ở cạnh Chat. */
+  body:has(.vh-dock:not(.vh-marketing)) {
+    --vh-gutter: 80px;
+    --vh-start: 0px;
+    --vh-end: var(--vh-gutter);
   }
-  body:has(.vh-dock.vh-left):not(
-      :has(.vn-business, .vh-marketing, .presenting)
-    ) {
-    padding-left: 80px;
+  body:has(.vh-dock.vh-left:not(.vh-marketing)) {
+    --vh-start: var(--vh-gutter);
+    --vh-end: 0px;
+  }
+  /* HOME luôn ở giữa. Kéo Chat sang cạnh kia không làm các thẻ nhảy vị trí. */
+  body:has(.vh-dock) .vh-home {
+    --vh-inset: max(var(--vh-gutter), (100% - 1440px) / 2);
+  }
+  body:has(.vh-dock) .vh-home > .vh-top {
+    padding-inline: var(--vh-inset);
+  }
+  body:has(.vh-dock) .vh-home > main {
+    width: auto;
+    margin-inline: var(--vh-inset);
+  }
+  /* Workflow có một shell riêng chỉ bọc thanh đầu. Chừa lề đúng một lần. */
+  body:has(.vh-dock:not(.vh-marketing)):not(:has(.presenting))
+    :is(.shell:is(.hr, .ts, .sc):not(.wa-header), .wa-shell) {
+    box-sizing: border-box;
+    padding-inline: var(--vh-start) var(--vh-end);
+  }
+  body:has(.vh-dock:not(.vh-marketing)):not(:has(.presenting))
+    .shell:is(.hr, .ts, .sc) > .vn-head.vn-head {
+    width: calc(100% + var(--vh-gutter));
+    margin-inline-start: calc(-1 * var(--vh-start));
+    padding-inline: var(--vh-start) calc(18px + var(--vh-end));
   }
   body:not(:has(.vn-business)) .vh-dock:not(.vh-left) .vh-float {
     right: 6px;

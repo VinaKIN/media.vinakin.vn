@@ -120,7 +120,7 @@
        '<p>'+(home?'Chọn ứng dụng để bắt đầu. Nút có dấu ⊘ cho phép gửi yêu cầu quyền.':'Chế độ đối chiếu quyền. Màn hình gốc có dữ liệu ngoài phạm vi hoặc chưa ghép được mã nhân viên mẫu. Các chỉ số dưới đây chỉ dùng minh họa.')+'</p>'+
        '<nav>'+routes()+'</nav><div class="v5rows">'+p.features.map(([app],i)=>read(i)&&(home||a===app)?rowText(i):'').join('')+'</div>';
     }
-    document.body.innerHTML='<main id="v5scope"><b>VinaKIN · V5</b>　'+html(p?.name)+' '+html(p?.team)+body+'<footer>'+link(master,'Phân quyền V5')+' '+(p&&file!=='home.html'?link('home.html','Về HOME'):'')+'</footer></main>';
+    document.body.innerHTML='<main id="v5scope"><b>VinaKIN · V5</b>　'+html(p?.name)+' '+html(p?.team)+body+'<footer>'+link(master,'Phân quyền V5')+' '+(p&&file!=='home.html'?link('home.html','Về Bàn Làm Việc'):'')+'</footer></main>';
   }
   function ask(i,op){
     if(!p||!p.features[i]||!p.rights[op])return;
@@ -266,7 +266,7 @@
   addEventListener('DOMContentLoaded',()=>{
     if(!mount){fallback();return}
     const dock=document.createElement('details');dock.id='v5dock';
-    dock.innerHTML='<summary>V5 · '+html(p.id)+'</summary><nav>'+link(master,'Phân quyền · '+p.name)+link('home.html','HOME')+routes()+'</nav>';
+    dock.innerHTML='<summary>V5 · '+html(p.id)+'</summary><nav>'+link(master,'Phân quyền · '+p.name)+link('home.html','Bàn Làm Việc')+routes()+'</nav>';
     if(page.row!=null){
       const i=page.row;
       const box=document.createElement('div');box.className='v5ops';

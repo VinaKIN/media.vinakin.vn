@@ -457,7 +457,7 @@ export function Alerts({ ctx }: { ctx: Context }) {
       ))}
       {!active.length && <p>Chưa có cảnh báo trong phạm vi này.</p>}
       <div className="op-line">
-        <a href={portable ? "home.html" : "/home"}>Mở VinaKIN HOME</a>
+        <a href={portable ? "home.html" : "/home"}>Mở Bàn Làm Việc</a>
         <a href={portable ? "chat.html" : "/crm/chat"}>Mở VINAKIN CHAT</a>
       </div>
     </article>
