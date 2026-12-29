@@ -40,5 +40,15 @@
 !business.html
 !chat.html
 !workflow.html
+# Phiếu duyệt CRM 7 mốc, trang đích và bộ đọc Excel mẫu
+!settings.html
+!v5/permissions.html
+!crm-7-moc.html
+!crm-guide/device.html
+!crm-guide/excel.html
+!crm-guide/prepare.js
+!crm-guide/review.js
+!crm-guide/sheet.js
+!crm-guide/touch.html
 !docs/WEB_INTAKE_API.md
 !docs/samples/send.mjs
