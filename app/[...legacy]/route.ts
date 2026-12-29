@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { webLogin } from "../../modules/identity/server/config";
+import { mailLink, originOf } from "../../modules/mail/links";
 const mime: Record<string, string> = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
@@ -22,6 +23,27 @@ export async function GET(
     return new Response(null, {
       status: 307,
       headers: { Location: tab === "desk" || tab === "projects" ? target + "?tab=" + tab : target },
+    });
+  }
+  // Cùng đường dẫn tương đối trên bản tĩnh và Next.js. Chỉ hai bản duyệt được phép mở.
+  if (path === "mail.html") {
+    return new Response(null, {
+      status: 307,
+      headers: { Location: mailLink(false, originOf(new URL(request.url).search)) },
+    });
+  }
+  if (path === "marketing.html" || path === "marketing-v10.html") {
+    if (webLogin() || process.env.CRM_GROUP_MODE === "authenticated")
+      return new Response(null, { status: 404 });
+    const html = path === "marketing.html"
+      ? await readFile("marketing.html", "utf8")
+      : await readFile("marketing-v10.html", "utf8");
+    return new Response(html, {
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
     });
   }
   if (path === "chat.html")

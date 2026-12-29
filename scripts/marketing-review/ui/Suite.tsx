@@ -917,7 +917,7 @@ function Module({ ctx, page }: { ctx: Ctx; page: Tool }) {
       return <Creative ctx={ctx} surface={page} />;
   }
 }
-export function Suite({ ctx, page }: { ctx: Ctx; page: Tool }) {
+export function Suite({ ctx, page, mailHref }: { ctx: Ctx; page: Tool; mailHref?: string }) {
   const Icon = icons[page];
   const specific = [
     "Studio nội dung",
@@ -940,6 +940,11 @@ export function Suite({ ctx, page }: { ctx: Ctx; page: Tool }) {
         <h2>
           <Icon size={23} /> {page}
         </h2>
+        {mailHref && (
+          <a className="btn" style={{ color: "var(--blue)", textDecoration: "none" }} href={mailHref}>
+            <icons.Email size={17} /> Mở hộp thư nội bộ
+          </a>
+        )}
         {specific && (
           <label className="vcheck push">
             <SlidersHorizontal size={17} />

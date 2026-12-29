@@ -63,6 +63,7 @@ import "./intake.css";
 import "./review.css";
 import { tools, areas, icons, isTool, todo, type Ctx } from "./kit";
 import { Suite, Overview, Connectors } from "./Suite";
+import { inboxLink } from "../../../modules/mail/links";
 import "./creative/workbench.css";
 import "./suite.css";
 import "../../../shared/ui/marketing-device.css";
@@ -350,6 +351,13 @@ function App() {
   useEffect(() => {
     if (pane === "search") input.current?.focus();
   }, [pane]);
+  function openMenuItem(p: Page) {
+    if (p === "Email" && canVisit(seat, p)) {
+      window.location.assign(inboxLink("marketing"));
+      return;
+    }
+    navigate(p);
+  }
   function menu(p: Page, j: number) {
     const Icon = isTool(p) ? icons[p] : navIcons[j];
     return (
@@ -358,8 +366,8 @@ function App() {
         key={p}
         aria-label={p}
         aria-current={p === page ? "page" : undefined}
-        title={p}
-        onClick={() => navigate(p)}
+        title={p === "Email" ? "Mở hộp thư nội bộ" : p}
+        onClick={() => openMenuItem(p)}
       >
         <Icon />
         <span>{p}</span>
@@ -626,7 +634,12 @@ function App() {
                 </p>
               )}
               {ctx && isTool(page) && (
-                <Suite key={page + seat} page={page} ctx={ctx} />
+                <Suite
+                  key={page + seat}
+                  page={page}
+                  ctx={ctx}
+                  mailHref={page === "Email" && canVisit(seat, page) ? inboxLink("marketing") : undefined}
+                />
               )}
               {ctx && page === "Trung tâm kết nối" && <Connectors ctx={ctx} />}
               {snapshot.direct &&
@@ -760,7 +773,7 @@ function App() {
                         <button
                           key={p}
                           className="task"
-                          onClick={() => navigate(p)}
+                          onClick={() => openMenuItem(p)}
                         >
                           <Icon />
                           {p}
@@ -982,7 +995,7 @@ function App() {
                         <button
                           key={p}
                           className="task"
-                          onClick={() => navigate(p)}
+                          onClick={() => openMenuItem(p)}
                         >
                           {p}
                           <ChevronRight className="push" />
