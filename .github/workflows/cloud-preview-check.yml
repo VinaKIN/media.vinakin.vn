@@ -24,7 +24,9 @@ jobs:
           curl -fsS http://127.0.0.1:3183/healthz
           docker compose exec -T web node check.mjs
           docker compose restart web
-          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:3183/healthz
+          # Docker can reset connections until Node finishes checking the files.
+          # Wait for readiness, then verify every response again without retries.
+          curl --retry 15 --retry-delay 1 --retry-all-errors --max-time 5 -fsS http://127.0.0.1:3183/healthz
           docker compose exec -T web node check.mjs
       - name: Stop test containers
         if: always()
