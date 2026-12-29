@@ -278,9 +278,19 @@
 }
 .sc-pin {
   fill: var(--sc-bar);
+  cursor: pointer;
 }
 .sc-pin.is-active {
   fill: var(--sc-alt);
+}
+.sc-pin:is(:hover, :focus-visible, :active) circle:first-of-type {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2;
+  opacity: 1;
+}
+.sc .sc-main .sc-pin:focus-visible {
+  outline: none;
 }
 .sc-main .sc-point {
   position: absolute;
@@ -293,7 +303,7 @@
   padding: 4px 6px;
   box-shadow: 0 2px 6px #0e438314;
 }
-.sc-point:hover {
+.sc-point:is(:hover, :focus-visible) {
   text-decoration: underline;
 }
 .point-hn {

@@ -9,7 +9,7 @@ import {
   Store,
   Network,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowRight,
   Box,
@@ -285,11 +285,12 @@ export function Organisation({
 }: Context & { siteId?: string }) {
   const entry = findSite(siteId);
   const site = entry.name;
+  const heading = useRef<HTMLHeadingElement>(null);
   const [next, to] = useState("NV-02");
   return (
     <div className="sc-overgrid">
       <article>
-        <h2>
+        <h2 ref={heading} tabIndex={-1}>
           <Network size={20} /> Cơ cấu tại {site}
         </h2>
         <div className="sc-tree">
@@ -348,7 +349,13 @@ export function Organisation({
           Thông tin nhân sự <ArrowRight size={16} />
         </a>
       </article>
-      <NetworkMap selected={entry.id} />
+      <NetworkMap
+        selected={entry.id}
+        onReselect={() => {
+          heading.current?.focus({ preventScroll: true });
+          heading.current?.scrollIntoView({ block: "center" });
+        }}
+      />
     </div>
   );
 }

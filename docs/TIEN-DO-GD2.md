@@ -1,5 +1,10 @@
 # Nhân sự và Chấm công
 
+## Thiết lập · Mạng lưới vận hành · 29/12/2026
+
+- Chọn chấm tròn, nhãn thành phố hoặc dòng bên cạnh để mở cùng một sơ đồ. Dùng Tab và Enter để chọn bằng bàn phím. Chọn lại thành phố đang xem để trở về tiêu đề cơ cấu.
+- Giữ ba showroom và hai kho theo Q04. Sơ đồ minh họa địa điểm, không thu vị trí của người dùng.
+
 ## Đăng nhập web và CRM Kinh doanh · 28/12/2026
 
 - Trên web, liên kết VinaKIN ID cũ và lối về từ HOME cùng sử dụng biểu mẫu của trang chính. Bản mô phỏng email và mã xác nhận chỉ mở khi xem tệp ngoại tuyến. Giữ kiểm tra phiên và đăng ký tài khoản hiện có.
