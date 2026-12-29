@@ -66,4 +66,10 @@ else{
     }catch(err){$('status').textContent=err.message}
     finally{lock(false);$('file').value=''}
   };
+  if(typeof VKSheet !== 'undefined' && typeof VKSheet.readSheets === 'function' && typeof VKSheet.writeXlsx === 'function'){
+    $('status').textContent='';
+    lock(false);
+  }else{
+    $('status').textContent='Chưa tải được bộ đọc Excel. Vui lòng tải lại trang.';
+  }
 }

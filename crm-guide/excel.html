@@ -5,13 +5,15 @@ main{width:min(820px,94%);margin:4vh auto}article{border-radius:18px;padding:cla
 input{display:block;max-width:100%;width:100%;padding:16px;border-style:dashed;background:#f6faff;margin-top:6px}
 button:hover,a:hover{background:#eaf3ff}#sample,a{background:#1259c3;color:white}#sample:hover,a:hover{background:#0a448d}div{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
 #status{color:#123e75;font-size:18px;display:block}#issues{white-space:pre-line;color:#974813}small{display:block;margin-top:10px;color:#56708d}
+button:disabled,input:disabled{opacity:.6;cursor:wait}
 </style>
 <main><article><b>EXCEL &nbsp; / &nbsp; KHÁCH HÀNG</b><h1>Kiểm tra trước khi nhập</h1>
 <p>Kiểm tra tên, số điện thoại, email và dòng trùng trên toàn bộ tệp. Giữ nguyên các cột bổ sung khi tách lô.</p>
-<div><button id="sample">Thử với 5.000 dòng mẫu</button><button id="download">Tải tệp mẫu Excel</button></div>
-<label>Hoặc chọn một tệp khách hàng giả định<input id="file" type="file" accept=".xlsx,.csv"></label>
+<div><button id="sample" disabled>Thử với 5.000 dòng mẫu</button><button id="download" disabled>Tải tệp mẫu Excel</button></div>
+<label>Hoặc chọn một tệp khách hàng giả định<input id="file" disabled type="file" accept=".xlsx,.csv"></label>
 <small>Một trang Excel hoặc CSV · Tối đa 10 MB · Chỉ xử lý trên máy này</small>
-<div id="status" role="status"></div>
+<div id="status" role="status">Đang tải công cụ kiểm tra Excel…</div>
 <section hidden id="result"><div id="parts"></div><p id="issues"></p><p>Chưa ghi vào CRM. Tải từng lô, sau đó ghép cột và kiểm tra trùng với dữ liệu CRM trước khi lưu. Chọn đối chiếu theo điện thoại.</p>
 <a href="../business.html#crm-customers?op=import&amp;what=customer">Mở trình nhập khách hàng →</a></section></article></main>
-<script src="sheet.js"></script><script src="prepare.js"></script></html>
+<script src="sheet.js"></script>
+<script src="prepare.js?v=2" onerror="document.getElementById('status').textContent='Chưa tải được công cụ Excel. Vui lòng tải lại trang.'"></script></html>
