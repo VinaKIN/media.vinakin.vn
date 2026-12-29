@@ -1,0 +1,294 @@
+.wizard {
+  margin: auto;
+  width: min(1140px, 95vw);
+  height: min(780px, 93dvh);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.wizard[open] {
+  animation: appear 0.18s ease-in;
+}
+.wizard header,
+.wizard footer,
+.wizard .row,
+.wizard .check,
+.wizard .steps,
+.wizard .steps > div,
+.wizard button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.wizard header,
+.wizard footer,
+.wizard .row {
+  justify-content: space-between;
+}
+.wizard header,
+.wizard footer {
+  flex: none;
+  padding: 14px 25px;
+  height: auto;
+}
+.wizard footer {
+  margin: 0;
+  border-top: 1px solid var(--edge);
+  color: var(--fg);
+  font-size: 14px;
+}
+.wizard .steps {
+  justify-content: center;
+  padding: 13px;
+  background: var(--lite);
+  flex-wrap: wrap;
+}
+.wizard .steps > div {
+  color: var(--sub);
+  font-weight: 500;
+}
+.wizard .steps > div:not(:last-child):after {
+  content: "";
+  width: clamp(15px, 5vw, 65px);
+  height: 1px;
+  background: var(--edge);
+}
+.wizard .steps b {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1px solid var(--edge);
+}
+.wizard .steps .active,
+.wizard .steps .done {
+  color: var(--blue);
+}
+.wizard .steps .active b,
+.wizard .steps .done b {
+  background: #1d5fe2;
+  color: white;
+}
+.wizard svg {
+  width: 17px;
+  height: 17px;
+}
+.wizard .wizmain {
+  flex: 1;
+  overflow: auto;
+  padding: 21px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.wizard button:not(.icon, .link) {
+  padding: 9px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--edge);
+  font-weight: 600;
+  font-size: 13px;
+}
+.wizard button.primary {
+  background: #1d5fe2;
+  color: white;
+}
+.wizard button:not(:disabled):hover {
+  filter: brightness(0.94);
+  box-shadow: 0 2px 10px #4777ba24;
+}
+.wizard .center {
+  justify-content: center;
+}
+.wizard .upload {
+  max-width: 760px;
+  width: 100%;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.wizard .drop {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  flex-direction: column;
+  padding: 40px 12px;
+  border: 1px dashed var(--blue);
+  color: var(--blue);
+  background: var(--lite);
+  border-radius: 14px;
+  position: relative;
+  overflow-wrap: anywhere;
+}
+.wizard .drop strong {
+  font-size: 17px;
+  color: var(--fg);
+  max-width: 100%;
+}
+.wizard .drop svg {
+  width: 45px;
+  height: 45px;
+}
+.wizard .drop input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.wizard .drop:focus-within {
+  outline: 2px solid var(--blue);
+}
+.wizard .drop:hover {
+  background: var(--tint);
+}
+.wizard .note,
+.wizard .warn {
+  border-radius: 10px;
+  background: var(--tint);
+  padding: 12px 15px;
+  color: var(--fg);
+}
+.wizard .warn,
+.wizard .orange {
+  color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 9%, var(--card));
+}
+.wizard .scroll {
+  overflow: auto;
+  border-radius: 11px;
+  border: 1px solid var(--edge);
+  min-height: 157px;
+}
+.wizard table {
+  text-align: left;
+  border-spacing: 0;
+  width: 100%;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.wizard :is(td, th):last-child,
+.wizard :is(td, th):first-child {
+  position: static;
+  box-shadow: none;
+}
+.wizard th:first-child,
+.wizard th:last-child {
+  position: sticky;
+}
+.wizard .sample {
+  display: block;
+  max-width: 175px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.wizard select {
+  max-width: 260px;
+}
+.wizard .pill {
+  font-size: 12px;
+  border-radius: 7px;
+  padding: 4px 8px;
+}
+.wizard .totals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.wizard .totals > div {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--lite);
+}
+.wizard .totals strong {
+  display: block;
+  font-size: 25px;
+}
+.stage .kpis .number {
+  animation: appear 0.28s ease-in-out;
+}
+.stage .tools .chip.on,
+.stage .modes .chip.on {
+  color: #fff;
+  background: #215fce;
+  border-color: #6b9ff5;
+}
+.sidecard img {
+  right: 0;
+}
+.stageInner {
+  gap: 14px;
+}
+.stageInner > .tools:first-of-type {
+  margin-bottom: 4px;
+}
+.stage .rowtitle + .modes {
+  margin: 0;
+}
+.stage .trend,
+.stage .sources {
+  background: var(--card);
+}
+@media (max-width: 700px) {
+  .wizard {
+    width: 100vw;
+    max-width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .wizard header,
+  .wizard footer,
+  .wizard .wizmain {
+    padding: 12px;
+  }
+  .wizard header h2 {
+    font-size: 17px;
+  }
+  .wizard button:not(.icon, .link),
+  .wizard .link {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .wizard .steps {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .wizard .steps > div:not(:last-child):after {
+    display: none;
+  }
+  .wizard .totals {
+    grid-template-columns: 1fr 1fr;
+  }
+  .wizard .totals > div {
+    padding: 9px;
+  }
+  .wizard .drop {
+    padding: 18px 8px;
+  }
+  .wizard .upload {
+    gap: 13px;
+  }
+  .wizard .row.wrap {
+    flex-wrap: wrap;
+  }
+  .wizard .wizmain > * {
+    flex: none;
+  }
+  .wizard .tools {
+    gap: 4px;
+  }
+  .wizard .steps b {
+    width: 23px;
+    height: 23px;
+  }
+  .wizard .scroll {
+    min-height: unset;
+    max-height: 55dvh;
+  }
+}

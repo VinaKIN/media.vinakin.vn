@@ -75,6 +75,9 @@ export function mountMarketingJourney() {
       root.render(
         <>
         <PreviewDock portable marketing />
+        {!Reflect.get(window, "vkV5") && <a href="marketing-v10.html#dashboard" style={{display:"inline-flex", alignItems:"center", gap:10, margin:"12px 0", color:"#fff", background:"#155cb9", fontWeight:600, borderRadius:10, padding:"11px 16px", textDecoration:"none"}}>
+          Mở CRM Marketing V10 ↗
+        </a>}
         <JourneyBoard
           key={saved.data}
           db={db}

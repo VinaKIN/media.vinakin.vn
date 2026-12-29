@@ -228,6 +228,11 @@ function Screen({
             <button className="vh-glass" onClick={() => openDock("Việc")}>
               Việc của tôi <ArrowRight />
             </button>
+            {portable && typeof window !== "undefined" && !Reflect.get(window, "vkV5") && (
+              <a className="vh-glass" href="marketing-v10.html#dashboard" style={{textDecoration:"none"}}>
+                <Megaphone /> Marketing V10
+              </a>
+            )}
           </div>
         </section>
         <nav className="vh-apps" aria-label="Ứng dụng của tôi">

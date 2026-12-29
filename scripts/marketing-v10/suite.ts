@@ -1,0 +1,759 @@
+import { z } from "zod";
+import { changeSchedule, responses, schedule } from "./cadence";
+import {
+  command,
+  dispatch,
+  time,
+  type Review,
+  type Ticket,
+  type Seat,
+} from "./operations";
+import { norm, products } from "./ui/logic";
+import { goodEmail, phoneKey, goodPhone, categories } from "./ui/imports/logic";
+import { design, type Art } from "./ui/creative/studio";
+import { readTemplate } from "./ui/creative/templates";
+
+import {
+  surfaces,
+  type Task,
+  type channels,
+  type rule,
+  type spend,
+} from "./spec";
+export type { Task } from "./spec";
+type TaskOf<K extends Task["kind"]> = Extract<Task, { kind: K }>;
+export type Channel = (typeof channels)[number];
+type Rule = z.infer<typeof rule>;
+type Post = Omit<TaskOf<"post">, "kind"> & {
+  id: string;
+  author: Seat;
+  status: string;
+  reason: string;
+  due: number;
+  reach: number;
+  clicks: number;
+};
+type Job = {
+  id: string;
+  lead: string;
+  version: number;
+  campaign: string;
+  due: number;
+  timeout: number;
+  status: string;
+  sent?: number;
+  template: Art;
+  clickOnly?: boolean;
+};
+type Thread = {
+  id: string;
+  name: string;
+  source: string;
+  lead?: string;
+  messages: { dir: string; body: string; at: number }[];
+};
+type Batch = TaskOf<"batch"> & {
+  id: string;
+  target: string[];
+  due: number;
+  status: string;
+  sent: string[];
+  blocked: number;
+  series?: string;
+  occurrence?: number;
+  opened?: string[];
+  clicked?: string[];
+};
+export type Marketing = {
+  seq: number;
+  campaigns: { id: string; name: string; brand: string; budget: number }[];
+  posts: Post[];
+  costs: (z.infer<typeof spend> & { campaign: string; key?: string })[];
+  sales: {
+    lead: string;
+    campaign: string;
+    day: number;
+    amount: number;
+    source: string;
+  }[];
+  attribution: Record<string, string>;
+  groups: (TaskOf<"group"> & { id: string })[];
+  assets: { art: Art; id: string; campaign: string }[];
+  links: TaskOf<"link">[];
+  workflow: TaskOf<"workflow"> & { version: number };
+  jobs: Job[];
+  batches: Batch[];
+  grants: Record<string, Partial<Record<Channel, boolean>>>;
+  stopped: string[];
+  weights: TaskOf<"points">;
+  events: { lead: string; event: string; at: number; delta: number }[];
+  threads: Thread[];
+  settings: TaskOf<"config">[];
+  steps: string[];
+  trail: string[];
+};
+export function fresh(leads: Ticket[], at: number): Marketing {
+  const campaigns = products.map((brand, i) => ({
+    id: "C" + (i + 1),
+    brand,
+    name: [
+      "GERTIO · Cửa mở toàn cảnh",
+      "ROMADIO · Hẹn tại showroom",
+      "PONZIO · Mặt dựng",
+      "CMECH · Phụ kiện",
+      "VinaKIN DOOR · Nhà mới",
+    ][i],
+    budget: (i + 2) * 10000000,
+  }));
+  const attribution = Object.fromEntries(
+    leads.map((l) => [
+      l.id,
+      campaigns.find((c) => c.brand === l.brand)?.id ?? "C1",
+    ]),
+  );
+  return {
+    seq: 100,
+    campaigns,
+    attribution,
+    sales: leads
+      .filter((l) => l.stage === 6)
+      .slice(0, 8)
+      .map((l, i) => ({
+        lead: l.id,
+        campaign: attribution[l.id],
+        day: l.day,
+        amount: (12 + i) * 1000000,
+        source: l.source,
+      })),
+    costs: campaigns.flatMap((c, i) => [
+      {
+        campaign: c.id,
+        source: "Facebook",
+        from: 1,
+        to: 28,
+        title: "Phân phối · " + c.brand,
+        amount: (i + 1) * 1000000,
+      },
+      {
+        campaign: c.id,
+        source: "Website",
+        from: 10,
+        to: 20,
+        title: "Sản xuất · " + c.brand,
+        amount: 2200000,
+      },
+    ]),
+    posts: campaigns.map((c, i) => ({
+      campaign: c.id,
+      id: "P" + i,
+      title: c.name,
+      body: "Đăng ký nhận mẫu và đặt lịch tư vấn tại showroom.",
+      author: "Marketing",
+      format: "Bài viết",
+      channel: i % 2 ? "Zalo OA" : "Facebook",
+      due: at - 86400000 * (i + 1),
+      reason: "",
+      status: "Đã đăng thử",
+      reach: 2100 + i * 523,
+      clicks: 67 + i * 18,
+    })),
+    groups: [],
+    links: [],
+    assets: surfaces.map((surface, i) => ({
+      id: "A" + i,
+      art: design(surface),
+      campaign: "C1",
+    })),
+    workflow: {
+      kind: "workflow",
+      state: "Đang chạy",
+      wait: 1,
+      timeout: 20,
+      version: 1,
+    },
+    jobs: [],
+    batches: [],
+    grants: {},
+    stopped: [],
+    events: [],
+    weights: { kind: "points", submit: 20, open: 1, click: 3 },
+    threads: ["Facebook", "Zalo OA"].map((source, i) => ({
+      id: "H" + i,
+      name: i ? "Đại lý An Lộc" : "Minh Thư",
+      source,
+      messages: [
+        {
+          dir: "Khách",
+          body: i
+            ? "Tôi muốn nhận catalogue cửa mới."
+            : "Nhờ tư vấn hệ cửa mở toàn cảnh ở Đà Nẵng.",
+          at,
+        },
+      ],
+    })),
+    settings: [],
+    steps: [],
+    trail: [],
+  };
+}
+export const metrics = (sales: number, cost: number, orders: number) => ({
+  roi: cost ? ((sales - cost) * 100) / cost : null,
+  roas: cost ? sales / cost : null,
+  aov: orders ? sales / orders : null,
+});
+export function tracked(raw: string, fields: Record<string, string>) {
+  const url = new URL(raw);
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.username ||
+    url.password
+  )
+    throw Error("INVALID");
+  for (const [k, v] of Object.entries(fields))
+    if (v.trim()) url.searchParams.set("utm_" + k, v.trim());
+  return url.toString();
+}
+export function smsParts(body: string) {
+  const a = [...body];
+  const latin = a.every((c) => /^[\x20-\x7e\n\r]$/.test(c) && c !== "`");
+  const n = latin
+    ? a.reduce((x, c) => x + 1 + Number("^{}\\[~]|".includes(c)), 0)
+    : body.length;
+  return n === 0
+    ? 0
+    : n <= (latin ? 160 : 70)
+      ? 1
+      : Math.ceil(n / (latin ? 153 : 67));
+}
+export const score = (value: number, at: number, now: number) =>
+  Math.round(
+    value * 0.9 ** Math.floor(Math.max(0, now - at) / (30 * 86400000)),
+  );
+export function segment(
+  t: { brand: string; region: string; points: number },
+  r: Rule,
+) {
+  const list = [
+    ...(r.brand ? [norm(r.brand) === norm(t.brand)] : []),
+    ...(r.region ? [r.region === t.region] : []),
+    ...(r.min ? [t.points >= r.min] : []),
+  ];
+  return (
+    !list.length ||
+    (r.join === "AND" ? list.every(Boolean) : list.some(Boolean))
+  );
+}
+export function members(list: Ticket[], g?: Marketing["groups"][number]) {
+  const unique = new Map<string, Ticket>();
+  for (const r of list)
+    if (
+      !unique.has(r.contactId) &&
+      (!g || (g.manual ? g.ids.includes(r.contactId) : segment(r, g.rule)))
+    )
+      unique.set(r.contactId, r);
+  return [...unique.values()];
+}
+export function allowed(m: Marketing, t: Ticket, channel: Channel) {
+  const opt =
+    m.grants[t.contactId]?.[channel] ??
+    (channel === "Email" && !!t.intake?.consent);
+  return (
+    opt &&
+    !m.stopped.includes(t.contactId) &&
+    (channel === "Email"
+      ? goodEmail(t.intake?.email ?? "")
+      : goodPhone(t.intake?.phone ?? ""))
+  );
+}
+export function allocated(
+  row: z.infer<typeof spend>,
+  from: number,
+  to: number,
+) {
+  const days = row.to - row.from + 1;
+  const part = (d: number) =>
+    Math.round(
+      (row.amount * Math.max(0, Math.min(days, d - row.from + 1))) / days,
+    );
+  return part(to) - part(from - 1);
+}
+function record(db: Review, t: Ticket, event: string, now: number, delta = 0) {
+  const m = db.marketing;
+  if (delta && m.events.some((e) => e.lead === t.id && e.event === event))
+    delta = 0;
+  if (delta) t.lastScoreAt = now;
+  t.points = Math.min(100, Math.max(0, t.points + delta));
+  m.events.unshift({ lead: t.id, event, at: now, delta });
+  t.history.push(time(now) + " · " + event);
+}
+function hand(db: Review, t: Ticket, now: number) {
+  if (t.stage >= 4) return;
+  dispatch(db, "Marketing", { op: "assign", id: t.id, place: t.place }, now);
+}
+export function advance(db: Review, now: number) {
+  const m = db.marketing;
+  let changed = false;
+  for (const t of db.leads)
+    if (
+      t.lastScoreAt !== undefined &&
+      now >= t.lastScoreAt + 30 * 86400000 &&
+      t.points
+    ) {
+      const before = t.points;
+      t.points = score(before, t.lastScoreAt, now);
+      t.lastScoreAt +=
+        Math.floor((now - t.lastScoreAt) / (30 * 86400000)) * 30 * 86400000;
+      t.history.push(
+        time(now) +
+          " · Điều chỉnh điểm theo thời gian · " +
+          before +
+          " → " +
+          t.points,
+      );
+      changed = true;
+    }
+  const map = new Map(db.leads.map((t) => [t.id, t]));
+  for (const p of m.posts)
+    if (p.status === "Đã lên lịch" && p.due <= now) {
+      p.status = "Đã đăng thử";
+      changed = true;
+    }
+  // Sau khi ngoại tuyến chỉ chạy kỳ đến hạn gần nhất của từng lịch.
+  const latest = new Map<string, number>();
+  for (const b of m.batches)
+    if (b.series && b.status === "Chờ gửi" && b.due <= now)
+      latest.set(b.series, Math.max(latest.get(b.series) ?? 0, b.due));
+  for (const b of m.batches)
+    if (b.status === "Chờ gửi" && b.due <= now) {
+      if (b.series && latest.get(b.series) !== b.due) {
+        b.status = "Đã bỏ qua";
+        changed = true;
+        continue;
+      }
+      for (const id of b.target) {
+        const r = map.get(id);
+        if (r && allowed(m, r, b.channel)) b.sent.push(id);
+        else b.blocked++;
+      }
+      b.status = "Đã chạy thử";
+      changed = true;
+    }
+  if (m.workflow.state !== "Đang chạy") return changed;
+  for (const j of m.jobs) {
+    const t = map.get(j.lead);
+    if (!t || !["Chờ gửi", "Chờ tương tác"].includes(j.status)) continue;
+    if (!allowed(m, t, "Email") || t.stage >= 4) {
+      j.status = "Đã chặn";
+      changed = true;
+      continue;
+    }
+    if (j.due > now) continue;
+    changed = true;
+    if (j.status === "Chờ gửi") {
+      j.sent = now;
+      j.due = now + j.timeout * 60000;
+      j.status = "Chờ tương tác";
+      record(db, t, "Gửi thử · " + j.template.name, now);
+    } else {
+      j.status = "Hết thời gian";
+      record(db, t, "Chưa tương tác · cần gọi lại", now);
+      hand(db, t, now);
+    }
+  }
+  return changed;
+}
+export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
+  if (seat !== "Giám đốc" && seat !== "Marketing") throw Error("FORBIDDEN");
+  const m = db.marketing;
+  const next = () => String(++m.seq);
+  if ("campaign" in c && !m.campaigns.some((x) => x.id === c.campaign))
+    throw Error("INVALID");
+  const requireLead = (id: string) => {
+    const l = db.leads.find((t) => t.id === id);
+    if (!l) throw Error("FORBIDDEN");
+    return l;
+  };
+  const done = (name: string) => {
+    if (!m.steps.includes(name)) m.steps.push(name);
+  };
+  switch (c.kind) {
+    case "campaign":
+      if (m.campaigns.some((x) => norm(x.name) === norm(c.name)))
+        throw Error("DUPLICATE");
+      m.campaigns.unshift({ ...c, id: "C" + next() });
+      break;
+    case "cost":
+      if (c.rows.some((r) => r.to < r.from)) throw Error("INVALID");
+      const keys = new Set(
+        m.costs
+          .filter((r) => r.campaign === c.campaign)
+          .map((r) =>
+            JSON.stringify([r.title, r.source, r.from, r.to, r.amount]),
+          ),
+      );
+      for (const r of c.rows) {
+        const key = JSON.stringify([r.title, r.source, r.from, r.to, r.amount]);
+        if (keys.has(key)) throw Error("DUPLICATE");
+        keys.add(key);
+      }
+      m.costs.unshift(...c.rows.map((r) => ({ ...r, campaign: c.campaign })));
+      break;
+    case "ads": {
+      const key = c.source + "-" + c.campaign + "-28";
+      if (!m.costs.some((r) => r.key === key))
+        m.costs.unshift({
+          campaign: c.campaign,
+          title: "Quảng cáo thử · " + key,
+          key,
+          source: c.source,
+          from: 28,
+          to: 28,
+          amount: c.source === "Meta" ? 450000 : 320000,
+        });
+      break;
+    }
+    case "post":
+      if (c.id) {
+        const p = m.posts.find(
+          (x) => x.id === c.id && x.campaign === c.campaign,
+        );
+        if (!p || p.status !== "Bản nháp" || p.author !== seat)
+          throw Error("FORBIDDEN");
+        Object.assign(p, c);
+        break;
+      }
+      m.posts.unshift({
+        ...c,
+        id: "P" + next(),
+        author: seat,
+        status: "Bản nháp",
+        reason: "",
+        due: 0,
+        reach: 0,
+        clicks: 0,
+      });
+      break;
+    case "publish": {
+      const p = m.posts.find((x) => x.id === c.id);
+      if (!p) throw Error("INVALID");
+      if (
+        c.action === "Trình duyệt" &&
+        p.status === "Bản nháp" &&
+        p.author !== "Giám đốc"
+      )
+        p.status = "Chờ duyệt";
+      else if (
+        ["Duyệt", "Trả lại"].includes(c.action) &&
+        p.status === "Chờ duyệt"
+      ) {
+        if (seat !== "Giám đốc" || p.author === seat) throw Error("FORBIDDEN");
+        if (c.action === "Trả lại" && !c.reason) throw Error("INVALID");
+        p.status = c.action === "Duyệt" ? "Đã duyệt" : "Bản nháp";
+        p.reason = c.reason;
+      } else if (
+        p.status === "Đã duyệt" &&
+        ["Đăng thử", "Lên lịch"].includes(c.action)
+      ) {
+        if (c.action === "Lên lịch" && !c.minutes) throw Error("INVALID");
+        p.due = now + (c.action === "Đăng thử" ? 0 : c.minutes * 60000);
+        p.status = "Đã lên lịch";
+      } else throw Error("STALE");
+      break;
+    }
+    case "art": {
+      let art: Art;
+      try {
+        art = readTemplate(c.source, c.surface);
+      } catch {
+        throw Error("INVALID");
+      }
+      if (art.name.length > 150) throw Error("INVALID");
+      m.assets.unshift({ art, id: "A" + next(), campaign: c.campaign });
+      done(c.surface);
+      break;
+    }
+    case "link":
+      if (
+        tracked(c.url, {}) !== c.url ||
+        new URL(c.url).searchParams.get("utm_source") !== c.source
+      )
+        throw Error("INVALID");
+      if (m.links.some((l) => l.url === c.url)) throw Error("DUPLICATE");
+      m.links.unshift(c);
+      done("link");
+      break;
+    case "capture": {
+      const art = m.assets.find(
+        (a) => a.id === c.asset && a.campaign === c.campaign,
+      )?.art;
+      if (
+        c.asset &&
+        (!art ||
+          !["Form", "Landing page"].includes(art.surface) ||
+          (art.requirePhone && !c.phone) ||
+          (art.requireMail && !c.email))
+      )
+        throw Error("INVALID");
+      const thread = m.threads.find((t) => t.id === c.thread);
+      if (c.thread && (!thread || thread.lead)) throw Error("STALE");
+      const link = m.links.find(
+        (l) => l.url === c.url && l.campaign === c.campaign,
+      );
+      if (
+        (c.url && !link) ||
+        !categories.includes(c.interest) ||
+        (c.opt && !goodEmail(c.email))
+      )
+        throw Error("INVALID");
+      const medium = thread?.source ?? link?.source ?? c.medium;
+      const place = {
+        region: c.region,
+        ward: c.ward,
+        kind: c.addressKind ?? ("Công trình" as const),
+        project: c.project,
+      };
+      const entry = {
+        name: c.name,
+        phone: c.phone,
+        email: c.email,
+        interest: c.interest,
+        brand: c.brand,
+        source: medium,
+        opt: c.opt ? "Có" : "Không",
+        proof: c.opt ? "Biểu mẫu thử v1 · " + time(now) : "",
+      };
+      const add = command.parse({
+        op: "add",
+        entries: [entry],
+        place,
+        queue: false,
+      });
+      const found = db.leads.filter(
+        (t) =>
+          (c.phone && phoneKey(t.intake?.phone ?? "") === phoneKey(c.phone)) ||
+          (c.email && t.intake?.email.toLowerCase() === c.email.toLowerCase()),
+      );
+      if (new Set(found.map((t) => t.contactId)).size > 1)
+        throw Error("CONFLICT");
+      const known = found[0];
+      if (
+        known &&
+        ((c.email &&
+          known.intake?.email.toLowerCase() !== c.email.toLowerCase()) ||
+          (c.phone &&
+            phoneKey(known.intake?.phone ?? "") !== phoneKey(c.phone)))
+      )
+        throw Error("CONFLICT");
+      if (known)
+        dispatch(
+          db,
+          seat,
+          {
+            op: "need",
+            id: known.id,
+            interest: c.interest,
+            brand: c.brand,
+            place,
+          },
+          now,
+        );
+      else dispatch(db, seat, add, now);
+      const t = db.leads[0];
+      for (const x of c.extra ?? []) t.history.push(x.label + " · " + x.value);
+      t.source = medium;
+      m.attribution[t.id] = c.campaign;
+      if (thread) thread.lead = t.id;
+      record(
+        db,
+        t,
+        "Tiếp nhận · " + medium + (link ? " · " + link.url : ""),
+        now,
+        m.weights.submit,
+      );
+      const mail = m.assets.find(
+        (a) => a.campaign === c.campaign && a.art.surface === "Email",
+      );
+      const group = m.groups.find((g) => g.id === m.workflow.audience);
+      const matches =
+        !m.workflow.audience || (group && members([t], group).length > 0);
+      if (
+        !known &&
+        matches &&
+        m.workflow.state === "Đang chạy" &&
+        mail &&
+        allowed(m, t, "Email")
+      ) {
+        m.jobs.unshift({
+          id: "W" + next(),
+          lead: t.id,
+          version: m.workflow.version,
+          campaign: c.campaign,
+          due: now + m.workflow.wait * 60000,
+          timeout: m.workflow.timeout,
+          status: "Chờ gửi",
+          template: mail.art,
+          clickOnly: m.workflow.trigger === "Nhấp liên kết",
+        });
+      } else if (!known) hand(db, t, now);
+      done("capture");
+      if (link) done("tracking");
+      break;
+    }
+    case "group":
+      if (m.groups.some((g) => norm(g.name) === norm(c.name)))
+        throw Error("DUPLICATE");
+      if (
+        c.manual &&
+        (!c.ids.length ||
+          c.ids.some((id) => !db.leads.some((t) => t.contactId === id)))
+      )
+        throw Error("INVALID");
+      m.groups.unshift({ ...c, id: "G" + next() });
+      done("group");
+      break;
+    case "consent": {
+      const t = requireLead(c.id);
+      const grants = (m.grants[t.contactId] ??= {});
+      grants[c.channel] = c.grant;
+      record(
+        db,
+        t,
+        (c.grant ? "Đồng ý " : "Hủy nhận ") + c.channel + " · " + c.proof,
+        now,
+      );
+      break;
+    }
+    case "signal": {
+      const t = requireLead(c.id);
+      if (c.event === "Hủy nhận") (m.grants[t.contactId] ??= {}).Email = false;
+      if (c.event === "Dừng chăm sóc") {
+        if (!c.reason) throw Error("INVALID");
+        if (!m.stopped.includes(t.contactId)) m.stopped.push(t.contactId);
+      }
+      if (c.event === "Chăm sóc lại")
+        m.stopped = m.stopped.filter((id) => id !== t.contactId);
+      const isTouch = c.event === "Nhấp liên kết" || c.event === "Mở thư";
+      const job = m.jobs.find(
+        (x) => x.lead === t.id && x.status === "Chờ tương tác",
+      );
+      if (
+        isTouch &&
+        (!job ||
+          now >= job.due ||
+          m.workflow.state !== "Đang chạy" ||
+          !allowed(m, t, "Email"))
+      )
+        throw Error("STALE");
+      record(
+        db,
+        t,
+        c.event + (c.reason ? " · " + c.reason : ""),
+        now,
+        c.event === "Mở thư"
+          ? m.weights.open
+          : c.event === "Nhấp liên kết"
+            ? m.weights.click
+            : 0,
+      );
+      if (isTouch && job && (!job.clickOnly || c.event === "Nhấp liên kết")) {
+        job.status = "Hoàn tất";
+        hand(db, t, now);
+      }
+      break;
+    }
+    case "workflow":
+      if (c.audience && !m.groups.some((g) => g.id === c.audience))
+        throw Error("INVALID");
+      m.workflow = { ...c, version: m.workflow.version + 1 };
+      if (c.state === "Đã dừng")
+        for (const j of m.jobs)
+          if (["Chờ gửi", "Chờ tương tác"].includes(j.status))
+            j.status = "Đã chặn";
+      if (c.state === "Đang chạy") done("workflow");
+      break;
+    case "batch": {
+      if (
+        (c.channel !== "Email" && (c.alternate || c.repeat)) ||
+        (c.alternate && norm(c.title) === norm(c.alternate))
+      )
+        throw Error("INVALID");
+      const g = m.groups.find((g) => g.id === c.group);
+      if (
+        (c.group && !g) ||
+        (c.channel === "Email" && !c.asset) ||
+        (c.asset &&
+          !m.assets.some(
+            (a) =>
+              a.id === c.asset &&
+              a.art.surface === "Email" &&
+              a.campaign === c.campaign,
+          ))
+      )
+        throw Error("INVALID");
+      if (
+        m.batches.some(
+          (b) =>
+            b.campaign === c.campaign &&
+            b.channel === c.channel &&
+            norm(b.title) === norm(c.title),
+        )
+      )
+        throw Error("DUPLICATE");
+      const ids = members(db.leads, g)
+        .filter((t) => allowed(m, t, c.channel))
+        .map((t) => t.id);
+      if (!ids.length) throw Error("NO_CONSENT");
+      if (c.alternate && ids.length < 2) throw Error("INVALID");
+      m.batches.unshift(...schedule(c, ids, now, "B" + next()));
+      break;
+    }
+    case "response": {
+      const b = m.batches.find((row) => row.id === c.id);
+      if (!b) throw Error("STALE");
+      responses(b, c.lead, c.action);
+      break;
+    }
+    case "schedule": {
+      changeSchedule(m.batches, c, now);
+      break;
+    }
+    case "cancel": {
+      const b = m.batches.find((b) => b.id === c.id && b.status === "Chờ gửi");
+      if (!b) throw Error("STALE");
+      b.status = "Đã dừng";
+      break;
+    }
+    case "inbound":
+      m.threads.unshift({
+        id: "H" + next(),
+        name: c.name,
+        source: c.source,
+        messages: [{ dir: "Khách", body: c.body, at: now }],
+      });
+      break;
+    case "message": {
+      const t = m.threads.find((t) => t.id === c.id);
+      if (!t) throw Error("INVALID");
+      t.messages.push({
+        dir: c.internal ? "Nội bộ" : "Trả lời thử",
+        body: c.body,
+        at: now,
+      });
+      break;
+    }
+    case "points":
+      m.weights = c;
+      done("score");
+      break;
+    case "config":
+      if (c.name === "Người gửi" && !goodEmail(c.body)) throw Error("INVALID");
+      m.settings.unshift(c);
+      if (c.name === "Người gửi") done("sender");
+      break;
+    case "read":
+      done(c.page);
+      break;
+  }
+  m.trail.unshift(time(now) + " · " + seat + " · " + c.kind);
+  advance(db, now);
+}

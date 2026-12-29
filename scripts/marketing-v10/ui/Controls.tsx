@@ -1,0 +1,326 @@
+import { useState } from "react";
+import { ArrowRight, Clock3, MapPin, Plus, UserCheck } from "lucide-react";
+import {
+  alarms,
+  empty,
+  roleOf,
+  routeLead,
+  seats,
+  seller,
+  time,
+  wards,
+  type Seat,
+  type Ticket,
+  type Place,
+  type Command,
+} from "../operations";
+import { products, regions, type Lead } from "./logic";
+import { Item } from "./Leads";
+
+export function isTicket(r: Lead): r is Ticket {
+  return "contactId" in r;
+}
+export function PlaceFields({
+  place: p,
+  onChange,
+  existing = "",
+}: {
+  place: Place;
+  onChange: (p: Place) => void;
+  existing?: string;
+}) {
+  const match = routeLead(p, existing);
+  return (
+    <section className="routing">
+      <h3>
+        <MapPin size={17} /> Địa bàn bàn giao
+      </h3>
+      <div className="coord">
+        <label className="field">
+          Loại địa chỉ
+          <select
+            value={p.kind}
+            onChange={(e) =>
+              onChange({
+                ...p,
+                kind:
+                  e.target.value === "Công trình"
+                    ? "Công trình"
+                    : "Điểm kinh doanh",
+              })
+            }
+          >
+            <option>Công trình</option>
+            <option>Điểm kinh doanh</option>
+          </select>
+        </label>
+        <label className="field">
+          Tên / địa chỉ
+          <input
+            value={p.project}
+            maxLength={200}
+            onChange={(e) => onChange({ ...p, project: e.target.value })}
+            placeholder="VD. Villa Tây Hồ"
+          />
+        </label>
+        <label className="field">
+          Tỉnh / thành
+          <select
+            value={p.region}
+            onChange={(e) =>
+              onChange({ ...p, region: e.target.value, ward: "" })
+            }
+          >
+            <option value="">Chưa xác định</option>
+            {regions.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Phường / xã
+          <input
+            list="territory"
+            value={p.ward}
+            disabled={!p.region}
+            maxLength={120}
+            placeholder="Chọn hoặc nhập"
+            onChange={(e) => onChange({ ...p, ward: e.target.value })}
+          />
+          <datalist id="territory">
+            {Object.keys(wards[p.region] ?? {}).map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </datalist>
+        </label>
+      </div>
+      <div className="routingResult">
+        <UserCheck size={18} />
+        <div>
+          <b>{match.owner || "Hàng chờ phân công"}</b>
+          <small>
+            {match.basis}
+            {match.nearby &&
+              " · Gợi ý phối hợp " + match.nearby + " (chưa chia sẻ)"}
+          </small>
+        </div>
+      </div>
+    </section>
+  );
+}
+type Run = (cmd: Command) => void;
+export function WorkCard({
+  row,
+  seat,
+  now,
+  send,
+  switchTo,
+  tickets,
+  pick,
+}: {
+  row: Ticket;
+  seat: Seat;
+  now: number;
+  send: Run;
+  switchTo: (r: Seat, id: string) => void;
+  tickets: Ticket[];
+  pick: (r: Lead) => void;
+}) {
+  const [place, setPlace] = useState(row.place),
+    [adding, toggle] = useState(false),
+    [brand, choose] = useState(row.brand),
+    [interest, edit] = useState(""),
+    [note, write] = useState("");
+  const role = roleOf(seat),
+    manager = role === "Marketing" || role === "Giám đốc",
+    owner = seats.find((s) => seller(s) === row.owner);
+  const linked = tickets.filter((r) => r.contactId === row.contactId);
+  const keep = linked.find((r) => r.stage >= 4)?.owner;
+  const status = alarms(row, now);
+  return (
+    <section className="workCard">
+      <h3>{row.stage === 6 ? "Đã ghi phản hồi" : status.join(" · ")}</h3>
+      <small>
+        {row.place.kind} ·{" "}
+        {[row.place.project, row.place.ward, row.region]
+          .filter(Boolean)
+          .join(", ")}
+      </small>
+      {row.stage < 6 && (
+        <p className="notice">
+          <Clock3 size={15} /> Hạn phản hồi {time(row.due)} · Giờ thử{" "}
+          {time(now)}
+        </p>
+      )}
+      {row.stage >= 4 && (
+        <p>
+          {row.basis}
+          {row.nearby && " · Gợi ý phối hợp " + row.nearby + " (chưa chia sẻ)"}
+        </p>
+      )}
+      {manager && !adding && row.stage < 4 && (
+        <>
+          <PlaceFields place={place} existing={keep} onChange={setPlace} />
+          <button
+            className="btn primary"
+            disabled={!routeLead(place, keep).owner}
+            onClick={() => send({ op: "assign", id: row.id, place })}
+          >
+            Bàn giao cho Sale <ArrowRight />
+          </button>
+        </>
+      )}
+      {row.stage >= 4 && row.stage < 6 && role !== "Sale" && owner && (
+        <button className="btn primary" onClick={() => switchTo(owner, row.id)}>
+          Chuyển vai Sale · {row.owner} <ArrowRight />
+        </button>
+      )}
+      {role === "Sale" && row.stage === 4 && (
+        <button
+          className="btn primary"
+          onClick={() => send({ op: "take", id: row.id })}
+        >
+          Nhận bàn giao
+        </button>
+      )}
+      {role === "Sale" && row.stage === 5 && (
+        <>
+          <label className="field">
+            Kết quả liên hệ
+            <textarea
+              rows={3}
+              value={note}
+              onChange={(e) => write(e.target.value)}
+              maxLength={240}
+              placeholder="Khách cần gì, bước tiếp theo…"
+            />
+          </label>
+          <button
+            className="btn primary"
+            disabled={!note.trim()}
+            onClick={() => send({ op: "reply", id: row.id, note })}
+          >
+            Ghi phản hồi
+          </button>
+        </>
+      )}
+      <h3>Lịch sử xử lý</h3>
+      <ol className="eventLine">
+        {row.history.map((v, i) => (
+          <li key={i}>{v}</li>
+        ))}
+      </ol>
+      <h3>Cùng liên hệ · {linked.length} nhu cầu</h3>
+      {linked
+        .filter((t) => t.id !== row.id)
+        .map((t) => (
+          <button className="task" key={t.id} onClick={() => pick(t)}>
+            {t.id} · {t.interest} · {t.region}
+            <ArrowRight className="push" />
+          </button>
+        ))}
+      {manager && (
+        <button
+          className="link"
+          onClick={() => {
+            toggle(!adding);
+            setPlace(adding ? row.place : empty);
+          }}
+        >
+          <Plus size={15} />
+          {adding ? "Hủy thêm" : "Thêm nhu cầu"}
+        </button>
+      )}
+      {manager && adding && (
+        <>
+          <label className="field">
+            Thương hiệu
+            <select value={brand} onChange={(e) => choose(e.target.value)}>
+              {[...new Set([...products, row.brand])].map((b) => (
+                <option key={b}>{b}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            Nhu cầu mới
+            <input
+              maxLength={200}
+              value={interest}
+              onChange={(e) => edit(e.target.value)}
+            />
+          </label>
+          <PlaceFields place={place} onChange={setPlace} existing={keep} />
+          <button
+            className="btn primary"
+            disabled={!interest.trim()}
+            onClick={() =>
+              send({ op: "need", id: row.id, interest, brand, place })
+            }
+          >
+            Lưu nhu cầu mới
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+export function Alerts({
+  items,
+  now,
+  seat,
+  pick,
+  send,
+}: {
+  items: Ticket[];
+  now: number;
+  seat: Seat;
+  pick: (t: Lead) => void;
+  send: Run;
+}) {
+  const [label, set] = useState("");
+  const filtered = items
+    .filter((t) => !label || alarms(t, now).includes(label))
+    .sort((a, b) => a.due - b.due);
+  return (
+    <>
+      <div className="blocktitle">
+        <h3>Cần theo dõi · {items.length}</h3>
+        {seat === "Giám đốc" && (
+          <button className="btn" onClick={() => send({ op: "clock" })}>
+            Thử +31 phút
+          </button>
+        )}
+      </div>
+      <p>
+        Giờ thử {time(now)} · Mỗi Lead chỉ tính một lần. Hồ sơ quá hạn được xếp
+        trước.
+      </p>
+      <div className="modes">
+        {[
+          "",
+          "Thiếu địa bàn",
+          "Chờ bàn giao",
+          "Chờ Sale nhận",
+          "Chưa ghi phản hồi",
+          "Quá hạn",
+        ].map((l) => (
+          <button
+            key={l}
+            aria-pressed={l === label}
+            className={"chip " + (l === label ? "on" : "")}
+            onClick={() => set(l)}
+          >
+            {l || "Tất cả"} ·{" "}
+            {l
+              ? items.filter((t) => alarms(t, now).includes(l)).length
+              : items.length}
+          </button>
+        ))}
+      </div>
+      {filtered.map((t) => (
+        <Item key={t.id} r={t} select={() => pick(t)} />
+      ))}
+      {!filtered.length && <p>Không còn Lead trong nhóm này.</p>}
+    </>
+  );
+}

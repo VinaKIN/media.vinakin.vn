@@ -1,0 +1,1055 @@
+import { useState, useEffect, useRef, useCallback } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  LayoutDashboard,
+  Users,
+  BriefcaseBusiness,
+  Globe2,
+  Radio,
+  Search,
+  Sun,
+  Moon,
+  Menu,
+  ChevronDown,
+  ChevronRight,
+  ChevronLeft,
+  Bell,
+  Presentation,
+  ArrowRight,
+  ArrowUpRight,
+  Info,
+  Grid3X3,
+  PanelLeftClose,
+  PanelLeftOpen,
+  AlertTriangle,
+  X,
+} from "lucide-react";
+import {
+  team,
+  type Brand,
+  type User,
+  type Lead,
+  type Criteria,
+  type Fault,
+  type Role,
+  access,
+  filterRows,
+  issues,
+  pending,
+  action,
+  start,
+  tiers,
+} from "./logic";
+import { Dash } from "./Dashboard";
+import { Table, Drawer, Item, Blank, Pill, remembered, save } from "./Leads";
+import { Portal, Monitor, Show, stateLabel } from "./Journey";
+import { Upload, Create } from "./Intake";
+import type { Lead as Contact } from "./imports/logic";
+import { Alerts, WorkCard, isTicket } from "./Controls";
+import { useReview } from "./client";
+import {
+  empty,
+  roleOf,
+  seats,
+  seatName,
+  canPortal,
+  time,
+  type Seat,
+  type Command,
+  type Place,
+} from "../operations";
+import "./style.css";
+import "./intake.css";
+import "./review.css";
+import { tools, areas, icons, isTool, todo, type Ctx } from "./kit";
+import { Suite, Overview, Connectors } from "./Suite";
+import "./creative/workbench.css";
+import "./suite.css";
+declare const LOGO: string;
+declare const MASCOT: string;
+const pages = [
+  "Dashboard",
+  "Lead Data",
+  "CRM Kinh doanh",
+  "GERTIO",
+  "ROMADIO",
+  "Trung tâm kết nối",
+  ...tools,
+] as const;
+type Page = (typeof pages)[number];
+const anchors: Record<Page, string> = {
+  Dashboard: "dashboard",
+  "Báo cáo": "reports",
+  "Chi phí": "cost",
+  "Bắt đầu sử dụng": "started",
+  "Lead Data": "lead",
+  "Liên hệ": "contact",
+  "Nhóm liên hệ": "contact-group",
+  "Điểm tiềm năng": "scoring",
+  "Chiến dịch": "campaign",
+  "Studio nội dung": "studio",
+  "Lịch đăng": "calendar",
+  "Hộp thư": "social-media",
+  "Landing page": "landing-page",
+  Form: "form",
+  Banner: "banner",
+  CTA: "cta",
+  Email: "email",
+  "SMS Brandname": "sms",
+  "Zalo ZNS": "zalozns",
+  Workflow: "workflow",
+  "URL tracking": "url-tracking",
+  "Tri thức AI": "knowledge",
+  "Trung tâm Chatbot": "chatbot",
+  "Trung tâm kết nối": "connect",
+  "Cài đặt": "settings",
+  "CRM Kinh doanh": "sales",
+  GERTIO: "gertio",
+  ROMADIO: "romadio",
+};
+const anchored = () =>
+  pages.find((p) => anchors[p] === location.hash.slice(1)) ?? "Dashboard";
+type Pane =
+  "search" | "guide" | "alerts" | "records" | "reset" | "apps" | "account" | "";
+const navIcons = [
+  LayoutDashboard,
+  Users,
+  BriefcaseBusiness,
+  Globe2,
+  Globe2,
+  Radio,
+];
+const canVisit = (u: Seat, p: Page) =>
+  isTool(p)
+    ? u === "Giám đốc" || u === "Marketing"
+    : pages.indexOf(p) > 2
+      ? canPortal(u)
+      : u !== "Quản trị";
+const actorTitle: Record<User, string> = {
+  "Giám đốc": "Toàn bộ hồ sơ thử",
+  Marketing: "Tiếp nhận và bàn giao",
+  QLKD: "Đội kinh doanh 1",
+  Sale: "Minh Khang · Hồ sơ được giao",
+  "Quản trị": "Nhật ký kỹ thuật",
+};
+function App() {
+  const { snapshot, run, error, dismiss, saving, offline, refresh } =
+    useReview();
+  const seat = snapshot?.seat ?? "Giám đốc",
+    role = roleOf(seat),
+    s = snapshot?.flow ?? start(),
+    data = snapshot?.data ?? [],
+    now = snapshot?.now ?? 0;
+  const [cid, setCid] = useState("C1");
+  const [fold, setFold] = useState<string[]>([]);
+  const [page, setPage] = useState<Page>(anchored);
+  function go(next: Page) {
+    if (location.hash !== "#" + anchors[next])
+      history.pushState(null, "", "#" + anchors[next]);
+    setPage(next);
+  }
+  const [mobile, expand] = useState(false),
+    [slim, compact] = useState(false),
+    [pane, drawer] = useState<Pane>(""),
+    [present, show] = useState(false);
+  const [selected, pick] = useState<Lead | null>(null),
+    [q, query] = useState(""),
+    [label, title] = useState(""),
+    [focus, setFocus] = useState<Criteria>({}),
+    [dash, period] = useState<Criteria>({}),
+    [f, apply] = useState<Criteria>({});
+  const [dark, night] = useState(() =>
+    remembered("dark", false, (v): v is boolean => typeof v === "boolean"),
+  );
+  const [toast, message] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const [mode, intakeMode] = useState("");
+  const canAdd =
+    page === "Lead Data" && (role === "Giám đốc" || role === "Marketing");
+  const lead = data.find((r) => r.id === selected?.id);
+  const tickets = data.filter(isTicket);
+  async function finish(
+    contacts: Contact[],
+    queue: boolean,
+    place: Place = empty,
+  ) {
+    const entries = contacts.map(
+      ({
+        name,
+        last,
+        email,
+        phone,
+        brand,
+        interest,
+        source,
+        company,
+        job,
+        office,
+        prefix,
+        product,
+        proof,
+        opt,
+      }) => ({
+        name,
+        last,
+        email,
+        phone,
+        brand: brand || "Chưa xác định",
+        interest,
+        source: source || "Nhập tệp",
+        company,
+        job,
+        office,
+        prefix,
+        product,
+        proof,
+        opt,
+      }),
+    );
+    await send({ op: "add", entries, place, queue });
+  }
+  async function send(cmd: Command) {
+    const next = await run(cmd);
+    if (!next) return;
+    if (cmd.op === "add" || cmd.op === "need") {
+      intakeMode("");
+      const fresh = next.data.find((r) => r.id.startsWith("NK-"));
+      navigate("Lead Data", { query: "NK-" });
+      if (fresh && (cmd.op === "need" || cmd.entries.length === 1)) pick(fresh);
+      else if (cmd.op === "add")
+        message("Đã nhập " + cmd.entries.length + " Lead");
+    } else if (cmd.op === "round") {
+      setScenarios({ GERTIO: "Thành công", ROMADIO: "Thành công" });
+      close();
+    } else if (cmd.op === "step")
+      message(next.flow.log.at(-1)?.title ?? "Đã lưu bước " + (cmd.step + 1));
+  }
+  const tasks = snapshot?.marketing
+    ? todo(snapshot.marketing).filter(([, n]) => n)
+    : [];
+  const alerts = issues(s),
+    waiting = pending(s, role),
+    due = tickets.filter((r) => r.stage < 6),
+    n =
+      alerts.length +
+      waiting.length +
+      due.length +
+      tasks.reduce((s, [, v]) => s + v, 0);
+  const display =
+    page === "CRM Kinh doanh" ? data.filter((r) => r.stage >= 4) : data;
+  const canSee = access(role, "leads");
+  const open = useCallback((p: Pane) => {
+    pick(null);
+    expand(false);
+    query("");
+    drawer(p);
+  }, []);
+  const close = () => open("");
+  useEffect(() => {
+    const sync = () => {
+      const next = anchored();
+      setPage(
+        canVisit(seat, next)
+          ? next
+          : seat === "Quản trị"
+            ? "Trung tâm kết nối"
+            : "Dashboard",
+      );
+      open("");
+      apply({});
+      show(false);
+      intakeMode("");
+    };
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, [seat, open]);
+  function navigate(p: Page, criteria: Criteria = {}) {
+    close();
+    go(
+      canVisit(seat, p)
+        ? p
+        : canPortal(seat)
+          ? "Trung tâm kết nối"
+          : "Dashboard",
+    );
+    if (
+      p === "Báo cáo" &&
+      snapshot?.marketing &&
+      !snapshot.marketing.steps.includes(p)
+    )
+      void run({ op: "marketing", task: { kind: "read", page: p } });
+    apply(criteria);
+    window.scrollTo(0, 0);
+  }
+
+  async function selectRole(r: Seat, id?: string) {
+    const next = await run(r);
+    if (!next) return;
+    close();
+    apply({});
+    period({});
+    if (!canVisit(r, page))
+      go(canPortal(r) ? "Trung tâm kết nối" : "Dashboard");
+    if (id) {
+      const row = next.data.find((t) => t.id === id);
+      if (row) {
+        go("CRM Kinh doanh");
+        apply({ query: id });
+        pick(row);
+      }
+    }
+    message(seatName(r));
+  }
+  function explore(name: string, filter: Criteria) {
+    setFocus(filter);
+    title(name);
+    open("records");
+  }
+  function advance(b: Brand, i: number, who: Role, fault: Fault) {
+    if (who !== role && who !== "Cổng" && who !== "Hệ thống") return;
+    void send({ op: "step", brand: b, step: i, fault });
+  }
+  useEffect(() => {
+    if (toast) {
+      const t = setTimeout(() => message(""), 2900);
+      return () => clearTimeout(t);
+    }
+  }, [toast]);
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (e.key === "Escape") expand(false);
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k" &&
+        !present &&
+        !document.querySelector("dialog")
+      ) {
+        e.preventDefault();
+        open("search");
+      }
+    }
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [present, open]);
+  useEffect(() => {
+    if (pane === "search") input.current?.focus();
+  }, [pane]);
+  function menu(p: Page, j: number) {
+    const Icon = isTool(p) ? icons[p] : navIcons[j];
+    return (
+      <button
+        className="navitem"
+        key={p}
+        aria-label={p}
+        aria-current={p === page ? "page" : undefined}
+        title={p}
+        onClick={() => navigate(p)}
+      >
+        <Icon />
+        <span>{p}</span>
+        {p === "Lead Data" && <em>{data.length}</em>}
+        {p === "Trung tâm kết nối" && alerts.length > 0 && (
+          <em>{alerts.length}</em>
+        )}
+      </button>
+    );
+  }
+  const resultList =
+    pane === "search"
+      ? filterRows(data, { query: q })
+      : filterRows(data, focus);
+  const portal = page === "ROMADIO" || page === "GERTIO" ? page : null;
+  const [scenarios, setScenarios] = useState<Record<Brand, Fault>>({
+    GERTIO: "Thành công",
+    ROMADIO: "Thành công",
+  });
+  const ctx: Ctx | null = snapshot?.marketing
+    ? {
+        m: snapshot.marketing,
+        tickets,
+        seat,
+        now,
+        go: navigate,
+        pick,
+        cid,
+        setCid,
+        clock: () => void send({ op: "clock" }),
+        canExport: access(role, "export"),
+        act: async (task) => {
+          const next = await run({ op: "marketing", task });
+          if (!next) return false;
+          message(
+            task.kind === "capture"
+              ? "Đã tạo nhu cầu · " + (next.data.find(isTicket)?.id ?? "")
+              : "Đã lưu trong trình duyệt",
+          );
+          return true;
+        },
+      }
+    : null;
+  if (!snapshot)
+    return (
+      <main className="loading">
+        {offline ? (
+          <>
+            <p>Chưa mở được dữ liệu thử. Hãy kiểm tra quyền lưu dữ liệu của trình duyệt.</p>
+            <button onClick={() => location.reload()}>Tải lại</button>
+          </>
+        ) : (
+          "Đang tải CRM Marketing…"
+        )}
+      </main>
+    );
+  return (
+    <div
+      className={
+        (dark ? "dark " : "") +
+        (slim ? "slim " : "") +
+        (mobile ? "mobile " : "") +
+        "shell"
+      }
+    >
+      {present ? (
+        <Show data={data} exit={() => show(false)} />
+      ) : (
+        <>
+          {mobile && (
+            <button
+              aria-label="Đóng thanh bên"
+              className="backdrop"
+              onClick={() => expand(false)}
+            />
+          )}
+          <aside className="sidebar">
+            <div className="identity">
+              <button
+                className="icon gridicon"
+                aria-label="Chuyển khu vực"
+                onClick={() => open("apps")}
+              >
+                <Grid3X3 />
+              </button>
+              <i
+                aria-hidden="true"
+                className="brandMark"
+                style={{ backgroundImage: "url(" + LOGO + ")" }}
+              />
+              <b><a href="home.html" aria-label="VinaKIN HOME" style={{color:"inherit",textDecoration:"none"}}>VinaKIN</a></b>
+              <button
+                aria-label="Đóng menu"
+                className="icon compactOnly push"
+                onClick={() => expand(false)}
+              >
+                <X />
+              </button>
+            </div>
+            <nav>
+              {areas.map(([name, list]) => {
+                const available = list.filter((p) => canVisit(seat, p));
+                const closed =
+                  !slim && fold.includes(name) && !list.includes(page);
+                return available.length ? (
+                  <section key={name}>
+                    <button
+                      className="navhead"
+                      aria-expanded={!closed}
+                      disabled={list.includes(page)}
+                      onClick={() =>
+                        setFold(
+                          closed
+                            ? fold.filter((v) => v !== name)
+                            : [...fold, name],
+                        )
+                      }
+                    >
+                      {name}
+                      {closed ? (
+                        <ChevronRight size={14} />
+                      ) : (
+                        <ChevronDown size={14} />
+                      )}
+                    </button>
+                    {!closed && available.map((p) => menu(p, pages.indexOf(p)))}
+                  </section>
+                ) : null;
+              })}
+            </nav>
+            {canPortal(seat) && (
+              <button className="sidecard" onClick={() => show(true)}>
+                <i
+                  aria-hidden="true"
+                  className="mascot"
+                  style={{ backgroundImage: "url(" + MASCOT + ")" }}
+                />
+                <span>Trình bày</span>
+                <strong>
+                  Hành trình
+                  <br />
+                  đại lý
+                </strong>
+                <em>
+                  Chạy thử <ArrowRight size={14} />
+                </em>
+              </button>
+            )}
+            <button
+              className="navitem fold"
+              onClick={() => compact(!slim)}
+              aria-expanded={!slim}
+              aria-label={slim ? "Mở rộng menu" : "Thu gọn menu"}
+            >
+              {slim ? <PanelLeftOpen /> : <PanelLeftClose />}
+              <span>Thu gọn menu</span>
+            </button>
+          </aside>
+          <div className="content">
+            <header>
+              <button
+                className="icon compactOnly"
+                aria-label="Mở menu"
+                aria-expanded={mobile}
+                onClick={() => expand(true)}
+              >
+                <Menu />
+              </button>
+              <i
+                role="img"
+                aria-label="VinaKIN"
+                className="compactOnly brandMark"
+                style={{ backgroundImage: "url(" + LOGO + ")" }}
+              />
+              <strong>CRM Marketing</strong>
+              <ChevronRight className="crumb" size={15} />
+              <span className="crumb">{page}</span>
+              <div className="push actions">
+                <button
+                  className="finder"
+                  aria-label="Tìm kiếm"
+                  onClick={() => open("search")}
+                >
+                  <Search size={17} />
+                  <span>Tìm kiếm…</span>
+                  <kbd>Ctrl K</kbd>
+                </button>
+                {canPortal(seat) && (
+                  <button
+                    className="btn show"
+                    title="Trình bày"
+                    aria-label="Trình bày"
+                    onClick={() => show(true)}
+                  >
+                    <Presentation />
+                    <span>Trình bày</span>
+                  </button>
+                )}
+                <button
+                  className="icon extra"
+                  aria-label="Đổi giao diện"
+                  title="Đổi giao diện"
+                  onClick={() => {
+                    night(!dark);
+                    save("dark", !dark);
+                  }}
+                >
+                  {dark ? <Sun /> : <Moon />}
+                </button>
+                <button
+                  className="icon"
+                  aria-label="Thông báo"
+                  title="Thông báo"
+                  onClick={() => open("alerts")}
+                >
+                  <Bell />
+                  {n > 0 && <sup>{n}</sup>}
+                </button>
+                <button
+                  className="icon extra"
+                  aria-label="Hướng dẫn"
+                  title="Hướng dẫn"
+                  onClick={() => open("guide")}
+                >
+                  <Info />
+                </button>
+                <button
+                  className="avatar"
+                  title="Đổi vai trò"
+                  aria-label={"Đổi vai trò · " + seatName(seat)}
+                  onClick={() => open("account")}
+                >
+                  <span>
+                    {["GĐ", "MK", "S", "QL", "QT"][team.indexOf(role)]}
+                  </span>
+                  <b>{seatName(seat)}</b>
+                  <ChevronDown size={14} />
+                </button>
+              </div>
+            </header>
+            <main>
+              {offline && (
+                <p className="notice" role="alert">
+                  Chưa đọc được dữ liệu trên máy · Đang hiện lần tải cuối.{" "}
+                  <button className="link" onClick={() => location.reload()}>
+                    Tải lại
+                  </button>
+                </p>
+              )}
+              {ctx && isTool(page) && (
+                <Suite key={page + seat} page={page} ctx={ctx} />
+              )}
+              {ctx && page === "Trung tâm kết nối" && <Connectors ctx={ctx} />}
+              {ctx && page === "Dashboard" && <Overview ctx={ctx} />}
+              {page === "Dashboard" && (
+                <Dash
+                  portals={canPortal(seat)}
+                  notify={() => open("alerts")}
+                  waiting={waiting}
+                  portal={navigate}
+                  data={data}
+                  s={s}
+                  open={explore}
+                  filter={dash}
+                  setFilter={period}
+                  logs={() => navigate("Trung tâm kết nối")}
+                  present={() => show(true)}
+                  table={() => navigate("Lead Data", dash)}
+                />
+              )}
+              {(page === "Lead Data" || page === "CRM Kinh doanh") && (
+                <Table
+                  create={canAdd ? () => intakeMode("create") : undefined}
+                  upload={canAdd ? () => intakeMode("upload") : undefined}
+                  key={seat + page}
+                  sales={page === "CRM Kinh doanh"}
+                  data={display}
+                  f={f}
+                  apply={apply}
+                  select={pick}
+                  canExport={access(role, "export")}
+                  saveKey={seat + page}
+                  notify={message}
+                />
+              )}
+              {portal && (
+                <Portal
+                  fault={scenarios[portal]}
+                  set={(v) => setScenarios({ ...scenarios, [portal]: v })}
+                  key={portal + s.round}
+                  s={s}
+                  brand={portal}
+                  pick={navigate}
+                  role={role}
+                  switchTo={selectRole}
+                  logs={() => navigate("Trung tâm kết nối")}
+                  reset={() => open("reset")}
+                  openLead={() => {
+                    const r = data.find((r) => r.ref === portal);
+                    if (r) pick(r);
+                  }}
+                  next={advance}
+                />
+              )}
+              {page === "Trung tâm kết nối" && (
+                <Monitor s={s} role={role} open={navigate} />
+              )}
+              <footer>
+                Dữ liệu giả định · VinaKIN Marketing V10 · Lưu riêng ở trình duyệt này · Không gửi ra ngoài ·{" "}
+                <a className="link" href="home.html">VinaKIN HOME</a>{" "}
+                <a className="link" href="index.html">Marketing cũ</a>{" "}
+                <button className="link" onClick={refresh}>
+                  Làm mới · {time(now)}
+                </button>{" "}
+                <button className="link" onClick={() => open("guide")}>
+                  Hướng dẫn kiểm tra
+                </button>
+              </footer>
+            </main>
+          </div>
+          {canAdd &&
+            mode !== "" &&
+            (() => {
+              const Form = mode === "upload" ? Upload : Create;
+              return (
+                <Form
+                  existing={tickets.flatMap((v) =>
+                    v.intake ? [v.intake] : [],
+                  )}
+                  finish={finish}
+                  exit={() => intakeMode("")}
+                />
+              );
+            })()}
+          {pane && !lead && (
+            <Drawer
+              title={
+                {
+                  alerts: "Thông báo",
+                  search: "Tìm kiếm",
+                  account: "Vai trò xem thử",
+                  guide: "Hướng dẫn kiểm tra",
+                  records: label,
+                  apps: "Khu vực bản duyệt",
+                  reset: "Bắt đầu lượt thử mới?",
+                }[pane]
+              }
+              close={close}
+            >
+              {pane === "apps" && (
+                <>
+                  <a className="item" href="home.html">VinaKIN HOME</a>
+                  <a className="item" href="business.html#crm-workspace">CRM Kinh doanh · Bộ hồ sơ riêng</a>
+                  <a className="item" href="index.html">Marketing cũ</a>
+                  {pages.map((p, i) => {
+                    const Icon = isTool(p) ? icons[p] : navIcons[i];
+                    return (
+                      canVisit(seat, p) && (
+                        <button
+                          key={p}
+                          className="task"
+                          onClick={() => navigate(p)}
+                        >
+                          <Icon />
+                          {p}
+                          <ChevronRight className="push" />
+                        </button>
+                      )
+                    );
+                  })}
+                </>
+              )}
+              {pane === "account" && (
+                <>
+                  <p>
+                    Chuyển vai để kiểm tra từng bước trên cùng bộ dữ liệu cục
+                    bộ.
+                  </p>
+                  {seats.map((r) => (
+                    <button
+                      key={r}
+                      className="item"
+                      onClick={() => selectRole(r)}
+                    >
+                      <span>
+                        <b>{seatName(r)}</b>
+                        <small>
+                          {r === "QLKD 2"
+                            ? "Đội kinh doanh 2"
+                            : roleOf(r) === "Sale"
+                              ? "Chỉ hồ sơ được giao"
+                              : actorTitle[roleOf(r)]}
+                        </small>
+                      </span>
+                      {r === seat ? (
+                        <span className="badge push">Đang xem</span>
+                      ) : (
+                        <ChevronRight className="push" />
+                      )}
+                    </button>
+                  ))}
+                  <button className="task" onClick={() => open("search")}>
+                    <Search />
+                    Tìm kiếm
+                  </button>
+                  <button
+                    className="task"
+                    onClick={() => {
+                      night(!dark);
+                      save("dark", !dark);
+                    }}
+                  >
+                    {dark ? <Sun /> : <Moon />}Đổi giao diện
+                  </button>
+                  <button className="task" onClick={() => open("guide")}>
+                    <Info />
+                    Hướng dẫn
+                  </button>
+                </>
+              )}
+              {pane === "reset" && (
+                <>
+                  <p>
+                    Khôi phục hai cổng thử về hạng Bạc. Phiếu và nhật ký của
+                    lượt thử này sẽ được thay bằng lượt mới. Lead nhập riêng và
+                    bộ lọc đã lưu được giữ nguyên.
+                  </p>
+                  <div className="actions">
+                    <button className="btn" onClick={close}>
+                      Hủy
+                    </button>
+                    <button
+                      className="btn primary"
+                      onClick={() =>
+                        seat === "Giám đốc"
+                          ? send({ op: "round" })
+                          : selectRole("Giám đốc")
+                      }
+                    >
+                      {seat === "Giám đốc"
+                        ? "Bắt đầu lượt mới"
+                        : "Chuyển vai Giám đốc"}
+                    </button>
+                  </div>
+                </>
+              )}
+              {pane === "guide" && (
+                <>
+                  <h3>1. Xem nhanh</h3>
+                  <p>
+                    Chọn Trình bày, chọn cổng và tình huống rồi bấm Chạy thử.
+                    Tạm dừng, lùi bước hoặc bấm Gửi lại để xem cách xử lý lỗi.
+                  </p>
+                  <p>
+                    Trong Trình bày, chọn Biểu đồ Lead để phân tích theo nguồn
+                    và ngày. Ở Lead Data, có thể tạo hoặc nhập hồ sơ thử từ
+                    Excel. Địa bàn còn thiếu sẽ chờ phân công.
+                  </p>
+                  <h3>2. Làm từng bước</h3>
+                  <p>
+                    Mở GERTIO hoặc ROMADIO. Chọn tình huống trước khi gửi hạng.
+                    Làm theo nút chuyển vai, sau đó bấm hành động của từng
+                    người. Giám đốc duyệt, hệ thống trả hạng về đúng cổng. Bấm
+                    Đối soát hạng để kết thúc.
+                  </p>
+                  <h3>3. Kiểm tra</h3>
+                  <p>
+                    Vào Trung tâm kết nối với vai Giám đốc hoặc Quản trị. Bấm
+                    từng dòng để kiểm tra mã và phiên bản. Khi gửi lại, số lần
+                    ghi phải là 1. Mỗi cổng có mã đại lý riêng.
+                  </p>
+                  <p className="notice">
+                    Chế độ Trình bày minh họa riêng. Thao tác ngoài Trình bày
+                    lưu ở trình duyệt này. Lịch được kiểm tra khi mở trang. Tải lại
+                    sẽ về vai Giám đốc. Chỉ nhập dữ liệu giả.
+                  </p>
+                  {canPortal(seat) && (
+                    <div className="tools">
+                      <button
+                        className="btn primary"
+                        onClick={() => {
+                          close();
+                          show(true);
+                        }}
+                      >
+                        Trình bày
+                      </button>
+                      <button className="btn" onClick={() => open("reset")}>
+                        Lượt thử mới
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+              {pane === "alerts" && (
+                <>
+                  {tasks.map(([p, num, label]) => (
+                    <button
+                      key={p}
+                      className="task"
+                      onClick={() => navigate(p)}
+                    >
+                      {num} {label}
+                      <ArrowRight className="push" />
+                    </button>
+                  ))}
+                  {alerts.map((c) => (
+                    <button
+                      className="task"
+                      key={c.brand}
+                      onClick={() => navigate(c.brand)}
+                    >
+                      <AlertTriangle />
+                      {c.brand} · {c.fault}
+                      <ArrowRight className="push" />
+                    </button>
+                  ))}
+                  {waiting.map((c) => (
+                    <button
+                      className="task"
+                      key={c.brand}
+                      onClick={() => navigate(c.brand)}
+                    >
+                      <BriefcaseBusiness />
+                      {c.brand} · {action[c.step]}
+                      <ArrowRight className="push" />
+                    </button>
+                  ))}
+                  {canSee && (
+                    <Alerts
+                      items={due}
+                      now={now}
+                      seat={seat}
+                      pick={pick}
+                      send={send}
+                    />
+                  )}
+                  {!n && !canSee && <Blank />}
+                </>
+              )}
+              {(pane === "search" || pane === "records") && (
+                <>
+                  {pane === "search" ? (
+                    <label className="search">
+                      <Search />
+                      <input
+                        ref={input}
+                        placeholder="Tên, mã, thương hiệu, khu vực…"
+                        aria-label="Từ khóa"
+                        value={q}
+                        onChange={(e) => query(e.target.value)}
+                      />
+                    </label>
+                  ) : (
+                    <button
+                      className="btn primary"
+                      onClick={() => navigate("Lead Data", focus)}
+                    >
+                      Mở bảng · {resultList.length} hồ sơ
+                      <ArrowUpRight />
+                    </button>
+                  )}
+                  {pane === "search" &&
+                    pages
+                      .filter(
+                        (p) =>
+                          canVisit(seat, p) &&
+                          p.toLowerCase().includes(q.toLowerCase()),
+                      )
+                      .map((p) => (
+                        <button
+                          key={p}
+                          className="task"
+                          onClick={() => navigate(p)}
+                        >
+                          {p}
+                          <ChevronRight className="push" />
+                        </button>
+                      ))}
+                  {canSee && (
+                    <>
+                      <p>{resultList.length} hồ sơ phù hợp</p>
+                      {resultList.map((r) => (
+                        <Item key={r.id} r={r} select={() => pick(r)} />
+                      ))}
+                      {!resultList.length && (
+                        <Blank reset={() => navigate("Lead Data")} />
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+            </Drawer>
+          )}
+          {lead && (
+            <Drawer title="Hồ sơ Lead" close={() => pick(null)}>
+              {pane && (
+                <button className="link" onClick={() => pick(null)}>
+                  <ChevronLeft />
+                  Quay lại danh sách
+                </button>
+              )}
+              <div className="profile">
+                <span className="profileIcon">
+                  <Users />
+                </span>
+                <div>
+                  <h2>{lead.name}</h2>
+                  <small>{lead.id}</small>
+                </div>
+              </div>
+              <div className="flex">
+                <Pill row={lead} />
+                {lead.late && <span className="badge amber">Quá hạn</span>}
+              </div>
+              <div className="props">
+                {[
+                  ["Nhu cầu", lead.interest],
+                  ["Thương hiệu", lead.brand],
+                  ["Địa bàn", lead.region],
+                  ["Nguồn", lead.source],
+                  ["Phụ trách", lead.owner],
+                  ["Ngày nhận", String(lead.day).padStart(2, "0") + "/12/2026"],
+                  ["Điểm tiềm năng", lead.points || "Chưa chấm"],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <span>{k}</span>
+                    <b>{v}</b>
+                  </div>
+                ))}
+              </div>
+              {lead.intake && (
+                <div className="props">
+                  {[
+                    ["Email", lead.intake.email],
+                    ["Điện thoại", lead.intake.phone],
+                    ["Công ty", lead.intake.company],
+                    ["Hàng hóa", lead.intake.product],
+                  ].map(([k, v]) => (
+                    <div key={k}>
+                      <span>{k}</span>
+                      <b>{v || "—"}</b>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {lead.ref && (
+                <>
+                  <p className="notice">
+                    Hạng CRM · {tiers[s.cases[lead.ref].crm]}
+                    <br />
+                    {stateLabel(s.cases[lead.ref])}
+                  </p>
+                  <button
+                    className="btn primary"
+                    onClick={() => navigate(lead.ref!)}
+                  >
+                    Mở cổng {lead.ref}
+                    <ArrowRight />
+                  </button>
+                </>
+              )}
+              {isTicket(lead) && (
+                <WorkCard
+                  key={lead.id}
+                  row={lead}
+                  seat={seat}
+                  now={now}
+                  send={send}
+                  switchTo={selectRole}
+                  tickets={tickets}
+                  pick={pick}
+                />
+              )}
+              {lead.stage >= 4 && page !== "CRM Kinh doanh" && (
+                <button
+                  className="task"
+                  onClick={() => navigate("CRM Kinh doanh", { query: lead.id })}
+                >
+                  <BriefcaseBusiness />
+                  Xem bên Kinh doanh <ArrowRight className="push" />
+                </button>
+              )}
+            </Drawer>
+          )}
+          {error && (
+            <Drawer title="Chưa thể lưu" close={dismiss}>
+              <p role="alert">{error}</p>
+              <button className="btn" onClick={dismiss}>
+                Kiểm tra lại
+              </button>
+            </Drawer>
+          )}
+          {saving && (
+            <div className="toast" role="status">
+              Đang lưu…
+            </div>
+          )}
+          {toast && !saving && (
+            <div className="toast" role="status">
+              {toast}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("app")!).render(<App />);

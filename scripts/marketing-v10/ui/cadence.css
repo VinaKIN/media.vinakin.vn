@@ -1,0 +1,106 @@
+.cad-options,
+.cad-schedule {
+  background: var(--pale);
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 12px;
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+.cad-options legend {
+  font-size: 0.88rem;
+  padding: 0 6px;
+  font-weight: 600;
+}
+.vkit .cad-options .cad-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.cad-options input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--blue);
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+}
+.cad-arm,
+.cad-perf {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.cad-perf {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(45%, 230px)), 1fr));
+  margin-top: 12px;
+}
+.cad-arm:only-of-type {
+  grid-column: 1/-1;
+}
+.cad-perf > small {
+  grid-column: 1/-1;
+}
+.cad-arm {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  align-content: start;
+}
+.cad-arm strong span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--blue);
+  background: var(--pale);
+  border-radius: 6px;
+  width: 25px;
+  height: 25px;
+  margin-right: 8px;
+}
+.cad-arm:nth-child(2) {
+  --blue: var(--green);
+}
+.cad-bars > div {
+  display: grid;
+  grid-template-columns: auto minmax(24px, 1fr) auto;
+  gap: 8px;
+  font-size: 0.85rem;
+  align-items: center;
+}
+.cad-bars progress {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--blue);
+  height: 12px;
+}
+.cad-series section + section {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.cad-series section > small {
+  margin-right: 12px;
+}
+.cad-series section button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.cad-tabs {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.cad-tabs .btn[aria-pressed="true"] {
+  background: var(--pale);
+  border-color: var(--blue);
+}
+@media (max-width: 480px) {
+  .vkit .cad-series,
+  .vkit .cad-arm,
+  .vkit .cad-options,
+  .vkit .cad-schedule {
+    padding: 10px;
+  }
+}
