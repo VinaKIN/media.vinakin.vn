@@ -1508,6 +1508,9 @@ function vWrite(){
   const p=acMe(),items=acEffective(p);dSamples(p);
   const stamp=Date.now()+'-'+Math.random();
   const account={id:p.id,name:p.name,team:p.team,role:acBase(p),items,active:acAlive(p),admin:acAdmin(),
+   crmSales:acIs('manager')||acIs('sale')?Object.values(acPeople)
+    .filter(s=>acAlive(s)&&acBase(s)==='sale'&&s.team===p.team&&(acIs('manager')||s.id===p.id)&&acEffective(s)[0]?.ops.includes('1'))
+    .map(s=>s.id):[],
    routes:dLinks(),apps:acApps,features:acRows,rights,scopes:acScopes,samples:acSample,until:vExpiry()};
   localStorage.setItem(vKey,JSON.stringify({schema:5,actor:acWho,seq:acSeq,stamp,account,db:{...vTables,appStudio}}));vStamp=stamp;return true;
  }catch{acMessage='Không lưu được cấu hình mẫu. Kiểm tra dung lượng và quyền lưu của trình duyệt.';return false}

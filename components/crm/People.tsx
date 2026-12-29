@@ -683,7 +683,9 @@ export function People() {
     // A merged customer is counted once, under the record that absorbed it.
     rows = m.rows(kind).filter((x) => !x.mergedInto);
   const name = (r: Row) => m.db[r.customer ?? r.target ?? ""]?.name || "—",
-    rep = (r: Row) => r.rep || "Chưa giao",
+    rep = (r: Row) => m.teamOptions && r.kind === "customer"
+      ? m.teamOptions.find(([id]) => id === r.assignedSaleId)?.[1] ?? "Chờ phân công"
+      : r.rep || "Chưa giao",
     status = (r: Row) =>
       !isOpenTask(r)
         ? r.status
@@ -814,11 +816,13 @@ export function People() {
             metric("Có điện thoại", (x) => !!x.phone),
           ];
   const { need, wanted } = useNeed(),
+    candidates = c && m.leader && m.teamOptions && p.tab === "Chờ phân công"
+      ? rows.filter((x) => !x.assignedSaleId) : rows,
     pageRows = wanted
-      ? rows.filter((x) => wanted.has(x.id))
+      ? candidates.filter((x) => wanted.has(x.id))
       : p.tab === "Ao cơ hội"
-        ? rows.filter((x) => !x.rep)
-        : rows;
+        ? candidates.filter((x) => !x.rep)
+        : candidates;
   const flow = pageRows.filter(
     (x) => !p.metric || metrics[Number(p.metric)]?.[2](x),
   );
@@ -905,7 +909,12 @@ export function People() {
         before={
           c ? (
             <>
-              <CustomerListTabs />
+              <CustomerListTabs current={p.tab === "Chờ phân công" ? p.tab : undefined} />
+              {m.teamOptions && m.leader && p.tab === "Chờ phân công" && (
+                <p>{!m.teamOptions.length ? "Chưa có Sale hợp lệ trong đội. Kiểm tra Thiết lập." :
+                  pageRows.length ? "Chọn khách trong bảng rồi bấm Giao phụ trách." :
+                  "Đội không còn khách chờ phân công."}</p>
+              )}
               {need && <NeedBar need={need} count={pageRows.length} />}
               <Tabs
                 names={["Danh sách", "Chăm sóc", "Sửa nhanh"]}
@@ -975,7 +984,7 @@ export function People() {
           <Field
             label="Nhân viên phụ trách"
             name="rep"
-            options={reps}
+            options={c && m.teamOptions ? m.teamOptions : reps}
             required
           />
         </Dialog>

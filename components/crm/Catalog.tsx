@@ -78,9 +78,9 @@ export default function Catalog({
   const light = preference;
   const selectedRole = useDemoRole(live);
   const preview = !live && typeof window !== "undefined"
-    ? (window as Window & { vkV5?: { profile?: string; crmTeam?: { team: string } } }).vkV5
+    ? (window as Window & { vkV5?: { profile?: string; crmTeam?: { team: string }; crmSale?: { team: string } } }).vkV5
     : undefined;
-  const role = preview?.crmTeam ? "manager" : selectedRole;
+  const role = preview?.crmTeam ? "manager" : preview?.crmSale ? "sale" : selectedRole;
   const dealer = !live && role === "dealer" && !isExtension(slug);
   const workspace = active === "crm-workspace";
   const group =
@@ -310,7 +310,7 @@ export default function Catalog({
                   {preview?.profile ? (
                     <span aria-label="Tài khoản đang xem">
                       {titles[role]} · {preview.profile}
-                      {preview.crmTeam && <strong> · Đội {preview.crmTeam.team}</strong>}
+                      {(preview.crmTeam || preview.crmSale) && <strong> · Đội {(preview.crmTeam ?? preview.crmSale)?.team}</strong>}
                     </span>
                   ) : (
                     <>

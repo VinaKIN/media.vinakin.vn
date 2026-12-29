@@ -54,9 +54,16 @@
   const blocked=info=>!p||info.row!=null&&(!read(info.row)||info.op!=null&&!can(info.row,info.op));
   // Only map a manager from the active Settings profile and its matching roster entry.
   const member=saved?.db.acPeople[p?.id];
-  const crmTeam=file==='business.html'&&!lead&&role==='manager'&&member?.id===p?.id&&
-    member?.team&&member.team===p.team&&member.team.trim()===member.team
-    ? Object.freeze({id:p.id,team:p.team}) : undefined;
+  const verified=file==='business.html'&&!lead&&member?.id===p?.id&&
+    member?.team&&member.team===p.team&&member.team.trim()===member.team&&
+    saved.db.acRoles[member.role]?.base===role;
+  const sales=verified?Object.values(saved.db.acPeople).filter(s=>
+    s?.id&&saved.db.acPeople[s.id]===s&&!s.locked&&s.team===p.team&&
+    saved.db.acRoles[s.role]?.base==='sale'&&p.crmSales?.includes(s.id)
+  ).map(({id,team,name})=>({id,team,name})):[];
+  const crmTeam=verified&&role==='manager'?Object.freeze({id:p.id,team:p.team,sales}):undefined;
+  const own=sales.find(s=>s.id===p.id);
+  const crmSale=verified&&role==='sale'&&own?Object.freeze({id:p.id,team:p.team,sale:true,sales:[own]}):undefined;
   const mixed=()=>{
     if(page.row==null)return file==='home.html'&&!lead;
     const r=p.items[page.row];
@@ -66,7 +73,7 @@
       if(!lead){
         if(role==='manager'){
           if(!crmTeam||!['crm-customers','crm-contacts','crm-deals','crm-quotes','crm-orders','crm-products','crm-product-categories','crm-pricing-policy'].includes(here.hash.slice(1).split(/[/?]/)[0]))return true;
-        }else if(p.id!=='NV01'||role!=='sale')return true;
+        }else if(!crmSale||(p.id!=='NV01'&&!['crm-customers','crm-contacts'].includes(here.hash.slice(1).split(/[/?]/)[0])))return true;
       }
       if(!lead&&p.items.some((x,i)=>[0,1,2,4,6].includes(i)&&(!x.ops.includes('1')||!x.ops.includes('0')||x.metrics.length!==p.features[i].length-2||x.scope<(role==='manager'?1:0))))return true;
     }
@@ -80,7 +87,8 @@
     return false;
   };
   const permitted=!blocked(page),mount=permitted&&!mixed();
-  window.vkV5={mount,can,open,profile:mount?p?.id:undefined,crmTeam:mount?crmTeam:undefined};
+  window.vkV5={mount,can,open,profile:mount?p?.id:undefined,crmTeam:mount?crmTeam:undefined,crmSale:mount?crmSale:undefined,
+    current:()=>snapshot()?.stamp===saved?.stamp};
   const html=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const link=(href,label)=>'<a href="'+html(href)+'">'+html(label)+'</a>';
   function routes(){
@@ -160,7 +168,7 @@
     const next=new URL(location.href);
     if(follow(next))return;
     const info=target(next);
-    if((crmTeam&&here.hash.split(/[/?]/)[0]!==next.hash.split(/[/?]/)[0])||
+    if(((crmTeam||crmSale)&&here.hash.split(/[/?]/)[0]!==next.hash.split(/[/?]/)[0])||
       info.row!==page.row||info.op!==page.op||info.mixed!==page.mixed||(!mount&&here.href!==next.href)||
       staffApps.includes(file)&&next.searchParams.get('role')!==here.searchParams.get('role')){
       document.documentElement.style.visibility='hidden';location.reload();
@@ -182,7 +190,7 @@
     if(/nhập (excel|khẩu|file|tệp|dữ liệu)|^excel$|^import/i.test(s)||b.matches('input[type=file]'))return 4;
     if(/^(duyệt|phê duyệt|từ chối|chốt kỳ|khóa kỳ|xác nhận duyệt|chấp thuận|kích hoạt)/i.test(s))return 6;
     if(/^(\+|thêm|tạo|lập |nhân bản|đăng ký|gửi tin|chấm (vào|ra)|check[- ]?(in|out))/i.test(s))return 2;
-    if(/^(sửa|chỉnh sửa|đổi |thay |cập nhật|xóa|gỡ |lưu|thu hồi|hủy đơn|chuyển |phân công|điều chỉnh|khôi phục|gửi|áp dụng thay đổi|xác nhận|hoàn thành)/i.test(s))return 3;
+    if(/^(sửa|chỉnh sửa|đổi |thay |cập nhật|xóa|gỡ |lưu|thu hồi|hủy đơn|chuyển |phân công|giao phụ trách|bàn giao|điều chỉnh|khôi phục|gửi|áp dụng thay đổi|xác nhận|hoàn thành)/i.test(s))return 3;
   }
   function selector(el){
     if(el.matches('select')){

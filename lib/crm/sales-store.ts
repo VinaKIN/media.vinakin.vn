@@ -1,4 +1,4 @@
-import { teamScope, type TeamViewer } from "./team-preview";
+import { repFor, teamSale, teamScope, withoutTeams, type TeamViewer } from "./team-preview";
 import { missingToMove } from "./deal";
 import {
   type Changes,
@@ -221,6 +221,8 @@ export function scope(db: DB, role: Role, viewer?: TeamViewer): DB {
   if (role === "manager") return teamScope(db, viewer);
   if (role === "dealer") return {};
   if (role !== "sale") return db;
+  if (viewer) return teamScope(db, { ...viewer, sale: true });
+  db = withoutTeams(db);
   return Object.fromEntries(
     Object.entries(db)
       .filter(([, r]) => visible(r, role, db))
@@ -506,8 +508,9 @@ export function execute(
   role: Role,
   c: Command,
   now: string,
+  viewer?: TeamViewer,
 ) {
-  return applyCommand(base, delta, role, c, now, false);
+  return applyCommand(base, delta, role, c, now, false, viewer);
 }
 
 // Chỉ phiên nhập sở hữu bản sao này. Không sao chép toàn bộ nhật ký và
@@ -535,6 +538,7 @@ function applyCommand(
   c: Command,
   now: string,
   stage: boolean,
+  viewer?: TeamViewer,
 ) {
   ensure(role !== "dealer", "Đại lý chỉ sử dụng Cổng đại lý.");
   const view = viewOf(base, delta),
@@ -558,7 +562,10 @@ function applyCommand(
     kind && (before || a === "save") && (!data.kind || kind === data.kind),
     "Không tìm thấy hồ sơ.",
   );
-  ensure(!before || visible(before, role, all), "Ngoài phạm vi phụ trách.");
+  const seller = role === "sale" && viewer ? teamSale(viewer, viewer.id) : undefined;
+  const allowed = role === "sale" && viewer ? scope(all, role, viewer) : undefined;
+  const canUse = (row: Row) => allowed ? Object.hasOwn(allowed, row.id) : visible(row, role, db);
+  ensure(!before || (allowed ? canUse(before) : visible(before, role, all)), "Ngoài phạm vi phụ trách.");
   ensure(
     !before?.deleted || a === "restore" || a === "purge",
     "Hồ sơ đang ở Thùng rác. Hãy khôi phục trước.",
@@ -695,14 +702,17 @@ function applyCommand(
   const own = (id: string | undefined, k: Row["kind"]) => {
     const row = id ? db[id] : undefined;
     ensure(
-      row?.kind === k && visible(row, role, db),
+      row?.kind === k && canUse(row),
       "Liên kết không hợp lệ hoặc ngoài phạm vi.",
     );
     return row;
   };
+  const validRep = (rep: string) => kind === "customer" && viewer?.sales
+    ? viewer.sales.some((s) => s.team === viewer.team && repFor(s) === rep)
+    : reps.includes(rep);
   const handover = (rep: string) => {
     ensure(
-      leader && reps.includes(rep),
+      leader && validRep(rep),
       "Chỉ quản lý được bàn giao cho nhân viên hợp lệ.",
     );
     const { deals, tasks, quotes, drafts } = customerWork(db, r.id);
@@ -1058,7 +1068,7 @@ function applyCommand(
     ensure(leader, "Chỉ quản lý được bàn giao.");
     requireReason();
     const rep = c.rep;
-    ensure(rep && reps.includes(rep) && rep !== r.rep, "Chọn người nhận khác.");
+    ensure(rep && validRep(rep) && (rep !== r.rep || (kind === "customer" && viewer && !teamSale(viewer, r.assignedSaleId))), "Chọn người nhận khác.");
     if (kind === "customer") handover(rep);
     else {
       for (const x of handoffTargets(db, r, c.include ?? []))
@@ -1218,7 +1228,9 @@ function applyCommand(
         .filter(Boolean)
         .join(", ");
     }
-    if (kind === "customer" && before && before.rep !== r.rep) handover(r.rep);
+    if (kind === "customer" && before && before.rep !== r.rep) {
+      if (!viewer || r.rep || teamSale(viewer, before.assignedSaleId)) handover(r.rep);
+    }
     if (kind === "customer" && r.parent && r.parent !== before?.parent) {
       own(r.parent, "customer");
       for (let id: string | undefined = r.parent, n = 0; id; n++) {
@@ -1238,7 +1250,7 @@ function applyCommand(
       ensure(r.customer || lead, "Chọn khách hàng.");
     if (lead && !r.rep) r.rep = lead.rep;
     if (!leader && !shared.includes(kind))
-      ensure(r.rep === reps[0], "Chỉ được thao tác cho Hoàng Anh.");
+      ensure(r.rep === (seller ? repFor(seller) : reps[0]), "Chỉ được thao tác cho chính mình.");
     if (r.deal)
       ensure(
         own(r.deal, "deal").customer === r.customer,
@@ -1477,7 +1489,7 @@ function applyCommand(
       leader || (!r.rep && kind === "deal" && c.rep === reps[0]),
       "Không được giao lại.",
     );
-    ensure(c.rep && reps.includes(c.rep), "Chọn nhân viên.");
+    ensure(c.rep && validRep(c.rep), "Chọn nhân viên.");
     if (kind === "customer") handover(c.rep);
     else r.rep = c.rep;
   } else if (a === "submit") {

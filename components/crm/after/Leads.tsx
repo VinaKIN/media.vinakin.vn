@@ -68,6 +68,7 @@ export function CustomerListTabs({ current = "Khách hàng" }) {
     <ListTabs
       names={[
         "Khách hàng",
+        ...(m.teamOptions && m.leader ? ["Chờ phân công"] : []),
         leadTab,
         dealerTab,
         ...(m.leader ? [connectTab] : []),
@@ -75,6 +76,7 @@ export function CustomerListTabs({ current = "Khách hàng" }) {
       current={current}
       counts={{
         "Khách hàng": m.rows("customer").filter((r) => !r.mergedInto).length,
+        "Chờ phân công": m.rows("customer").filter((r) => !r.mergedInto && !r.assignedSaleId).length,
         [leadTab]: m.rows("lead").length,
         [dealerTab]: m.rows("customer").filter(isDealer).length,
       }}

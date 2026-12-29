@@ -460,3 +460,12 @@ Việc theo dõi tự sinh dùng ngày duyệt làm hạn minh họa. Ưu tiên 
 - Ctrl K tìm chức năng. Tab thiếu chỗ nằm trong **Khác**. Điện thoại hiện hồ sơ dạng thẻ. Trong thiết lập thanh công cụ có tùy chọn thu gọn bảng và giảm chuyển động.
 - Đóng biểu mẫu chưa sửa bằng Esc hoặc nút đóng. Khi có thay đổi, chọn tiếp tục sửa hoặc bỏ thay đổi. Nếu lưu phiếu thất bại, kiểm tra dung lượng và thử lại. Kiểm thử bộ lọc ở `tests/settings-directory.test.ts`.
 - Chỉ dùng dữ liệu giả trong trình duyệt. Quyền và xác thực của hệ thống nội bộ giữ nguyên.
+
+### CRM 80B · Phân công khách theo đội trong bản thử V5
+
+- Trong Thiết lập, chọn quản lý Bắc (QL) hoặc Trung (QT). Vào Khách hàng, thêm khách và để trống người phụ trách. Khách xuất hiện ở mục Chờ phân công của đúng đội. Tạo nhanh hoặc nhập tên phụ trách từ tệp cũng không tự cấp quyền cho Sale.
+- Chọn một hoặc nhiều khách trong bảng rồi bấm Giao phụ trách. Chỉ chọn được Sale cùng đội có tài khoản đang hoạt động và có quyền đọc chi tiết khách hàng. Có thể chỉ định ngay khi thêm khách.
+- Sale thấy khách đúng mã đội và mã người nhận, gồm cả liên hệ và ghi chú của hồ sơ đó. Sale tự tạo khách thì nhận khách vào danh sách cá nhân. Hồ sơ cũ chỉ có tên, hoặc người nhận không còn hợp lệ, được hiển thị ở hàng chờ khi xác định được đội.
+- Kiểm tra bằng hai khách giả cùng tên người phụ trách cũ. Giao khách Bắc cho NV01 rồi chuyển cho NV05. Mở lại liên kết bằng NV01 để kiểm tra thu hồi quyền. Dùng NV03 để đối chiếu khách Trung. Thử cả khi đổi vai ở thẻ khác.
+- Giả định của bản thử là dùng mã từ Thiết lập làm căn cứ giao khách. Tên người phụ trách trong dữ liệu mẫu cũ phục vụ hiển thị và bàn giao. Lần đầu chuyển từ bản cũ, mở lại Thiết lập và chọn tài khoản thử để cập nhật danh sách đủ điều kiện.
+- Dữ liệu thử được lưu trong trình duyệt. Chưa áp dụng cho dịch vụ nội bộ, đăng nhập thật hoặc chia sẻ dữ liệu giữa các máy.

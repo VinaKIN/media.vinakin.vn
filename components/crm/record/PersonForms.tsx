@@ -71,7 +71,9 @@ function CustomerBody({ r, again }: { r?: Row; again: () => void }) {
       again={!r}
       onSave={(f, more) => {
         const data = readAll(f),
-          rep = m.leader ? read(f, "rep") || source?.rep || reps[0] : reps[0];
+          saleId = m.teamOptions && m.leader ? read(f, "rep") : "",
+          rep = m.teamOptions ? m.sellerRep ?? r?.rep ?? "" :
+            m.leader ? read(f, "rep") || source?.rep || reps[0] : reps[0];
         checkPerson(data);
         guard(data);
         Object.assign(data, { kind: "customer", rep });
@@ -109,6 +111,7 @@ function CustomerBody({ r, again }: { r?: Row; again: () => void }) {
           data.contact = contact.name;
         } else if (!r) data.contact = "";
         if (r) {
+          if (saleId && saleId !== r.assignedSaleId) data.assignedSaleId = saleId;
           const cmds: Command[] = [{ id, action: "save", data }];
           if (
             contact &&
@@ -140,7 +143,7 @@ function CustomerBody({ r, again }: { r?: Row; again: () => void }) {
             ([k]) => k !== "kind" && !listed.split(" ").includes(k),
           ),
         );
-        if (m.addCustomers([parsed.data], rest, { person: contact })) {
+        if (m.addCustomers([parsed.data], rest, { person: contact, saleId })) {
           if (more) again();
           else m.close();
         }
@@ -170,9 +173,12 @@ function CustomerBody({ r, again }: { r?: Row; again: () => void }) {
             <Field
               name="rep"
               label={f.label}
-              options={m.leader ? reps : [reps[0]]}
+              options={m.teamOptions ?? (m.leader ? reps : [reps[0]])}
+              required={!!(m.teamOptions && m.leader && r?.assignedSaleId)}
               disabled={!m.leader}
-              value={source?.rep || reps[0]}
+              hint={m.teamOptions && m.leader && !r?.assignedSaleId ?
+                "Để trống để giữ khách trong hàng chờ phân công của đội." : undefined}
+              value={m.teamOptions ? (m.leader ? r?.assignedSaleId ?? "" : m.teamOptions[0]?.[0]) : source?.rep || reps[0]}
             />
           ),
           parent: (f) => (

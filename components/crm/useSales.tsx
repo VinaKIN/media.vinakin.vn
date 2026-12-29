@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { demoNow } from "../../lib/group/demo";
-import { teamChanges, type TeamViewer } from "../../lib/crm/team-preview";
+import { repFor, teamChanges, teamSale, withoutTeams, type TeamViewer } from "../../lib/crm/team-preview";
 import {
   type CustomerInput,
   writeDirectory,
@@ -99,9 +99,17 @@ export function useSales() {
   return value;
 }
 function useModel({ role, slug, portable, initial }: Props) {
-  const viewer = role === "manager" && typeof window !== "undefined"
-    ? (window as Window & { vkV5?: { crmTeam?: TeamViewer } }).vkV5?.crmTeam
-    : undefined;
+  const preview = typeof window === "undefined" ? undefined :
+    (window as Window & { vkV5?: { crmTeam?: TeamViewer; crmSale?: TeamViewer; current?: () => boolean; can?: (i: number, op: number) => boolean } }).vkV5;
+  const viewer = role === "manager" ? preview?.crmTeam : role === "sale" ? preview?.crmSale : undefined;
+  const scoped = role === "manager" || !!viewer;
+  const seller = viewer?.sale ? teamSale(viewer, viewer.id) : undefined;
+  const teamOptions = viewer?.sales?.map(s => [s.id, s.name + " · " + s.id] as const);
+  const choose = (id: string) => {
+    const s = viewer && teamSale(viewer, id);
+    if (!s) throw Error("Chọn Sale đang hoạt động trong đội.");
+    return repFor(s);
+  };
   const [original] = useState(() => seedAll(demoNow));
   const raw = useSyncExternalStore(
     subscribe,
@@ -133,10 +141,11 @@ function useModel({ role, slug, portable, initial }: Props) {
         base = mergeDirectory(original, directory, today),
         delta = loadChanges(raw);
       const every: DB = { ...base, ...delta?.rows },
-        visibleRows = role === "manager" ? scope(every, role, viewer) : every,
+        visibleRows = scoped ? scope(every, role, viewer) :
+          role === "sale" ? withoutTeams(every) : every,
         all: DB = { ...live(visibleRows) };
       all.settings = inForce(all.settings, today);
-      const db = role === "manager" ? all : scope(all, role),
+      const db = scoped ? all : scope(all, role),
         stock = inventory(all);
       return {
         base,
@@ -153,15 +162,16 @@ function useModel({ role, slug, portable, initial }: Props) {
         visibleRows,
         bin: Object.values(visibleRows).filter(
           (r) =>
-            r.deleted && !r.gone && !r.deleted.with && visible(r, role, every),
+            r.deleted && !r.gone && !r.deleted.with && (scoped || visible(r, role, every)),
         ),
       };
-    }, [raw, customers, role, original, viewer]);
+    }, [raw, customers, role, original, viewer, scoped]);
 
-  function checked(next: Changes) {
-    if (role !== "manager") return next;
-    if (!viewer) throw Error("Chọn tài khoản quản lý có mã đội trong Thiết lập.");
-    return teamChanges(every, visibleRows, next, viewer);
+  function checked(next: Changes, assignments?: ReadonlyMap<string, string>) {
+    if (!scoped) return next;
+    if (!viewer || preview?.current?.() === false)
+      throw Error("Tài khoản hoặc đội vừa thay đổi. Mở lại CRM từ Thiết lập.");
+    return teamChanges(every, visibleRows, next, viewer, assignments);
   }
   const relations = useMemo(() => crmRelationsIndex(db, today), [db]);
   const activeTags = splitTags(params.rel);
@@ -232,7 +242,17 @@ function useModel({ role, slug, portable, initial }: Props) {
         throw Error("Không đọc được dữ liệu. Đã khóa ghi để bảo vệ dữ liệu.");
       if (get(customerKey) !== customers)
         throw Error("Hồ sơ khách vừa thay đổi. Vui lòng tải lại.");
-      const commands = Array.isArray(input) ? input : [input];
+      const assignments = new Map<string, string>();
+      const commands = (Array.isArray(input) ? input : [input]).map((cmd) => {
+        if (!viewer || viewer.sale || every[cmd.id]?.kind !== "customer") return cmd;
+        const assign = cmd.action === "assign" || cmd.action === "handoff";
+        const id = assign ? cmd.rep : cmd.action === "save" ? cmd.data?.assignedSaleId : undefined;
+        if (id === undefined) return cmd;
+        if (preview?.can?.(0, 3) === false) throw Error("Không có quyền phân công khách hàng.");
+        assignments.set(cmd.id, id);
+        const rep = choose(id);
+        return assign ? { ...cmd, rep } : { ...cmd, data: { ...cmd.data, rep } };
+      });
       const version = db.settings?.companyVersion ?? 1;
       const needsReview = (cmd: Command) => (cmd.action === "send" || cmd.action === "confirm") && version > 1 && db[cmd.id]?.companyVersion !== version;
       const company = db.settings?.company;
@@ -245,11 +265,11 @@ function useModel({ role, slug, portable, initial }: Props) {
         next = batch.finish();
       } else {
         next = reviewed.reduce(
-          (prev, cmd) => execute(base, prev, role, cmd, demoNow),
+          (prev, cmd) => execute(base, prev, role, cmd, demoNow, viewer),
           delta,
         );
       }
-      writeChanges(localStorage, raw, checked(next));
+      writeChanges(localStorage, raw, checked(next, assignments));
       if (inside) inner.current.set(next.revision, delta.revision);
       window.dispatchEvent(new Event("vk-sales"));
       warn("");
@@ -362,12 +382,14 @@ function useModel({ role, slug, portable, initial }: Props) {
     extra: Partial<Row> = {},
     // segment: made from the deal screen. inside: made from an open form.
     // person: saved together as the customer's main contact.
-    how: { segment?: string; inside?: boolean; person?: Partial<Row> } = {},
+    how: { segment?: string; inside?: boolean; person?: Partial<Row>; saleId?: string } = {},
   ) {
     try {
       const dir = decodeDirectory(customers ?? null);
       if (!dir || !valid || customers === undefined || !delta)
         throw Error("Đã khóa ghi.");
+      const recipient = viewer && !viewer.sale && how.saleId ? choose(how.saleId) : "";
+      const assignments = new Map<string, string>();
       const next = saveEntries(
         // Codes given to customers outside the directory are taken too.
         {
@@ -379,12 +401,15 @@ function useModel({ role, slug, portable, initial }: Props) {
         },
         entries.map((x) => ({
           ...x,
-          rep: role === "sale" ? "Hoàng Anh" : x.rep,
+          rep: seller ? repFor(seller) : viewer ? recipient : role === "sale" ? "Hoàng Anh" : x.rep,
         })),
       );
       const joined = mergeDirectory(original, next, today);
       let change = delta;
       for (const item of next.rows.slice(0, entries.length)) {
+        if (viewer && seller)
+          joined[item.code] = { ...joined[item.code], team: viewer.team, assignedSaleId: seller.id };
+        if (recipient && how.saleId) assignments.set(item.code, how.saleId);
         change = execute(
           joined,
           change,
@@ -396,6 +421,7 @@ function useModel({ role, slug, portable, initial }: Props) {
             data: { kind: "customer", ...extra },
           },
           demoNow,
+          viewer,
         );
         refuseTwin({ ...joined, ...change.rows }, role, change.rows[item.code]);
         if (how.person)
@@ -414,9 +440,10 @@ function useModel({ role, slug, portable, initial }: Props) {
               },
             },
             demoNow,
+            viewer,
           );
       }
-      change = checked(change);
+      change = checked(change, assignments);
       writeDirectory(localStorage, customers, next);
       try {
         writeChanges(localStorage, raw, change);
@@ -430,7 +457,8 @@ function useModel({ role, slug, portable, initial }: Props) {
       if (how.inside || how.segment)
         inner.current.set(change.revision, delta.revision);
       window.dispatchEvent(new Event("vk-customers"));
-      say("Đã thêm " + entries.length + " khách hàng.");
+      say("Đã thêm " + entries.length + " khách hàng" +
+        (viewer && !viewer.sale && !recipient ? " vào hàng chờ phân công của đội." : "."));
       warn("");
       return next.rows[0].code;
     } catch (e) {
@@ -456,6 +484,7 @@ function useModel({ role, slug, portable, initial }: Props) {
         role,
         { id, action: "fromDeal", conversion },
         demoNow,
+        viewer,
       );
       const order = Object.values(next.rows).find(
         (o) => related(o).conversionKey === conversion.key,
@@ -488,6 +517,8 @@ function useModel({ role, slug, portable, initial }: Props) {
   }
   return {
     role,
+    teamOptions,
+    sellerRep: seller && repFor(seller),
     portable,
     db,
     slug,
@@ -555,8 +586,9 @@ function useModel({ role, slug, portable, initial }: Props) {
       ),
     extras: (kind: Kind) => extrasOf(all.settings, kind),
     room: (extra: number) => hasRoom(localStorage, extra),
-    base: role === "manager" ? scope(base, role, viewer) : base,
-    delta: role === "manager" && delta ? {
+    base: scoped ? scope(base, role, viewer) : role === "sale"
+      ? Object.fromEntries(Object.entries(base).filter(([id]) => Object.hasOwn(visibleRows, id))) : base,
+    delta: (scoped || role === "sale") && delta ? {
       ...delta,
       rows: Object.fromEntries(Object.keys(delta.rows).filter(id => Object.hasOwn(visibleRows, id)).map(id => [id, visibleRows[id]])),
       log: delta.log.filter(e => Object.hasOwn(visibleRows, e.id)),

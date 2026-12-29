@@ -416,6 +416,7 @@ export const entity = z.strictObject({
   items: z.array(item).optional(),
   shipment: text.optional(),
   team: text.optional(),
+  assignedSaleId: text.optional(),
   approver: actor.optional(),
   handled: date.optional(),
   invoiceNo: text.optional(),

@@ -47,7 +47,9 @@ export function Handoff({ row, close }: { row: Row; close: () => void }) {
       <Field
         name="rep"
         label="Người nhận"
-        options={reps.filter((n) => n !== row.rep)}
+        options={whole && m.teamOptions
+          ? m.teamOptions.filter(([id]) => id !== row.assignedSaleId)
+          : reps.filter((n) => n !== row.rep)}
         required
       />
       <Field name="reason" label="Lý do" required />
