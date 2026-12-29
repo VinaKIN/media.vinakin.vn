@@ -34,4 +34,16 @@ slot::slotted(input){font:14px 'Segoe UI',sans-serif;border:1px solid #a1bddb;ba
 .aw .tools button{white-space:normal}
 .aw main{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
 .aw :is(button,select,input,textarea,a){scroll-margin-block:86px 108px}
+.aw .review-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.aw .review-line{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:12px;overflow-wrap:anywhere}
+.aw .review-number{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted);padding-top:2px}
+.aw .review-line small{display:block;margin-top:3px;white-space:normal}
+.aw .review-line.has-match{border-inline-start:4px solid #cd9136}
+.aw .review-line [id^=match-]{font-size:13px;margin-top:8px}
+.aw .review-pick{min-height:44px;font-weight:600;line-height:1.35;cursor:pointer}
+.aw .review-pick input{margin:0;flex:none}
+.aw .review-footer{position:sticky;bottom:0;background:white;border-top:1px solid var(--line);padding-block:10px;gap:8px}
+.aw .review-footer strong{flex:1 1 100%;font-size:13px}
+.aw .review-footer button{min-height:42px}
+@media(max-width:530px){.aw .review-line{grid-template-columns:1fr;gap:4px}.aw .review-footer .primary{flex:1}}
 `;

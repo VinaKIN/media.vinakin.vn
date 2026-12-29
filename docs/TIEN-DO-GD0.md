@@ -80,3 +80,8 @@ Mã nguồn và trang công khai chỉ có số mẫu. Bản dùng thử đọc 
 - Mỗi đơn duyệt xuất một lần, giao nhiều đợt không phải duyệt lại. Đơn đang giao từ trước coi như đã duyệt.
 - Chiết khấu vượt ngưỡng Giám đốc thì QLKD duyệt trước, Giám đốc duyệt sau. Người lập không tự duyệt, kể cả QLKD.
 - Khách chưa đặt hạn mức vẫn coi là không giới hạn ở bản mô phỏng; bản thật phải chặn theo `DATA-SCHEMA.md`.
+
+### 29/12/2026 · Gói thử web trên Linux
+
+- Đóng gói riêng các trang và tài nguyên dùng dữ liệu mẫu trong `deploy/tenten`. Có kiểm tra nội dung qua HTTP, khởi động lại Docker và hướng dẫn quay lại bản trước.
+- Workflow cảnh báo các dòng nhập giống nhau để người dùng tự chọn. Giữ nguyên cổng nghiệm thu dữ liệu thật và cách xuất bản trang hiện hành.

@@ -170,9 +170,35 @@ const mode = "file";
     await c("exampleFile");
     const file = await down;
     await file.saveAs(sample);
-    await p.setInputFiles("#batch", "../wa-sample.xlsx");
+    await p.setInputFiles("#batch", sample);
+    await check("#reviewTotal", "Sẽ nhập 1/1");
     await c("importOK");
     await check(".aw .rail", "Báo nghỉ cho phụ trách");
+    const imported = () =>
+      p.evaluate(() =>
+        JSON.parse(localStorage.getItem("vk.workflow.studio.preview.2")).flows
+          .filter((item) => item.draft?.name === "Báo nghỉ cho phụ trách")
+          .map(({ id, on, live, draft }) => ({ id, on, live, draft })),
+      );
+    const original = await imported();
+    assert.equal(original.length, 1);
+    await c("import");
+    await p.setInputFiles("#batch", sample);
+    await check("#reviewTotal", "Sẽ nhập 0/1");
+    assert(await p.isDisabled('[data-c="importOK"]'));
+    await c("close");
+    assert.deepEqual(await imported(), original);
+    await c("import");
+    await p.setInputFiles("#batch", sample);
+    await p.locator("[data-duplicate]").check();
+    await check("#reviewTotal", "Sẽ nhập 1/1");
+    await c("importOK");
+    const copies = await imported();
+    assert.equal(copies.length, 2);
+    assert.deepEqual(copies[1], original[0]);
+    assert.notEqual(copies[0].id, original[0].id);
+    assert.equal(copies[0].on, false);
+    assert.equal(copies[0].live, null);
     await c("folderNew");
     await p.fill("#fn", "Tổ Điều phối");
     await c("folderSave:0");
@@ -217,20 +243,34 @@ const mode = "file";
     await go("flows");
     assert.equal(await p.locator("[data-c=new]").count(), 0);
     console.log("Flows passed", mode);
+    // The site shell attaches the logo after navigation. Finish loading it
+    // before a second navigation can cancel the pending file request.
+    const waitForShell = async () => {
+      await p.waitForLoadState("networkidle");
+      await p.locator('img[src*="vinakin-logo.svg"]').evaluateAll((logos) =>
+        Promise.all(logos.map((logo) => logo.decode())),
+      );
+    };
     await p.goto(u);
+    await waitForShell();
     await go("orders");
     await p.waitForSelector(".wf-title");
+    await waitForShell();
     await p
       .getByText("Tự động hóa", { exact: true })
       .filter({ visible: true })
       .first()
       .click();
     await p.waitForSelector(".aw .hero");
+    await waitForShell();
     await p.goto(u + "?tab=automation&classic=1");
     await p.waitForSelector(".wf-title");
+    await waitForShell();
     await p.goto(u + "?tab=goals");
     await p.waitForSelector(".wf-title");
+    await waitForShell();
     await p.goto(u);
+    await waitForShell();
     for (let width of [1140, 1280, 768, 390, 1440]) {
       await p.setViewportSize({ width, height: width === 390 ? 844 : 880 });
       await p.reload();

@@ -1,0 +1,9 @@
+**
+!site/
+!site/**
+!server.mjs
+!check.mjs
+!release.json
+**/.env*
+**/*.key
+**/*.pem

@@ -8,7 +8,7 @@ Mở `workflow.html` trong Chrome hoặc Edge. Trong gói bàn giao, mở `BAT-D
 2. Vào Thư viện mẫu và chọn mẫu Webhook → HTTP. Chọn Sử dụng mẫu, xem trước dữ liệu và chạy thử đến khi thành công. Thao tác chạy thử trong trình thiết kế chưa tạo lượt chính thức trong sổ mẫu.
 3. Áp dụng mẫu, tạo sự kiện mẫu từ bản đã phát hành, xem kết quả HTTP mô phỏng trong Lịch sử và số đếm ở Tổng quan. Có thể tạo một lượt chờ rồi chọn chạy tiếp hoặc dừng.
 4. Mở bản đang dùng, sửa nội dung. Bản chạy trước đó giữ số phiên bản cũ. Sửa sau khi thử đạt sẽ yêu cầu thử lại. Khôi phục phiên bản tạo một bản nháp.
-5. Trong Thiết kế luồng, tải Excel mẫu, chọn tệp, xem trước và nhập. Tệp cần ba cột Tên luồng, Thư mục, Tên mẫu. Mỗi lần nhận 1–100 dòng. Thử nhập lại cùng tệp để kiểm tra chặn trùng. Đổi cột và tải lại trang.
+5. Trong Thiết kế luồng, tải Excel mẫu, chọn tệp, xem trước và nhập. Tệp cần ba cột Tên luồng, Thư mục, Tên mẫu. Mỗi lần nhận 1–100 dòng. Thử nhập lại cùng tệp. Dòng trùng tên hiển thị cảnh báo và mặc định được bỏ qua. Đánh dấu từng dòng hoặc chọn tất cả dòng trùng để nhập thêm bản nháp riêng. Kiểm tra số dòng sẽ nhập trước khi xác nhận. Các bản cũ vẫn giữ nguyên. Lỗi thiếu trường hoặc sai mẫu cần sửa trước khi nhập. Đổi cột và tải lại trang.
 6. Đăng ký ứng dụng trong Kết nối. Dùng đường dẫn dành cho Giám đốc để xem xét. Mở Thiết lập để thử gán vai trò, tuyến duyệt và cách tính điểm. Duyệt ứng dụng chỉ đổi trạng thái hồ sơ mẫu.
 7. Chọn Việc của tôi, Bàn giao đơn hàng hoặc Mục tiêu & KPI để mở các màn nghiệp vụ đã có. Mở lại Tự động hóa để quay về bảng điều hành.
 

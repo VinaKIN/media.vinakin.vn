@@ -1,0 +1,35 @@
+name: VinaKIN cloud preview test
+on:
+  push:
+    branches: [feature/cloud-review-2912]
+permissions:
+  contents: read
+jobs:
+  docker-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Package public files
+        run: node deploy/tenten/pack.mjs "$RUNNER_TEMP/preview"
+      - name: Run read-only web and verify content
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/preview"
+          docker compose config -q
+          docker compose up -d --build --wait --wait-timeout 120
+          curl -fsS http://127.0.0.1:3183/healthz
+          docker compose exec -T web node check.mjs
+          docker compose restart web
+          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:3183/healthz
+          docker compose exec -T web node check.mjs
+      - name: Stop test containers
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/preview/compose.yaml" ]; then
+            cd "$RUNNER_TEMP/preview"
+            docker compose down
+          fi

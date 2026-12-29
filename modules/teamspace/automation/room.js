@@ -21,7 +21,8 @@ import {
   ensureRevision,
   eventKey,
   requireActor,
-  validBatch,
+  reviewBatch,
+  needsReview,
   safeRoles,
 } from "./logic/engine";
 const STORE = "vk.workflow.studio.preview.2",
@@ -1082,29 +1083,76 @@ export function mountRoom(island, homeUrl, actor, onNotice) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(href), 1500);
   }
-  async function readBatch(file) {
+  function reviewControls() {
+    const choices = Array.from(pop.querySelectorAll("[data-duplicate]"));
+    const all = $("allDuplicates");
+    const granted = choices.filter((item) => item.checked).length;
+    const selected = marked.length - choices.length + granted;
+    if (all) {
+      all.checked = granted === choices.length;
+      all.indeterminate = granted > 0 && granted < choices.length;
+    }
+    $("reviewTotal").textContent =
+      "Sẽ nhập " + selected + "/" + marked.length + " dòng" +
+      (selected < marked.length ? " · Bỏ qua " + (marked.length - selected) : "");
+    pop.querySelector('[data-c="importOK"]').disabled = selected === 0;
+  }
+  async function readBatch(input) {
+    const file = input.files[0];
+    const current = () =>
+      pop.open && $("batch") === input && input.files[0] === file;
+    warn("");
     if (!file || file.size > 2 * 1024 * 1024)
-      return warn("Chọn tệp Excel hoặc CSV nhỏ hơn 2 MB.");
-    const sheets = await readSheets(file.name, await file.arrayBuffer());
-    const batch = validBatch(
-      sheets[0]?.rows ?? [],
-      flows.map((f) => def(f).name),
-      examples.map((x) => x[0]),
-    );
-    if (!pop.open || !$("batch")) return;
+      return warn("Chọn tệp Excel hoặc CSV tối đa 2 MB.");
+    let batch;
+    try {
+      const positions = [];
+      const sheets = await readSheets(file.name, await file.arrayBuffer(), false, positions);
+      if (!current()) return;
+      const names = flows.flatMap((f) =>
+        [f.live?.name, f.draft?.name].filter(Boolean),
+      );
+      batch = reviewBatch(
+        sheets[0]?.rows ?? [],
+        names,
+        examples.map((x) => x[0]),
+        positions,
+      );
+    } catch (e) {
+      if (current()) {
+        input.value = "";
+        warn(e.message);
+      }
+      return;
+    }
     marked = batch;
+    const count = batch.filter(needsReview).length;
+    const intro = count
+      ? `<div class="notice orange"><b>${count} dòng trùng tên</b><br>Đánh dấu dòng muốn nhập thêm. Các dòng còn lại có tên trùng sẽ được bỏ qua. Luồng cũ giữ nguyên.</div>` +
+        (count > 1
+          ? '<label class="row review-pick"><input type="checkbox" id="allDuplicates">Nhập cả ' + count + ' dòng trùng</label>'
+          : "")
+      : "";
+    const rows = batch.map((r, i) => {
+      const warning = [
+        r.existingName !== undefined ? "Đã có luồng “" + esc(r.existingName) + "”" : "",
+        r.previousLine !== undefined ? "Trùng với dòng " + r.previousLine + " trong tệp" : "",
+      ].filter(Boolean).join(" · ");
+      return `<li class="review-line${warning ? " has-match" : ""}">
+        <span class="review-number">Dòng ${r.line}</span>
+        <div><b>${esc(r.name)}</b><small>${esc(r.folder)} · ${esc(examples[r.idx][0])}</small>
+        ${warning ? `<div id="match-${i}">${warning}</div>
+        <label class="row review-pick"><input type="checkbox" data-duplicate="${i}" aria-describedby="match-${i}" aria-label="Vẫn nhập dòng ${r.line} thành bản nháp riêng">Vẫn nhập thành bản nháp riêng</label>` : ""}</div>
+      </li>`;
+    });
     dialog(
       "Xem trước " + batch.length + " luồng nháp",
-      tbl(
-        ["Tên luồng", "Thư mục", "Mẫu"],
-        batch
-          .map(
-            (r) =>
-              `<tr><td>${esc(r.name)}</td><td>${esc(r.folder)}</td><td>${examples[r.idx][0]}</td></tr>`,
-          )
-          .join(""),
-      ) + modalEnd("importOK", "Nhập bản nháp"),
+      intro + '<ul class="review-list">' + rows.join("") + "</ul>" +
+      '<div class="actions review-footer"><strong role="status" id="reviewTotal"></strong>' +
+      B("Hủy", "close") + B("Nhập bản nháp", "importOK", "Check", "primary") + "</div>",
     );
+    reviewControls();
+    pop.querySelector(".head button")?.focus({ preventScroll: true });
   }
   function folderForm(edit) {
     dialog(
@@ -2434,9 +2482,10 @@ export function mountRoom(island, homeUrl, actor, onNotice) {
         ]);
         break;
       case "import":
+        marked = [];
         dialog(
           "Nhập luồng từ mẫu",
-          `<div class="notice blue">Mỗi dòng tạo một nháp. Không kích hoạt tự động. Tối đa 100 dòng và 2 MB, chấp nhận XLSX hoặc CSV.</div>${B("Tải tệp mẫu", "exampleFile", "Download")}${field("Chọn tệp", '<input type="file" id="batch" accept=".xlsx,.csv">')}<details><summary>Tên mẫu được hỗ trợ</summary>${examples.map((x) => "<p>" + x[0] + "</p>").join("")}</details>`,
+          `<div class="notice blue">Mỗi dòng được chọn tạo một bản nháp riêng. Bạn có thể bỏ qua hoặc vẫn nhập tên trùng. Tối đa 100 dòng và 2 MB, chấp nhận XLSX hoặc CSV.</div>${B("Tải tệp mẫu", "exampleFile", "Download")}${field("Chọn tệp", '<input type="file" id="batch" accept=".xlsx,.csv">')}<details><summary>Tên mẫu được hỗ trợ</summary>${examples.map((x) => "<p>" + x[0] + "</p>").join("")}</details>`,
         );
         break;
       case "exampleFile":
@@ -2446,8 +2495,13 @@ export function mountRoom(island, homeUrl, actor, onNotice) {
         ]);
         break;
       case "importOK": {
+        const selected = marked.filter((r, i) =>
+          !needsReview(r) || pop.querySelector('[data-duplicate="' + i + '"]')?.checked,
+        );
+        if (!selected.length) return;
+        const skipped = marked.length - selected.length;
         let n = Math.max(...flows.map((x) => x.id), 0);
-        for (const x of marked) {
+        for (const x of selected) {
           if (!folders.includes(x.folder)) folders.push(x.folder);
           flows.unshift({
             id: ++n,
@@ -2461,8 +2515,10 @@ export function mountRoom(island, homeUrl, actor, onNotice) {
             owner: actor,
           });
         }
-        write("Nhập " + marked.length + " bản nháp");
-        toast("Đã nhập " + marked.length + " dòng");
+        const result = "Đã nhập " + selected.length + " bản nháp" +
+          (skipped ? " · Đã bỏ qua " + skipped + " dòng trùng" : "");
+        write(result);
+        toast(result);
         marked = [];
         go("flows", "draft");
         break;
@@ -2992,7 +3048,14 @@ export function mountRoom(island, homeUrl, actor, onNotice) {
         return;
       }
       if (id === "batch" && e.target.files[0]) {
-        readBatch(e.target.files[0]).catch((e) => warn(e.message));
+        void readBatch(e.target);
+        return;
+      }
+      if (id === "allDuplicates" || t.duplicate !== undefined) {
+        if (id === "allDuplicates")
+          for (const item of pop.querySelectorAll("[data-duplicate]"))
+            item.checked = checked;
+        reviewControls();
         return;
       }
       if (id === "intLogo") {
