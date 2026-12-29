@@ -4,6 +4,12 @@ import "./flow.css";
 import "./desk.css";
 import "./kanban.css";
 import "./automation.css";
+import "../goals/goals.css";
+import "../goals/forms.css";
+import "../goals/workspace.css";
+import "../goals/diagram.css";
+import "../goals/map.css";
+import "../goals/studio.css";
 
 export const metadata = { title: "Workflow · VinaKIN" };
 export const dynamic = "force-dynamic";

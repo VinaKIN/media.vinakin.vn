@@ -1,0 +1,278 @@
+.gx .gmapscroll {
+  flex: 1;
+  overflow: auto;
+  border-radius: 12px;
+}
+.gx .gmatrix {
+  display: grid;
+  position: relative;
+  gap: 4px;
+  min-height: 100%;
+  min-width: 100%;
+  width: max-content;
+  max-width: 100%;
+}
+.gx .gaxis,
+.gx .gcolumn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px 0 15px;
+  background: #344157;
+  color: white;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 660;
+  border-radius: 7px;
+}
+.gx .gcolumn span,
+.gx .gaxis {
+  letter-spacing: 0.85px;
+}
+.gx .gaxis {
+  background: #253247;
+}
+.gx .gcolumn .gi {
+  color: white;
+}
+.gx .gcolumn .gpop,
+.gx .gface .gpop {
+  color: #182842;
+  text-transform: none;
+  min-width: 158px;
+}
+.gx .gface .gpop {
+  left: -72px;
+  right: auto;
+}
+.gx .gstripe {
+  display: contents;
+}
+.gx .gcell,
+.gx .gface {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 8%, white);
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, white);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 9px;
+  gap: 9px;
+}
+.gx .gface {
+  background: color-mix(in srgb, var(--accent) 13%, white);
+  color: color-mix(in srgb, var(--accent) 42%, #0a2235);
+  justify-content: space-between;
+  gap: 4px;
+  padding: 10px 13px;
+}
+.gx .gface b {
+  line-height: 1.32;
+  letter-spacing: -0.25px;
+}
+.gx .gface .grow > span,
+.gx .gface .grow > .gi {
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--accent);
+  width: 31px;
+  height: 31px;
+  color: white;
+}
+.gx .gface .grow > .gi {
+  border-radius: 50%;
+  width: 23px;
+  min-width: 23px;
+  min-height: 23px;
+  height: 23px;
+  padding: 0;
+}
+.gx .gface .grow > .gi:hover {
+  color: white;
+  filter: brightness(0.92);
+}
+.gx .gface .grow > span svg {
+  width: 19px;
+  height: 19px;
+}
+.gx .gface small {
+  color: inherit;
+}
+.gx .closed .gface {
+  padding: 0;
+  justify-content: center;
+}
+.gx .closed .gface button {
+  background: transparent;
+  border: 0;
+  font-size: 12px;
+}
+.gx .gcard {
+  background: white;
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid #172c4913;
+  box-shadow:
+    0 2px 4px #1d344309,
+    0 1px 1px #17283f08;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 14px;
+  min-height: 0;
+  flex: 1;
+  font-size: 13px;
+  transition: box-shadow 0.18s;
+}
+.gx .gcard:hover,
+.gx .gcard:focus-within {
+  box-shadow: 0 3px 12px #2738591c;
+  z-index: 3;
+}
+.gx .gcard .gcardname {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 14px;
+  letter-spacing: -0.18px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: #162541;
+  justify-content: flex-start;
+  min-height: 0;
+  font-weight: 650;
+  line-height: 1.33;
+}
+.gx .gcard .gcardname:hover {
+  background: none;
+  color: #245fdf;
+}
+.gx .gvalue {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: #48576c;
+}
+.gx .gcard .ggauge {
+  flex: 1;
+  min-width: 82px;
+  color: #243955;
+}
+.gx .gcard .gowner {
+  color: #4c5a72;
+  font-size: 12px;
+}
+.gx .gcard .gavatar {
+  width: 23px;
+  height: 23px;
+  font-size: 10px;
+}
+.gx .gcard .gactions {
+  position: absolute;
+  bottom: 4px;
+  right: 5px;
+  opacity: 0;
+  background: white;
+  border-radius: 7px;
+}
+.gx .gcard:hover .gactions,
+.gx .gcard:focus-within .gactions {
+  opacity: 1;
+}
+.gx .gmatrix .garrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 2;
+}
+@media (max-height: 790px), (max-width: 1250px) {
+  .gx .gcard {
+    padding: 7px 10px;
+    gap: 5px;
+  }
+  .gx .gcell {
+    padding: 6px;
+  }
+  .gx .gface {
+    gap: 2px;
+    padding: 6px 10px;
+  }
+  .gx .gface .grow > span {
+    width: 25px;
+    height: 25px;
+    border-radius: 8px;
+  }
+  .gx .gface .grow > span svg {
+    width: 16px;
+    height: 16px;
+  }
+  .gx .gcard .gcardname {
+    font-size: 13px;
+  }
+  .gx .gface b {
+    font-size: 13px;
+  }
+  .gx .gcard .gavatar {
+    width: 20px;
+    height: 20px;
+  }
+  .gx .gface .ganchor > .gi {
+    min-height: 25px;
+    height: 25px;
+  }
+  .gx .gcolumn {
+    padding-left: 10px;
+  }
+  .gx .gcolumn span {
+    font-size: 10px;
+  }
+  .gx .gmatrix {
+    gap: 3px;
+  }
+}
+@media (hover: none) {
+  .gx .gcard .gactions {
+    position: relative;
+    inset: auto;
+    opacity: 1;
+    justify-content: flex-end;
+  }
+  .gx .gface .gpop {
+    position: fixed;
+    left: 10%;
+    top: 35%;
+  }
+}
+@media (max-width: 780px) {
+  .gx .gmapscroll .gmatrix {
+    width: 900px;
+    max-width: none;
+  }
+  .gx .gface,
+  .gx .gaxis {
+    position: sticky;
+    left: 0;
+    z-index: 5;
+  }
+  .gx .gaxis,
+  .gx .gcolumn {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+  }
+  .gx .gaxis {
+    z-index: 7;
+  }
+  .gx .gface:has(.gpop) {
+    z-index: 9;
+  }
+}

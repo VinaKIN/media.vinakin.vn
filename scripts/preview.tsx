@@ -74,6 +74,8 @@ function standalone(entry: string, title: string, styles: string[]) {
     .join("\n")
     .replace('@import "../assets/crm/navigation.css";', "")
     .replaceAll('url("/', 'url("')
+    .replaceAll('url(/goals/files/', 'url(public/goals/files/')
+    .replaceAll('url(/assets/logo/', 'url(assets/logo/')
     .replaceAll("\r\n", "\n");
   return `<!doctype html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>${title}</title><script>${themeBoot}</script><link rel="icon" type="image/svg+xml" href="assets/logo/vinakin-logo.svg"><link rel="stylesheet" href="assets/crm/navigation.css"><style>${css}</style></head><body><div id="root"></div><script>${js.replace(/<\/script/gi, "<\\/script")}</script></body></html>\n`;
 }
@@ -138,7 +140,7 @@ for (const [page, title] of Object.entries({
       ...(page === "workflow" ? ["app/workflow/flow.css", "app/workflow/desk.css", "app/workflow/kanban.css"] : []),
   ];
   if (page === "workflow") {
-    if (!previewV5) writeNormal("workflow.html", standalone("scripts/workflow.tsx", title + " · VinaKIN", [...teamStyles,"app/workflow/automation.css"]));
+    if (!previewV5) writeNormal("workflow.html", standalone("scripts/workflow.tsx", title + " · VinaKIN", [...teamStyles,"app/workflow/automation.css", "app/goals/goals.css", "app/goals/forms.css", "app/goals/workspace.css", "app/goals/diagram.css", "app/goals/map.css", "app/goals/studio.css"]));
     writeV5("workflow.html", standalone("scripts/teamspace.tsx", title + " · VinaKIN", teamStyles));
   } else {
     writeFileSync(page + ".html", standalone("scripts/teamspace.tsx", title + " · VinaKIN", teamStyles));

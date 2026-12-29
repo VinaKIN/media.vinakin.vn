@@ -99,6 +99,7 @@ import {
   SuiteBrand,
 } from "../../../components/crm/SuiteHeader";
 import { mountRoom } from "./room";
+import { StudioGoals } from "../../goals/StudioGoals";
 
 const glyphs = {
   Grid3X3,
@@ -201,6 +202,8 @@ function subscribe(change: () => void) {
 }
 function getMode() {
   const q = new URLSearchParams(location.search);
+  if (q.get("studio") === "goals")
+    return q.get("role") === "director" ? "director" : "manager";
   if (
     q.has("classic") ||
     q.has("unit") ||
@@ -235,14 +238,15 @@ export function WorkflowPreview({ portable = false }: { portable?: boolean }) {
 }
 function Room({ actor, portable }: { actor: string; portable: boolean }) {
   const [light, toggle] = useTheme(),
-    [notice, count] = useState(0);
+    [notice, count] = useState(0),
+    [goals, showGoals] = useState(false);
   const host = useRef<HTMLDivElement>(null),
     controls = useRef<ReturnType<typeof mountRoom> | null>(null);
   const home = portable ? "workflow.html" : "/workflow";
   const open = (key: string) => controls.current?.open(key);
   useEffect(() => {
     if (!host.current) return;
-    const api = mountRoom(host.current, home, actor, count);
+    const api = mountRoom(host.current, home, actor, count, showGoals);
     controls.current = api;
     return () => {
       api.dispose();
@@ -252,11 +256,7 @@ function Room({ actor, portable }: { actor: string; portable: boolean }) {
   return (
     <div className={"wa-shell " + (light ? "light" : "wa-dark")}>
       <div className={"shell ts wa-header" + (light ? " light" : "")}>
-        <LauncherMenu
-          suite="workflow"
-          portable={portable}
-          light={light}
-        />
+        <LauncherMenu suite="workflow" portable={portable} light={light} />
         <header className="ts-head vn-head">
           <SuiteBrand href={home}>
             <span>{APP_NAME}</span>
@@ -319,7 +319,15 @@ function Room({ actor, portable }: { actor: string; portable: boolean }) {
           </symbol>
         ))}
       </svg>
-      <div className="wa-surface" ref={host} />
+      <div className="wa-surface" ref={host}>
+        {goals && (
+          <StudioGoals
+            home={home}
+            portable={portable}
+            director={actor === "director"}
+          />
+        )}
+      </div>
     </div>
   );
 }

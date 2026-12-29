@@ -1,0 +1,444 @@
+.gx .gmain {
+  padding: 0 20px 16px;
+  gap: 12px;
+}
+.gx .gtitle,
+.gx .gmode,
+.gx .gadd,
+.gx .gbar,
+.gx .gwork,
+.gx .gactions,
+.gx .gpair,
+.gx .gname,
+.gx .gselection,
+.gx .gswitch,
+.gx .gfilters label,
+.gx .ggauge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gx .gtitle {
+  padding-top: 16px;
+  gap: 12px;
+}
+.gx .gtitle > div:first-child {
+  margin-right: auto;
+}
+.gx .gtitle small {
+  margin-top: 2px;
+}
+.gx .gmode {
+  padding: 3px;
+  background: #e5eaf2;
+  border-radius: 10px;
+  gap: 3px;
+}
+.gx .gmode button {
+  border: 0;
+  background: none;
+  white-space: nowrap;
+  color: #53647b;
+}
+.gx .gmode .chosen {
+  background: white;
+  color: var(--blue);
+  box-shadow: 0 1px 5px #1425571a;
+}
+.gx .gtitle .gi {
+  width: 38px;
+}
+.gx .gadd {
+  gap: 0;
+}
+.gx .gadd > button:first-child {
+  border-radius: 9px 0 0 9px;
+  padding: 8px 13px;
+}
+.gx .gadd > .gi {
+  height: 35px;
+  width: 32px;
+  border-radius: 0 9px 9px 0;
+  border-left: 1px solid #ffffff60;
+}
+.gx .gtitle .gcust {
+  height: 35px;
+}
+.gx .gbar {
+  flex-wrap: wrap;
+  min-height: 42px;
+  gap: 9px;
+}
+.gx .gbar .gmode {
+  padding: 2px;
+}
+.gx .gbar .gmode button {
+  min-height: 30px;
+}
+.gx .gbar > select {
+  width: auto;
+  font-size: 13px;
+}
+.gx .gbar .gquery {
+  flex: 1;
+  min-width: 150px;
+  max-width: 319px;
+}
+.gx .gbar .gpair {
+  gap: 1px;
+}
+.gx .gbar .grel {
+  margin-left: auto;
+  color: #455875;
+  font-size: 13px;
+}
+.gx .gpop.gcriteria {
+  width: 318px;
+}
+.gx .gcriteria select {
+  font-size: 13px;
+}
+.gx .gwork {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  align-items: stretch;
+  gap: 0;
+  border-radius: 13px;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 3px #14255708;
+}
+.gx .gwork.map {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.gx .gwork > .gi {
+  margin: 8px 2px;
+}
+.gx .gobjects,
+.gx .gfilters {
+  width: clamp(218px, 17vw, 270px);
+  padding: 12px;
+  flex: none;
+  border-right: 1px solid var(--line);
+  background: white;
+  border-radius: 12px 0 0 12px;
+  overflow: auto;
+}
+.gx .gobjects .gquery,
+.gx .gfilters .gquery {
+  margin: 10px 0;
+}
+.gx .gobjects select {
+  margin-bottom: 9px;
+  font-size: 13px;
+}
+.gx .gobjects > h3 {
+  margin: 16px 0 9px;
+}
+.gx .gobjects button:not(.gi) {
+  justify-content: flex-start;
+  text-align: left;
+  border: 0;
+  flex: 1;
+  width: 100%;
+  padding: 8px;
+}
+.gx .gobjects .grow {
+  gap: 1px;
+}
+.gx .gobjects .gindent {
+  margin-left: 14px;
+  border-left: 1px solid var(--line);
+  padding-left: 6px;
+}
+.gx .gfilters {
+  border-left: 1px solid var(--line);
+  border-right: 0;
+  border-radius: 0 12px 12px 0;
+}
+.gx .gfilters section {
+  padding: 9px 2px;
+  font-size: 13px;
+}
+.gx .gfilters select {
+  margin-top: 8px;
+}
+.gx .gfilters,
+.gx .gobjects {
+  display: block;
+}
+.gx .glist {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.gx .gscroll {
+  overflow: auto;
+  border-radius: 10px;
+  flex: 1;
+}
+.gx .glist .gt {
+  white-space: nowrap;
+}
+.gx .glist th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 46px;
+}
+.gx .glist .gt :is(th, td):last-child {
+  position: sticky;
+  right: 0;
+  box-shadow: -4px 0 8px #23497508;
+  border-left: 1px solid var(--line);
+  text-align: center;
+}
+.gx .glist .gt td:last-child {
+  background: white;
+}
+.gx .glist .gt td {
+  padding: 8px 10px;
+}
+.gx .glist .selected td {
+  background: #f1f6ff !important;
+}
+.gx .gname {
+  gap: 1px;
+  min-width: 260px;
+}
+.gx .gname > span {
+  width: 32px;
+}
+.gx .gname button.text {
+  max-width: 270px;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: #1c355a;
+  font-weight: 570;
+}
+.gx .gname button.text:hover {
+  color: var(--blue);
+}
+.gx .gselection {
+  padding: 9px 15px;
+  background: #f1f6ff;
+  font-size: 13px;
+}
+.gx .gactions {
+  gap: 1px;
+}
+.gx .gactions .gi {
+  min-width: 28px;
+  width: 28px;
+}
+.gx .gactions .gi:last-child:hover {
+  color: #be123c;
+}
+.gx .gactions svg {
+  width: 15px;
+  height: 15px;
+}
+.gx .gactions [data-tip]:after {
+  right: 0;
+}
+.gx .gempty {
+  margin: auto;
+  text-align: center;
+  padding: 30px;
+  color: var(--muted);
+}
+.gx .gempty svg {
+  width: 142px;
+  height: 110px;
+  display: block;
+  margin: 0 auto 12px;
+}
+.gx .ggauge {
+  font-size: 12px;
+  min-width: 115px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+.gx .ggauge i {
+  display: block;
+  flex: 1;
+  position: relative;
+  height: 6px;
+  background: #e8edf4;
+  border-radius: 5px;
+}
+.gx .ggauge b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tint);
+}
+.gx .ggauge em {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #f43f5e;
+}
+.gx .ggauge strong {
+  font-weight: 660;
+}
+.gx .gcustom {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 20px;
+  margin-top: 14px;
+}
+.gx .gpreview {
+  display: grid;
+  align-items: center;
+  padding: 22px;
+  background: #edf2f8;
+  border-radius: 12px;
+}
+.gx .gswitch input {
+  appearance: none;
+  width: 34px;
+  height: 20px;
+  background: #b9c3d3;
+  border: 0;
+  border-radius: 20px;
+  padding: 3px;
+}
+.gx .gswitch input:checked {
+  background: var(--blue);
+}
+.gx .gswitch input:before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+}
+.gx .gswitch input:checked:before {
+  transform: translateX(14px);
+}
+@media (max-width: 1200px) {
+  .gx .gmain {
+    padding: 0 14px 12px;
+    gap: 9px;
+  }
+  .gx .gtitle {
+    padding-top: 11px;
+  }
+  .gx .gtitle h1 {
+    font-size: 21px;
+  }
+  .gx .gbar {
+    gap: 6px;
+  }
+  .gx .gbar .gquery {
+    max-width: 242px;
+  }
+}
+@media (max-width: 900px) {
+  .gx .gobjects,
+  .gx .gfilters {
+    position: absolute;
+    max-height: 100%;
+    top: 0;
+    bottom: 0;
+    z-index: 7;
+    box-shadow: 0 8px 18px #26416a26;
+    width: min(270px, 85vw);
+  }
+  .gx .gfilters {
+    right: 0;
+  }
+  .gx .gbar .gpop {
+    position: fixed;
+    left: 5vw;
+    top: 185px;
+    width: min(350px, 90vw);
+  }
+  .gx .gtitle,
+  .gx .gbar {
+    flex-wrap: wrap;
+  }
+  .gx .gtitle .gcust span {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .gx .gtitle {
+    gap: 5px;
+  }
+  .gx .gtitle > div:first-child {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .gx .gtitle h1 {
+    font-size: 17px;
+  }
+  .gx .gtitle small {
+    font-size: 11px;
+    max-width: 45%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .gx .gadd {
+    margin-left: auto;
+  }
+  .gx .gtitle .gi {
+    width: 30px;
+    min-width: 30px;
+  }
+  .gx .gtitle .gcust {
+    padding: 4px 6px;
+  }
+  .gx .gadd > button:first-child {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .gx .gmain {
+    padding: 0 9px 9px;
+    gap: 6px;
+  }
+  .gx .gbar .grel {
+    font-size: 11px;
+    padding: 5px;
+  }
+  .gx .gcustom {
+    grid-template-columns: 1fr;
+  }
+  .gx .gactions .gi {
+    width: 26px;
+    min-width: 26px;
+  }
+  .gx .glist .gt :is(th, td):last-child {
+    position: static;
+  }
+  .gx .glist .gt th:last-child {
+    position: sticky;
+  }
+  .gx .gbar .gquery {
+    max-width: none;
+  }
+  .gx .gbar .gmode button {
+    padding: 5px 7px;
+  }
+  .gx .gbar .gpair {
+    gap: 0;
+  }
+  .gx .gbar .gi {
+    min-width: 29px;
+    width: 29px;
+  }
+  .gx .gbar .ganchor > button {
+    font-size: 12px;
+  }
+}

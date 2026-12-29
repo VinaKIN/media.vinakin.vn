@@ -1,0 +1,168 @@
+.gx .gdiagram {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  background: #f0f0f2 radial-gradient(#cbd2df 1px, transparent 1px) 0 0/20px
+    20px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.gx .gdiagram > .grow {
+  background: #f9fafce8;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.gx .gpan {
+  flex: 1;
+  overflow: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.gx .gpan:active {
+  cursor: grabbing;
+}
+.gx .gtree,
+.gx .gtree ul,
+.gx .gtree li {
+  display: flex;
+  position: relative;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+}
+.gx .gtree {
+  min-width: 100%;
+  min-height: 100%;
+  width: max-content;
+  padding: 28px 44px 70px;
+  justify-content: center;
+}
+.gx .gtree.down,
+.gx .down li,
+.gx .across ul {
+  flex-direction: column;
+}
+.gx .gtree ul:before,
+.gx .gtree li:before,
+.gx .gtree li:after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border: 0 solid #96abc7;
+}
+.gx .across ul {
+  padding-left: 30px;
+}
+.gx .across li {
+  padding: 7px 0 7px 30px;
+}
+.gx .across ul:before,
+.gx .across li:after {
+  left: 0;
+  top: 50%;
+  width: 30px;
+  border-top-width: 2px;
+}
+.gx .across li {
+  align-self: flex-start;
+}
+.gx .across li:before {
+  left: 0;
+  top: 0;
+  height: 100%;
+  border-left-width: 2px;
+}
+.gx .across li:first-child:before {
+  top: 50%;
+  height: 50%;
+}
+.gx .across li:last-child:before {
+  height: 50%;
+}
+.gx .down ul {
+  padding-top: 30px;
+  align-items: flex-start;
+}
+.gx .down li {
+  padding: 30px 8px 0;
+}
+.gx .down ul:before,
+.gx .down li:after {
+  left: 50%;
+  top: 0;
+  height: 30px;
+  border-left-width: 2px;
+}
+.gx .down li:before {
+  left: 0;
+  top: 0;
+  width: 100%;
+  border-top-width: 2px;
+}
+.gx .down li:first-child:before {
+  left: 50%;
+  width: 50%;
+}
+.gx .down li:last-child:before {
+  width: 50%;
+}
+.gx .gtree li:only-child:before {
+  display: none;
+}
+.gx .gnode,
+.gx .groot {
+  width: 246px;
+  border: 1px solid #d5e0ed;
+  background: white;
+  box-shadow: 0 3px 8px #102c4d0a;
+  border-radius: 13px;
+  padding: 9px 13px;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.gx .groot {
+  width: 210px;
+  padding: 14px 17px;
+  border-top: 3px solid var(--blue);
+}
+.gx .gnode .text {
+  justify-content: start;
+  text-align: left;
+  color: #1c3655;
+  padding: 0;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+.gx .gnode .grow > .gi,
+.gx .groot .gi {
+  width: auto;
+  padding: 4px;
+  gap: 3px;
+  background: var(--lite);
+  color: var(--blue);
+}
+.gx .gnode .gactions .gi {
+  min-width: 23px;
+  width: 23px;
+  height: 25px;
+  min-height: 25px;
+}
+.gx .gzoom {
+  position: absolute;
+  right: 20px;
+  bottom: 18px;
+  box-shadow: 0 3px 12px #20376620;
+  background: #fff;
+  padding: 3px;
+  border-radius: 10px;
+  display: flex;
+}
+.gx .gzoom button {
+  border: 0;
+}

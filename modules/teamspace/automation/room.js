@@ -27,7 +27,7 @@ import {
 const STORE = "vk.workflow.studio.preview.2",
   LAB = "vk.workflow.local.1";
 import { roomStyle } from "./skin";
-export function mountRoom(island, homeUrl, actor, onNotice) {
+export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
   const root=island.shadowRoot||island.attachShadow({mode:"open"});
   const style=document.createElement("style");
   style.textContent=roomStyle;
@@ -631,7 +631,7 @@ export function mountRoom(island, homeUrl, actor, onNotice) {
     ["connect", "Kết nối", "Cable"],
     ["settings", "Thiết lập", "Settings2"],
   ];
-  const operations = nav.slice(0, 6).map((x) => x[0]);
+  const operations = nav.slice(0, 6).map((x) => x[0]).filter(k => k !== "goals");
   function navigation() {
     return nav
       .map(
@@ -696,8 +696,13 @@ export function mountRoom(island, homeUrl, actor, onNotice) {
     main();
   }
   function main() {
-    island.toggleAttribute("data-editing", view === "edit");
+    const goalsOpen = view === "goals";
+    island.toggleAttribute("data-editing", view === "edit" || goalsOpen);
+    onGoals?.(goalsOpen);
     const route = new URL(location.href);
+    if (!goalsOpen && route.searchParams.get("studio") === "goals") {
+      for (const key of ["view","q","owner","year","level","page","type","start","end","f0","f1","f2","f3","f4","f5","f6","f7"]) route.searchParams.delete(key);
+    }
     route.searchParams.set("studio", view === "edit" ? "flows" : view);
     if (filter) route.searchParams.set("state", filter);
     else route.searchParams.delete("state");
@@ -711,6 +716,12 @@ export function mountRoom(island, homeUrl, actor, onNotice) {
       route.searchParams.delete("days");
     }
     window.history.replaceState(window.history.state, "", route);
+    if (goalsOpen) {
+      $("main").style.padding = "0";
+      $("main").innerHTML = '<slot name="goals"></slot>';
+      onNotice(unread().length);
+      return;
+    }
     const extra = manager ? "Quản lý" : "Giám đốc · duyệt tích hợp";
     $("main").innerHTML =
       {

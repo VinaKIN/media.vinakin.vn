@@ -1,0 +1,262 @@
+.gx .gline,
+.gx .gradio,
+.gx .gradio label,
+.gx .gselected,
+.gx .gselected > span,
+.gx .gfile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.gx .gline {
+  justify-content: space-between;
+  margin: 10px 0;
+}
+.gx .gline > * {
+  min-width: 0;
+  flex: 1;
+}
+.gx .gline button {
+  flex: none;
+}
+.gx .gpush {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+.gx .gfields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px 20px;
+  align-items: start;
+}
+.gx .span3 {
+  grid-column: 1/-1;
+}
+.gx .span2 {
+  grid-column: span 2;
+}
+.gx small.span2 {
+  align-self: center;
+}
+.gx .glabel {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #303e53;
+}
+.gx .glabel em,
+.gx [role="alert"] {
+  color: #c72944;
+  font-style: normal;
+}
+.gx .glabel span {
+  position: relative;
+  color: #6a7c95;
+}
+.gx .glabel [data-tip]:after {
+  left: 0;
+  white-space: normal;
+  width: 240px;
+  line-height: 1.5;
+}
+.gx .glabel svg {
+  width: 15px;
+  height: 15px;
+}
+.gx .gfields .gf:has([role="alert"]) :is(input, select, button.gwide) {
+  border-color: #e67f61;
+}
+.gx .gwarn,
+.gx .gf:has(button[aria-label="Kỳ thực hiện"]) small {
+  color: #ab5003;
+}
+.gx .gwide,
+.gx .gpick > button {
+  width: 100%;
+  font-size: 14px;
+  font-weight: 400;
+}
+.gx .gpick {
+  flex: 1;
+}
+.gx .gpick .gpop {
+  max-height: 218px;
+  width: 100%;
+  min-width: 180px;
+}
+.gx .gpick .gpop small {
+  margin-left: auto;
+}
+.gx .gradio {
+  gap: 22px;
+  min-height: 34px;
+}
+.gx .gchild {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 5px 13px;
+  background: #f9fbfe;
+  font-size: 13px;
+}
+.gx .gchild .grow + .grow {
+  border-top: 1px solid var(--line);
+  padding: 5px 0;
+}
+.gx .gchild small {
+  margin-left: auto;
+}
+.gx .gselected {
+  flex-wrap: wrap;
+}
+.gx .gselected > span {
+  padding: 0 8px;
+  background: #edf3fd;
+  border-radius: 7px;
+  font-size: 13px;
+  min-height: 32px;
+}
+.gx .gcolor {
+  position: relative;
+}
+.gx .gcolor i {
+  position: absolute;
+  top: 11px;
+  left: 10px;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+}
+.gx .gcolor select {
+  padding-left: 26px;
+  text-indent: -12px;
+}
+.gx .gfile {
+  border: 1px dashed #a5b5ce;
+  padding: 10px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  color: #325997;
+  font-size: 13px;
+}
+.gx .gfile input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.gx .gfile:focus-within {
+  outline: 2px solid var(--blue);
+}
+.gx .gratio {
+  display: flex;
+  height: 10px;
+  background: #edf0f6;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 16px 0;
+}
+.gx .gt {
+  font-size: 13px;
+  border-spacing: 0;
+  width: 100%;
+  color: #293951;
+  text-align: left;
+  line-height: 1.45;
+}
+.gx .gt :is(th, td) {
+  border: 0;
+  border-bottom: 1px solid #e7ebf0;
+  text-align: left;
+  padding: 10px 12px;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.gx .gt th {
+  font-weight: 600;
+  color: #40516b;
+  background: #f3f6fa;
+}
+.gx .gt tr:hover td {
+  background: #f6f9ff;
+}
+.gx .gperiod {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 16px;
+  min-height: 318px;
+}
+.gx .gperiod > div:first-child {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  border-right: 1px solid var(--line);
+  padding-right: 10px;
+}
+.gx .gperiod > div:first-child button {
+  justify-content: flex-start;
+  border: 0;
+}
+.gx .gpairs,
+.gx .gweeks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 12px;
+}
+.gx .gweeks {
+  grid-template-columns: 1fr;
+}
+.gx .gperiod h4 {
+  text-align: center;
+  margin: 10px;
+}
+.gx .gdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  gap: 3px 0;
+}
+.gx .gdays button {
+  padding: 0;
+  border: 0;
+}
+.gx .gperiod .in {
+  background: #e4efff;
+  border-radius: 0;
+}
+.gx .gperiod .today {
+  outline: 1px solid var(--blue);
+}
+.gx .gperiod .on {
+  background: #245fdf;
+  color: white;
+}
+@media (max-width: 700px) {
+  .gx .gfields,
+  .gx .gperiod,
+  .gx .gperiod > div > .gpairs:has(section) {
+    grid-template-columns: 1fr;
+  }
+  .gx .span2 {
+    grid-column: 1/-1;
+  }
+  .gx .gperiod > div:first-child {
+    display: flex;
+    padding: 0;
+    border: 0;
+    overflow: auto;
+  }
+  .gx .gperiod > div:first-child button {
+    padding: 5px;
+    flex-shrink: 0;
+  }
+  .gx .gline {
+    flex-wrap: wrap;
+  }
+  .gx .gline > :is(select, label) {
+    min-width: 125px;
+  }
+  .gx .gbody .gt {
+    min-width: 620px;
+  }
+}
