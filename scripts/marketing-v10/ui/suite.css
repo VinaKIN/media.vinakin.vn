@@ -27,14 +27,6 @@
 .shell:not(.slim) .navhead {
   display: flex;
 }
-.sidebar .sidecard {
-  margin-bottom: 9px;
-  gap: 4px;
-  padding: 9px 12px;
-}
-.sidebar .sidecard .mascot {
-  width: 85px;
-}
 .vkit {
   --line: var(--edge);
   --pale: var(--tint);
@@ -393,11 +385,6 @@
 @media (prefers-reduced-motion: reduce) {
   .vrank b {
     animation: none;
-  }
-}
-@media (max-height: 760px) {
-  .sidebar .sidecard {
-    display: none;
   }
 }
 @media (max-width: 1120px) {

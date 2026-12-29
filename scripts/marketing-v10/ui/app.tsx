@@ -20,7 +20,9 @@ import {
   ArrowRight,
   ArrowUpRight,
   Info,
-  Grid3X3,
+  Ellipsis,
+  Settings,
+  CircleHelp,
   PanelLeftClose,
   PanelLeftOpen,
   AlertTriangle,
@@ -70,6 +72,8 @@ import "./creative/workbench.css";
 import "./suite.css";
 import "../../../shared/ui/marketing-device.css";
 import "../../../shared/ui/phone-nav.css";
+import "./system.css";
+import { themeKey, themeName } from "../../../components/crm/theme";
 declare const LOGO: string;
 declare const MASCOT: string;
 const pages = [
@@ -115,7 +119,7 @@ const anchors: Record<Page, string> = {
 const anchored = () =>
   pages.find((p) => anchors[p] === location.hash.slice(1)) ?? "Dashboard";
 type Pane =
-  "search" | "guide" | "alerts" | "records" | "reset" | "apps" | "account" | "";
+  "search" | "guide" | "alerts" | "records" | "reset" | "apps" | "more" | "account" | "";
 const navIcons = [
   LayoutDashboard,
   Users,
@@ -137,6 +141,17 @@ const actorTitle: Record<User, string> = {
   Sale: "Minh Khang · Hồ sơ được giao",
   "Quản trị": "Nhật ký kỹ thuật",
 };
+
+function initialDark() {
+  try {
+    const saved = localStorage.getItem(themeKey);
+    if (saved !== null) return themeName(saved) === "dark";
+  } catch {
+    // Chế độ riêng tư có thể chặn bộ nhớ của trình duyệt.
+  }
+  return remembered("dark", false, (v): v is boolean => typeof v === "boolean");
+}
+
 function App() {
   const { snapshot, run, error, dismiss, saving, offline, refresh } =
     useReview();
@@ -163,9 +178,24 @@ function App() {
     [focus, setFocus] = useState<Criteria>({}),
     [dash, period] = useState<Criteria>({}),
     [f, apply] = useState<Criteria>({});
-  const [dark, night] = useState(() =>
-    remembered("dark", false, (v): v is boolean => typeof v === "boolean"),
-  );
+
+  const [dark, night] = useState(initialDark);
+  function toggleTheme() {
+    night(!dark);
+    save("dark", !dark);
+    try {
+      localStorage.setItem(themeKey, dark ? "light" : "dark");
+    } catch {
+      // Vẫn cho đổi giao diện trong phiên đang mở.
+    }
+  }
+  useEffect(() => {
+    function syncTheme(e: StorageEvent) {
+      if (e.key === themeKey) night(themeName(e.newValue) === "dark");
+    }
+    window.addEventListener("storage", syncTheme);
+    return () => window.removeEventListener("storage", syncTheme);
+  }, []);
   const [toast, message] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const [mode, intakeMode] = useState("");
@@ -346,6 +376,27 @@ function App() {
     }
     navigate(p);
   }
+
+  const launcher = (
+    <button
+      className="icon gridicon"
+      aria-label="Chuyển khu vực"
+      title="Chuyển ứng dụng"
+      onClick={() => open("apps")}
+    >
+      <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        {Array.from({ length: 9 }, (_, i) => (
+          <rect key={i} x={1 + (i % 3) * 7} y={1 + Math.floor(i / 3) * 7} width="4" height="4" rx="1" />
+        ))}
+      </svg>
+    </button>
+  );
+  const brand = (
+    <a className="brand" href="home.html" aria-label="VinaKIN HOME">
+      <i aria-hidden="true" className="brandMark" style={{ backgroundImage: "url(" + LOGO + ")" }} />
+      <b>VinaKIN</b>
+    </a>
+  );
   function menu(p: Page, j: number) {
     const Icon = isTool(p) ? icons[p] : navIcons[j];
     return (
@@ -415,7 +466,7 @@ function App() {
   return (
     <div
       className={
-        (dark ? "dark " : "") +
+        (dark ? "dark " : "light ") +
         (slim ? "slim " : "") +
         (mobile ? "mobile " : "") +
         "shell"
@@ -434,19 +485,8 @@ function App() {
           )}
           <aside className="sidebar">
             <div className="identity">
-              <button
-                className="icon gridicon"
-                aria-label="Chuyển khu vực"
-                onClick={() => open("apps")}
-              >
-                <Grid3X3 />
-              </button>
-              <i
-                aria-hidden="true"
-                className="brandMark"
-                style={{ backgroundImage: "url(" + LOGO + ")" }}
-              />
-              <b><a href="home.html" aria-label="VinaKIN HOME" style={{color:"inherit",textDecoration:"none"}}>VinaKIN</a></b>
+              {launcher}
+              {brand}
               <button
                 aria-label="Đóng menu"
                 className="icon compactOnly push"
@@ -486,24 +526,6 @@ function App() {
                 ) : null;
               })}
             </nav>
-            {canPortal(seat) && (
-              <button className="sidecard" onClick={() => show(true)}>
-                <i
-                  aria-hidden="true"
-                  className="mascot"
-                  style={{ backgroundImage: "url(" + MASCOT + ")" }}
-                />
-                <span>Trình bày</span>
-                <strong>
-                  Hành trình
-                  <br />
-                  đại lý
-                </strong>
-                <em>
-                  Chạy thử <ArrowRight size={14} />
-                </em>
-              </button>
-            )}
             <button
               className="navitem fold"
               onClick={() => compact(!slim)}
@@ -515,7 +537,15 @@ function App() {
             </button>
           </aside>
           <div className="content">
+
             <header>
+              <div className="compactOnly phoneBrand">
+                {launcher}
+                {brand}
+              </div>
+              <span className="crumb">CRM Marketing</span>
+              <ChevronRight className="crumb" size={15} />
+              <strong title={page}>{page}</strong>
               <button
                 className="icon compactOnly"
                 aria-label="Mở menu"
@@ -524,15 +554,6 @@ function App() {
               >
                 <Menu />
               </button>
-              <i
-                role="img"
-                aria-label="VinaKIN"
-                className="compactOnly brandMark"
-                style={{ backgroundImage: "url(" + LOGO + ")" }}
-              />
-              <strong>CRM Marketing</strong>
-              <ChevronRight className="crumb" size={15} />
-              <span className="crumb">{page}</span>
               <div className="push actions">
                 <button
                   className="finder"
@@ -540,7 +561,7 @@ function App() {
                   onClick={() => open("search")}
                 >
                   <Search size={17} />
-                  <span>Tìm kiếm…</span>
+                  <span>Tìm Lead, chức năng…</span>
                   <kbd>Ctrl K</kbd>
                 </button>
                 {canPortal(seat) && (
@@ -558,10 +579,7 @@ function App() {
                   className="icon extra"
                   aria-label="Đổi giao diện"
                   title="Đổi giao diện"
-                  onClick={() => {
-                    night(!dark);
-                    save("dark", !dark);
-                  }}
+                  onClick={toggleTheme}
                 >
                   {dark ? <Sun /> : <Moon />}
                 </button>
@@ -580,19 +598,26 @@ function App() {
                   title="Hướng dẫn"
                   onClick={() => open("guide")}
                 >
-                  <Info />
+
+                  <CircleHelp />
+                </button>
+                {canVisit(seat, "Cài đặt") && (
+                  <button className="icon extra" title="Cài đặt" aria-label="Cài đặt Marketing" onClick={() => navigate("Cài đặt")}>
+                    <Settings />
+                  </button>
+                )}
+                <button className="icon" title="Chức năng mở rộng" aria-label="Chức năng mở rộng" onClick={() => open("more")}>
+                  <Ellipsis />
                 </button>
                 <button
                   className="avatar"
-                  title="Đổi vai trò"
+                  title={"Đổi vai trò · " + seatName(seat)}
                   aria-label={"Đổi vai trò · " + seatName(seat)}
                   onClick={() => open("account")}
                 >
                   <span>
                     {["GĐ", "MK", "S", "QL", "QT"][team.indexOf(role)]}
                   </span>
-                  <b>{seatName(seat)}</b>
-                  <ChevronDown size={14} />
                 </button>
               </div>
             </header>
@@ -614,9 +639,10 @@ function App() {
                 />
               )}
               {ctx && page === "Trung tâm kết nối" && <Connectors ctx={ctx} />}
-              {ctx && page === "Dashboard" && <Overview ctx={ctx} />}
               {page === "Dashboard" && (
                 <Dash
+                  overview={ctx && <Overview ctx={ctx} />}
+                  mascot={MASCOT}
                   portals={canPortal(seat)}
                   notify={() => open("alerts")}
                   waiting={waiting}
@@ -717,7 +743,8 @@ function App() {
                   account: "Vai trò xem thử",
                   guide: "Hướng dẫn kiểm tra",
                   records: label,
-                  apps: "Khu vực bản duyệt",
+                  apps: "Chuyển khu vực",
+                  more: "Chức năng mở rộng",
                   reset: "Bắt đầu lượt thử mới?",
                 }[pane]
               }
@@ -775,17 +802,25 @@ function App() {
                       )}
                     </button>
                   ))}
+                </>
+              )}
+              {(pane === "more" || pane === "account") && (
+                <>
+                  {canPortal(seat) && (
+                    <button className="task" onClick={() => { close(); show(true); }}>
+                      <Presentation />Trình bày hành trình đại lý
+                    </button>
+                  )}
+                  {canVisit(seat, "Cài đặt") && (
+                    <button className="task" onClick={() => navigate("Cài đặt")}>
+                      <Settings />Cài đặt Marketing
+                    </button>
+                  )}
                   <button className="task" onClick={() => open("search")}>
                     <Search />
                     Tìm kiếm
                   </button>
-                  <button
-                    className="task"
-                    onClick={() => {
-                      night(!dark);
-                      save("dark", !dark);
-                    }}
-                  >
+                  <button className="task" onClick={toggleTheme}>
                     {dark ? <Sun /> : <Moon />}Đổi giao diện
                   </button>
                   <button className="task" onClick={() => open("guide")}>

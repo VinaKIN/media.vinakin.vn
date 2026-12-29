@@ -5,6 +5,10 @@ import {
   BookOpenCheck,
   CalendarDays,
   ChartColumn,
+  FileText,
+  Eye,
+  MousePointerClick,
+  Percent,
   Radio,
 } from "lucide-react";
 import {
@@ -40,8 +44,9 @@ export function Overview({ ctx }: { ctx: Ctx }) {
   const a = posts.reduce((n, p) => n + p.reach, 0),
     b = posts.reduce((n, p) => n + p.clicks, 0);
   return (
-    <section className="vkit vover">
+    <section className="vkit vover card" aria-label="Hiệu quả nội dung">
       <div className="vbar">
+        <h2>Hiệu quả nội dung</h2>
         <button className="btn primary" onClick={() => go("Báo cáo")}>
           <ChartColumn size={17} /> Hiệu quả kênh
         </button>
@@ -61,13 +66,18 @@ export function Overview({ ctx }: { ctx: Ctx }) {
         )}
       </div>
       <div className="vbrief">
+
         <button onClick={() => go("Lịch đăng")}>
-          {posts.length} bài đã đăng thử
+          <FileText /> <span><b>{posts.length}</b> bài đã đăng thử</span>
         </button>
-        <button onClick={() => go("Báo cáo")}>{amount(a)} lượt tiếp cận</button>
-        <button onClick={() => go("Báo cáo")}>{amount(b)} lượt nhấp</button>
         <button onClick={() => go("Báo cáo")}>
-          CTR {a ? amount((100 * b) / a) + "%" : "—"}
+          <Eye /> <span><b>{amount(a)}</b> lượt tiếp cận</span>
+        </button>
+        <button onClick={() => go("Báo cáo")}>
+          <MousePointerClick /> <span><b>{amount(b)}</b> lượt nhấp</span>
+        </button>
+        <button onClick={() => go("Báo cáo")}>
+          <Percent /> <span><b>{a ? amount((100 * b) / a) + "%" : "—"}</b> CTR</span>
         </button>
       </div>
     </section>

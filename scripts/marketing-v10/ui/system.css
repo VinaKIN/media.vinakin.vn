@@ -1,0 +1,308 @@
+/* Khung Marketing V10 theo Bàn làm việc. Giữ biệt lập với các trang xuất khác. */
+.shell {
+  --head: 64px;
+  --nav: var(--lite);
+  --shadow: 0 8px 20px -13px #19457d66;
+  --pad: clamp(16px, 1.15vw, 24px);
+  font-family: Arial, sans-serif;
+}
+.shell:not(.dark) {
+  --bg: #e9eef3;
+  --fg: #10294e;
+  --sub: #465f86;
+  --edge: #d4e3fb;
+  --lite: #f5f8fd;
+  --blue: #165fc9;
+  --nav: linear-gradient(#f6f9ff, #f8f9fb);
+}
+.shell.dark {
+  --nav: linear-gradient(155deg, #143a62, #0b2545);
+  --bg: #0b2545;
+  --shadow: 0 8px 20px -13px #010d26aa;
+}
+.sidebar {
+  color: var(--fg);
+  border-right: 1px solid var(--edge);
+  background: var(--nav);
+  padding: 0 7px 10px 13px;
+}
+.sidebar nav {
+  padding-right: 6px;
+  scrollbar-gutter: auto;
+  scrollbar-color: var(--edge) transparent;
+}
+.identity, .content > header {
+  height: var(--head);
+  min-height: var(--head);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  border-bottom: 1px solid var(--edge);
+}
+.identity {
+  margin: 0 -7px 6px -13px;
+  padding: 0 16px;
+  gap: 14px;
+}
+.brand, .phoneBrand {
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: inherit;
+}
+.brand { display: flex }
+.brand b { font-size: 17px }
+.brand .brandMark {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--edge);
+  box-shadow: 0 2px 6px #17325712;
+}
+.identity .icon, .phoneBrand .gridicon {
+  margin: 0;
+  color: var(--blue);
+  border-radius: 11px;
+  width: 42px;
+  height: 42px;
+  background: var(--card);
+  border-color: var(--edge);
+}
+.sidebar .navhead {
+  color: var(--sub);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  font-weight: 400;
+  margin-block: 15px 6px;
+}
+.sidebar .navitem {
+  font-weight: 400;
+  column-gap: 11px;
+  color: var(--sub);
+  border-radius: 9px;
+}
+.sidebar .navitem svg { color: var(--blue) }
+.sidebar .navitem:hover, .identity .icon:hover, header .icon:hover,
+header .finder:hover, header .show:hover { background: var(--tint) }
+.sidebar .navitem[aria-current] {
+  background: linear-gradient(105deg, #236ed5, #1961bd);
+  box-shadow: 0 10px 15px -9px #176ac2b3;
+  color: white;
+  font-weight: 600;
+}
+.dark .sidebar .navitem[aria-current] {
+  background: #ffffff14;
+  color: #ffe19c;
+  box-shadow: inset 2px 0 currentColor;
+}
+.sidebar .navitem[aria-current] svg, .sidebar .fold svg { color: inherit }
+.sidebar .fold { flex-shrink: 0; border-top-color: var(--edge) }
+.content > header {
+  padding-inline: 18px;
+  gap: 10px;
+}
+.content > header strong {
+  min-width: 0;
+  font-size: 19px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+header .actions { gap: 8px }
+header .icon:not(.gridicon), header .show, header .finder {
+  min-height: 40px;
+  background: var(--lite);
+  border: 1px solid var(--edge);
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 400;
+}
+header .icon:not(.gridicon), header .show { border-radius: 30px }
+header .icon:not(.gridicon) { width: 40px }
+header .avatar { margin: 0; padding: 0; border: 0 }
+header .avatar span {
+  color: var(--fg);
+  background: var(--tint);
+  width: 40px;
+  height: 40px;
+}
+.content > main { padding-block: var(--pad); gap: var(--pad) }
+.content .card {
+  border-color: var(--edge);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+/* Phân biệt số liệu toàn kênh với số liệu theo bộ lọc Lead. */
+.marketingHero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: white;
+  border-radius: 12px;
+  padding: 20px 25px;
+  background: linear-gradient(110deg, #10489c, #1a63be);
+  box-shadow: 0 10px 22px -13px #2158aa88;
+}
+.dark .marketingHero {
+  border: 1px solid var(--edge);
+  background: linear-gradient(110deg, #1d4166, #0c2645);
+}
+.marketingHero .circuit, .heroMascot {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.marketingHero .circuit {
+  right: 10%;
+  width: 49%;
+  stroke: #afd4ff6b;
+  stroke-width: 1.4;
+}
+.heroMascot {
+  right: 2%;
+  height: 90%;
+  aspect-ratio: 0.68;
+  background: right center / contain no-repeat;
+}
+.heroText { max-width: 75% }
+.heroText span, .heroActions, .heroActions button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.heroText span { font-size: 13px; font-weight: 600 }
+.heroText h1 { font-size: clamp(26px, 2.35vw, 36px); margin: 6px 0 3px }
+.heroText p { color: white; font-size: 15px }
+.heroActions { margin-top: 13px; flex-wrap: wrap }
+.heroActions button {
+  background: #ffffff10;
+  border: 1px solid #ffffff60;
+  border-radius: 10px;
+  min-height: 40px;
+  padding: 6px 14px;
+  font-weight: 600;
+}
+.heroActions button:first-child { background: #ffe6ab; color: #10294e }
+.heroActions button:hover { box-shadow: 0 0 0 2px #ffffffaa }
+.vover.card { padding: 13px 17px 15px }
+.vover .vbar { gap: 8px }
+.vover h2, .leadFilters h2 { font-size: 17px; margin-right: auto }
+.vover .vbar .btn { min-height: 32px; padding: 5px 10px }
+.vover .vbrief {
+  border: none;
+  margin-top: 12px;
+  padding: 0;
+  gap: 8px;
+}
+.vover .vbrief button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  text-align: left;
+  background: var(--lite);
+  color: var(--sub);
+  font-weight: 400;
+  padding: 8px;
+  border: 0;
+  border-radius: 9px;
+}
+.vover .vbrief button:hover { background: var(--tint); text-decoration: none }
+.vover .vbrief svg { color: var(--blue); width: 21px }
+.vover .vbrief b { display: block; color: var(--fg); font-size: 20px; line-height: 1.25 }
+.leadFilters { gap: 8px }
+.leadFilters .select { border-radius: 8px }
+.kpis .metric {
+  --tone: #113779;
+  --shine: #1e5db8;
+  color: white;
+  border: 0;
+  padding: 14px 16px;
+  background: radial-gradient(ellipse at top right, var(--shine), transparent 85%), var(--tone);
+  box-shadow: 0 10px 20px -11px color-mix(in srgb, var(--tone) 70%, transparent);
+}
+.kpis .m1 { --tone: #1162c6; --shine: #2075d1 }
+.kpis .m2 { --tone: #ae4607; --shine: #c1550e }
+.kpis .m3 { --tone: #086c61; --shine: #098476 }
+.dark .kpis .metric {
+  color: var(--fg);
+  border: 1px solid var(--edge);
+  background: linear-gradient(135deg, #153657, #0b2545);
+  box-shadow: var(--shadow);
+}
+.kpis .metric .mark {
+  background: #ffffff22;
+  color: inherit;
+  border: 1px solid #ffffff4d;
+  border-radius: 9px;
+}
+.kpis .metric .push, .kpis .metric small { color: inherit }
+.kpis .metric small { display: block; font-size: 13px }
+.kpis .metric .number { font-size: 34px; margin-block: 5px 2px }
+.dark .metric .number, .dark .metric .mark { color: #ffdb92 }
+.kpis .spark { bottom: 38px; opacity: .85; width: 30% }
+@media (min-width: 1051px) {
+  .shell:not(.slim) { --w: clamp(216px, 15vw, 260px) }
+  .shell.slim { --w: 72px }
+  .slim .identity { padding: 0; gap: 0 }
+  .slim .identity .brand { display: none }
+  .slim .sidebar .navitem { padding-inline: 0; margin-block: 5px }
+}
+@media (min-width: 1171px) {
+  header .finder { min-width: clamp(200px, 22vw, 370px) }
+}
+@media (max-width: 1050px) {
+  .shell { --head: 58px }
+  .shell .sidebar .navhead { display: flex }
+  .phoneBrand { flex: none }
+  .phoneBrand b { display: none }
+  .content > header { padding-inline: 10px; gap: 7px }
+}
+@media (max-width: 820px) {
+  .shell { --pad: 11px }
+  .content > header strong { font-size: 15px }
+  .content > header .finder, .content > header .show { display: none }
+  .marketingHero { padding: 16px }
+  .heroText h1 { font-size: 23px }
+  .heroText p { font-size: 14px }
+  .heroMascot { width: 22%; height: 82% }
+  .marketingHero .circuit { display: none }
+  .vover h2 { width: 100% }
+  .vover .vbar { gap: 6px }
+  .vover .vbar .btn { font-size: 12px; padding-inline: 8px }
+  .vover .vbrief { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .vover .vbrief button { justify-content: start; gap: 8px; padding: 8px 12px }
+  .kpis .metric { padding: 12px }
+  .kpis .metric .number { font-size: 29px }
+  .kpis .metric small { font-size: 12px }
+}
+@media (max-width: 530px) {
+  .shell { --pad: 10px }
+  .phoneBrand { gap: 5px }
+  .phoneBrand .brandMark { width: 32px; height: 32px }
+  .heroText span { font-size: 11px }
+  .heroText h1 { font-size: 20px }
+  .heroText p { font-size: 13px }
+  .heroMascot { width: 25%; top: 34%; height: 57%; right: 4% }
+  .heroActions button { padding: 5px 8px; font-size: 12px; flex: 1; justify-content: center }
+  .vover.card { padding: 12px }
+  .vover .vbrief { gap: 6px }
+  .vover .vbrief button { font-size: 12px; padding-inline: 8px }
+  .vover .vbrief b { font-size: 18px }
+  .vover .vbar .btn svg { display: none }
+  .leadFilters .tools { width: 100% }
+  .leadFilters .select { min-width: 0; flex: 1; padding-inline: 6px; gap: 4px }
+  .leadFilters select { min-width: 0; width: 100%; font-size: 12px }
+  .kpis .metric { padding: 11px }
+  .kpis .spark { width: 33%; right: 11px }
+}
+@media (max-width: 375px) {
+  .heroActions button svg, .vover .vbrief svg { display: none }
+  .heroActions button { padding-inline: 3px }
+}
+@media print {
+  .marketingHero, .kpis .metric, .heroText p { color: #10294e; background: white }
+  .heroActions, .marketingHero .circuit { display: none }
+}

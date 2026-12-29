@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -73,7 +73,7 @@ function Metric({
   values: number[];
   open: () => void;
 }) {
-  const color = ["#2361eb", "#06a888", "#e67b23", "#8054dc"][i];
+  const color = "currentColor";
   const path = points(values, 98, 31, Math.max(...values, 1));
   return (
     <button className={"card metric m" + i} onClick={open}>
@@ -324,6 +324,8 @@ export function Sources({ data, open }: { data: Lead[]; open: Explore }) {
   );
 }
 export function Dash({
+  overview,
+  mascot,
   portals,
   notify,
   waiting,
@@ -337,6 +339,8 @@ export function Dash({
   filter,
   setFilter,
 }: {
+  overview: ReactNode;
+  mascot: string;
   portals: boolean;
   notify: () => void;
   waiting: Case[];
@@ -368,11 +372,41 @@ export function Dash({
 
   return (
     <>
-      <div className="rowtitle">
-        <div>
-          <h1>Tổng quan Marketing</h1>
-          <p>Hiệu quả tiếp nhận và bàn giao cho Kinh doanh</p>
+
+      <section className="marketingHero" aria-labelledby="marketingTitle">
+        <svg className="circuit" viewBox="0 0 560 150" fill="none" aria-hidden="true">
+          <path d="M156 12h92l25 25h98l24 24h163M8 45h130l22 22h95l21-21h80l25 25h177M0 95h110l16 16h74M280 94h80l18-18h180M62 136h112l26-26h116l14 14h90l24-24h114" />
+          <path stroke="#ffe099" d="M220 143h98l32-32h90l18-18h100" />
+          {[[156,12],[8,45],[200,111],[280,94],[62,136],[220,143]].map(([x,y]) => (
+            <circle key={x} cx={x} cy={y} r="3" fill={x === 220 ? "#ffe099" : "#b4d6ff"} stroke="none" />
+          ))}
+        </svg>
+        <i
+          aria-hidden="true"
+          className="heroMascot"
+          style={{ backgroundImage: "url(" + mascot + ")" }}
+        />
+        <div className="heroText">
+          <span><CalendarDays size={15} /> Đến 28/12/2026 · {filter.brand || "Tất cả thương hiệu"}</span>
+          <h1 id="marketingTitle">Tổng quan Marketing</h1>
+          {filtered.length ? (
+            <p>Đã bàn giao <b>{dealt.length}/{filtered.length}</b> Lead cho Kinh doanh trong {days} ngày.</p>
+          ) : (
+            <p>Không có Lead phù hợp trong {days} ngày.</p>
+          )}
         </div>
+        <div className="heroActions">
+          <button onClick={() => inspect("Lead quá hạn", { late: true })}>
+            {late.length} Lead quá hạn <ArrowUpRight size={15} />
+          </button>
+          {portals && (
+            <button onClick={present}>Hành trình đại lý <Presentation size={16} /></button>
+          )}
+        </div>
+      </section>
+      {overview}
+      <div className="rowtitle leadFilters">
+        <h2>Tiếp nhận và bàn giao Lead</h2>
         <div className="tools">
           <label className="select">
             <Layers3 size={16} />
