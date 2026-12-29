@@ -48,7 +48,7 @@ function Editor({ person, teams, busy, save }: { person?: Person; teams: Team[];
         <input name="email" type="email" defaultValue={person?.email} maxLength={254} required aria-describedby="id-mail" />
       </label>
       <small id="id-mail">
-        {person?.linked ? "Đã gắn với tài khoản Google. Đổi email thì người này bị đăng xuất và phải vào lại bằng email mới." : "Người này vào được CRM từ lần đăng nhập đầu tiên bằng đúng email này."}
+        {person?.linked ? "Đã gắn với tài khoản Google. Đổi email thì người này bị đăng xuất và phải vào lại bằng email mới." : "Dùng đúng email Google công ty. Khi bật xác nhận lần đầu, người mới phải nhập thêm mã từ hộp thư này."}
       </small>
       {!person && (
         <fieldset>
@@ -177,12 +177,21 @@ export function People() {
                 </small>
                 <small>
                   {p.linked ? "Đã đăng nhập lần đầu" : "Chưa đăng nhập lần nào"}
+                  {p.invitation && p.status === "active" && !p.linked && " · " + ({
+                    queued: "Thư mời chờ gửi", sending: "Đang gửi thư mời",
+                    sent: "Kênh gửi đã nhận thư mời", failed: "Gửi thư mời thất bại",
+                  })[p.invitation]}
                   {p.factor && " · đã cài mã 6 số"}
                   {p.leaves_at && " · nghỉ từ " + moment(p.leaves_at)}
                 </small>
               </span>
               {!p.mine && (
                 <div className="id-row">
+                  {!p.linked && p.status === "active" && (p.invitation === "sent" || p.invitation === "failed") && (
+                    <button type="button" className="id-second" disabled={busy} onClick={() => void run({ op: "invite", ...at })}>
+                      Gửi lại thư mời
+                    </button>
+                  )}
                   {p.status !== "left" && (
                     <button type="button" className="id-second" onClick={() => setAsk({ kind: "edit", person: p })}>
                       Sửa

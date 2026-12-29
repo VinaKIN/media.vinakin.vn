@@ -41,6 +41,7 @@ export const person = z.object({
   showroom: z.string().nullable(),
   status: z.enum(["active", "locked", "left"]),
   linked: z.boolean(),
+  invitation: z.enum(["queued", "sending", "sent", "failed"]).nullish(),
   factor: z.boolean(),
   leaves_at: moment.nullable(),
   roles: z.array(assignment),
@@ -54,6 +55,7 @@ export type Team = z.infer<typeof team>;
 const text = (max: number) => z.string().trim().min(1).max(max);
 const target = { id: z.uuid(), version: z.number().int().positive() };
 export const peopleCommand = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.literal("invite"), ...target }),
   z.strictObject({ op: z.literal("team"), name: text(80) }),
   z.strictObject({
     op: z.literal("save"),

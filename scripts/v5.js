@@ -253,6 +253,7 @@
    '@media(max-width:700px){#v5dock{bottom:79px;left:6px}#v5dock:not([open]) summary{max-width:75px;overflow:hidden;white-space:nowrap}}@media print{#v5dock{display:none}}';
   style.textContent+='#v5dock .v5ops{max-width:320px;padding:8px 10px;border-top:1px solid #d6e0f2}#v5dock .v5ops small{display:block;margin-bottom:6px}#v5dock .v5ops button,#v5dock .v5ops span{background:#edf3ff;color:#1b4a8c;border:0;display:inline-block;margin:2px;padding:6px 9px;border-radius:7px;font:500 13px/1.5 Segoe UI,Arial}#v5dock .v5ops button{cursor:pointer;color:#653607;background:#fff1d3}#v5dock .v5ops span{color:#04604f;background:#dff7ef}';
   if(!mount)style.textContent+='html body{background:#f6f9fe!important;display:block!important;height:auto!important;overflow:auto!important}body>:not(#v5scope,#v5request){display:none!important}';
+  document.head.append(style);
   addEventListener('DOMContentLoaded',()=>{
     if(!mount){fallback();return}
     const dock=document.createElement('details');dock.id='v5dock';

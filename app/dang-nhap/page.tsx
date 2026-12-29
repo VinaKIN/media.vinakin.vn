@@ -1,3 +1,5 @@
+import { FirstAccess } from "../../modules/identity/FirstAccess";
+import { csrf, readCookie } from "../../modules/identity/server/session";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { WorkspaceLogin } from "../../modules/identity/WorkspaceLogin";
@@ -23,7 +25,12 @@ export default async function LoginPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   if (!webLogin()) notFound();
-  const { ve, loi } = await searchParams;
+  const { ve, loi, xacnhan } = await searchParams;
+  if (typeof xacnhan === "string") {
+    const initial = readCookie((await headers()).get("cookie"), "__Host-vk-first");
+    if (!initial) redirect("/dang-nhap?loi=het-han");
+    return <main><FirstAccess token={csrf(initial)} status={xacnhan} /></main>;
+  }
   const back = returnPath(ve);
   const error =
     typeof loi === "string"

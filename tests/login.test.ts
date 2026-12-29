@@ -125,7 +125,7 @@ function browser(handle: (r: Request) => Promise<Response>) {
 const to = (r: Response) => r.headers.get("location");
 const code = async (r: Response) => [r.status, (await r.json()).error];
 
-async function site(t: TestContext) {
+async function site(t: TestContext, firstMail?: Deps['firstMail']) {
   environment(t);
   const log: string[] = [];
   for (const level of ["log", "warn", "error"] as const) t.mock.method(console, level, (...a: unknown[]) => void log.push(a.join(" ")));
@@ -133,6 +133,7 @@ async function site(t: TestContext) {
   const g = await fakeGoogle(t);
   const usage = new Map<string, number>();
   const deps: Deps = {
+    firstMail,
     settings: () => settings(),
     provider: () => g.provider,
     pool: () => db.login,
@@ -549,4 +550,66 @@ test("cửa API chung: nội dung quá lớn bị từ chối trước khi chạ
     );
   assert.equal((await call(2_000_001)).status, 413);
   await assert.rejects(call(1_800_000), /ECONNREFUSED/);
+});
+
+test("mời sau khi cấp, chỉ tạo phiên sau Google và mã hợp lệ, mã chỉ dùng một lần", async (t) => {
+  const mailbox: string[] = [];
+  const { db, g, kit, handle, open, enter } = await site(t, () => async (letter) => {
+    mailbox.push(letter.text);
+    return true;
+  });
+  const admin = await kit.confirm((await kit.signIn("first-ad","admin@example.test"))!);
+  await db.admin.query("insert into authn.first_policy values(true)");
+  const email = "moi@example.test";
+  assert.equal(await kit.save(admin, { email, roles: [{role:"warehouse"}] }), "ok");
+  const sender = open();
+  sender.jar.set("__Host-vk-session", admin);
+  const list = (await (await sender.send("/api/auth/people")).json()).people;
+  const p = list.find((row: {email: string})=>row.email===email);
+  assert.equal(p.invitation,"queued");
+  const { sendNextInvitation, firstTransport } = await import("../modules/identity/server/first-access");
+  assert.equal(firstTransport({ ...process.env, CRM_FIRST_ACCESS_MAIL:"" }), undefined);
+  assert.equal(await sendNextInvitation(db.login, settings()!, undefined), false);
+  assert.equal(await sendNextInvitation(db.login, settings()!, async m=>{mailbox.push(m.text);return true}), true);
+  assert.equal(mailbox.length,1);
+  assert.ok(mailbox[0].includes("/dang-nhap"));
+  assert.equal((await sender.post("people",{op:"invite",id:p.id,version:p.version})).status,429);
+  const b = open();
+  const callback = g.choose(to(await b.begin())!,"first-sub",email);
+  const answer = await handle(new Request(callback,{headers:{cookie:"__Host-vk-login="+b.jar.get("__Host-vk-login")}}));
+  assert.equal(to(answer),"/dang-nhap?xacnhan=sent");
+  assert.equal(mailbox.length,2);
+  const cookies = answer.headers.getSetCookie();
+  assert.equal(cookies.some(v=>v.startsWith("__Host-vk-session=")),false);
+  const initial = cookies.find(v=>v.startsWith("__Host-vk-first="))!.split(";")[0].split("=")[1];
+  assert.ok(initial);
+  const send = (action:string,data:unknown,header=csrf(initial)) => handle(new Request(origin+"/api/auth/first-"+action,{
+    method:"POST",headers:{cookie:"__Host-vk-first="+initial,origin,"x-vk-csrf":header,"content-type":"application/json"},
+    body:JSON.stringify(data)
+  }));
+  const current = ()=>mailbox.at(-1)!.match(/[0-9]{6}/)![0];
+  const first=current();
+  assert.equal((await send("verify",{code:first},"")).status,403);
+  assert.equal((await (await send("send",{})).json()).result,"wait");
+  assert.equal((await (await send("verify",{code:first==="000000"?"100000":"000000"})).json()).result,"wrong");
+  await db.admin.query("update authn.first_access set issued=clock_timestamp()-interval '5 minutes'");
+  assert.equal((await (await send("verify",{code:first})).json()).result,"expired");
+  assert.equal((await (await send("send",{})).json()).result,"sent");
+  assert.equal((await (await send("verify",{code:first})).json()).result,"wrong");
+  const good=await send("verify",{code:current()});
+  assert.equal((await good.json()).back,"/crm/orders");
+  assert.ok(good.headers.getSetCookie().some(v=>v.startsWith("__Host-vk-session=")));
+  assert.equal((await (await send("verify",{code:current()})).json()).result,"expired");
+  assert.ok((await enter("first-sub",email)).b.token());
+  assert.equal(mailbox.length,3);
+  const other="test-lock@example.test";
+  assert.equal(await kit.save(admin, { email:other, roles:[{role:"warehouse"}] }),"ok");
+  const q=(await kit.people(admin)).find(row=>row.email===other)!;
+  const handleKey=digest(uuid());
+  await db.login.query("select authn.first_begin($1,$2,$3,$4)", ["other-sub",other,handleKey,"/crm/orders"]);
+  await db.login.query("select authn.first_code($1,$2)",[handleKey,digest("trial")]);
+  await db.login.query("select authn.first_delivered($1,$2,true)",[handleKey,digest("trial")]);
+  assert.equal(await kit.state(admin,q.id as string,q.version as number,"locked","Kiểm tra thu hồi"),"ok");
+  const locked=await db.login.query("select authn.first_verify($1,$2,$3,$4) result",[handleKey,digest("trial"),digest(uuid()),"Chrome"]);
+  assert.equal(locked.rows[0].result,"expired");
 });

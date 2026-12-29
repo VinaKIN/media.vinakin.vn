@@ -1793,6 +1793,14 @@ body.sys-reduced :is(#main, #drawer, #vk-system) * {
   transition: none !important;
 }
 
+
+.first-state{display:block;font-weight:500;margin-top:5px;font-size:13px;max-width:200px;white-space:normal}
+.first-letter{padding:16px;border:1px solid #7398cd70;background:#427ce810;border-radius:12px;margin:16px 0}
+.first-letter summary{cursor:pointer;font-weight:600}
+#first-code{display:block;font-size:25px;letter-spacing:.18em;margin-top:10px}
+.first-entry .actions{flex-wrap:wrap;gap:10px}
+#first-input{display:block;box-sizing:border-box;max-width:100%;width:100%;letter-spacing:.3em;font-size:22px;padding:10px;margin-top:8px}
+.first-entry button{min-height:42px;white-space:normal}
 </style>
 <div id="vk-system"></div>
 <main id="main"></main><footer><a href="../settings.html#overview">← Về Thiết lập</a> · Bản xem thử công khai. Chỉ dùng dữ liệu mẫu. Cấu hình và quyền mô phỏng lưu trong trình duyệt này.</footer>
@@ -2323,7 +2331,7 @@ function acDecision(ref,stage,action,reason=''){
    else if(stage==='director'&&r.type==='account')r.stage='activate';
    else{
     const p=acPeople[r.id];vApply(r);
-    if(r.type==='account'){acPeople[r.id]=acPerson(r.id,r.payload.name,r.payload.role,r.payload.team,r.boss,r.payload.apps);acPeople[r.id].online=false;acPeople[r.id].device='';vDefaults(acPeople[r.id])}
+    if(r.type==='account'){acPeople[r.id]=acPerson(r.id,r.payload.name,r.payload.role,r.payload.team,r.boss,r.payload.apps);acPeople[r.id].online=false;acPeople[r.id].device='';acPeople[r.id].first=firstState();acNote('Gửi thư mời mẫu · '+r.id);vDefaults(acPeople[r.id])}
     if(r.type==='role'){
      const next=structuredClone(r.payload);
      while(next.items.length<acRows.length)next.items.push(dEmpty());
@@ -2609,6 +2617,123 @@ function acNewAccount(selectedStaff){
  };
  f.onchange=e=>{if(['staff','template'].includes(e.target.name))draw(e.target.name==='staff')};draw(true);
 }
+// Mô phỏng trong V5. Mã ở bộ nhớ của thẻ hiện tại, không đưa vào nhật ký hoặc bộ quyền.
+const firstSamples = new Map();
+function firstState(){
+ return {invited:Date.now(),verified:0,issued:0,failures:0,blocked:0};
+}
+function firstBadge(p){
+ if(p.locked||!p.first)return '';
+ const t=p.first;
+ return '<small class="first-state">'+(t.verified?'Đã đăng nhập lần đầu':t.invited?'Đã gửi thư mẫu · Chưa đăng nhập':'Chờ mời lại')+'</small>';
+}
+function firstControls(p){
+ if(!acAdmin()||p.locked||!p.first||p.first.verified)return '';
+ return acTool(p.first.invited?'Mở thư mời mẫu':'Mời lại','first:'+p.id);
+}
+function firstOpen(id){
+ const p=acPeople[id], owner=acWho;
+ const valid=()=>owner===acWho&&p===acPeople[id]&&acAlive(p)&&p.first&&!p.first.verified;
+ acCheck(valid());
+ let timer;
+ const stop=()=>clearInterval(timer);
+ function persist(note,change){
+  acCheck(valid());
+  commitRequest(()=>{change(p.first);acNote(note+' · '+id)});
+ }
+ function mount(body){
+  stop();
+  modal('Truy cập lần đầu', '<div class="access first-entry">'+
+   '<p class="sub">Mô phỏng · Chỉ dùng hộp thư mẫu trên máy này</p>'+
+   '<h3>'+esc(p.name)+'</h3><p>'+esc(id.toLowerCase())+'@example.test</p>'+body+
+   '<p id="first-error" role="alert" class="err"></p></div>');
+  $('drawer').addEventListener('close',stop,{once:true});
+ }
+ function on(key,action){
+  $(key).onclick=()=>{try{acCheck(valid());action()}catch(e){stop();$('first-error').textContent=e.message}};
+ }
+ function countdown(button,label,until){
+  const tick=()=>{
+   if(!button.isConnected||!$('drawer').open){stop();return}
+   const wait=Math.max(0,Math.ceil((until-Date.now())/1000));
+   button.disabled=!!wait;
+   button.textContent=wait?label+' sau '+wait+' giây':label;
+   const box=$('first-time'), sample=firstSamples.get(id);
+   if(box){
+    const left=Math.ceil(((sample?.until||0)-Date.now())/1000);
+    box.textContent=left>0?'Mã còn hiệu lực '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'Mã đã hết hạn hoặc không còn trên thẻ này.';
+    $('first-confirm').disabled=left<=0;
+    if(left<=0)$('first-code').textContent='Đã hết hạn';
+   }
+  };
+  tick();timer=setInterval(tick,1000);
+ }
+ function welcome(){
+  mount('<div class="first-letter"><b>'+(p.first.invited?'Thư mời sử dụng VinaKIN':'Tài khoản cần thư mời mới')+'</b>'+
+   '<p>Đăng nhập đúng tài khoản Google công ty. Sau đó, mở thư xác nhận và nhập mã 6 số trong 5 phút.</p></div>'+
+   '<div class="actions">'+(acAdmin()?'<button class="tiny" id="first-invite"></button>':'')+
+   (p.first.invited?'<button class="primary" id="first-google">Thử đăng nhập Google mẫu</button>':'')+'</div>');
+  if($('first-invite')){
+   countdown($('first-invite'),p.first.invited?'Gửi lại thư mời':'Gửi thư mời',p.first.invited+30000);
+   on('first-invite',()=>{
+    acCheck(acAdmin()&&Date.now()>=p.first.invited+30000);
+    persist('Gửi lại thư mời mẫu',t=>{t.invited=Date.now()});
+    welcome();$('first-error').textContent='Đã gửi thư mời mẫu.';
+   });
+  }
+  if($('first-google'))on('first-google',()=>{if(Date.now()>=nextSend())issue();else verify()});
+ }
+ const nextSend=()=>Math.max(p.first.blocked,p.first.issued+30000);
+ function issue(){
+  acCheck(p.first.invited&&Date.now()>=nextSend());
+  let n;
+  do{n=crypto.getRandomValues(new Uint32Array(1))[0]}while(n>=4294000000);
+  let value=String(n%1000000).padStart(6,'0');
+  if(firstSamples.get(id)?.value===value)return issue();
+  persist('Gửi mã xác nhận mẫu',t=>{t.issued=Date.now()});
+  firstSamples.set(id,{value,until:p.first.issued+300000});
+  verify();
+ }
+ function verify(){
+  const sample=firstSamples.get(id);
+  mount('<p>Đã chọn tài khoản Google mẫu. Nhập mã xác nhận của nhân viên.</p>'+
+   '<details class="first-letter"><summary>Xem thư xác nhận mẫu</summary><b id="first-code"></b></details>'+
+   '<form id="first-check"><label for="first-input">Mã xác nhận 6 số</label>'+
+   '<input id="first-input" type="text" autocomplete="off" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required>'+
+   '<p id="first-time" class="sub"></p><div class="actions"><button id="first-resend" class="tiny" type="button"></button>'+
+   '<button class="primary" id="first-confirm">Xác nhận và vào hệ thống</button></div></form>');
+  $('first-code').textContent=sample?.value||'';
+  countdown($('first-resend'),'Gửi lại mã',nextSend());
+  on('first-resend',issue);
+  $('first-check').onsubmit=event=>{
+   event.preventDefault();
+   try{
+    acCheck(valid()&&sample&&sample===firstSamples.get(id)&&sample.until>Date.now(),'Hãy lấy mã mới.');
+    if($('first-input').value!==sample.value){
+     persist('Mã xác nhận mẫu chưa đúng',t=>{if(++t.failures>=5){t.failures=0;t.blocked=Date.now()+300000}});
+     if(p.first.blocked>Date.now()){firstSamples.delete(id);verify()}
+     $('first-error').textContent=p.first.blocked>Date.now()?'Sai 5 lần. Chờ 5 phút rồi lấy mã khác.':'Mã chưa đúng. Hãy kiểm tra thư mẫu.';
+     return;
+    }
+    const before=[acWho,acRole,acTarget];
+    try{
+     commitRequest(()=>{
+      p.first.verified=Date.now();p.online=true;
+      acWho=id;acRole=p.role;acTarget=id;
+      acNote('Đăng nhập lần đầu · '+id);
+     });
+    }catch(error){[acWho,acRole,acTarget]=before;throw error}
+    firstSamples.delete(id);stop();$('drawer').close();acMessage='Đăng nhập lần đầu thành công.';acAccountTab=0;render();
+   }catch(e){$('first-error').textContent=e.message}
+  };
+  $('first-input').focus();
+ }
+ welcome();
+}
+document.addEventListener('click',e=>{
+ const act=e.target.closest('button[data-act]')?.dataset.act;
+ if(act?.startsWith('first:')&&acAdmin())try{firstOpen(act.slice(6))}catch(err){acError(err)}
+});
 function acAccounts(){
  const people=acMine(),n=acInbox.filter(r=>r.type==='account'&&acInScope(r)&&acPending(r)).length;
  const header='<div class="intro"><div><h2>Đăng nhập và thiết bị</h2><p>Chỉ Admin hoặc người được chỉ định lập tài khoản. Quản lý xác nhận trước khi kích hoạt.</p></div>'+'<div class="vbuttons">'+(acAdmin()?acTool('+ Liên kết nhân viên','dRegister'):'')+(acCan('account')?acTool('+ Tạo tài khoản','acCreate'):acTool('Xem quyền của tôi','acInspect:'+acWho))+'</div></div>'+
@@ -2620,8 +2745,8 @@ function acAccounts(){
  ])))+'<p class="note">Một máy chấm công đã đăng ký cho mỗi nhân viên. Quản lý trực tiếp duyệt đổi máy. Thiết bị trong bảng là dữ liệu mẫu.</p>';
  return header+acCard(acAccountTab===3?'Tài khoản đã khóa':'Danh sách tài khoản',acCan('account')?'Tạo tài khoản theo mã nhân viên và mẫu quyền đã duyệt.':'Tài khoản này chưa được chỉ định tạo người dùng.',acAdmin()?acTool('Chỉ định người tạo','go:3:5'):'',
  acTable(['Tài khoản','Vai trò','Đơn vị','Ứng dụng','Trạng thái','Thao tác'],people.filter(p=>acAccountTab!==3||p.locked).map(p=>[
-  acSmall(p.name,p.id),esc(acRoles[p.role].name),esc(p.team),acAppList({items:acEffective(p)}).length,p.locked?tag('Đã khóa','draft'):tag('Đã kích hoạt'),
-  '<div class="rightbox">'+acTool('Xem quyền','acInspect:'+p.id)+(acAdmin()&&!['admin','director'].includes(acBase(p))?acTool(p.locked?'Mở khóa':'Khóa','acLock:'+p.id):'')+'</div>'
+  acSmall(p.name,p.id),esc(acRoles[p.role].name),esc(p.team),acAppList({items:acEffective(p)}).length,p.locked?tag('Đã khóa','draft'):tag('Đã kích hoạt')+firstBadge(p),
+  '<div class="rightbox">'+acTool('Xem quyền','acInspect:'+p.id)+firstControls(p)+(acAdmin()&&!['admin','director'].includes(acBase(p))?acTool(p.locked?'Mở khóa':'Khóa','acLock:'+p.id):'')+'</div>'
  ]),'Chưa có tài khoản bị khóa.'));
 }
 function accessImpact(p,previewUnlock=false){
@@ -2653,7 +2778,7 @@ function acLockPerson(id,disconnect){
  acForm(act+' · '+esc(p.name),'<p class="note">'+(disconnect?'Kết thúc phiên mô phỏng, giữ nguyên tài khoản.':p.locked?'Khôi phục tài khoản. Phiên cũ vẫn đóng.':'Khóa quyền truy cập và ngắt phiên đang hoạt động trong bản thử.')+'</p>'+accessImpact(p,p.locked)+(disconnect?'':'<p>Giữ nguyên máy chấm công và lịch sử. Các phiếu đang chờ cần được kiểm tra riêng.</p>'),v=>{
   acCheck(acAdmin()&&p.id!==acWho&&(disconnect?p.online:!['admin','director'].includes(acBase(p))));
   dCommit(act+' · '+p.id+' · '+v.note,'Tài khoản',()=>{
-  if(!disconnect){p.locked=!p.locked;p.rev++}p.online=false;
+  if(!disconnect){p.locked=!p.locked;p.rev++;if(p.locked&&p.first&&!p.first.verified){p.first={...firstState(),invited:0};firstSamples.delete(id)}}p.online=false;
   });
  },act);
 }
@@ -2667,6 +2792,12 @@ document.addEventListener('change',e=>{
  const el=e.target;
  if(el.id==='acWho'){
   if(!acAlive(acPeople[el.value]))return;
+  const candidate=acPeople[el.value];
+  if(candidate.first&&!candidate.first.verified){
+   el.value=acWho;
+   try{firstOpen(candidate.id)}catch(error){acError(error)}
+   return;
+  }
   const before=[acWho,acTarget,acRole];
   acWho=el.value;acTarget=acWho;acRole=acMe().role;acMessage='';
   if(!vWrite()){[acWho,acTarget,acRole]=before;acMessage='Không thể lưu lựa chọn. Đã giữ tài khoản hiện tại.'}
@@ -3001,6 +3132,8 @@ function mountSystem(){
  const alerts=acInbox.filter(r=>acInScope(r)&&r.at).map(r=>({
   key:'request.'+r.ref+'.'+r.stage,title:'Phiếu #'+r.ref+' · '+acStages[r.stage],kind:'Hệ thống',date:r.at,app:'THIET-LAP',to:r.type==='account'?'7.1':'3.4'
  }));
+ if(acAdmin())for(const p of Object.values(acPeople))if(p.first?.invited&&!p.first.verified&&!p.locked)
+   alerts.push({key:'invite.'+p.id+'.'+p.first.invited,title:p.id+' · Đã gửi thư mời mẫu',kind:'Hệ thống',date:p.first.invited,app:'THIET-LAP',to:'7.1'});
  const logs=acLog.filter(r=>r.actor===acWho&&r.at).slice(0,50).map(r=>({
   key:'log.'+r.at,title:r.text,kind:'Hoạt động',date:r.at,app:'THIET-LAP',to:'7.2'
  }));

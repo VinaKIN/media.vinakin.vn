@@ -1,4 +1,5 @@
 // Mọi đường gọi dưới /api/auth. Kiểm theo thứ tự: công tắc, cấu hình, cookie, nơi gửi, dữ liệu, rồi mới mở giao dịch.
+import { firstProof, issueFirstCode, sendNextInvitation, firstTransport, type Transport } from "./first-access";
 import { randomBytes } from "node:crypto";
 import { generateSecret, generateURI } from "otplib";
 import { Pool, type PoolClient } from "pg";
@@ -13,12 +14,14 @@ import { keyService, keyVersion, seal } from "./keys";
 import { bound, cookieNames, csrf, digest, forged, isWrite, newToken, readCookie, setCookie } from "./session";
 
 export type Deps = {
+  firstMail?: () => Transport | undefined;
   settings: () => Settings | undefined;
   provider: () => Provider;
   pool: (s: Settings) => Pool;
   // false: quá giới hạn trong 60 giây.
   allow: (s: Settings, who: string, limit: number) => Promise<boolean>;
 };
+const initialCookie = "__Host-vk-first";
 const week = 7 * 86400;
 const base = { "Cache-Control": "private, no-store", Vary: "Cookie", "X-Content-Type-Options": "nosniff" };
 function reply(data: unknown, status = 200, cookies: string[] = []) {
@@ -99,6 +102,15 @@ async function finish(req: Request, d: Deps, s: Settings) {
     console.warn("crm.login_token_rejected");
     return failed("khong-duoc");
   }
+  const initial = newToken();
+  const pending = (await d.pool(s).query("select authn.first_begin($1,$2,$3,$4) result", [
+    who.sub, who.email, digest(initial), returnPath(login.back),
+  ])).rows[0]?.result;
+  if (pending === "pending") {
+    const result = await issueFirstCode(d.pool(s), s, initial, d.firstMail?.());
+    return go("/dang-nhap?xacnhan=" + result, [drop(cookieNames.login), setCookie(initialCookie, initial, 600)]);
+  }
+  if (pending !== "regular") return failed("khong-duoc");
   const token = newToken();
   const made = await d.pool(s).query("select authn.login_finish($1,$2,$3,$4) ok", [
     who.sub,
@@ -157,7 +169,7 @@ async function view(db: PoolClient, action: string) {
   }
   if ((await readMe(db)).role !== "admin") return refuse("FORBIDDEN");
   return reply({
-    people: z.array(person).parse((await db.query("select * from sys.people_list()")).rows),
+    people: z.array(person).parse((await db.query("select p.*,f.invitation from sys.people_list() p left join authn.first_status() f using(id)")).rows),
     teams: z.array(team).parse((await db.query("select * from sys.teams_list()")).rows),
     holidays: z.array(z.string()).parse((await db.query("select day from sys.holidays_list()")).rows.map((x) => x.day)),
   });
@@ -222,7 +234,9 @@ async function approvals(db: PoolClient, c: z.infer<typeof workCommand>) {
 }
 async function people(db: PoolClient, c: z.infer<typeof peopleCommand>) {
   const { rows } =
-    c.op === "team"
+    c.op === "invite"
+      ? await db.query("select authn.first_requeue($1,$2) r", [c.id, c.version])
+      : c.op === "team"
       ? await db.query("select sys.team_add($1) r", [c.name])
       : c.op === "holiday"
         ? await db.query("select sys.holiday_set($1,$2) r", [c.day, c.off])
@@ -259,6 +273,29 @@ async function write(db: PoolClient, s: Settings, c: Command) {
   return c.action === "approvals" ? approvals(db, c.data) : people(db, c.data);
 }
 
+async function finishFirst(req: Request, d: Deps, s: Settings, resend: boolean) {
+  const browser = readCookie(req.headers.get("cookie"), initialCookie);
+  if (!browser || forged(req, browser, s.origin)) return refuse("STALE_PAGE");
+  if (!(await d.allow(s, "first:" + digest(browser).toString("hex"), 12))) return refuse("RATE_LIMITED");
+  if (resend) {
+    const result = await issueFirstCode(d.pool(s), s, browser, d.firstMail?.());
+    return reply({ result }, result === "sent" ? 200 : result === "wait" ? 429 : 400);
+  }
+  let raw: unknown;
+  try { raw = JSON.parse(await text(req)); } catch { return refuse("INVALID"); }
+  const parsed = z.strictObject({ code: z.string().regex(/^[0-9]{6}$/) }).safeParse(raw);
+  if (!parsed.success || !s.key) return refuse("INVALID");
+  const token = newToken();
+  const result = (await d.pool(s).query("select authn.first_verify($1,$2,$3,$4) result", [
+    digest(browser), firstProof(s.key, browser, parsed.data.code), digest(token),
+    deviceLabel(req.headers.get("user-agent")),
+  ])).rows[0]?.result;
+  if (typeof result !== "string" || !result.startsWith("/")) return reply({ result }, 400);
+  const old = readCookie(req.headers.get("cookie"), cookieNames.session);
+  if (old) await bound(d.pool(s), old, (db) => db.query("select authn.sign_out(null,false)")).catch(() => undefined);
+  return reply({ back: returnPath(result) }, 200, [drop(initialCookie), keep(token)]);
+}
+
 const reads = ["me", "people", "approvals"];
 export function authHandler(d: Deps) {
   return async function handle(req: Request) {
@@ -268,6 +305,8 @@ export function authHandler(d: Deps) {
     const page = (action === "start" && req.method === "POST") || (action === "callback" && req.method === "GET");
     if (!s) return page ? failed("loi") : refuse("UNAVAILABLE");
     try {
+      if ((action === "first-send" || action === "first-verify") && req.method === "POST")
+        return await finishFirst(req, d, s, action === "first-send");
       if (page) return await (action === "start" ? start : finish)(req, d, s);
       if (!(isWrite(req) ? req.method === "POST" && Object.hasOwn(inputs, action) : reads.includes(action)))
         return new Response(null, { status: 404, headers: base });
@@ -278,7 +317,11 @@ export function authHandler(d: Deps) {
       if (!isWrite(req)) return await bound(d.pool(s), token, (db) => view(db, action));
       const c = await command(req, action as Action);
       if (!c) return refuse(inputs[action as Action] === code ? "CODE" : "INVALID");
-      return await bound(d.pool(s), token, (db) => write(db, s, c));
+      const response = await bound(d.pool(s), token, (db) => write(db, s, c));
+      if (response.ok && (c.action === "people" || c.action === "approvals")) {
+        await sendNextInvitation(d.pool(s), s, d.firstMail?.()).catch(() => console.warn("crm.first_mail_unavailable"));
+      }
+      return response;
     } catch (e) {
       // Không xóa cookie ở đây: một thẻ khác có thể vừa đổi sang mã phiên mới.
       if (e instanceof Error && e.message === "Unauthorized") return refuse("NO_SESSION");
@@ -305,4 +348,4 @@ export const loginPool = (s: Settings) =>
     idle_in_transaction_session_timeout: 10000,
     verify: (client, done) => void checkLogin(client).then(() => done(), done),
   }).on("error", () => console.warn("crm.auth_database_lost")));
-export const liveDeps = (allow: Deps["allow"]): Deps => ({ settings, provider: google, pool: loginPool, allow });
+export const liveDeps = (allow: Deps["allow"]): Deps => ({ settings, provider: google, pool: loginPool, allow, firstMail: firstTransport });
