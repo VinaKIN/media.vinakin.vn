@@ -1,4 +1,5 @@
 import { catalogFields, levels, managed } from "../logic/directory";
+import { actors } from "../logic/control";
 import { searchApp } from "../../../components/crm/launcher-behavior";
 import { useState } from "react";
 import type { Context } from "../Center";
@@ -490,7 +491,7 @@ export function RecordForm({
                   <div key={h.version} className="sc-tip">
                     <strong>
                       v{h.version} ·{" "}
-                      {h.by === "director" ? "Giám đốc" : "Quản trị"} ·{" "}
+                      {actors[h.by]} ·{" "}
                       {new Date(h.at).toLocaleString("vi-VN", {
                         timeZone: "Asia/Ho_Chi_Minh",
                       })}{" "}

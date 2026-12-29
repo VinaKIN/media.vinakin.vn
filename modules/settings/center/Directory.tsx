@@ -10,6 +10,7 @@ import { managed, stateOf, tree, usage } from "../logic/directory";
 import { exampleStaff } from "../../hr/public";
 import type { Context } from "../Center";
 import { actors, type Actor } from "../logic/control";
+import { canConnect } from "../logic/preview-identity";
 import {
   initialRegistry,
   labels,
@@ -47,6 +48,7 @@ const tabs: Record<string, Record<string, string>> = {
     group: "Nhóm",
     admins: "Quản trị hệ thống",
     matrix: "Quyền theo chức năng",
+    departments: "Theo phòng ban",
     pending: "Chờ duyệt",
     inactive: "Chờ kích hoạt",
     trial: "Thử quyền CRM",
@@ -64,7 +66,11 @@ const tabs: Record<string, Record<string, string>> = {
     general: "Thiết lập chung",
   },
   data: { "": "Nhập Excel và sao lưu", trash: "Thùng rác hệ thống" },
-  links: { "": "Kết nối", mail: "Cấu hình email" },
+  links: {
+    "": "Kết nối",
+    mail: "Cấu hình email",
+    status: "Nhật ký thử kết nối",
+  },
   audit: {
     "": "Đối soát",
     security: "Bảo mật nâng cao",
@@ -74,6 +80,18 @@ const tabs: Record<string, Record<string, string>> = {
 };
 const admin = (a: Actor) => a === "admin" || a === "director";
 const visible = (a: Actor, page: string, key: string) => {
+  if (page === "links") return key === "mail" ? admin(a) : canConnect(a);
+  if (
+    page === "org" &&
+    a === "hr" &&
+    ["staff", "unit", "position"].includes(key)
+  )
+    return true;
+  if (
+    page === "catalog" &&
+    ["supplierGroup", "supplier", "materialGroup", "warehouse"].includes(key)
+  )
+    return allowed(a, key as Family);
   if (
     (page === "roles" || page === "org") &&
     (!key ||
@@ -83,7 +101,8 @@ const visible = (a: Actor, page: string, key: string) => {
       key === "unit")
   )
     return !key || key === "trial" || admin(a);
-  if (page === "catalog" && key === "operations") return true;
+  if (page === "catalog" && key === "operations")
+    return a === "warehouse" || a === "director";
   if (key === "regional") return admin(a) || a === "manager";
   if (key === "projects") return a === "sale" || a === "director";
   if (key === "territories" || key === "customers" || key === "products")
@@ -232,8 +251,20 @@ const columns: Partial<Record<Family, string[]>> = {
   security: ["Đăng xuất", "Giờ truy cập", "Tên miền"],
   general: ["Nguồn tồn kho", "Ghi chú"],
 };
-function PermissionCheck({ reg, ctx }: { reg: Registry; ctx: Context }) {
-  const users = active(reg.rows, "user");
+function PermissionCheck({
+  reg,
+  ctx,
+  department = false,
+}: {
+  reg: Registry;
+  ctx: Context;
+  department?: boolean;
+}) {
+  const units = active(reg.rows, "unit");
+  const [unit, setUnit] = useState(units[0]?.id ?? "");
+  const users = active(reg.rows, "user").filter(
+    (u) => !department || u.data.unit === unit,
+  );
   const [who, select] = useState(users[0]?.id ?? ""),
     [role, change] = useState("");
   const user = users.find((r) => r.id === who),
@@ -246,9 +277,33 @@ function PermissionCheck({ reg, ctx }: { reg: Registry; ctx: Context }) {
     <article>
       <h2>
         <ShieldCheck size={20} />
-        Quyền theo chức năng
+        {department ? "Quyền theo phòng ban" : "Quyền theo chức năng"}
       </h2>
       <div className="vk-inputs">
+        {department && (
+          <label>
+            Phòng ban
+            <select
+              aria-label="Phòng ban"
+              value={unit}
+              onChange={(e) => {
+                const id = e.target.value;
+                setUnit(id);
+                select(
+                  active(reg.rows, "user").find((u) => u.data.unit === id)
+                    ?.id ?? "",
+                );
+                change("");
+              }}
+            >
+              {units.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name} · {u.id}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           Tài khoản mẫu
           <select
@@ -281,7 +336,9 @@ function PermissionCheck({ reg, ctx }: { reg: Registry; ctx: Context }) {
           </select>
         </label>
       </div>
-      {user?.data.state === "Hoạt động" && current ? (
+      {!users.length ? (
+        <p className="sc-tip">Chưa có tài khoản mẫu thuộc phòng ban này.</p>
+      ) : user?.data.state === "Hoạt động" && current ? (
         <>
           <div className="sc-tip">
             Nguồn cấp ·{" "}
@@ -540,14 +597,16 @@ export function Directory({
   const [modal, set] = useState<{ source: Item; fresh: boolean } | null>(null);
   const raw = useSyncExternalStore(
     watchStaff,
-    admin(who) && ["org", "roles", "data", "catalog"].includes(page)
+    (admin(who) || who === "hr") &&
+      ["org", "roles", "data", "catalog"].includes(page)
       ? getStaff
       : () => null,
     () => null,
   );
   const staff = useMemo(
     () =>
-      admin(who) && ["roles", "org", "data", "catalog"].includes(page)
+      (admin(who) || who === "hr") &&
+      ["roles", "org", "data", "catalog"].includes(page)
         ? people(raw)
         : [],
     [who, page, raw],
@@ -591,16 +650,18 @@ export function Directory({
       return (
         <>
           <CatalogHome actor={who} staff={staff} reg={reg} visible={visible} />
-          {(who === "warehouse" || who === "director") && children}
         </>
       );
     if (page === "catalog" && key === "operations") return children;
+    if (page === "links" && key === "status") return children;
     if ((!key && (page !== "roles" || !admin(who))) || key === "trial")
       return children;
     if (["territories", "regional", "projects"].includes(key))
       return <Territories ctx={ctx} reg={reg} tab={key} />;
     if (key === "pending") return <Pending reg={reg} ctx={ctx} />;
     if (key === "matrix") return <PermissionCheck reg={reg} ctx={ctx} />;
+    if (key === "departments")
+      return <PermissionCheck reg={reg} ctx={ctx} department />;
     if (key === "history" || key === "usage")
       return <Reports ctx={ctx} reg={reg} usage={key === "usage"} />;
     if (key === "trash") {
@@ -662,16 +723,20 @@ export function Directory({
           description="Hồ sơ gốc thuộc Thông tin nhân sự. Ghép theo mã nhân viên khi lập tài khoản mẫu."
           tools={
             <>
-              <a className="dc-button" href="#roles">
-                Người dùng
-              </a>
-              <a className="dc-button" href="#roles/pending">
-                Chờ duyệt
-              </a>
-              <a className="dc-button" href="#roles/inactive">
-                Chờ kích hoạt
-              </a>
-              {who === "director" && (
+              {admin(who) && (
+                <>
+                  <a className="dc-button" href="#roles">
+                    Người dùng
+                  </a>
+                  <a className="dc-button" href="#roles/pending">
+                    Chờ duyệt
+                  </a>
+                  <a className="dc-button" href="#roles/inactive">
+                    Chờ kích hoạt
+                  </a>
+                </>
+              )}
+              {(who === "director" || who === "hr") && (
                 <a
                   className="dc-button"
                   href={
@@ -710,7 +775,7 @@ export function Directory({
                 user ? "Đã ghép" : "Chưa ghép",
                 waiting ? "Chờ duyệt" : user?.data.state || "Chưa có tài khoản",
               ],
-              extra: user ? (
+              extra: !admin(who) ? null : user ? (
                 <button onClick={() => edit(user)}>Xem tài khoản</button>
               ) : waiting ? (
                 <a href="#roles/pending">Chờ duyệt</a>

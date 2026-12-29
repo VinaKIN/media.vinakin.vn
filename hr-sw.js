@@ -1,5 +1,5 @@
 const prefix = "vk-hr-preview-";
-const key = prefix + "eb5d5fff49d99956";
+const key = prefix + "b85ab2496361472f";
 const paths = [
   "hr.html",
   "hr.webmanifest",

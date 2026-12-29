@@ -148,9 +148,10 @@ export function Channels({ ctx }: { ctx: Context }) {
               Thêm tài khoản
             </button>
           )}
-          {draft.channel === "mail" && (
-            <a href="#links/mail">Mở cấu hình email →</a>
-          )}
+          {draft.channel === "mail" &&
+            (role === "admin" || role === "director") && (
+              <a href="#links/mail">Mở cấu hình email →</a>
+            )}
         </article>
         {role === "admin" && (
           <article>
@@ -330,8 +331,10 @@ export function Channels({ ctx }: { ctx: Context }) {
       </div>
       {!visible.length && <p>Không tìm thấy kênh phù hợp.</p>}
       <div className="op-line">
-        <a href="#links/mail">Cấu hình email</a>
-        <a href="#links/status">Nhật ký thử kết nối cũ</a>
+        {(role === "admin" || role === "director") && (
+          <a href="#links/mail">Cấu hình email</a>
+        )}
+        <a href="#links/status">Nhật ký thử kết nối</a>
       </div>
     </>
   );

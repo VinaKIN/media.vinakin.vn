@@ -440,7 +440,8 @@ for(const row of [
  ['NS','Nhân sự','hr','Nhân sự','GD'],['NV01','Sale Bắc 01','sale','B1','QL'],
  ['NV05','Sale Bắc 05','sale','B1','QL'],['QT','Trưởng phòng Trung','manager','T1','GD'],
  ['NV03','Sale Trung 03','sale','T1','QT'],['KT','Kế toán','finance','Tài chính','GD'],
- ['MK','Marketing','marketing','Marketing','GD'],['KH','Phụ trách kho','stock','Kho','GD']
+ ['MK','Marketing','marketing','Marketing','GD'],['KH','Phụ trách kho','stock','Kho','GD'],
+ ['MH','Mua hàng mẫu','buy','Mua hàng','GD'],['KTN','Kỹ thuật mẫu','tech','Kỹ thuật','GD']
 ])acPeople[row[0]]=acPerson(...row);
 const acRoster=[
  ['NV11','Sale mới 11','B1','QL','sale'],['NV12','Sale mới 12','B1','QL','sale'],
@@ -448,7 +449,7 @@ const acRoster=[
  ['NV15','Nhân sự 15','Nhân sự','NS','hr'],['NV16','Quản lý 16','B1','QL','manager'],
  ['NV17','Thủ kho 17','Kho','KH','stock'],['NV18','Marketing 18','Marketing','MK','marketing']
 ];
-let acWho='AD',acRole='sale',acTarget='NV01',acAccountTab=0,acSeq=0,acMessage='';
+let acWho='NV01',acRole='sale',acTarget='NV01',acAccountTab=0,acSeq=0,acMessage='';
 const acMe=()=>acPeople[acWho],acBase=p=>acRoles[p.role].base,acIs=role=>acBase(acMe())===role;
 const acAdmin=()=>acIs('admin'),acDir=()=>acIs('director');
 const acAlive=p=>p&&!p.locked;
@@ -1094,7 +1095,7 @@ const seedPapers=[
  [5,'RO','BM-03','Phiếu bảo hành Romadio','Kỹ thuật','Đánh số theo cấu hình được duyệt. Giữ nguyên chứng từ đã phát hành.']
 ].map(([tab,brand,id,title,team,memo])=>({tab,brand,id,versions:[{title,team,memo,from:'',to:'',filename:'',prefix:'',stamp:'Mẫu ban đầu'}]}));
 let records={profiles:seedProfiles,docs:seedPapers,rev:0},libraryDB=null,storageState='loading';
-let profileFilter='',paperQuery='',libraryNotice='';
+let profileFilter='',paperQuery='',libraryNotice='',companyVersion=0;
 const byProfile=id=>records.profiles.find(x=>x.id===id),byPaper=id=>records.docs.find(d=>d.id===id),latest=d=>d.versions.at(-1);
 const logoFor=id=>records.docs.find(d=>d.tab===2&&d.brand===id);
 const todayVN=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
@@ -1114,16 +1115,40 @@ async function loadLibrary(){
   if(saved) records=saved;
   storageState='ready';
  }catch{libraryDB=null;storageState='memory'}
+ try{
+  const snapshot=SystemView.companySnapshot(localStorage);
+  companyVersion=snapshot.version;
+  if(snapshot.company)Object.assign(byProfile('VK'),SystemView.companyFields(snapshot.company));
+ }catch{libraryNotice='Không đọc được hồ sơ mẫu. Tải lại trước khi lưu.'}
  if(section===5)render();
 }
 async function saveLibrary(next,notice){
  next.rev=records.rev+1;
+ const profile=next.profiles.find(p=>p.id==='VK');
+ const doc=next.docs.find(d=>d.tab===2&&d.brand==='VK');
+ const changedLogo=doc?.versions.length!==logoFor('VK')?.versions.length;
+ const sync=changedLogo||JSON.stringify(profile)!==JSON.stringify(byProfile('VK'));
+ if(sync&&(!acDir()||!vReady||!companyVersion||!libraryDB))
+   throw Error('Chỉ Giám đốc được lưu khi đã mở được hồ sơ và kho mẫu.');
  if(libraryDB){
   await new Promise((resolve,reject)=>{
    const tx=libraryDB.transaction('preview','readwrite'),store=tx.objectStore('preview'),check=store.get('library');
-   let conflict=false;
-   check.onsuccess=()=>{if((check.result?.rev||0)!==records.rev){conflict=true;tx.abort();return}store.put(next,'library')};
-   tx.oncomplete=resolve;tx.onabort=()=>reject(new Error(conflict?'Bản thử vừa đổi ở cửa sổ khác. Tải lại trước khi sửa.':'Không lưu được tệp. Kiểm tra dung lượng trình duyệt rồi thử lại.'));
+   let conflict=false,commit,problem;
+   check.onsuccess=()=>{
+    if((check.result?.rev||0)!==records.rev){conflict=true;tx.abort();return}
+    store.put(next,'library').onsuccess=()=>{
+     if(!sync)return;
+     try{
+      if(JSON.parse(localStorage.getItem(vKey)||'null')?.stamp!==vStamp)throw Error('Quyền đã đổi. Hãy tải lại.');
+      commit=SystemView.commitCompany(localStorage,companyVersion,profile,acDir()&&vReady,changedLogo?doc.versions.length:undefined,changedLogo&&latest(doc).removed);
+     }catch(err){problem=err;tx.abort()}
+    };
+   };
+   tx.oncomplete=()=>{if(commit)companyVersion=commit.version;resolve()};
+   tx.onabort=()=>{
+    try{commit?.undo()}catch(err){problem=err}
+    reject(problem||new Error(conflict?'Bản thử vừa đổi ở cửa sổ khác. Tải lại trước khi sửa.':'Không lưu được tệp. Kiểm tra dung lượng trình duyệt rồi thử lại.'));
+   };
   });
  }
  records=next;libraryNotice=notice+(libraryDB?' Đã lưu cục bộ.':' Chỉ có trong phiên này.');
@@ -1623,6 +1648,8 @@ function vRead(){
  if(raw){
   const data=JSON.parse(raw);
   if(data.schema!==5||!data.db.acPeople[data.actor]||data.db.acPeople[data.actor].locked)throw Error('Bản thử khác phiên bản.');
+  // Bổ sung hai tài khoản mẫu khi nâng phiên bản, giữ nguyên mọi tài khoản đã có.
+  for(const id of ['MH','KTN'])if(!Object.hasOwn(data.db.acPeople,id))data.db.acPeople[id]=acPeople[id];
   for(const [name,obj] of Object.entries(vTables)){
    const src=data.db[name];
    if(Array.isArray(obj))obj.splice(0,obj.length,...src);
@@ -1645,16 +1672,28 @@ function vWrite(){
     .filter(s=>acAlive(s)&&acBase(s)==='sale'&&s.team===p.team&&(acIs('manager')||s.id===p.id)&&acEffective(s)[0]?.ops.includes('1'))
     .map(s=>s.id):[],
    routes:dLinks(),apps:acApps,features:acRows,rights,scopes:acScopes,samples:acSample,until:vExpiry()};
-  localStorage.setItem(vKey,JSON.stringify({schema:5,actor:acWho,seq:acSeq,stamp,account,db:{...vTables,appStudio}}));vStamp=stamp;return true;
+  const choice=SystemView.fromAccount(p.id,account.role);
+  const selection=SystemView.chosen(sessionStorage);
+  try{
+   SystemView.remember(sessionStorage,choice.actor,choice.id);
+   localStorage.setItem(vKey,JSON.stringify({schema:5,actor:acWho,seq:acSeq,stamp,account,db:{...vTables,appStudio}}));
+  }catch(err){
+   if(selection)SystemView.remember(sessionStorage,selection.actor,selection.id);
+   throw err;
+  }
+  vStamp=stamp;return true;
  }catch{acMessage='Không lưu được cấu hình mẫu. Kiểm tra dung lượng và quyền lưu của trình duyệt.';return false}
 }
 function vExpiry(){
  return [acExceptions[acWho],acAccess[acWho],...Object.values(vBind[acWho]||{}),...Object.values(vDelegates[acWho]||{})].filter(d=>acActive(d)&&d.end).map(d=>d.end).sort()[0]||'';
 }
 function vSync(){
+ if(!vReady)return;
  try{
-  if((JSON.parse(localStorage.getItem(vKey)||'null')?.stamp||'')!==vStamp)location.reload();
- }catch{}
+  const snapshot=JSON.parse(localStorage.getItem(vKey)||'null');
+  if(snapshot?.actor && snapshot.actor!==acWho){stopPreview('Tài khoản đã đổi ở cửa sổ khác. Chọn lại vai trò trước khi tiếp tục.');return}
+  if((snapshot?.stamp||'')!==vStamp||SystemView.chosen(sessionStorage)?.id!==acWho)location.reload();
+ }catch{stopPreview('Không thể kiểm tra lại tài khoản mẫu.')}
 }
 addEventListener('storage',e=>{if(e.key===vKey)vSync();if(e.key===vAskKey){if(section===3&&sub===3&&!$('drawer').open)render();else mountSystem()}});
 addEventListener('pageshow',vSync);
@@ -2226,14 +2265,37 @@ document.addEventListener('click',event=>{
  }catch(e){acError(e)}
 });
 
-dLoad();
-try{
- vRead();
- const previous=JSON.parse(localStorage.getItem(vKey)||'null')?.account;
- if(!vStamp||!previous?.routes||previous?.until&&previous.until<todayVN())vWrite();
-}catch{acMessage='Không đọc được bộ quyền V5. Chỉ có thể xem minh họa trong cửa sổ này.'}
-
-window.addEventListener('hashchange',readRoute);
-readRoute();
-loadLibrary();
+function stopPreview(reason){
+ vReady=false;
+ window.removeEventListener('hashchange',readRoute);
+ const main=document.createElement('main'),message=document.createElement('p'),back=document.createElement('a');
+ message.setAttribute('role','alert');message.textContent=reason;
+ back.href='../settings.html#overview';back.textContent='Về Thiết lập để chọn vai trò';
+ main.append(message,back);document.body.replaceChildren(main);
+}
+function startPreview(){
+ dLoad();
+ try{
+  const wanted=SystemView.chosen(sessionStorage);
+  vRead();
+  const previous=JSON.parse(localStorage.getItem(vKey)||'null')?.account;
+  if(wanted){
+   const candidate=acPeople[wanted.id];
+   acWho=SystemView.verifyChoice(wanted,candidate,candidate&&acBase(candidate));
+   acTarget=acWho;acRole=acMe().role;
+  }
+  if(!vStamp||previous?.id!==acWho||!previous?.routes||previous?.until&&previous.until<todayVN()){
+   if(!vWrite())throw Error();
+  }else{
+   const current=SystemView.fromAccount(acWho,acBase(acMe()));
+   SystemView.remember(sessionStorage,current.actor,current.id);
+  }
+ }catch{
+  stopPreview('Không thể xác minh tài khoản mẫu. Tài khoản có thể chưa ghép, đã khóa hoặc đã đổi quyền.');return;
+ }
+ window.addEventListener('hashchange',readRoute);
+ readRoute();
+ loadLibrary();
+}
+startPreview();
 </script></html>

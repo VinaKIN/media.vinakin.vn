@@ -228,9 +228,9 @@ export function CatalogHome({
             Thiết lập chung <ArrowUpRight size={15} />
           </a>
         )}
-        <a href="#catalog/operations">
+        {visible(actor,"catalog","operations") && <a href="#catalog/operations">
           Vận hành kho <ArrowUpRight size={15} />
-        </a>
+        </a>}
       </div>
     </article>
   );

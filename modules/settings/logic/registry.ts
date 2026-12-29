@@ -166,7 +166,14 @@ export const registry = z.object({
       z.object({
         at: z.string(),
         version: z.number(),
-        by: z.enum(["admin", "director"]),
+        by: z.enum([
+          "admin",
+          "director",
+          "warehouse",
+          "hr",
+          "technical",
+          "purchasing",
+        ]),
         before: item.optional(),
         after: item,
       }),
@@ -245,10 +252,18 @@ export function initialRegistry(): Registry {
 export const builtIn = (r: Item) =>
   r.kind === "role" &&
   Object.keys(bases).some((b) => r.id === "VT-" + b.toUpperCase());
-export const allowed = (actor: Actor, k: Family) =>
-  ["user", "group", "role", "unit", "position", "security", "mail"].includes(k)
+export function allowed(actor: Actor, k: Family) {
+  if (k === "warehouse") return actor === "director" || actor === "warehouse";
+  if (k === "position" || k === "unit")
+    return actor === "admin" || actor === "hr";
+  if (k === "supplierGroup" || k === "supplier")
+    return actor === "director" || actor === "purchasing";
+  if (k === "materialGroup")
+    return actor === "director" || actor === "technical";
+  return ["user", "group", "role", "security", "mail"].includes(k)
     ? actor === "admin"
     : actor === "director";
+}
 export const active = (rows: Item[], k: Family) =>
   rows.filter((r) => r.kind === k && !r.removed);
 export function rolesOf(rows: Item[], user: Item) {
@@ -453,7 +468,13 @@ function validate(before: Item[], candidate: Item, editing: boolean) {
       );
     }
     if (r.kind === "warehouse")
-      assert(old && d.site === old.data.site, "Chỉ dùng kho Hà Nội và TP.HCM.");
+      assert(
+        old &&
+          ["KHO-HN", "KHO-HCM"].includes(r.id) &&
+          d.site === old.data.site &&
+          d.unit === old.data.unit,
+        "Chỉ dùng kho Hà Nội và TP.HCM.",
+      );
     if (r.kind === "unit")
       assert(
         d.level &&
@@ -564,8 +585,17 @@ function record(
   actor: Actor,
   at: string,
 ) {
-  assert(actor === "admin" || actor === "director", "Không đủ quyền.");
-  const by: "admin" | "director" = actor;
+  assert(
+    actor === "admin" ||
+      actor === "director" ||
+      (allowed(actor, r.kind) &&
+        (actor === "warehouse" ||
+          actor === "hr" ||
+          actor === "technical" ||
+          actor === "purchasing")),
+    "Không đủ quyền.",
+  );
+  const by = actor;
   const version = reg.version + 1;
   return {
     ...reg,

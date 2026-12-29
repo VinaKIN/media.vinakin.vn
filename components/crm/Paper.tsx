@@ -19,6 +19,8 @@ import {
   type PrintView,
 } from "../../modules/settings/public";
 
+import { CompanyLogo } from "../../modules/settings/center/CompanyLogo";
+
 // A sample mark drawn in place, so the page asks nothing from the network.
 function SampleLogo() {
   return (
@@ -38,7 +40,7 @@ function SampleLogo() {
 export function Letterhead({company:c}:{company?: Row["company"]}) {
   return (
     <div className={"pr-head" + (c?.logo ? " marked" : "")}>
-      {c?.logo && <SampleLogo />}
+      {c?.logo && (c.logoVersion ? <CompanyLogo version={c.logoVersion} /> : <SampleLogo />)}
       <b>{c?.name || "VinaKIN Group"}</b>
       {[
         c?.address,

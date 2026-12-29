@@ -1,6 +1,8 @@
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
+export {chosen, remember, fromAccount, verifyChoice} from "../logic/preview-identity";
+export {companySnapshot, companyFields, commitCompany} from "../logic/company-preview";
 import {
   Grid3X3,
   Search,

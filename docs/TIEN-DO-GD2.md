@@ -476,3 +476,10 @@ Việc theo dõi tự sinh dùng ngày duyệt làm hạn minh họa. Ưu tiên 
 - Hai đội Bắc và Trung cùng tạo hồ sơ có tên giống nhau. Kiểm tra khách, liên hệ, hoạt động, cơ hội, báo giá và đơn. Đối chiếu danh sách, gợi ý trùng, xuất dữ liệu, đọc theo mã, sửa chéo và truy vấn xen kẽ trên cùng nhóm kết nối.
 - Kiểm tra quản lý chỉ nhận phiếu của đội mình và khóa tài khoản làm mất quyền đọc, xuất trên phiên cũ. Dùng hàm xử lý yêu cầu và phiên phía máy chủ. Đăng nhập nhà cung cấp bên ngoài và trình duyệt trên thiết bị thật nằm ngoài phép thử này.
 - Kiểm tra trước khi chạy dùng cùng một thời điểm ở UTC và TP.HCM để đối chiếu ngày, giờ và kiểm tra chữ hoa, chữ thường tiếng Việt. Truy vấn cả danh sách múi giờ từng vượt giới hạn 5 giây trên máy thử. Giữ nguyên giới hạn và dừng nếu không xác minh được. Kiểm tra lại bằng `tests/database-locale.integration.ts`.
+
+## HT-81 · Thiết lập và Phân quyền trên bản thử
+
+- Q133, Q134. Giữ một vai trò trong phiên và giữ mã tài khoản khi trở về từ Hệ thống. Kiểm tra bằng Sale Bắc 01 và Sale Trung 03. Khi không xác định được tài khoản, không tự chuyển sang Admin. Đây là mô phỏng, không thay thế kiểm tra phiên ở máy chủ.
+- Quản lý danh mục tách Vận hành kho và Trung tâm dữ liệu. Kho cập nhật hai mã đã chốt theo Q04. Nhân sự, Mua hàng, Kỹ thuật phụ trách danh mục tương ứng. Theo phòng ban lọc tài khoản và xem riêng một vai trò, không cộng quyền.
+- Kết nối giữ menu Thiết lập. Giám đốc cập nhật hồ sơ và chọn Quản lý logo để đổi ảnh cho chứng từ mới. Bản cũ không có chỉ số phiên bản ảnh tiếp tục dùng nhận diện trước đây.
+- Chạy tests/settings-sync.test.ts và kiểm tra ở 390 và 1.280 px. Thử cả hai chiều của số đăng ký, trường hợp xung đột phiên bản, chuyển vai trò và tải lại. Chỉ dùng dữ liệu mẫu.

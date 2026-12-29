@@ -34,6 +34,9 @@ import {
 import { useTheme } from "../../components/crm/Appearance";
 import { SalesProvider, useSales } from "../../components/crm/useSales";
 import { useDemoRole, setDemoRole } from "../../components/crm/useGroup";
+import { canConnect, chosen, remember } from "./logic/preview-identity";
+import { Channels } from "../operations/Channels";
+import { useOperations } from "../operations/state";
 import { groups, settingsTab } from "./Settings";
 import {
   actors,
@@ -85,7 +88,13 @@ const sections = [
 ] as const;
 
 const watch = (fn: () => void) => {
-  const names = ["storage", "hashchange", "pageshow", "vk-settings-change"];
+  const names = [
+    "storage",
+    "hashchange",
+    "pageshow",
+    "vk-settings-change",
+    "vk-group",
+  ];
   names.forEach((n) => window.addEventListener(n, fn));
   return () => names.forEach((n) => window.removeEventListener(n, fn));
 };
@@ -110,10 +119,55 @@ export type Context = {
   companyVersion: number;
   portable: boolean;
 };
+function IntegrationPanel({
+  role,
+  portable,
+}: {
+  role: "director" | "admin" | "finance" | "marketing";
+  portable: boolean;
+}) {
+  const { ctx, notice, say } = useOperations(role, 0, portable);
+  if (!ctx)
+    return (
+      <article role="alert">
+        Không đọc được cấu hình kết nối. Đã khóa ghi.
+      </article>
+    );
+  return (
+    <div className="op sc-content">
+      {notice && (
+        <p className="sc-toast" role="status">
+          {notice}
+          <button onClick={() => say("")}>Đóng</button>
+        </p>
+      )}
+      <Channels ctx={ctx} />
+    </div>
+  );
+}
 export function Center({ portable = false }: { portable?: boolean }) {
   const demo = useDemoRole(false);
-  const [test, set] = useState<Actor | null>(null);
-  const actor = test ?? (demo === "dealer" ? "sale" : demo);
+  const actor = useSyncExternalStore(
+    watch,
+    () => {
+      try {
+        return chosen(sessionStorage)?.actor ?? demo;
+      } catch {
+        return null;
+      }
+    },
+    () => demo,
+  );
+  const [problem, warn] = useState("");
+  if (!actor || actor === "dealer" || problem)
+    return (
+      <main className="shell sc">
+        <article role="alert">
+          {problem ||
+            "Không thể xác minh vai trò vào Thiết lập. Vui lòng chọn lại tài khoản."}
+        </article>
+      </main>
+    );
   const role = actor === "director" || actor === "manager" ? actor : "sale";
   return (
     <SalesProvider role={role} slug="crm-all" initial={{}} portable={portable}>
@@ -121,10 +175,19 @@ export function Center({ portable = false }: { portable?: boolean }) {
         key={actor}
         actor={actor}
         choose={(who) => {
-          if (who === "manager" || who === "director" || who === "sale") {
-            if (setDemoRole(who)) set(null);
-            else set(who);
-          } else set(who);
+          try {
+            if (
+              (who === "manager" || who === "director" || who === "sale") &&
+              !setDemoRole(who)
+            )
+              throw Error();
+            remember(sessionStorage, who);
+            window.dispatchEvent(new Event("vk-settings-change"));
+          } catch {
+            warn(
+              "Không thể lưu vai trò. Vui lòng kiểm tra quyền lưu của trình duyệt.",
+            );
+          }
         }}
       />
     </SalesProvider>
@@ -217,8 +280,11 @@ function Workspace({
       0)
     : 0;
   const rightsPending = canAudit ? (book.registry?.pending.length ?? 0) : 0;
+  const visibleSections = sections.filter(
+    ([k]) => k !== "links" || canConnect(actor),
+  );
   const links = [
-    ...sections.map(([key, name]) => ({
+    ...visibleSections.map(([key, name]) => ({
       name,
       href: "#" + key,
       info: "Hệ thống",
@@ -301,7 +367,7 @@ function Workspace({
   };
   const ctx = { actor, book, change, go, companyVersion, portable: m.portable };
   const rule = Object.hasOwn(rules, ruleKey) ? (ruleKey as Rule) : undefined;
-  const nav = sections.map(([key, label, Symbol]) => (
+  const nav = visibleSections.map(([key, label, Symbol]) => (
     <a
       key={key}
       href={"#" + key}
@@ -396,9 +462,16 @@ function Workspace({
           </h1>
           <div className="sc-actions">
             {(id === "overview" || id === "roles") && (
-              <a className="sc-primary" href={m.portable
-                ? (location.pathname.endsWith("/v5/settings.html") ? "" : "v5/") + "permissions.html#3.10"
-                : "/system/permission/access-control/user"}>
+              <a
+                className="sc-primary"
+                href={
+                  m.portable
+                    ? (location.pathname.endsWith("/v5/settings.html")
+                        ? ""
+                        : "v5/") + "permissions.html#3.10"
+                    : "/system/permission/access-control/user"
+                }
+              >
                 <UsersRound size={17} /> Hệ thống · Phân quyền
               </a>
             )}
@@ -422,7 +495,12 @@ function Workspace({
           value={id}
           onChange={(e) => go(e.target.value)}
         >
-          {sections.map(([key, label]) => (
+          {id === "links" && !canConnect(actor) && (
+            <option value="links" disabled>
+              Không có quyền kết nối
+            </option>
+          )}
+          {visibleSections.map(([key, label]) => (
             <option key={key} value={key}>
               {label}
             </option>
@@ -448,6 +526,7 @@ function Workspace({
             {id === "overview" && (
               <Overview
                 book={book}
+                canOperate={actor === "warehouse" || director}
                 pending={pending}
                 checks={checks}
                 crm={crm}
@@ -476,7 +555,6 @@ function Workspace({
                 {(actor === "warehouse" || director) && (
                   <Policies {...ctx} start="kerf" />
                 )}
-                <Catalog {...ctx} compact />
               </>
             )}
             {id === "sales" && (
@@ -510,7 +588,13 @@ function Workspace({
               </article>
             )}
             {id === "data" && <Catalog {...ctx} />}
-            {id === "links" && <Connections {...ctx} />}
+            {id === "links" &&
+              canConnect(actor) &&
+              (ruleKey === "status" ? (
+                <Connections {...ctx} />
+              ) : (
+                <IntegrationPanel role={actor} portable={m.portable} />
+              ))}
             {id === "audit" && (
               <>
                 {review}

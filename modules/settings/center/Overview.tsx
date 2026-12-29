@@ -244,10 +244,12 @@ function Inbox({ items }: { items: Ticket[] }) {
 
 export function Overview({
   book,
+  canOperate,
   crm,
   pending,
   checks,
 }: Pick<Context, "book"> & {
+  canOperate?: boolean;
   crm: boolean;
   pending: Ticket[];
   checks: Review[];
@@ -305,18 +307,22 @@ export function Overview({
           <div>
             {(
               [
-                [Boxes, "Cắt nhôm và hẹn giao", "catalog"],
+                [Boxes, "Cắt nhôm và hẹn giao", "catalog/operations"],
                 [UsersRound, "Kiểm tra quyền", "roles"],
                 [BookOpenCheck, "Kiểm tra công nợ", "sales"],
                 [Database, "Kiểm duyệt Excel", "data"],
                 [GitBranch, "Quy trình đơn hàng", "flow"],
               ] as const
-            ).map(([Icon, name, target]) => (
-              <a href={"#" + target} key={target}>
-                <Icon size={17} />
-                {name}
-              </a>
-            ))}
+            )
+              .filter(
+                ([, , target]) => target !== "catalog/operations" || canOperate,
+              )
+              .map(([Icon, name, target]) => (
+                <a href={"#" + target} key={target}>
+                  <Icon size={17} />
+                  {name}
+                </a>
+              ))}
           </div>
         </article>
       </div>

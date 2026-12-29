@@ -1,3 +1,17 @@
 import { createRoot } from "react-dom/client";
 import { SettingsRoot as Center } from "../modules/operations/Root";
-createRoot(document.getElementById("root")!).render(<Center portable />);
+import { chosen, remember } from "../modules/settings/logic/preview-identity";
+
+const root = createRoot(document.getElementById("root")!);
+try {
+  // Only the static preview starts with a sample identity.
+  if (!chosen(sessionStorage)) remember(sessionStorage, "director");
+  root.render(<Center portable />);
+} catch {
+  root.render(
+    <main role="alert">
+      Không xác minh được vai trò thử. Vui lòng kiểm tra quyền lưu của trình duyệt
+      và tài khoản đang chọn.
+    </main>,
+  );
+}

@@ -24,7 +24,7 @@ import { LauncherMenu } from "../../components/crm/Launcher";
 import { sellers } from "../settings/logic/territories";
 import { titles, role as roles, type Role } from "./logic/control";
 import { useHash, useOperations } from "./state";
-import { Channels } from "./Channels";
+import { chosen, remember } from "../settings/logic/preview-identity";
 import { Grants, Tasks } from "./Access";
 import { Accounting } from "./Accounting";
 import { Directory, Profile, Alerts, History, MapPanel } from "./Overview";
@@ -57,7 +57,8 @@ const nav = [
 export function SettingsRoot({ portable = false }: { portable?: boolean }) {
   const hash = useHash();
   const demo = useDemoRole(false);
-  if (!nav.some(([key]) => key === hash)) return <Center portable={portable} />;
+  if (hash === "links" || !nav.some(([key]) => key === hash))
+    return <Center portable={portable} />;
   if (demo === "dealer")
     return (
       <main className="shell sc op">
@@ -68,7 +69,29 @@ export function SettingsRoot({ portable = false }: { portable?: boolean }) {
         </article>
       </main>
     );
-  return <Operations key={demo} demo={demo} portable={portable} hash={hash} />;
+  let actor;
+  try {
+    actor = chosen(sessionStorage)?.actor ?? demo;
+  } catch {
+    actor = null;
+  }
+  if (!actor || !roles.safeParse(actor).success)
+    return (
+      <main className="shell sc">
+        <article role="alert">
+          Vai trò này chưa có quyền vận hành.{" "}
+          <a href="#overview">Về Thiết lập</a>
+        </article>
+      </main>
+    );
+  return (
+    <Operations
+      key={actor}
+      demo={actor as Role}
+      portable={portable}
+      hash={hash}
+    />
+  );
 }
 function Operations({
   portable,
@@ -77,7 +100,7 @@ function Operations({
 }: {
   portable: boolean;
   hash: string;
-  demo: "sale" | "director" | "manager";
+  demo: Role;
 }) {
   const [role, choose] = useState<Role>(demo);
   const [person, pick] = useState(0);
@@ -186,6 +209,7 @@ function Operations({
               value={role}
               onChange={(e) => {
                 const who = roles.parse(e.target.value);
+                if (who !== "deputy") remember(sessionStorage, who);
                 choose(who);
                 say("");
                 pick(0);
@@ -253,8 +277,6 @@ function Operations({
               Vai trò này chưa được cấp quyền.{" "}
               <a href="#desk">Về thiết lập nhanh</a>
             </article>
-          ) : key === "links" ? (
-            <Channels ctx={ctx} />
           ) : key === "desk/finance" ? (
             <Accounting ctx={ctx} />
           ) : key === "desk/grants" ? (

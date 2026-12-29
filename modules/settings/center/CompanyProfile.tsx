@@ -14,6 +14,8 @@ import { Editor, Changes } from "./Editor";
 import { CompanyCounts } from "./DocumentImpact";
 import { NetworkMap } from "./NetworkMap";
 
+import { CompanyLogo } from "./CompanyLogo";
+
 const groups = [
   {
     name: "Thông tin chi tiết",
@@ -116,7 +118,13 @@ export function CompanyProfile(ctx: Context) {
         <div className="vk-bar">
           <div className="vk-brand">
             <div className="vk-mark">
-              {m.portable ? (
+              {c?.logoVersion ? (
+                c.logo ? (
+                  <CompanyLogo version={c.logoVersion} />
+                ) : (
+                  <Building2 size={32} />
+                )
+              ) : m.portable ? (
                 <span
                   role="img"
                   aria-label="VinaKIN"
@@ -143,6 +151,18 @@ export function CompanyProfile(ctx: Context) {
             </div>
           </div>
           <div className="vk-tools">
+            {m.portable && (
+              <a
+                className="dc-button"
+                href={
+                  (location.pathname.endsWith("/v5/settings.html")
+                    ? ""
+                    : "v5/") + "permissions.html#5.3"
+                }
+              >
+                Quản lý logo
+              </a>
+            )}
             <button
               onClick={async () => {
                 try {
@@ -201,6 +221,12 @@ export function CompanyProfile(ctx: Context) {
           </a>
           <div className="sc-tip">
             Logo trên mẫu in · {data.logo}
+            {m.portable && (
+              <p>
+                Chọn Quản lý logo để tải, thay hoặc gỡ ảnh. Chứng từ đã phát
+                hành giữ nguyên phiên bản.
+              </p>
+            )}
             <p>{data.footer || "Chưa nhập lời cuối trên mẫu in."}</p>
           </div>
           <p>Tài khoản nhận tiền do Kế toán trình và Giám đốc duyệt riêng.</p>

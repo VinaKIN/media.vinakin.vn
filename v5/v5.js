@@ -148,6 +148,10 @@
   if(follow(here)){window.vkV5.mount=false;return}
   if(mount){
     sessionStorage.setItem('vk.group.position',nativeRole);
+    // The CRM adapter only supports three roles. Preserve the actual V5 identity when returning to Settings.
+    const choiceKey='vk.settings.preview.person.v1';
+    const choice=JSON.parse(sessionStorage.getItem(choiceKey)||'null');
+    if(choice?.id===p.id)sessionStorage.setItem(choiceKey,JSON.stringify({...choice,crm:nativeRole}));
     sessionStorage.setItem('vk.chat.position',nativeRole);
     if(id)sessionStorage.setItem('hr.actor',id);
     if(staffApps.includes(file)){

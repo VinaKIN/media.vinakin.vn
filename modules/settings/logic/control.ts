@@ -11,6 +11,10 @@ export const actors = {
   finance: "Kế toán",
   warehouse: "Kho",
   admin: "Quản trị hệ thống",
+  hr: "Nhân sự",
+  purchasing: "Mua hàng",
+  technical: "Kỹ thuật",
+  marketing: "Marketing",
 } as const;
 export type Actor = keyof typeof actors;
 export const rules = {
