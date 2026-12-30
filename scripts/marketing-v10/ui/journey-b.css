@@ -1,0 +1,301 @@
+.mkt11 .vx :is(.bpanel, .vxSheet) {
+  min-width: 0;
+}
+.mkt11 .vx .vxFields,
+.mkt11 .vxCards,
+.mkt11 .vxSteps {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  margin: 12px 0;
+}
+.mkt11 .vx .vxFields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 22px;
+}
+.mkt11 .vx .vxFields label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--sub);
+}
+.mkt11 .vx :is(select, input):not([type="checkbox"]) {
+  min-height: 43px;
+  background: var(--card);
+  color: var(--fg);
+  font-weight: 400;
+}
+.mkt11 .vx input[type="checkbox"] {
+  vertical-align: middle;
+  margin-right: 8px;
+  width: 18px;
+  accent-color: #155ac2;
+}
+.mkt11 .vx .vxFoot {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0;
+  background: var(--card);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-top: 1px solid var(--edge);
+  align-items: center;
+  z-index: 2;
+}
+.mkt11 .vxCards button,
+.mkt11 .vxSteps button {
+  padding: 15px;
+  display: grid;
+  gap: 7px;
+  justify-content: stretch;
+  text-align: left;
+  align-content: start;
+  line-height: 1.5;
+}
+.mkt11 .vxCards strong,
+.mkt11 .vxSteps strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.mkt11 .vx button[aria-pressed="true"] small,
+.mkt11 .vxCards button[aria-pressed="true"] small {
+  color: inherit;
+}
+.mkt11 .vxSteps {
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+}
+.mkt11 .vx .bpanel .bfilters {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.mkt11 .vx .bpanel .bfilters > :is(select, input, label) {
+  width: auto;
+  min-width: 0;
+  flex: 1 1 165px;
+}
+.mkt11 .vx .bpanel .bfilters.vxFilters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.mkt11 .vx .bpanel .vxFilters > :is(select, button, label) {
+  width: 100%;
+  min-width: 0;
+  height: 43px;
+}
+.mkt11 .vx .vxFilters .vxSearch {
+  position: relative;
+  display: block;
+  grid-column: span 2;
+}
+.mkt11 .vx .vxFilters .vxSearch svg {
+  position: absolute;
+  left: 13px;
+  top: 12px;
+  width: 18px;
+  height: 18px;
+  color: var(--sub);
+}
+.mkt11 .vx .vxFilters .vxSearch input {
+  width: 100%;
+  min-width: 0;
+  padding-left: 39px;
+  margin: 0;
+}
+.mkt11 .vx .vxTable td small {
+  display: block;
+  margin-top: 4px;
+}
+.mkt11 .vx .vxCards button,
+.mkt11 .vx .vxSteps button {
+  display: grid;
+  min-width: 0;
+  white-space: normal;
+}
+@media (max-width: 1150px) {
+  .mkt11 .vx .bpanel .bfilters.vxFilters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mkt11 .vx .vxFilters .vxSearch {
+    grid-column: span 1;
+  }
+}
+@media (max-width: 760px) {
+  .mkt11 .vx .bpanel .bfilters.vxFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mkt11 .vx .vxFilters .vxSearch {
+    grid-column: 1 / -1;
+  }
+}
+.mkt11 .vxTable {
+  overflow: auto;
+  max-height: 64vh;
+}
+.mkt11 .vxTable table {
+  min-width: 970px;
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  font-size: 14px;
+  text-align: left;
+  color: var(--fg);
+}
+.mkt11 .vxTable :is(td, th) {
+  border-bottom: 1px solid var(--edge);
+  padding: 13px 12px;
+  background: var(--card);
+  white-space: normal;
+  max-width: 220px;
+  overflow-wrap: anywhere;
+}
+.mkt11 .vxTable td:first-child,
+.mkt11 .vxTable th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-right: 1px solid var(--edge);
+  min-width: 185px;
+}
+.mkt11 .vxTable th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  font-size: 13px;
+  color: var(--sub);
+}
+.mkt11 .vxTable th:first-child {
+  z-index: 3;
+}
+.mkt11 .vxTable tr {
+  cursor: pointer;
+}
+.mkt11 .vxTable tbody tr:hover td {
+  background: color-mix(in srgb, var(--blue) 7%, var(--card));
+}
+.mkt11 .vxTable button {
+  color: var(--blue);
+  padding: 0;
+  border: none;
+  text-align: left;
+  min-height: 30px;
+  background: none;
+}
+.mkt11 .vx .vxWarn {
+  color: #c44624;
+  font-weight: 600;
+}
+.mkt11 .vx .vxSheet {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  box-sizing: border-box;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(600px, 100vw);
+  max-width: 100vw;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 24px;
+  border: 0;
+  border-left: 1px solid var(--edge);
+  background: var(--card);
+  color: var(--fg);
+  text-align: left;
+  border-radius: 0;
+}
+.mkt11 .vxSheet::backdrop {
+  background: #081d3f66;
+}
+.mkt11 .vxSheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mkt11 .vxSheet h3 {
+  margin: 5px 0;
+  font-size: 16px;
+}
+.mkt11 .vxSheet > * {
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
+}
+.mkt11 .vx :focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.mkt11 .vx .vxBars {
+  display: grid;
+  gap: 8px;
+}
+.mkt11 .vx .vxBars button {
+  display: grid;
+  grid-template-columns: minmax(65px, 25%) 1fr auto;
+  align-items: center;
+  text-align: left;
+  border: 0;
+  padding: 4px;
+  background: transparent;
+}
+.mkt11 .vxBars span {
+  border-radius: 4px;
+  height: 12px;
+  background: linear-gradient(90deg, #2764ce, #2ea8b7);
+  transform-origin: left;
+}
+.mkt11 .vxGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mkt11 .vxBars span {
+    animation: vbEnter 0.38s ease-out;
+  }
+  @keyframes vbEnter {
+    from {
+      transform: scaleX(0.01);
+    }
+  }
+}
+@media (max-width: 760px) {
+  .mkt11 .vx .vxFields,
+  .mkt11 .vxGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mkt11 .vxCards,
+  .mkt11 .vxSteps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .mkt11 .vx .vxSheet {
+    padding: 16px;
+  }
+  .mkt11 .vx .vxFoot {
+    position: static;
+  }
+  .mkt11 .vx :is(button, input, select) {
+    min-height: 42px;
+  }
+  .mkt11 .vxTable td:first-child,
+  .mkt11 .vxTable th:first-child {
+    min-width: 126px;
+    width: 126px;
+  }
+}
+
+.mkt11 main .bPublic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.mkt11 main .bPublic .link {color: var(--blue); font-weight: 600}

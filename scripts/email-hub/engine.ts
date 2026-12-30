@@ -448,6 +448,7 @@ export function eligible(
   t: Ticket,
   kind: string,
 ) {
+  if("life" in t && t.life && typeof t.life==="object" && "by" in t.life && t.life.by) return "Dùng chương trình Sale yêu cầu";
   const m = s.marketing,
     grant = m.grants[t.contactId],
     contact = t.intake;

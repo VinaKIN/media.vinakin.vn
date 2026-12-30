@@ -1,0 +1,490 @@
+.mkt11 .bview {
+  display: grid;
+  gap: 18px;
+  margin-bottom: 22px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--fg);
+}
+.mkt11 .bnav,
+.mkt11 .bfilters,
+.mkt11 .bline {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.mkt11 .bnav {
+  margin: 0;
+  gap: 4px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--edge);
+}
+.mkt11 .bline {
+  justify-content: space-between;
+}
+.mkt11 .bview :is(button, select, input, textarea),
+.mkt11 .bnav button {
+  border: 1px solid var(--edge);
+  background: var(--card);
+  color: var(--fg);
+  padding: 9px 13px;
+  border-radius: 9px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 39px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.mkt11 .bview button,
+.mkt11 .bnav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition:
+    background-color 0.16s,
+    border-color 0.16s;
+}
+.mkt11 .bnav button {
+  background: transparent;
+  border-color: transparent;
+  color: var(--sub);
+}
+.mkt11 .bview button:disabled {
+  opacity: 0.53;
+  cursor: default;
+}
+.mkt11 .bview button:not(:disabled):hover,
+.mkt11 .bnav button:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.mkt11 .bnav button[aria-pressed="true"],
+.mkt11 .bview button[aria-pressed="true"],
+.mkt11 .bview button.bmain {
+  background: #155ac2;
+  color: white;
+  border-color: #155ac2;
+}
+.mkt11 .bview button:is(.bmain, [aria-pressed="true"]):not(:disabled):hover {
+  background: #10438f;
+  color: white;
+}
+.mkt11 .bview svg {
+  height: 17px;
+  width: 17px;
+  flex: none;
+}
+.mkt11 .bview h1,
+.mkt11 .bview h2,
+.mkt11 .bview p {
+  margin: 0;
+  line-height: 1.44;
+}
+.mkt11 .bview h2 {
+  font-size: 18px;
+  letter-spacing: -0.36px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.mkt11 .bview h2 svg {
+  color: var(--blue);
+  width: 21px;
+  height: 21px;
+}
+.mkt11 .bview p,
+.mkt11 .bview small,
+.mkt11 .bview em {
+  font-style: normal;
+  color: var(--sub);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  font-weight: 400;
+  white-space: pre-line;
+}
+.mkt11 .bview small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.mkt11 .bhero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 26px clamp(18px, 2.4vw, 36px);
+  border-radius: 16px;
+  background: linear-gradient(110deg, #123d80, #155aba);
+  color: white;
+}
+.mkt11.dark .bhero {
+  background: linear-gradient(105deg, #163c64, #0b2545);
+  border: 1px solid var(--edge);
+}
+.mkt11 .bhero small {
+  color: #ffda85;
+  font-weight: 700;
+  letter-spacing: 0.55px;
+}
+.mkt11 .bhero h1 {
+  font-size: clamp(25px, 2.15vw, 36px);
+  letter-spacing: -0.65px;
+  color: white;
+  margin: 6px 0;
+}
+.mkt11 .bhero p {
+  font-size: 16px;
+  color: #edf5ff;
+  margin-bottom: 17px;
+}
+.mkt11 .bhero button {
+  color: white;
+  background: #ffffff0b;
+  border-color: #ffffff76;
+}
+.mkt11 .bhero button:first-child {
+  color: #102c4e;
+  background: #ffe09a;
+  border-color: #ffe09a;
+}
+.mkt11 .bhero button:not(:disabled):hover {
+  background: white;
+  color: #102c4e;
+}
+.mkt11 .bgoal {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  min-width: 24%;
+  border-left: 1px solid #ffffff42;
+  padding-left: 30px;
+}
+.mkt11 .bgoal strong {
+  font-size: 36px;
+  letter-spacing: -0.8px;
+}
+.mkt11 .bgoal progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #7cf6d7;
+  border: 0;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.mkt11 .bgoal progress::-webkit-progress-bar {
+  background: #ffffff32;
+}
+.mkt11 .bgoal progress::-webkit-progress-value {
+  background: #7cf6d7;
+}
+.mkt11 .bkpis,
+.mkt11 .bphases,
+.mkt11 .bmonth {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.mkt11 :is(.bkpis, .bphases, .bmonth) button {
+  display: flex;
+  align-items: stretch;
+  text-align: left;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+  border-radius: 13px;
+  overflow-wrap: anywhere;
+}
+.mkt11 .bkpis span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--sub);
+  gap: 5px;
+  font-size: 14px;
+}
+.mkt11 .bkpis svg {
+  height: 14px;
+  color: var(--blue);
+}
+.mkt11 :is(.bkpis, .bphases) strong {
+  font-size: clamp(21px, 1.7vw, 29px);
+  letter-spacing: -0.65px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.mkt11 .bphases [aria-pressed="true"] small,
+.mkt11 .bmonth [aria-pressed="true"] small {
+  color: #eaf4ff;
+}
+.mkt11 .bgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.mkt11 .bstack {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.mkt11 .bpanel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 15px;
+  border: 1px solid var(--edge);
+  background: var(--card);
+  overflow-wrap: anywhere;
+  box-shadow: 0 4px 15px #162f5b04;
+}
+.mkt11 .bpanel label {
+  display: grid;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 14px;
+  min-width: 0;
+}
+.mkt11 .bpanel :is(textarea, select, input) {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--blue);
+}
+.mkt11 .bpanel .bcheck {
+  display: flex;
+  align-items: center;
+}
+.mkt11 .bpanel .bcheck input {
+  min-height: 18px;
+  width: 18px;
+  height: 18px;
+}
+.mkt11 .bpanel article {
+  display: grid;
+  gap: 9px;
+  padding: 13px 0 0;
+  border-top: 1px solid var(--edge);
+  grid-template-columns: minmax(0, 1fr);
+}
+.mkt11 .bpanel summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-size: 14px;
+}
+.mkt11 .bpanel .bflag {
+  color: var(--blue);
+  justify-content: flex-start;
+  text-align: left;
+  background: color-mix(in srgb, var(--blue) 6%, var(--card));
+}
+.mkt11 .bflag svg:last-child {
+  margin-left: auto;
+}
+.mkt11 .bview .bwarn {
+  color: #ae4407;
+}
+.mkt11.dark .bview .bwarn {
+  color: #ffbb87;
+}
+.mkt11 .brows {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mkt11 .blimit {
+  max-height: 550px;
+  overflow: auto;
+}
+.mkt11 .brows button {
+  justify-content: flex-start;
+  text-align: left;
+  gap: 12px;
+  padding: 13px 4px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--edge);
+}
+.mkt11 .brows button span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mkt11 .brows b {
+  display: block;
+  font-size: 15px;
+}
+.mkt11 .brows small {
+  margin-top: 3px;
+}
+.mkt11 .brows em {
+  max-width: 33%;
+  font-size: 13px;
+}
+.mkt11 .brows button:hover,
+.mkt11 .bbar:hover {
+  background: var(--bg);
+}
+.mkt11 button.bbar {
+  display: grid;
+  grid-template-columns: minmax(85px, 1.3fr) minmax(35px, 1fr) 28px;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  min-height: 28px;
+  font-weight: 500;
+  border: 0;
+  padding: 4px 0;
+}
+.mkt11 .bbar b {
+  text-align: right;
+}
+.mkt11 .bbar i {
+  display: block;
+  background: var(--edge);
+  border-radius: 6px;
+  height: 9px;
+}
+.mkt11 .bbar i i {
+  background: var(--blue);
+}
+.mkt11 .bbar:nth-of-type(5) i i {
+  background: #ea8b28;
+}
+.mkt11 .bbar:nth-of-type(7) i i {
+  background: #0da383;
+}
+.mkt11 .bpath {
+  display: grid;
+  gap: 16px;
+  line-height: 1.5;
+  font-size: 15px;
+}
+.mkt11 .bpath li::marker {
+  font-weight: bold;
+  color: var(--blue);
+}
+.mkt11 .bpath li:last-child {
+  color: var(--sub);
+}
+.mkt11 .bmonth {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.mkt11 .bframe {
+  width: min(100%, 350px);
+  margin: auto;
+  position: relative;
+  background: #f7f9fc;
+}
+.mkt11 .bframe :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mkt11 .bframe span {
+  position: absolute;
+  bottom: 18%;
+  left: 10%;
+  width: 80%;
+  text-align: center;
+  background: #091522cc;
+  color: white;
+  padding: 5px;
+  pointer-events: none;
+}
+@media (min-width: 1100px) {
+  .mkt11 .bview button.bpresent {
+    display: none;
+  }
+}
+@media (max-width: 1260px) {
+  .mkt11 .bkpis,
+  .mkt11 .bphases {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mkt11 .bgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1050px) {
+  .mkt11 .bgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mkt11 .bmonth {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .mkt11 .bgoal {
+    border: none;
+    padding-left: 0;
+    width: 100%;
+  }
+}
+@media (max-width: 700px) {
+  .mkt11 .bview,
+  .mkt11 .bgrid,
+  .mkt11 .bstack {
+    gap: 12px;
+  }
+  .mkt11 .bpanel {
+    padding: 14px;
+  }
+  .mkt11 .bhero {
+    padding: 18px;
+  }
+  .mkt11 .bhero p {
+    font-size: 14px;
+  }
+  .mkt11 .bgoal {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .mkt11 .bgoal progress,
+  .mkt11 .bgoal span {
+    grid-column: 1/-1;
+  }
+  .mkt11 .bgoal strong {
+    font-size: 24px;
+  }
+  .mkt11 .bkpis,
+  .mkt11 .bphases {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .mkt11 :is(.bkpis, .bphases, .bmonth) button {
+    padding: 12px;
+  }
+  .mkt11 .bmonth {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .mkt11 .bnav button,
+  .mkt11 .bview button {
+    font-size: 13px;
+    min-height: 42px;
+  }
+  .mkt11 .bview .bfilters button,
+  .mkt11 .bnav button {
+    padding: 8px;
+  }
+  .mkt11 .bnav {
+    gap: 0;
+  }
+  .mkt11 .brows button {
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mkt11 .bview button {
+    transition: none;
+  }
+}

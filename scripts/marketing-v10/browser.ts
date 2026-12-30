@@ -18,6 +18,7 @@ import { sharedSeat, viewKey } from "../../shared/shell/marketing-data";
 
 export type Room = {
   state: Review;
+  receipts?: Record<string,{seat:Seat;command:string}>;
   last?: { key: string; seat: Seat; command: string };
 };
 
@@ -32,6 +33,8 @@ export function transition(
   if (request !== undefined) {
     const { cmd, key, version } = envelope.parse(request);
     const command = JSON.stringify(cmd);
+    const receipt=room.receipts?.[key];
+    if(receipt){if(receipt.seat!==seat||receipt.command!==command)throw Error("CONFLICT");return false}
     if (room.last?.key === key) {
       if (room.last.seat !== seat || room.last.command !== command)
         throw Error("CONFLICT");
@@ -47,6 +50,7 @@ export function transition(
       if (seat !== "Giám đốc") throw Error("FORBIDDEN");
       s.flow = start(s.flow.round + 1);
     } else dispatch(s, seat, cmd, now);
+    if(cmd.op==="capture") (room.receipts??={})[key]={seat,command};
     room.last = { key, seat, command };
   } else if (!advance(s, now)) return false;
   s.version++;
@@ -54,6 +58,8 @@ export function transition(
 }
 
 // Một giao dịch đọc và ghi cho mỗi lệnh, kể cả khi hai thẻ cùng gửi.
+import {previewB} from "./flag";
+const previewKey=previewB?"vk.mkt.seat.previewB":viewKey;
 const store = "preview";
 function activeProfile() {
   if (typeof window === "undefined") return "director";
@@ -70,7 +76,7 @@ function initialSeat(): Seat | null {
   if (typeof window === "undefined") return "Giám đốc";
   try {
     const profile = activeProfile();
-    const stored = sessionStorage.getItem(viewKey + "." + profile);
+    const stored = sessionStorage.getItem(previewKey + "." + profile);
     if (!stored) return sharedSeat(profile);
     const selected = switchSeat.safeParse({ seat: stored });
     return selected.success && canSelectSeat(selected.data.seat, profile)
@@ -89,7 +95,7 @@ export function localReview(route: string, input?: unknown): Promise<Snapshot> {
   if (!acting || profileChanged() || !canSelectSeat(acting)) throw Error("FORBIDDEN");
   if (route === "/run" && !input) throw Error("INVALID");
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open("vinakin.marketing.preview.v10", 1);
+    const open = indexedDB.open(previewB?"vinakin.marketing.preview.funnel":"vinakin.marketing.preview.v10", 1);
     open.onupgradeneeded = () => open.result.createObjectStore(store);
     open.onerror = () => reject(Error("STORAGE"));
     open.onblocked = () => reject(Error("STORAGE"));
@@ -105,7 +111,7 @@ export function localReview(route: string, input?: unknown): Promise<Snapshot> {
         if (route === "/seat") {
           seat = acting;
           try {
-            sessionStorage.setItem(viewKey + "." + activeProfile(), acting);
+            sessionStorage.setItem(previewKey + "." + activeProfile(), acting);
           } catch {
             /* Only keep the selection in this window. */
           }

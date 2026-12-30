@@ -399,7 +399,7 @@ export function manage(db: Review, u: Seat, c: Action, now: number) {
         o.ticket ||
         o.state === "Đã hủy" ||
         t.stage < 5 ||
-        !m.attribution[t.id]
+        (!m.attribution[t.id]&&!t.life?.by)
       )
         throw Error("INVALID");
       if (

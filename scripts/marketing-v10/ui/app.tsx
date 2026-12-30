@@ -2,6 +2,12 @@ import { SystemLine, useSystemFeed } from "../../../shared/ui/SystemNotices";
 import "../../file-assist";
 import "../../../shared/ui/local-tools.css";
 import { Workbench } from "./Workbench";
+import {AnalyticsB,FlowB} from "./AnalyticsB";
+import {CustomersB,journeys} from "./CustomersB";
+import {trial,type Screen} from "./field";
+import {OfflineEntry} from "./CaptureB";
+import "./journey-b.css";
+
 import { OperationMap } from "./OperationMap";
 import { LauncherButton, ApplicationPicker } from "../../../components/crm/ApplicationPicker";
 import { Follow } from "./Follow";
@@ -72,6 +78,11 @@ import {
   type Place,
 } from "../operations";
 import "./style.css";
+import { previewB } from "../flag";
+import {groups,sections,routeTab} from "./routes-b";
+import {Funnel} from "./Funnel";
+import {ToolsB} from "./ToolsB";
+import "./funnel.css";
 import "./intake.css";
 import "./review.css";
 import { tools, areas, icons, isTool, todo, type Ctx } from "./kit";
@@ -133,6 +144,7 @@ const anchors: Record<Page, string> = {
 const anchored = (): Page =>
   location.hash.startsWith("#studio-") ? "Studio nội dung" :
   location.hash.startsWith("#reports-") ? "Báo cáo" :
+  previewB&&routeTab(location.hash.slice(1))?routeTab(location.hash.slice(1))![1]:
   ["#email-groups", "#email-inbox"].includes(location.hash)
     ? "Email"
     : pages.find((p) => anchors[p] === location.hash.slice(1)) ?? "Dashboard";
@@ -172,6 +184,11 @@ function initialDark() {
   return remembered("dark", false, (v): v is boolean => typeof v === "boolean");
 }
 
+if ("serviceWorker" in navigator) {
+  if (trial) void navigator.serviceWorker.register("/sw.js").catch(() => {});
+  else if (previewB && location.pathname.endsWith("/marketing-pheu.html") && /^https?:$/.test(location.protocol))
+    void navigator.serviceWorker.register("./marketing-pheu-sw.js", { scope: "./marketing-pheu.html" }).catch(() => {});
+}
 function App() {
   const systemFeed=useSystemFeed();
   const { snapshot, run, error, dismiss, saving, offline, refresh } =
@@ -187,8 +204,29 @@ function App() {
   const page = canVisit(seat,requested) ? requested :
     seat === "Huy" ? "Email" : seat === "Quản trị" ? "Trung tâm kết nối" : "Dashboard";
   const [mapping,setMapping] = useState(location.hash === "#map");
-  const heading = mapping ? "Sơ đồ vận hành" : page;
+  const [sub,subPage]=useState(location.hash.slice(1));
+  const [range,periodB]=useState(28),[scope,scopeB]=useState("");
+  const group=groups.find(([,tabs])=>tabs.some(([,p,h])=>p===page&&(h??anchors[p])===sub))??groups.find(([,tabs])=>tabs.some(([,p,h])=>p===page&&!h));
+  const heading = mapping ? "Sơ đồ vận hành" : previewB&&group?group[0]:page;
+  const route=previewB&&routeTab(sub)?.[1]===page?sub:anchors[page];
+  const dashboardB=previewB&&(route==="dashboard"||route==="funnel");
+  const toolsB=previewB&&!!routeTab(route)&&!["map","channels","funnel","workflow/email"].includes(route);
+  const jumpB=(key:string)=>{
+   const next=routeTab(key)?.[1]??pages.find(p=>anchors[p]===key);
+   if(!next||!canVisit(seat,next))return;
+   if(location.hash==="#"+key){close();return}
+   close();
+   history.pushState(null,"",location.pathname+"#"+key);
+   setMapping(key==="map");
+   setPage(next);
+   subPage(key);
+   apply({});
+   show(false);
+   intakeMode("");
+   window.scrollTo(0,0)
+  };
   function go(next: Page) {
+    subPage(anchors[next]);
     setMapping(false);
     if (location.hash !== "#" + anchors[next] || location.search)
       history.pushState(null, "", location.pathname + "#" + anchors[next]);
@@ -327,6 +365,7 @@ function App() {
   useEffect(() => {
     const sync = () => {
       const next = anchored();
+      subPage(location.hash.slice(1));
       setMapping(location.hash === "#map");
       if (/^#(studio|calendar|reports)\b/.test(location.hash)) window.scrollTo(0, 0);
       setPage(
@@ -378,6 +417,7 @@ function App() {
     close();
     apply({});
     period({});
+    if (previewB){scopeB("");periodB(28);setCid("C1");if(canVisit(r,page))go(page)}
     if (!canVisit(r, page))
       go(
         r === "Huy"
@@ -493,6 +533,7 @@ function App() {
   const ctx: Ctx | null = snapshot?.marketing
     ? {
         m: snapshot.marketing,
+        reportScope: previewB ? {campaign:scope,days:range} : undefined,
         tickets,
         seat,
         now,
@@ -508,7 +549,7 @@ function App() {
           message(
             task.kind === "capture"
               ? "Đã tạo nhu cầu · " + (next.data.find(isTicket)?.id ?? "")
-              : "Đã lưu trong trình duyệt",
+              : trial?"Đã lưu trong phòng thử":"Đã lưu trong trình duyệt",
           );
           return true;
         },
@@ -520,6 +561,7 @@ function App() {
     <p>Tài khoản hiện tại chưa có phạm vi Marketing tương ứng. Không hiển thị hồ sơ.</p>
     <a href="home.html">Bàn Làm Việc</a>
   </main>;
+  if (!snapshot && trial && offline)return <OfflineEntry/>;
   if (!snapshot)
     return (
       <main className="loading">
@@ -542,11 +584,11 @@ function App() {
         (dark ? "dark " : "light ") +
         (slim ? "slim " : "") +
         (mobile ? "mobile " : "") +
-        "shell mkt"
+        "shell mkt" + (previewB?" mkt11":"")
       }
     >
       {present ? (
-        <Show data={data} exit={() => show(false)} />
+        <Show data={previewB&&dashboardB?data.filter(r=>r.day>=29-range&&(!scope||snapshot?.marketing?.attribution[r.id]===scope)):data} exit={() => show(false)} />
       ) : (
         <>
           <ApplicationPicker showPinned portable marketing marketingV10 light={!dark} />
@@ -569,14 +611,25 @@ function App() {
                 <X />
               </button>
             </div>
-            <button className="navitem op-toggle" title="Sơ đồ vận hành" aria-label="Sơ đồ vận hành"
+            {!previewB&&<button className="navitem op-toggle" title="Sơ đồ vận hành" aria-label="Sơ đồ vận hành"
               aria-current={mapping?"page":undefined} onClick={()=>{
                 close(); setMapping(true); history.pushState(null,"","#map"); window.scrollTo(0,0);
               }}>
               <Network/><span>Sơ đồ vận hành</span>
-            </button>
+            </button>}
             <nav ref={navigation} aria-label="CRM Marketing">
-              {areas.map(([name, list]) => {
+              {previewB?sections.map(([section,items])=>{
+ const shown=items.map(([name,tabs])=>({name,tab:tabs.find(([,p,h])=>canVisit(seat,p)&&(!h||h!=="map"||canVisit(seat,"Báo cáo")))})).filter(it=>it.tab);
+ const active=shown.some(it=>it.name===group?.[0]);
+ const collapsed=!slim&&!active&&fold.includes(section);
+ return shown.length?<section key={section}><button className="navhead" disabled={active} aria-expanded={!collapsed} onClick={()=>setFold(collapsed?fold.filter(n=>n!==section):[...fold,section])}>{section}{collapsed?<ChevronRight size={14}/>:<ChevronDown size={14}/>}</button>
+ {!collapsed&&shown.map(({name,tab})=>{
+ if(!tab)return null;
+ const [,p,h]=tab;
+ const Icon=name==="Tiếp nhận dữ liệu"?icons["Hộp thư"]:name==="Đăng đa kênh"?Network:isTool(p)?icons[p]:navIcons[pages.indexOf(p)];
+ return <button className="navitem" key={name} title={name} aria-label={name} aria-current={group?.[0]===name?"page":undefined} onClick={()=>h?jumpB(h):navigate(p)}><Icon/><span>{name}</span>{name==="Khách hàng"&&tickets.length>0&&<em>{tickets.length}</em>}</button>
+ })}</section>:null
+ }):areas.map(([name, list]) => {
                 const available = list.filter((p) => canVisit(seat, p));
                 const closed =
                   !slim && fold.includes(name) && !list.includes(page);
@@ -703,6 +756,7 @@ function App() {
               </div>
             </header>
             <main>
+              {previewB && !trial && <div className="bline bPublic"><span>Bản dùng thử · Chỉ nhập dữ liệu giả định</span>{canVisit(seat, "CRM Kinh doanh") && <a className="link" href="business-pheu.html#crm-customers">Kinh doanh B ↗</a>}</div>}
               {offline && (
                 <p className="notice" role="alert">
                   Chưa đọc được dữ liệu trên máy · Đang hiện lần tải cuối.{" "}
@@ -711,7 +765,11 @@ function App() {
                   </button>
                 </p>
               )}
-              {mapping ? <OperationMap key={seat} visit={navigate} allowed={tag=>canVisit(seat,tag)}
+              {previewB&&group&&group[1].length>1&&<div className="bnav" aria-label="Chức năng trong mục">{group[1].filter(([,p,h])=>canVisit(seat,p)&&(h!=="capture"||role==="Sale")&&(!h||h!=="work"||ctx)).map(([name,p,h])=><button key={name} aria-pressed={route===(h??anchors[p])} onClick={()=>h?jumpB(h):navigate(p)}>{name}</button>)}</div>}
+ {previewB&&route==="map"&&<FlowB snap={snapshot} go={jumpB}/>}
+ {previewB&&route==="campaign"&&<AnalyticsB campaign snap={snapshot} cid={cid} days={range} go={jumpB} pick={pick}/>}
+ {previewB&&role==="Sale"&&["dashboard","sales"].includes(route)&&<div className="bview"><div className="bline"><strong>CRM Kinh doanh · {seatName(seat)}</strong><button className="bmain" onClick={()=>jumpB("capture")}>Ghi nhận khách</button></div></div>}
+ {previewB&&journeys.includes(route)?<CustomersB key={seat+route} snap={snapshot} rows={tickets} route={route} run={run} pick={pick} go={jumpB} refresh={refresh}/>:dashboardB?<Funnel analytics={route==="dashboard"?<AnalyticsB snap={snapshot} cid={scope} days={range} go={jumpB} pick={pick}/>:null} key={seat+route} ctx={ctx} rows={data} route={route} open={pick} goto={jumpB} present={()=>show(true)} cid={scope} choose={(value)=>{scopeB(value);if(value)setCid(value)}} days={range} period={periodB}/>:toolsB&&ctx?<ToolsB key={seat+route+cid} ctx={ctx} route={route} goto={jumpB} exec={async(action)=>!!(await run({op:"desk",action}))}/>:mapping ? <OperationMap key={seat} visit={navigate} allowed={tag=>canVisit(seat,tag)}
                 canImport={seat==="Giám đốc"||seat==="Marketing"} data={tickets} busy={saving}
                 submit={async cmd=>!!(await run(cmd))}/> : <>
               {ctx && page !== "Email" && page !== "Workflow" && (
@@ -745,7 +803,7 @@ function App() {
                   act={async (action) => !!(await run({ op: "email", action }))}
                 />
               )}
-              {source &&
+              {previewB&&ctx&&page==="Workflow"&&route==="workflow"?<><ToolsB ctx={ctx} route={route} goto={jumpB} exec={async(action)=>!!(await run({op:"desk",action}))}/><Suite page="Workflow" ctx={ctx}/></>:source &&
               snapshot.email &&
               (page === "Email" || page === "Workflow") ? (
                 <EmailHub
@@ -849,6 +907,7 @@ function App() {
               )}
               </>}
               <footer>
+                {previewB&&<>{!trial && <><a className="link" href={"marketing-v10.html#"+anchors[page]}>Về bản V10</a> · </>}{canVisit(seat, "CRM Kinh doanh") && (!trial || 'trialAdmin' in snapshot && snapshot.trialAdmin === true) && <><a className="link" href="business-pheu.html#crm-customers">Kinh doanh B</a> · </>}Bản thử B · </>}
                 Dữ liệu giả định · VinaKIN Marketing V10 · Lưu riêng ở trình
                 duyệt này · Không gửi ra ngoài ·{" "}
                 <a className="link" href="home.html">
@@ -865,7 +924,7 @@ function App() {
             </main>
             {!mobile && !pane && !lead && (
               <nav className="vk-phone-bar" aria-label="Lối tắt Marketing">
-                {(["Dashboard", "Lead Data", "Chiến dịch", "Báo cáo"] as const)
+                {(previewB?["Dashboard","Lịch đăng","Hộp thư","Lead Data"] as const:["Dashboard", "Lead Data", "Chiến dịch", "Báo cáo"] as const)
                   .filter((p) => canVisit(seat, p))
                   .map((p) => {
                     const Icon = isTool(p)
@@ -880,9 +939,9 @@ function App() {
                       >
                         <Icon />
                         {p === "Dashboard"
-                          ? "Dashboard"
-                          : p === "Lead Data"
-                            ? "Khách hàng"
+                          ? previewB?"Hôm nay":"Dashboard"
+                          : previewB&&p==="Lịch đăng"?"Lịch":p === "Lead Data"
+                            ? previewB?"Lead":"Khách hàng"
                             : p}
                       </button>
                     );
@@ -946,12 +1005,13 @@ function App() {
               )}
               {pane === "account" && (
                 <>
+                  {previewB&&ctx&&<><button className="item" onClick={()=>navigate("Bắt đầu sử dụng")}>Bắt đầu sử dụng</button><button className="item" onClick={()=>jumpB("audit")}>Rà soát chiến dịch</button></>}
                   <a href="home.html#suite-account" className="item">Tài khoản cá nhân · Bàn Làm Việc</a>
                   <p>
                     Chuyển vai để kiểm tra từng bước trên cùng bộ dữ liệu cục
                     bộ.
                   </p>
-                  {seats.filter((r)=>canSelectSeat(r)).map((r) => (
+                  {seats.filter((r)=>canSelectSeat(r)&&((snapshot as Screen).trialAdmin!==false||r===seat)).map((r) => (
                     <button
                       key={r}
                       className="item"

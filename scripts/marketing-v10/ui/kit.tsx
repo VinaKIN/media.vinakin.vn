@@ -96,6 +96,7 @@ export const areas: [string, Destination[]][] = [
   ],
 ];
 export type Ctx = {
+  reportScope?: {campaign: string; days:number};
   m: Marketing;
   seat: Seat;
   now: number;

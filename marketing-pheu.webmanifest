@@ -1,0 +1,28 @@
+{
+  "name": "VinaKIN · Ghi nhận khách",
+  "short_name": "VinaKIN Sale",
+  "lang": "vi",
+  "id": "./marketing-pheu.html",
+  "scope": "./",
+  "start_url": "./marketing-pheu.html?entry=sale#capture",
+  "display": "standalone",
+  "background_color": "#F7F9FC",
+  "theme_color": "#134e9f",
+  "icons": [
+    {
+      "src": "assets/logo/vinakin-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "assets/logo/hr-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/logo/hr-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

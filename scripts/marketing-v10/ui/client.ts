@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Seat, Snapshot, Command } from "../operations";
 
-import { localReview } from "../browser";
+import {review,trial,roomKey,flush} from "./field";
+import {roleOf} from "../operations";
 const messages: Record<string, string> = {
   TIME_CLASH: "Khung giờ đã được sử dụng. Hãy chọn giờ khác.",
   NO_SHARE: "Cần đủ địa bàn, đồng ý trên Form và xác nhận khi gọi.",
@@ -22,9 +23,9 @@ const messages: Record<string, string> = {
   PORTAL: "Không nhận được xác nhận đúng từ cổng. Kiểm tra lại nhật ký.",
   DECISION: "Quyết định chưa hợp lệ. Kiểm tra lại phiên bản và người duyệt.",
 };
-async function api(route: string, body?: unknown): Promise<Snapshot> {
+async function api(route: string, body?: unknown, actor?:Seat): Promise<Snapshot> {
   try {
-    return await localReview(route, body);
+    return await review(route,body,actor);
   } catch (err) {
     throw Error(
       err instanceof Error && Object.hasOwn(messages, err.message)
@@ -47,6 +48,8 @@ export function useReview() {
       const next = await api("/view");
       if (id === generation.current) {
         set(next);
+        if(trial&&roleOf(next.seat)==="Sale")localStorage.setItem(roomKey+"last",next.seat);
+        else if(trial)localStorage.removeItem(roomKey+"last");
         disconnect(false);
       }
     } catch {
@@ -66,6 +69,15 @@ export function useReview() {
       window.removeEventListener("focus", refresh);
     };
   }, [refresh]);
+  const seat=snapshot?.seat
+  useEffect(()=>{
+    if(!seat||roleOf(seat)!=="Sale")return
+    const sync=()=>{void flush(seat).then(n=>{if(n)void refresh()}).catch(()=>{})}
+    window.addEventListener("online",sync)
+    const interval=setInterval(sync,30000)
+    const first=setTimeout(sync,200)
+    return ()=>{clearInterval(interval);clearTimeout(first);window.removeEventListener("online",sync)}
+  },[seat,refresh])
   async function run(op: Command | Seat) {
     if (!snapshot || busy.current) return;
     busy.current = true;
@@ -79,7 +91,7 @@ export function useReview() {
               cmd: op,
               version: snapshot.version,
               key: crypto.randomUUID(),
-            });
+            },snapshot.seat);
       set(result);
       disconnect(false);
       return result;

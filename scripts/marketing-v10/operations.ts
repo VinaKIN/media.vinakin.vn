@@ -1,3 +1,5 @@
+import {actions} from "./life-schema"
+import { syncLedger, actLife, pause, areaVisible, type Life, type Hold } from "./life";
 import { deskCommand, manage, advanceDesk, stopFor } from "./desk";
 import { allowed } from "./suite";
 import {
@@ -137,6 +139,7 @@ export function localMoment(ts: number) {
   );
 }
 export const command = z.discriminatedUnion("op", [
+  ...actions,
   z.strictObject({ op: z.literal("email"), action: emailAction }),
   z.strictObject({ op: z.literal("desk"), action: deskCommand }),
   z.strictObject({
@@ -196,6 +199,7 @@ export const envelope = z.strictObject({
 });
 export const switchSeat = z.strictObject({ seat: z.enum(seats) });
 export type Ticket = Lead & {
+  life?: Life;
   rework?: { note: string; from: string };
   assignedAt?: number;
   acceptedAt?: number;
@@ -217,6 +221,7 @@ export type Ticket = Lead & {
   history: string[];
 };
 export type Review = {
+  holds?: Hold[];
   email?: Hub;
   marketing: Marketing;
   flow: State;
@@ -322,10 +327,11 @@ export function view(s: Review, u: Seat, now: number) {
     : start(s.flow.round);
   const portalRows = rows(flow, role).filter((r) => r.ref && visible(u, r));
   const data: Lead[] = [
-    ...s.leads.filter((r) => visible(u, r)).map((r) => work(r, now)),
+    ...s.leads.filter((r) => visible(u, r) || areaVisible(r,u)).map((r) => work(r, now)),
     ...portalRows,
   ].sort((a, b) => Number(!!b.ref) - Number(!!a.ref));
   return {
+    holds: manager(u) ? s.holds ?? [] : [],
     version: s.version,
     seat: u,
     now,
@@ -370,12 +376,14 @@ const routingKey = (r: Pick<Lead, "brand" | "interest">, p: Place) =>
     [r.brand, r.interest, p.project, p.kind, p.region, p.ward].map(norm),
   );
 export function dispatch(s: Review, u: Seat, c: Command, now: number) {
+  if(c.op==="audience"||c.op==="capture"||c.op==="life"||c.op==="nurture"||c.op==="reconcile"||c.op==="resolveArea")return actLife(s,u,c,now);
   if (c.op === "email") return handleEmail(s, u, c.action, now, routeLead);
   if (u === "Huy") throw Error("FORBIDDEN");
   const history = (msg: string) =>
     time(now) + " · " + seatName(u) + " · " + msg;
   if (c.op === "desk") {
     manage(s, u, c.action, now);
+    if(c.action.kind==="import"||c.action.kind==="match")syncLedger(s,now);
     advanceDesk(s, now, allowed);
     return;
   }
@@ -450,7 +458,7 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number) {
     if (!original || roleOf(u) !== "Sale") throw Error("FORBIDDEN");
     if (c.op === "take") {
       if (original.stage !== 4) throw Error("STALE");
-      stopFor(s.marketing, original.id, "Sale đã nhận", now);
+      pause(s,original,"Sale đã nhận",now);
       original.stage = 5;
       original.acceptedAt = now;
       original.history.push(history("Đã nhận"));
@@ -481,6 +489,7 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number) {
           ? "Đổi lịch"
           : "Hoàn tất cuộc hẹn";
     original.stage = 6;
+    pause(s,original,"Sale đã liên hệ",now);
     original.respondedAt ??= now;
     if (c.nextAt !== undefined) original.callAt = c.nextAt;
     else delete original.callAt;
@@ -530,6 +539,13 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number) {
   }
   if (c.op === "assign") {
     if (!original || original.stage >= 4) throw Error("STALE");
+    if(original.life?.territory) throw Error("FORBIDDEN");
+    if(!original.interest && !c.supplement) throw Error("MISSING");
+    if(!original.interest && c.supplement){original.interest=c.supplement;if(original.intake)original.intake.interest=c.supplement;}
+    if(original.life?.by&&!knownOwner(original)){
+      const target=routeLead(place).owner;
+      if(target&&target!==original.life.by){original.life.territory=target;original.place=place;original.region=place.region;original.basis="Chờ QLKD xác minh địa bàn";original.history.push(history(original.basis));return}
+    }
     if (
       s.leads.some(
         (r) =>

@@ -1,4 +1,5 @@
 import { duplicateCheck, type Origin, type Media, type SeoRow } from "./editorial";
+import {advanceCare} from "./life";
 import { type Desk, advanceDesk, trigger } from "./desk";
 import { advanceEmail } from "../email-hub/engine";
 import { z } from "zod";
@@ -72,7 +73,13 @@ type Batch = TaskOf<"batch"> & {
   opened?: string[];
   clicked?: string[];
 };
+export const mediaChannels=["Facebook","Zalo OA","TikTok","Website","Nhóm Zalo","Email","SMS Brandname"];
+export function composeVariants(title:string,answer:string){
+ return mediaChannels.map((channel,i)=>({channel,body:[title+" — "+answer+"\nNhắn tin để nhận tư vấn.", "Kính gửi quý khách,\n"+title+"\n"+answer, "Mở đầu · "+title+"\nLời dẫn · "+answer+"\nKết · Đặt lịch xem mẫu.", title+"\n\n"+answer+"\nĐăng ký nhận thông tin", "Anh chị đại lý cùng tham khảo "+title+"\n"+answer,"Chào anh chị,\n"+title+"\n"+answer+"\nTrân trọng, VinaKIN","VinaKIN · "+title+" · "+answer][i]}));
+}
 export type Marketing = {
+  bundles?:{id:string;campaign:string;article:string;title:string;day:number;ids:string[]}[];
+  postedByHand?:{post:string;channel:string;at:number;actor:Seat}[];
   desk?: Desk;
   seq: number;
   campaigns: { id: string; name: string; brand: string; budget: number }[];
@@ -265,6 +272,8 @@ export function members(list: Ticket[], g?: Marketing["groups"][number]) {
   return [...unique.values()];
 }
 export function allowed(m: Marketing, t: Ticket, channel: Channel) {
+  // Tiếp nhận từ Sale dùng duy nhất luồng chăm sóc có yêu cầu và kiểm tra tần suất.
+  if(t.life?.by) return false;
   const opt =
     m.grants[t.contactId]?.[channel] ??
     (channel === "Email" && !!t.intake?.consent);
@@ -301,9 +310,14 @@ function hand(db: Review, t: Ticket, now: number) {
   if (t.stage >= 4 || t.rework) return;
   dispatch(db, "Marketing", { op: "assign", id: t.id, place: t.place }, now);
 }
+export function validSource(m:Marketing,post:string,now:number) {
+ const set=m.bundles?.find(b=>b.ids.includes(post));
+ return !set||!!m.desk?.library.some(a=>a.id===set.article&&a.status==="Đã duyệt"&&a.public&&a.expires>now&&a.brand===m.campaigns.find(x=>x.id===set.campaign)?.brand);
+}
 export function advance(db: Review, now: number) {
   const m = db.marketing;
   let changed = advanceDesk(db, now, allowed);
+  if(advanceCare(db,now))changed=true;
   for (const t of db.leads)
     if (
       t.lastScoreAt !== undefined &&
@@ -326,7 +340,8 @@ export function advance(db: Review, now: number) {
   const map = new Map(db.leads.map((t) => [t.id, t]));
   for (const p of m.posts)
     if (p.status === "Đã lên lịch" && p.due <= now) {
-      p.status = "Đã đăng thử";
+      if(validSource(m,p.id,now)) p.status = "Đã đăng thử";
+      else {p.status="Bản nháp";p.reason="Nguồn đã bị thu hồi hoặc hết hạn";p.due=0}
       changed = true;
     }
   // Sau khi ngoại tuyến chỉ chạy kỳ đến hạn gần nhất của từng lịch.
@@ -389,6 +404,42 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
     if (!m.steps.includes(name)) m.steps.push(name);
   };
   switch (c.kind) {
+    case "bundle":{
+      if(seat!=="Marketing")throw Error("FORBIDDEN");
+      const brand=m.campaigns.find(x=>x.id===c.campaign)?.brand;
+      const src=m.desk?.library.find(a=>a.id===c.article&&a.status==="Đã duyệt"&&a.public&&a.brand===brand&&a.expires>now);
+      if(!src)throw Error("INVALID");
+      const all=m.bundles??=[];
+      if(all.some(x=>x.campaign===c.campaign&&x.day===c.day&&norm(x.title)===norm(c.title)))throw Error("DUPLICATE");
+      const ids=composeVariants(c.title,src.answer).map(({channel,body})=>{
+        const id="P"+next();
+        m.posts.unshift({id,title:c.title,campaign:c.campaign,author:seat,channel,body,format:"Bài viết",reason:"",status:"Chờ duyệt",due:0,reach:0,clicks:0});
+        return id
+      });
+      all.unshift({id:"B"+next(),campaign:c.campaign,article:src.id,title:c.title,day:c.day,ids});
+      break;
+    }
+    case "approveSet":{
+      if(seat!=="Giám đốc")throw Error("FORBIDDEN");
+      const bundle=m.bundles?.find(b=>b.campaign===c.campaign&&b.ids.join(",")===c.ids.join(","));
+      if(!bundle||!validSource(m,bundle.ids[0],now+c.minutes*60000))throw Error("STALE");
+      const due=now+c.minutes*60000;
+      const group=c.ids.map(id=>{const p=m.posts.find(x=>x.id===id&&x.campaign===c.campaign);
+       if(!p||p.author===seat||p.status!=="Chờ duyệt")throw Error("STALE");
+       if(m.posts.some(x=>x.status==="Đã lên lịch"&&x.channel===p.channel&&Math.floor(x.due/60000)===Math.floor(due/60000)))throw Error("TIME_CLASH");
+       return p});
+      for(const p of group){p.status=["Facebook","Zalo OA","TikTok","Website"].includes(p.channel)?"Đã lên lịch":"Đã duyệt";p.due=due}
+      break
+    }
+    case "manualPost":{
+      const post=m.posts.find(p=>p.id===c.id&&p.campaign===c.campaign);
+      if(!post||!["Đã duyệt","Đã lên lịch","Đã đăng thử"].includes(post.status))throw Error("INVALID");
+      if(!validSource(m,post.id,now))throw Error("STALE");
+      if(m.bundles?.some(b=>b.ids.includes(post.id))&&post.channel!=="Nhóm Zalo")throw Error("INVALID");
+      const manual=m.postedByHand??=[];
+      if(manual.some(x=>x.post===post.id&&x.channel===c.channel))throw Error("DUPLICATE");
+      manual.unshift({post:post.id,channel:c.channel,at:now,actor:seat});break
+    }
     case "campaign":
       if (m.campaigns.some((x) => norm(x.name) === norm(c.name)))
         throw Error("DUPLICATE");
@@ -451,6 +502,7 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
         );
         if (!p || p.status !== "Bản nháp" || p.author !== seat)
           throw Error("FORBIDDEN");
+        if(m.bundles?.some(b=>b.ids.includes(p.id))&&p.channel!==c.channel)throw Error("INVALID");
         Object.assign(p, c);
         break;
       }
@@ -468,6 +520,8 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
     case "publish": {
       const p = m.posts.find((x) => x.id === c.id);
       if (!p) throw Error("INVALID");
+      if(!validSource(m,p.id,now)&&c.action!=="Trả lại")throw Error("STALE");
+      if(m.bundles?.some(b=>b.ids.includes(p.id))&&["Nhóm Zalo","SMS Brandname","Email"].includes(p.channel)&&["Đăng thử","Lên lịch"].includes(c.action)) throw Error("INVALID");
       if (
         c.action === "Trình duyệt" &&
         p.status === "Bản nháp" &&
@@ -488,6 +542,7 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
       ) {
         const due = c.at ?? now + c.minutes * 60000;
         if (c.action === "Lên lịch" && (due <= now || due > now + 43200 * 60000)) throw Error("INVALID");
+        if (!validSource(m, p.id, due)) throw Error("STALE");
         if (
           c.action === "Lên lịch" &&
           m.posts.some(

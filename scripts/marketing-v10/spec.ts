@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { contentItem } from "./editorial";
+import { previewB } from "./flag";
 export const channels = ["Email", "Zalo ZNS", "SMS Brandname"] as const;
 const value = z.string().trim().max(150),
   text = value.min(1),
@@ -37,6 +38,9 @@ export const sources = [
   "TikTok",
 ] as const;
 export const task = z.discriminatedUnion("kind", [
+ z.strictObject({kind:z.literal("bundle"),campaign:text,title:text,article:text,day:z.int().min(1).max(31)}),
+ z.strictObject({kind:z.literal("approveSet"),campaign:text,ids:z.array(text).min(1).max(7),minutes:z.int().min(1).max(10080)}),
+ z.strictObject({kind:z.literal("manualPost"),campaign:text,id:text,channel:z.enum(["Nhóm Zalo","Zalo của Sale"])}),
   z.strictObject({
     kind: z.literal("campaign"),
     name: text,
@@ -215,5 +219,5 @@ export const task = z.discriminatedUnion("kind", [
     open: number.max(100),
     click: number.max(100),
   }),
-]);
+]).refine(c=>previewB||!["bundle","approveSet","manualPost"].includes(c.kind),"Chỉ có trên bản thử B");
 export type Task = z.infer<typeof task>;

@@ -217,9 +217,9 @@ export function Costs({ ctx }: { ctx: Ctx }) {
 }
 export function Reports({ ctx }: { ctx: Ctx }) {
   const { m, tickets, canExport } = ctx;
-  const [filter, choose] = useState(""),
+  const [filter, choose] = useState(ctx.reportScope?.campaign ?? ""),
     [allDates, showAllDates] = useState(false),
-    [from, a] = useState(1),
+    [from, a] = useState(29 - (ctx.reportScope?.days ?? 28)),
     [to, b] = useState(28),
     [detail, pick] = useState("");
   const match = (id: string) => !filter || filter === id,
