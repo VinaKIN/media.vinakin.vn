@@ -1,3 +1,5 @@
+import { ProjectPhotos } from "../../../shared/ui/ProjectPhotos";
+import { photoKey } from "../../../shared/ui/project-photo";
 import { useMemo, useState } from "react";
 import { useSales } from "../useSales";
 import { Combo } from "../../../shared/ui/Combo";
@@ -324,6 +326,7 @@ function SiteDetail({ row: r, twins }: { row: Row; twins: Twin[] }) {
               ["Ghi chú", r.note],
             ]}
           />
+          <ProjectPhotos albumKey={photoKey(["sales", m.role, m.previewProfile || m.sellerRep || "local", r.kind, r.id])} />
           <h3>Tiền theo đơn hàng</h3>
           <Facts
             items={[

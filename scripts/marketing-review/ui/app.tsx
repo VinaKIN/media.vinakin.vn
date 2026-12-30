@@ -1,3 +1,5 @@
+import "../../file-assist";
+import "../../../shared/ui/local-tools.css";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { PageStudio } from "../../../shared/shell/PageStudio";
 import { LauncherButton, ApplicationPicker } from "../../../components/crm/ApplicationPicker";
@@ -702,6 +704,7 @@ function App() {
               {ctx && page === "Dashboard" && <Overview ctx={ctx} />}
               {page === "Dashboard" && (
                 <Dash
+                  profile={seat}
                   portals={canPortal(seat)}
                   notify={() => open("alerts")}
                   waiting={waiting}
@@ -781,7 +784,7 @@ function App() {
                       >
                         <Icon />
                         {p === "Dashboard"
-                          ? "Tổng quan"
+                          ? "Dashboard"
                           : p === "Lead Data"
                             ? "Khách hàng"
                             : p}

@@ -25,6 +25,7 @@ import {
   UserRoundCheck,
   UserRoundSearch,
 } from "lucide-react";
+import { ShareCustomer } from "../../../modules/hub/public";
 import { type Row } from "../../../lib/crm/sales-model";
 import { figuresOf } from "../../../lib/crm/customer-360";
 import { reviewForCustomer } from "../../../lib/crm/customer-review";
@@ -37,11 +38,19 @@ import { Dialog } from "../SalesUI";
 import { QuickStats } from "./CustomerOverview";
 
 type Panel =
-  "stats" | "review" | "summary" | "share" | "personal" | "orders" | "position";
+  | "stats"
+  | "review"
+  | "summary"
+  | "share"
+  | "chat"
+  | "personal"
+  | "orders"
+  | "position";
 type Props = {
   row: Row;
   facts: string[];
   open: (what: "handoff" | "merge" | "trash") => void;
+  classicActions: ReactNode;
   preferences: ReactNode;
 };
 
@@ -95,7 +104,11 @@ function Dropdown({
         ref={trigger}
         popoverTarget={id}
         aria-label={title}
-        title={title}
+        title={
+          title === "Thao tác khác"
+            ? "Thao tác hồ sơ · chia sẻ, nhật ký và tùy chỉnh"
+            : "Các lựa chọn bán hàng theo vai trò"
+        }
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") {
             e.preventDefault();
@@ -154,7 +167,13 @@ function Dropdown({
   );
 }
 
-export function CustomerToolbar({ row, facts, open, preferences }: Props) {
+export function CustomerToolbar({
+  row,
+  facts,
+  open,
+  preferences,
+  classicActions,
+}: Props) {
   const m = useSales(),
     { layout, change } = useLayout();
   const [panel, set] = useState<Panel>(),
@@ -163,66 +182,69 @@ export function CustomerToolbar({ row, facts, open, preferences }: Props) {
   const from = { view: "new", from: row.id };
   const seller = m.role === "sale" || m.role === "manager";
   const canOrder = seller && row.active;
-  const toChat = () =>
-    window.dispatchEvent(
-      new CustomEvent("vh-open", { detail: { tab: "Chat" } }),
-    );
+  const toChat = () => set("chat");
   return (
     <>
       <div className="vk-ca" role="group" aria-label="Thao tác khách hàng">
-        <button
-          type="button"
-          title="Thống kê nhanh"
-          aria-label="Thống kê nhanh"
-          onClick={() => set("stats")}
-        >
-          <ChartNoAxesColumn />
-          <span>Thống kê nhanh</span>
-        </button>
-        <button type="button" onClick={edit}>
-          <Pencil />
-          Sửa
-        </button>
-        <div className="vk-ca-split">
-          {canOrder ? (
-            <a href={m.href("crm-orders", from)}>
-              <ShoppingCart />
-              Sinh đơn hàng
-            </a>
-          ) : (
-            <button type="button" onClick={() => set("orders")}>
-              <ShoppingCart />
-              Sinh đơn hàng
-            </button>
-          )}
-          <Dropdown title="Lựa chọn bán hàng" icon={<ChevronDown />}>
-            {canOrder && (
-              <a href={m.href("crm-orders", from)}>
-                <ShoppingCart />
-                Sinh đơn hàng
-              </a>
-            )}
-            {canOrder && (
-              <a href={m.href("crm-quotes", from)}>
-                <FilePlus2 />
-                Lập báo giá
-              </a>
-            )}
-            {row.active && (
-              <a href={m.href("crm-deals", from)}>
-                <Target />
-                Tạo cơ hội
-              </a>
-            )}
+        {layout.classicCustomer ? (
+          classicActions
+        ) : (
+          <>
             <button
               type="button"
-              onClick={() => m.set({ section: "Bán hàng", part: "" })}
+              title="Thống kê nhanh"
+              aria-label="Thống kê nhanh"
+              onClick={() => set("stats")}
             >
-              <Files />
-              Xem giao dịch
+              <ChartNoAxesColumn />
+              <span>Thống kê nhanh</span>
             </button>
-          </Dropdown>
-        </div>
+            <button type="button" onClick={edit}>
+              <Pencil />
+              Sửa
+            </button>
+            <div className="vk-ca-split">
+              {canOrder ? (
+                <a href={m.href("crm-orders", from)}>
+                  <ShoppingCart />
+                  Sinh đơn hàng
+                </a>
+              ) : (
+                <button type="button" onClick={() => set("orders")}>
+                  <ShoppingCart />
+                  Sinh đơn hàng
+                </button>
+              )}
+              <Dropdown title="Lựa chọn bán hàng" icon={<ChevronDown />}>
+                {canOrder && (
+                  <a href={m.href("crm-orders", from)}>
+                    <ShoppingCart />
+                    Sinh đơn hàng
+                  </a>
+                )}
+                {canOrder && (
+                  <a href={m.href("crm-quotes", from)}>
+                    <FilePlus2 />
+                    Lập báo giá
+                  </a>
+                )}
+                {row.active && (
+                  <a href={m.href("crm-deals", from)}>
+                    <Target />
+                    Tạo cơ hội
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => m.set({ section: "Bán hàng", part: "" })}
+                >
+                  <Files />
+                  Xem giao dịch
+                </button>
+              </Dropdown>
+            </div>
+          </>
+        )}
         <Dropdown title="Thao tác khác" icon={<Ellipsis />}>
           {m.leader && (
             <button type="button" onClick={() => open("handoff")}>
@@ -315,10 +337,14 @@ export function CustomerToolbar({ row, facts, open, preferences }: Props) {
           <hr />
           <button
             type="button"
-            onClick={() => change(() => ({ classicCustomer: true }))}
+            onClick={() =>
+              change(() => ({ classicCustomer: !layout.classicCustomer }))
+            }
           >
             <ArrowLeftToLine />
-            Quay lại giao diện cũ
+            {layout.classicCustomer
+              ? "Dùng giao diện mới"
+              : "Quay lại giao diện cũ"}
           </button>
         </Dropdown>
       </div>
@@ -347,7 +373,9 @@ export function CustomerToolbar({ row, facts, open, preferences }: Props) {
       )}
       {panel === "review" && <Review row={row} close={close} />}
       {panel === "position" && <CustomerPosition row={row} close={close} />}
-      {panel === "share" && <Share row={row} close={close} />}
+      {(panel === "share" || panel === "chat") && (
+        <Share row={row} close={close} chat={panel === "chat"} />
+      )}
       {panel === "personal" && (
         <Dialog title="Ghim, theo dõi và thẻ" onClose={close}>
           <div className="vk-ca-options">{preferences}</div>
@@ -387,7 +415,15 @@ export function CustomerToolbar({ row, facts, open, preferences }: Props) {
   );
 }
 
-function Share({ row, close }: { row: Row; close: () => void }) {
+function Share({
+  row,
+  close,
+  chat,
+}: {
+  row: Row;
+  close: () => void;
+  chat: boolean;
+}) {
   const m = useSales();
   const [state, notice] = useState("");
   const route = m.href("crm-customers", { view: row.id, full: "1" });
@@ -396,7 +432,19 @@ function Share({ row, close }: { row: Row; close: () => void }) {
     ? "business.html" + route
     : new URL(route, location.href).href;
   return (
-    <Dialog title={"Chia sẻ · " + row.id} onClose={close}>
+    <Dialog
+      title={(chat ? "Chia sẻ qua VINAKIN CHAT · " : "Chia sẻ · ") + row.id}
+      onClose={close}
+    >
+      {chat && m.portable && (
+        <ShareCustomer
+          key={row.id + "-" + m.role}
+          id={row.id}
+          role={m.role}
+          close={close}
+        />
+      )}
+      {chat && <p>Bạn cũng có thể sao chép liên kết rồi mở VINAKIN CHAT.</p>}
       <p>Người nhận cần có quyền xem hồ sơ. Liên kết không cấp thêm quyền.</p>
       {local && <p>Liên kết tương đối dùng trong cùng bộ tệp xem thử.</p>}
       <label>
@@ -424,6 +472,15 @@ function Share({ row, close }: { row: Row; close: () => void }) {
         chép liên kết
       </button>
       <p role="status">{state}</p>
+      {chat && (
+        <a
+          href={m.portable ? "chat.html" : "/crm/chat"}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Mở VINAKIN CHAT
+        </a>
+      )}
     </Dialog>
   );
 }

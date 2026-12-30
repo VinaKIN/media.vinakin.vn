@@ -1,3 +1,6 @@
+import { ProjectPhotos } from "../../../shared/ui/ProjectPhotos";
+import { photoKey } from "../../../shared/ui/project-photo";
+import { Interests } from "../studio/Conversation";
 import { useState, type ReactNode } from "react";
 import { Mark } from "../Mark";
 import { Journey, Attention, CustomerVisuals } from "./Journey";
@@ -509,6 +512,8 @@ export function CustomerOverview({ r }: { r: Row }) {
         )}
         {f.count > 0 && <YearSales f={f} />}
         <CustomerVisuals customer={r} />
+        <ProjectPhotos albumKey={photoKey(["sales", m.role, m.previewProfile || m.sellerRep || "local", r.kind, r.id])} />
+          <Interests customer={r} />
         {f.count > 0 && (
           <section>
             <h3>

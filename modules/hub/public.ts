@@ -1,0 +1,1 @@
+export { ShareCustomer } from "./ShareCustomer";

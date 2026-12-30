@@ -70,7 +70,8 @@ export default function Catalog({
   query = {},
   customers,
 }: Props) {
-  const [mini, collapse] = useSetting("vk.crm.mini", "1", "0"),
+  const [luxury] = useSetting("vk.crm.style.v1", "luxury", "classic"),
+    [mini, collapse] = useSetting("vk.crm.mini", "1", "0"),
     [preference, toggle] = useTheme();
   const [mobile, show] = useState(false);
   const [slide, move] = useState<number | null>(null);
@@ -149,6 +150,8 @@ export default function Catalog({
         "shell",
         light ? "light" : "executive",
         "vn-business",
+        sales ? "vk-atelier" : "",
+        sales && luxury ? "vk-modern" : "",
         sales && kindFor(active) ? "rel-shell" : "",
         mini ? "mini" : "",
         mobile ? "expanded" : "",
@@ -306,7 +309,7 @@ export default function Catalog({
           {visibleMenu.filter(item=>["crm-workspace","crm-customers","crm-deals","crm-orders"].includes(item.slug)).map(item=>(
             <a key={item.slug} href={href(item.slug)} aria-current={item.slug===active?"page":undefined}>
               <BusinessMenuIcon name={item.icon} active={item.slug===active}/>
-              {item.slug==="crm-workspace"?"Tổng quan":item.slug==="crm-deals"?"Cơ hội":item.label}
+              {item.slug==="crm-workspace"?"Dashboard":item.slug==="crm-deals"?"Cơ hội":item.label}
             </a>
           ))}
           <button type="button" onClick={()=>show(true)}><Menu size={19}/>Thêm</button>
@@ -364,7 +367,7 @@ export default function Catalog({
                   <h2>Phân hệ chưa kết nối</h2>
                   <p>Chức năng này chỉ có trong phiên dùng dữ liệu mẫu.</p>
                   <a className="sx-link" href={href("crm-workspace")}>
-                    Về Bàn làm việc
+                    Về Dashboard
                   </a>
                 </section>
               )}

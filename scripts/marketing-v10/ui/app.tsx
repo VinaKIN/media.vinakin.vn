@@ -1,3 +1,5 @@
+import "../../file-assist";
+import "../../../shared/ui/local-tools.css";
 import { Workbench } from "./Workbench";
 import { OperationMap } from "./OperationMap";
 import { LauncherButton, ApplicationPicker } from "../../../components/crm/ApplicationPicker";
@@ -788,6 +790,7 @@ function App() {
               {ctx && page === "Trung tâm kết nối" && <Connectors ctx={ctx} />}
               {page === "Dashboard" && (
                 <Dash
+                  profile={seat}
                   overview={ctx && <Overview ctx={ctx} />}
                   mascot={MASCOT}
                   portals={canPortal(seat)}
@@ -874,7 +877,7 @@ function App() {
                       >
                         <Icon />
                         {p === "Dashboard"
-                          ? "Tổng quan"
+                          ? "Dashboard"
                           : p === "Lead Data"
                             ? "Khách hàng"
                             : p}

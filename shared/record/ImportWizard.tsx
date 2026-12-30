@@ -58,7 +58,11 @@ function remembered(kind: ImportKind, head: string[], cols: Columns) {
   } catch {}
   return map;
 }
-export function ImportWizard({ kind }: { kind: ImportKind }) {
+export function ImportWizard({ kind, initialText = "", finish }: {
+  kind: ImportKind;
+  initialText?: string;
+  finish?: (saved: boolean) => void;
+}) {
   const m = useSales(),
     shared = kind === "lead" && !!m.db.settings.intake?.manual,
     title = importKinds[kind],
@@ -67,7 +71,7 @@ export function ImportWizard({ kind }: { kind: ImportKind }) {
     [name, call] = useState(""),
     [sheets, load] = useState<Sheet[]>([]),
     [sheet, choose] = useState(0),
-    [text, write] = useState(""),
+    [text, write] = useState(initialText),
     [busy, work] = useState(false),
     [map, link] = useState<Record<string, number>>({}),
     [rows, fill] = useState<string[][]>([]),
@@ -215,7 +219,8 @@ export function ImportWizard({ kind }: { kind: ImportKind }) {
           ),
         );
       } catch {}
-      m.set({ op: "", what: "" }, true);
+      if (finish) finish(true);
+      else m.set({ op: "", what: "" }, true);
     }
   }
   const next = [
@@ -254,7 +259,7 @@ export function ImportWizard({ kind }: { kind: ImportKind }) {
             ? "Kiểm tra"
             : "Tiếp theo"
       }
-      onClose={() => m.set({ op: "", what: "" }, true)}
+      onClose={() => finish ? finish(false) : m.set({ op: "", what: "" }, true)}
       onSave={next}
       bar={
         step > 0 && (

@@ -1,3 +1,4 @@
+import { standardSchema } from "./standards";
 import { z } from "zod";
 const day = z.iso.date();
 const word = z
@@ -10,7 +11,7 @@ const reference = z.string().regex(/^[A-Z0-9][A-Z0-9_-]{1,23}$/);
 export const groups = ["VP", "CT", "KHO"] as const;
 export const offices = ["Đà Nẵng", "Hà Nội", "Hồ Chí Minh"] as const;
 export const orgSchema = z.strictObject({
-  branch: z.enum(offices),
+  branch: z.enum([...offices, "Chưa xác định"]),
   org: z.enum(groups),
   department: word,
   team: word,
@@ -25,6 +26,7 @@ export const orderSchema = z.strictObject({
   signer: word,
   on: day,
   to: orgSchema,
+  reason: word.optional(),
 });
 export const contractSchema = z.strictObject({
   kind: z.enum([
@@ -39,10 +41,17 @@ export const contractSchema = z.strictObject({
   end: day.or(z.literal("")),
   signer: word,
   terms: word,
+  signed: day.optional(),
+  parent: word.optional(),
+  edition: word.optional(),
 });
 export const gearSchema = z.strictObject({
   kind: z.enum(["Đồng phục", "Bảo hộ", "Tài sản"]),
   item: word,
+  serial: word.optional(),
+  size: word.optional(),
+  expires: day.optional(),
+  condition: word.optional(),
   qty: z.number().int().min(1).max(10000),
   date: day,
   received: day.or(z.literal("")),
@@ -51,6 +60,8 @@ export const gearSchema = z.strictObject({
 export const studySchema = z.strictObject({
   name: word,
   issued: day,
+  certificate: word.optional(),
+  issuer: word.optional(),
   end: day.or(z.literal("")),
   percent: z.number().int().min(0).max(100),
 });
@@ -95,9 +106,146 @@ export const noticeTypes = [
   "Tiếp nhận",
   "Nghỉ việc",
   "Đối chiếu mã",
+  "Xác minh",
+  "Liên hệ",
+  "Tài khoản",
+  "Bảo hộ",
+  "Kiểm tra dữ liệu",
+  "Đấu nối",
 ] as const;
+const allowedDetails = new Set([
+  "emailStatus",
+  "extension",
+  "permanentAddress",
+  "phone",
+  "workEmail",
+  "personalEmail",
+  "address",
+  "emergencyName",
+  "relationship",
+  "emergencyPhone",
+  "candidateCode",
+  "source",
+  "appliedPosition",
+  "appliedOn",
+  "education",
+  "major",
+  "experience",
+  "skills",
+  "contractType",
+]);
+export const extraFieldSchema = z.strictObject({
+  label: word,
+  type: z.enum(["text", "number", "date", "email", "select"]),
+  required: z.boolean(),
+  self: z.boolean(),
+  options: z.array(word).max(100).optional(),
+});
+export const topics = [
+  "standard",
+  "contracts",
+  "changes",
+  "equipment",
+  "assets",
+  "courses",
+  "papers",
+  "exit",
+] as const;
+export type Topic = (typeof topics)[number];
+export const targets = [
+  "VinaKIN CHAT",
+  "Workflow",
+  "Chấm công & Đơn từ",
+  "Kho",
+  "Bảng lương",
+  "CRM Kinh doanh",
+  "VinaKIN ID",
+] as const;
+export const fileSchema = z.strictObject({
+  key: z.uuid(),
+  ext: z.enum(["pdf", "docx", "xlsx", "png", "jpg", "jpeg"]),
+  size: z.number().int().positive().max(10485760),
+  digest: z.string().regex(/^[0-9a-f]{64}$/),
+});
+export type Attachment = z.infer<typeof fileSchema>;
+const thread = z.strictObject({
+  item: word,
+  state: z.enum(["Chờ bổ sung", "Chờ kiểm tra", "Đã xác minh"]),
+  due: day.or(z.literal("")),
+  messages: z.array(z.strictObject({ at: z.string(), by: word, text: word })),
+  original: word.optional(),
+  versions: z.array(z.strictObject({ at: z.string(), file: fileSchema })),
+});
+const packet = z.strictObject({
+  code: z.number().int(),
+  id: reference,
+  target: z.enum(targets),
+  reason: word,
+  status: z.enum(["Chờ gửi", "Chờ đối chiếu", "Đã nhận", "Bị chặn"]),
+  tries: z.number().int(),
+  at: z.string(),
+  receipt: z.string().optional(),
+});
+const short = z.string().trim().max(100);
+export const aboutSchema = z.strictObject({
+  bio: z.string().trim().max(500),
+  skills: short,
+  languages: short,
+  interests: short,
+  listed: z.boolean(),
+  birthday: z.boolean(),
+  anniversary: z.boolean(),
+});
+export const photoSlot = z.enum(["avatar", "cover", "official", "project"]);
+export const changeContacts = z.partialRecord(
+  z.enum([
+    "phone",
+    "personalEmail",
+    "address",
+    "permanentAddress",
+    "emergencyName",
+    "relationship",
+    "emergencyPhone",
+  ]),
+  short,
+);
+const personalSchema = z.strictObject({
+  about: aboutSchema.optional(),
+  images: z.array(
+    z.strictObject({
+      slot: photoSlot,
+      file: fileSchema,
+      caption: short,
+      at: z.string(),
+    }),
+  ),
+  selected: z.partialRecord(photoSlot, z.string()),
+  changes: z.array(
+    z.strictObject({
+      at: z.string(),
+      before: changeContacts,
+      values: changeContacts,
+      status: z.enum(["Chờ duyệt", "Đã xác minh", "Trả lại"]),
+      reason: short,
+      reviewed: z.string().optional(),
+    }),
+  ),
+});
 export const infoSchema = z.strictObject({
+  personal: personalSchema.optional(),
+  standard: standardSchema.optional(),
+  officialOn: day.optional(),
   base: orgSchema,
+  extra: z.record(z.string().regex(/^x\d+$/), word).optional(),
+  requests: z.array(thread).optional(),
+  declarations: z.array(word).optional(),
+  references: z.array(z.strictObject({ item: word, note: word })).optional(),
+  details: z
+    .record(
+      z.string().refine((key) => allowedDetails.has(key)),
+      word,
+    )
+    .optional(),
   birthday: day.or(z.literal("")),
   benefits: word.or(z.literal("")),
   files: z.array(word),
@@ -112,6 +260,36 @@ export const infoSchema = z.strictObject({
   since: day,
 });
 export const directorySchema = z.strictObject({
+  undoUpdate: z
+    .strictObject({
+      revision: z.number().int().positive(),
+      rows: z.array(
+        z.strictObject({
+          id: reference,
+          birthday: day.or(z.literal("")),
+          details: infoSchema.shape.details,
+          extra: infoSchema.shape.extra,
+        }),
+      ),
+    })
+    .optional(),
+  fields: z.array(extraFieldSchema).max(50).optional(),
+  catalog: z.record(z.string(), z.array(word)).optional(),
+  packets: z.array(packet).optional(),
+  batches: z
+    .array(
+      z.strictObject({
+        batch: z.number().int(),
+        at: z.string(),
+        topic: z.enum(topics),
+        status: z.enum(["Nháp", "Đã áp dụng", "Đã hủy"]),
+        rows: z
+          .array(z.record(z.string(), z.string().max(100)))
+          .min(1)
+          .max(500),
+      }),
+    )
+    .optional(),
   profiles: z.record(reference, infoSchema),
   docs: z.array(word).min(1),
   targets: z.record(z.string(), z.number().int().nonnegative()),

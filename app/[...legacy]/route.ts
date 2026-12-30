@@ -67,7 +67,7 @@ export async function GET(
   if (
     !html &&
     (!type ||
-      !/^(assets\/(logo|mascot2?|welcome)|fonts\/arimo)\/[a-zA-Z0-9_./ -]+$/.test(
+      !/^(assets\/(logo|mascot2?|welcome|crm\/atelier)|fonts\/arimo)\/[a-zA-Z0-9_./ -]+$/.test(
         path,
       ) ||
       path.includes(".."))

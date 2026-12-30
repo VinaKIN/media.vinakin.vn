@@ -1,3 +1,5 @@
+import { PersonImage } from "../../../shared/ui/PersonImage";
+import { photoOf } from "../logic/personal";
 import {
   createContext,
   useContext,
@@ -20,6 +22,7 @@ export const panels = [
   "Đào tạo & Chứng chỉ",
   "Công việc & KPI",
   "Lịch sử",
+  "Dữ liệu & vòng đời",
 ];
 export type Action =
   | "edit"
@@ -49,6 +52,7 @@ export type Desk = {
   editor: boolean;
   demo: boolean;
   linked: Set<string>;
+  payroll?: Map<string, boolean>;
   alerts: ReturnType<typeof dueNotices>;
   go: (p: Patch) => void;
   open: (id: string, tab?: number) => void;
@@ -83,7 +87,11 @@ export function Identity({ p, panel = 0 }: { p: Row; panel?: number }) {
       }}
       title={p.name + " · " + p.title + " · " + p.department + " · " + p.branch}
     >
-      <span className={"pp-avatar " + p.org}>{initials(p.name)}</span>
+      <span className={"pp-avatar " + p.org}>
+        <PersonImage token={photoOf(p, "avatar")?.file.key}>
+          {initials(p.name)}
+        </PersonImage>
+      </span>
       {p.name}
     </button>
   );
@@ -197,7 +205,7 @@ export function Field({
 export const read = (data: FormData, key: string) =>
   String(data.get(key) ?? "").trim();
 export function Audit({ id }: { id?: string }) {
-  const { d, role } = useDesk(),
+  const { d, role, save, book } = useDesk(),
     [q, set] = useState("");
   const events = d.events.filter(
     (e) =>
@@ -212,6 +220,25 @@ export function Audit({ id }: { id?: string }) {
     <div className="pp-box">
       <div className="pp-bar">
         <h3>Nhật ký thay đổi</h3>
+        {role === "hr" && !id && d.undoUpdate?.revision === book.rev && (
+          <details className="pq-hint">
+            <summary>
+              Hoàn tác cập nhật Excel · {d.undoUpdate.rows.length} hồ sơ
+            </summary>
+            <p>
+              Khôi phục liên hệ, ứng tuyển, ngày sinh và trường thêm về trước
+              lần cập nhật gần nhất. Có hiệu lực đến lần ghi kế tiếp.
+            </p>
+            <button
+              className="ts-btn"
+              onClick={() =>
+                void save("", { kind: "undoUpdate", revision: book.rev })
+              }
+            >
+              Xác nhận khôi phục
+            </button>
+          </details>
+        )}
         <input
           type="search"
           aria-label="Lọc nhật ký"

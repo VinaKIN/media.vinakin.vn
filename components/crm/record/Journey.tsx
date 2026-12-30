@@ -1,3 +1,4 @@
+import {groupStage,phases} from "../../../lib/crm/atelier";
 import { useState } from "react";
 import {
   AlertCircle,
@@ -365,6 +366,7 @@ function StepDetail({
         </strong>
         <span data-tone={state}>{note}</span>
       </div>
+      {labels.length===10 && <div className="at-phases">{phases.map((label,i)=><button type="button" key={label} aria-pressed={groupStage(current+1)===i} onClick={()=>pick(groupStage(current+1)===i?current:i*3)}><small>{i===3?"10":(i*3+1)+"–"+(i*3+3)}</small>{label}</button>)}</div>}
       <div
         className="jp-track"
         role="group"

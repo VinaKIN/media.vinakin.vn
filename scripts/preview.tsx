@@ -61,7 +61,7 @@ const updated = inject(
 function standalone(entry: string, title: string, styles: string[]) {
   const js = buildSync({
     entryPoints: [entry],
-    inject: ["scripts/keyboard.ts"],
+    inject: entry === "scripts/access-preview.tsx" ? ["scripts/keyboard.ts"] : ["scripts/keyboard.ts", "scripts/file-assist.ts"],
     write: false,
     bundle: true,
     minify: true,
@@ -71,7 +71,7 @@ function standalone(entry: string, title: string, styles: string[]) {
     legalComments: "inline",
     define: { "process.env.NODE_ENV": '"production"' },
   }).outputFiles[0].text;
-  const css = (entry === "scripts/access-preview.tsx" ? styles : [...styles, "app/calm.css", "app/hub.css", "app/device.css", "shared/ui/phone-nav.css"])
+  const css = (entry === "scripts/access-preview.tsx" ? styles : [...styles, "app/calm.css", "app/hub.css", "app/device.css", "shared/ui/phone-nav.css", "shared/ui/local-tools.css"])
     .map((file) => readFileSync(file, "utf8"))
     .join("\n")
     .replace('@import "../assets/crm/navigation.css";', "")
@@ -100,6 +100,7 @@ const html = standalone("scripts/portable.tsx", "VinaKIN · CRM Kinh doanh", [
   "app/mascot.css",
   "assets/crm/journey.css",
   "app/crm-focus.css",
+  "app/atelier.css",
 ]);
 const chat = standalone("scripts/chat.tsx", "VINAKIN CHAT", [
   "app/chat.css",

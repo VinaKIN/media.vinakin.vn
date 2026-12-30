@@ -1,3 +1,8 @@
+import { PersonImage } from "../../../shared/ui/PersonImage";
+import { photoOf } from "../logic/personal";
+import { SplitView } from "./Operations";
+import { ExcelAction } from "./Documents";
+import { phoneKey, intakeFields, missingApplication } from "../logic/intake";
 import { useState, useRef, useEffect } from "react";
 import {
   Search,
@@ -46,6 +51,8 @@ export const columns: Record<string, (p: Row) => string> = {
   "Ngày hiệu lực": (p) => dt(p.info.orders.at(-1)?.on),
   "Đã cấp": (p) => String(p.info.gear.reduce((n, g) => n + g.qty, 0)),
   "Cần thu hồi": (p) => String(p.debt.reduce((n, g) => n + g.qty, 0)),
+  "Số điện thoại": (p) => p.info.details?.phone || "—",
+  "Email cơ quan": (p) => p.info.details?.workEmail || "—",
 };
 export const tableRows = (
   rows: Row[],
@@ -69,7 +76,19 @@ function saved(key: string, defaultCols: string[]) {
   return defaultCols;
 }
 export function DirectoryList({ tab }: { tab: string }) {
-  const { rows, open, editor, save, go, params, role, edit, demo } = useDesk();
+  const {
+    rows,
+    open,
+    editor,
+    save,
+    go,
+    params,
+    role,
+    edit,
+    demo,
+    book,
+    today,
+  } = useDesk();
   const panel =
     tab === "contracts"
       ? 1
@@ -83,7 +102,7 @@ export function DirectoryList({ tab }: { tab: string }) {
     [size, limit] = useState(20),
     [sort, order] = useState(""),
     [dir, direction] = useState(1),
-    [mode, show] = useState("table"),
+    [mode, show] = useState(panel ? "table" : "split"),
     [selected, check] = useState<string[]>([]),
     [more, expand] = useState(false);
   const defaults = Object.keys(columns),
@@ -111,6 +130,18 @@ export function DirectoryList({ tab }: { tab: string }) {
   const base = rows.filter(
     (p) =>
       (!filter("org") || filter("org") === p.org) &&
+      (!filter("contact") ||
+        (filter("contact") === "shift"
+          ? !p.shift
+          : filter("contact") === "workEmail"
+            ? !p.info.details?.workEmail &&
+              !["Không áp dụng", "Đã thu hồi"].includes(
+                p.info.details?.emailStatus ?? "",
+              )
+            : filter("contact") === "application"
+              ? !editor || missingApplication(p.info.details).length > 0
+              : !p.info.details?.[filter("contact")])) &&
+      (!filter("position") || filter("position") === p.position) &&
       (!filter("branch") || filter("branch") === p.branch) &&
       (!filter("title") || filter("title") === p.title) &&
       (!filter("status") || p.status === filter("status")) &&
@@ -133,11 +164,51 @@ export function DirectoryList({ tab }: { tab: string }) {
             p.branch,
             p.position,
             p.title,
+            p.info.details?.skills,
+            p.info.personal?.about?.skills,
+            p.info.standard?.specialization,
+            p.info.standard?.skillGrade,
+            p.info.standard?.site,
+            ...p.info.courses.flatMap((c) => [c.name, c.certificate, c.issuer]),
+            p.info.details?.workEmail,
+            p.info.details?.phone,
+            p.info.details?.candidateCode,
+            p.info.details?.personalEmail,
             p.contract?.number,
           ].join(" "),
-        ).includes(fold(search))),
+        ).includes(fold(search)) ||
+        (!!phoneKey(search) &&
+          p.info.details?.phone?.includes(phoneKey(search)))),
   );
-  const filtered = base.filter(metrics[metric] ?? metrics[0]).sort((a, b) =>
+  const matching = base.filter(metrics[metric] ?? metrics[0]);
+  const needs =
+    editor && !panel
+      ? [
+          {
+            id: "branch",
+            label: "Thiếu chi nhánh",
+            match: (p: Row) => !p.left && p.branch === "Chưa xác định",
+          },
+          {
+            id: "shift",
+            label: "Thiếu ca",
+            match: (p: Row) => !p.left && !p.shift,
+          },
+          {
+            id: "manager",
+            label: "Thiếu quản lý",
+            match: (p: Row) =>
+              !p.left && !p.manager && !p.info.standard?.managerException,
+          },
+        ].map((item) => ({
+          ...item,
+          count: matching.filter(item.match).length,
+        }))
+      : [];
+  const activeNeed = needs.find((n) => n.id === filter("gap"));
+  const filtered = (
+    activeNeed ? matching.filter(activeNeed.match) : matching
+  ).sort((a, b) =>
     sort
       ? dir *
         (sort === "Ngày vào làm"
@@ -171,6 +242,9 @@ export function DirectoryList({ tab }: { tab: string }) {
     "assets",
     "year",
     "contractMonth",
+    "contact",
+    "position",
+    "gap",
   ];
   const [remember, setRemember] = useState(
     () => localStorage.getItem(filterKey) || "",
@@ -210,7 +284,7 @@ export function DirectoryList({ tab }: { tab: string }) {
             <Search size={16} />
             <input
               type="search"
-              placeholder="Tìm mã, tên, phòng ban…"
+              placeholder="Mã, tên, điện thoại, email…"
               aria-label="Tìm nhân viên"
               value={search}
               onChange={(e) => {
@@ -221,7 +295,7 @@ export function DirectoryList({ tab }: { tab: string }) {
             />
           </label>
           <select
-            aria-label="Vị trí"
+            aria-label="Chức danh"
             value={filter("title")}
             onChange={(e) => patch({ title: e.target.value })}
           >
@@ -270,7 +344,29 @@ export function DirectoryList({ tab }: { tab: string }) {
               onChange={(e) => patch({ branch: e.target.value })}
             >
               <option value="">Tất cả chi nhánh</option>
-              {choices([...offices])}
+              {choices([...offices, "Chưa xác định"])}
+            </select>
+            <select
+              aria-label="Vị trí"
+              value={filter("position")}
+              onChange={(e) => patch({ position: e.target.value })}
+            >
+              <option value="">Tất cả vị trí</option>
+              {choices(rows.map((p) => p.position))}
+            </select>
+            <select
+              aria-label="Thông tin cần bổ sung"
+              value={filter("contact")}
+              onChange={(e) => patch({ contact: e.target.value })}
+            >
+              <option value="">Thông tin cần bổ sung</option>
+              <option value="phone">Thiếu điện thoại</option>
+              <option value="workEmail">Thiếu email cơ quan</option>
+              {editor && (
+                <option value="application">Thiếu thông tin ứng tuyển</option>
+              )}
+              <option value="emergencyPhone">Thiếu liên hệ khẩn cấp</option>
+              <option value="shift">Chờ xếp ca</option>
             </select>
             {["from", "to"].map((k, i) => (
               <label key={k}>
@@ -316,6 +412,38 @@ export function DirectoryList({ tab }: { tab: string }) {
             )}
           </div>
         )}
+        {(activeNeed || needs.some((n) => n.count > 0)) && (
+          <div
+            className="pp-bar pp-needs"
+            role="group"
+            aria-label="Việc cần bổ sung"
+          >
+            <strong>Cần bổ sung</strong>
+            <span>Đang xét {matching.length} hồ sơ</span>
+            {needs
+              .filter((n) => n.count || n === activeNeed)
+              .map((n) => (
+                <button
+                  className="pp-chip"
+                  type="button"
+                  key={n.id}
+                  aria-pressed={n === activeNeed}
+                  onClick={() => patch({ gap: n === activeNeed ? "" : n.id })}
+                >
+                  {n.label} · {n.count}
+                </button>
+              ))}
+            {activeNeed && (
+              <button
+                className="pp-link"
+                type="button"
+                onClick={() => patch({ gap: "" })}
+              >
+                Bỏ lọc thiếu thông tin
+              </button>
+            )}
+          </div>
+        )}
         <div className="pp-bar pp-tools">
           {Object.entries(units).map(([k, label]) => (
             <button
@@ -350,6 +478,16 @@ export function DirectoryList({ tab }: { tab: string }) {
           )}
           <span className="pp-grow" />
           <div className="pp-bar">
+            {!panel && (
+              <button
+                className="ts-btn"
+                aria-pressed={mode === "split"}
+                onClick={() => show("split")}
+              >
+                <Columns2 size={16} />
+                Hai ngăn
+              </button>
+            )}
             {[List, LayoutGrid, Columns2].map((Icon, i) => (
               <button
                 key={i}
@@ -395,7 +533,7 @@ export function DirectoryList({ tab }: { tab: string }) {
               onClick={async () => {
                 const s = chosen.length ? chosen : filtered;
                 if (await save("", { kind: "export", count: s.length }))
-                  download("Nhan-su.xlsx", [
+                  download("Nhan-su", [
                     ["Dữ liệu giả định", "Người xuất · Nhân sự"],
                     ...tableRows(s, cols),
                   ]);
@@ -406,13 +544,55 @@ export function DirectoryList({ tab }: { tab: string }) {
             </button>
           )}
           {!panel && editor && (
-            <button className="ts-btn" onClick={() => go({ tab: "import" })}>
-              Nhập khẩu
+            <button
+              className="ts-btn"
+              disabled={!filtered.length}
+              onClick={async () => {
+                const subset = chosen.length ? chosen : filtered;
+                const template = intakeFields(book, today, true);
+                if (await save("", { kind: "export", count: subset.length }))
+                  download("Cap-nhat-ho-so", [
+                    ["Dữ liệu giả định", "Người xuất · Nhân sự"],
+                    template.map((f) => f.label),
+                    ...subset.map((p) =>
+                      template.map((f) =>
+                        f.key === "id"
+                          ? p.id
+                          : f.key === "birthday"
+                            ? p.info.birthday
+                            : (p.info.extra?.[f.key] ??
+                              p.info.details?.[f.key] ??
+                              ""),
+                      ),
+                    ),
+                  ]);
+              }}
+            >
+              <FileDown size={16} />
+              Xuất để cập nhật
             </button>
           )}
         </div>
+        {!panel && editor && (
+          <details className="px-more">
+            <summary>Mẫu nhập khác</summary>
+            <div className="pp-bar">
+              {[
+                ["assets", "Tài sản"],
+                ["papers", "Giấy tờ"],
+                ["courses", "Đào tạo"],
+              ].map(([key, title]) => (
+                <span key={key}>
+                  {title} <ExcelAction topic={key} />
+                </span>
+              ))}
+            </div>
+          </details>
+        )}
         {!filtered.length ? (
           <Empty />
+        ) : mode === "split" ? (
+          <SplitView list={list} />
         ) : mode === "kanban" ? (
           <Board subset={filtered} />
         ) : mode === "cards" ? (
@@ -761,7 +941,11 @@ export function Structure() {
               onDragStart={(e) => e.dataTransfer.setData("person", p.id)}
               onClick={() => open(p.id)}
             >
-              <span className="pp-avatar">{initials(p.name)}</span>
+              <span className="pp-avatar">
+                <PersonImage token={photoOf(p, "avatar")?.file.key}>
+                  {initials(p.name)}
+                </PersonImage>
+              </span>
               {p.name}
               <small>
                 {p.title} · Quản lý{" "}

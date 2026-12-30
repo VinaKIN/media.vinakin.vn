@@ -1,3 +1,4 @@
+import { SharedPortrait } from "../../shared/ui/PersonImage";
 import {
   createContext,
   useContext,
@@ -346,13 +347,13 @@ export const money = (n: number) => n.toLocaleString("vi-VN") + " ₫";
 export { sampleNumber as num } from "./system-options";
 export function Avatar({ p }: { p: Employee }) {
   return (
-    <span className="h-av" data-org={p.org}>
+    <span className="h-av" data-org={p.org}><SharedPortrait id={p.id}>
       {p.name
         .split(" ")
         .map((s) => s[0])
         .slice(-2)
-        .join("")}
-    </span>
+        .join("")}</SharedPortrait>
+      </span>
   );
 }
 export function Person({ p }: { p: Employee }) {

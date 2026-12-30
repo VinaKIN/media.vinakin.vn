@@ -7,6 +7,7 @@ export { LauncherButton } from "./ApplicationPicker";
 // Các trang đã có thanh chat và trình chỉnh sửa riêng chỉ cần ApplicationPicker.
 export function LauncherMenu({
   showDock = true,
+  showPinned = true,
   ...props
 }: PickerProps & { showDock?: boolean }) {
   const { chat, home, marketing, portable = false, light = false, hr, suite, center } = props;
@@ -16,7 +17,7 @@ export function LauncherMenu({
       {showDock && previews && !chat && !home && !marketing && (
         <PreviewDock portable={portable} light={light} />
       )}
-      <ApplicationPicker {...props} />
+      <ApplicationPicker {...props} showPinned={showPinned} />
       {portable && previews && !marketing && <PageStudio />}
     </>
   );

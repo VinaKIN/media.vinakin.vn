@@ -1,0 +1,632 @@
+/* Chỉ áp dụng cho các tiện ích cục bộ. */
+.vk-photo-strip,
+.vk-local-modal,
+.vk-file-bar {
+  --local-accent: #145cbb;
+  --local-border: #cfdeef;
+  --local-bg: #fff;
+  --local-text: #142d4c;
+  --local-dim: #516580;
+  --local-soft: #f2f7fe;
+  min-width: 0;
+}
+:is(.executive, .dark, [data-theme="dark"])
+  :is(.vk-photo-strip, .vk-local-modal, .vk-file-bar) {
+  --local-border: #355372;
+  --local-bg: #102846;
+  --local-text: #eff6ff;
+  --local-dim: #c4d5ef;
+  --local-soft: #1b3756;
+  --local-accent: #95caff;
+}
+.vk-desk-links summary {
+  width: max-content;
+  cursor: pointer;
+  font-weight: 600;
+  color: inherit;
+  font-size: 14px;
+  padding: 7px 0;
+}
+.vk-desk-links[open] summary {
+  margin-bottom: 6px;
+}
+.vk-photo-strip {
+  margin-block: 12px;
+}
+.vk-photo-strip.vk-photo-prefs {
+  margin: 0 0 12px;
+}
+.vk-photo-head,
+.vk-file-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.vk-photo-prefs .vk-photo-head {
+  justify-content: flex-end;
+}
+.vk-photo-head strong,
+.vk-photo-head button.vk-utility,
+.vk-file-bar button.vk-utility,
+dialog.vk-local-modal button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font:
+    600 14px/1.4 system-ui,
+    sans-serif;
+}
+.vk-photo-head button.vk-utility,
+.vk-file-bar button.vk-utility,
+dialog.vk-local-modal button {
+  border: 1px solid var(--local-border);
+  border-radius: 10px;
+  color: var(--local-accent);
+  background: var(--local-bg);
+  cursor: pointer;
+  padding: 8px 12px;
+  height: auto;
+  min-height: 36px;
+  white-space: normal;
+  width: auto;
+  box-shadow: none;
+}
+.vk-photo-head button.vk-utility:hover,
+.vk-file-bar button.vk-utility:hover,
+dialog.vk-local-modal button:hover,
+dialog.vk-local-modal button[aria-pressed="true"] {
+  background: var(--local-soft);
+  border-color: var(--local-accent);
+}
+.vk-photo-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(min(128px, 100%), 1fr));
+  margin-top: 12px;
+}
+.vk-photo-strip .vk-photo-grid button,
+dialog.vk-local-modal .vk-photo-grid button {
+  display: block;
+  text-align: left;
+  min-width: 0;
+  cursor: pointer;
+  border: 1px solid var(--local-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--local-bg);
+  color: var(--local-text);
+  padding: 0;
+  height: auto;
+}
+.vk-photo-grid button[aria-pressed="true"] {
+  outline: 2px solid var(--local-accent);
+}
+.vk-photo-grid button span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 7px 9px;
+  font-size: 13px;
+}
+.vk-photo-grid picture,
+.vk-photo-preview picture,
+.vk-photo-cover picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.vk-photo-grid button picture {
+  height: auto;
+  aspect-ratio: 1.6;
+}
+.vk-photo-grid picture img,
+.vk-photo-preview picture img,
+body .vk-photo-cover picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  max-width: none;
+  max-height: none;
+  position: static;
+}
+.vk-photo-preview {
+  height: clamp(145px, 26vh, 260px);
+  background: #102846;
+  border-radius: 12px;
+  overflow: hidden;
+}
+:is(.hero, .marketingHero, .rowtitle):has(> .vk-photo-cover) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.rowtitle:has(> .vk-photo-cover) {
+  padding: 24px;
+  border-radius: 15px;
+  background: #0b2545;
+}
+.rowtitle:has(> .vk-photo-cover) :is(h1, p) {
+  color: white;
+}
+body :is(.hero, .marketingHero, .rowtitle) > .vk-photo-cover {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  pointer-events: none;
+  z-index: -1;
+  background: #0b2545;
+}
+.vk-photo-cover:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    95deg,
+    rgba(7, 32, 68, 0.98) 0%,
+    rgba(7, 32, 68, 0.83) 36%,
+    rgba(7, 32, 68, 0.04) 86%
+  );
+}
+body
+  :is(.hero, .marketingHero):has(> .vk-photo-cover)
+  :is(.mascot, .circuit, .at-ribbon img, .marketingMascot),
+body .hero:has(> .vk-photo-cover)::before,
+body .hero:has(> .vk-photo-cover)::after {
+  display: none;
+}
+body dialog.vk-local-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(660px, calc(100vw - 24px));
+  max-width: none;
+  height: fit-content;
+  max-height: 90dvh;
+  padding: 0;
+  border: 1px solid var(--local-border);
+  border-radius: 20px;
+  background: var(--local-bg);
+  color: var(--local-text);
+  font:
+    14px/1.55 system-ui,
+    sans-serif;
+  text-align: left;
+  box-shadow: 0 30px 90px #00122c4d;
+  overflow: hidden;
+}
+body dialog.vk-local-modal:not([open]) {
+  display: none;
+}
+body dialog.vk-local-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.vk-local-modal::backdrop {
+  background: #061d3b8f;
+  backdrop-filter: blur(3px);
+}
+dialog.vk-local-modal > header,
+dialog.vk-local-modal > footer {
+  display: flex;
+  position: static;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--local-border);
+  background: var(--local-bg);
+  color: inherit;
+  box-shadow: none;
+  height: auto;
+  min-height: 0;
+  flex: none;
+  font-size: 17px;
+}
+dialog.vk-local-modal > footer {
+  justify-content: flex-end;
+  border: 0;
+  border-top: 1px solid var(--local-border);
+}
+dialog.vk-local-modal .vk-local-content {
+  padding: 18px 20px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+dialog.vk-local-modal :is(.vk-local-content, fieldset, label) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+dialog.vk-local-modal fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+dialog.vk-local-modal label {
+  gap: 5px;
+  color: var(--local-text);
+  font-size: 14px;
+  text-align: left;
+}
+dialog.vk-local-modal :is(p, small) {
+  margin: 0;
+  color: var(--local-dim);
+  font-size: 13px;
+  line-height: 1.45;
+}
+dialog.vk-local-modal [role="alert"] {
+  color: #c93840;
+  font-weight: 600;
+}
+dialog.vk-local-modal label.vk-drop {
+  position: relative;
+  cursor: pointer;
+  justify-items: center;
+  padding: 16px 10px;
+  text-align: center;
+  background: var(--local-soft);
+  color: var(--local-accent);
+  font-weight: 650;
+  border: 1px dashed var(--local-accent);
+  border-radius: 14px;
+}
+dialog.vk-local-modal label.vk-drop input[type="file"] {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+dialog.vk-local-modal .vk-local-pair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+dialog.vk-local-modal .vk-local-pair label {
+  flex: 1 1 130px;
+}
+dialog.vk-local-modal
+  :is(
+    input:not([type="checkbox"], [type="range"], [type="file"]),
+    select,
+    textarea
+  ) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  height: auto;
+  min-height: 40px;
+  border: 1px solid var(--local-border);
+  border-radius: 9px;
+  background: var(--local-bg);
+  color: var(--local-text);
+  padding: 8px;
+  font: inherit;
+}
+dialog.vk-local-modal input[type="range"] {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  height: 36px;
+}
+dialog.vk-local-modal button.vk-accept {
+  background: #1259b9;
+  border-color: #1259b9;
+  color: white;
+}
+dialog.vk-local-modal button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+dialog.vk-local-modal :focus-visible,
+dialog.vk-local-modal .vk-drop:focus-within,
+.vk-photo-strip button:focus-visible,
+.vk-file-bar button:focus-visible {
+  outline: 3px solid #e2a935;
+  outline-offset: 2px;
+}
+.vk-file-bar {
+  grid-column: 1/-1;
+  justify-content: flex-start;
+  margin: 6px 0 12px;
+}
+dialog.vk-local-modal .vk-match {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  border-top: 1px solid var(--local-border);
+  padding-top: 9px;
+  overflow-wrap: anywhere;
+}
+dialog.vk-local-modal .vk-match small {
+  grid-column: 1/-1;
+}
+dialog.vk-local-modal label.vk-tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+dialog.vk-local-modal label.vk-tick input {
+  width: 18px;
+  height: 18px;
+}
+.shell .sx-dialog .sx-body .vk-ca {
+  width: 100%;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.shell .sheet .at-desk:has(.vk-desk-links:not([open])) {
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  height: auto;
+}
+.shell .sheet .vk-desk-links:not([open]) {
+  margin: 0;
+  padding: 0;
+}
+.shell .sheet .vk-desk-links summary {
+  color: var(--at-blue);
+  font-weight: 600;
+  line-height: 24px;
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+.shell .sheet .vk-desk-links summary:hover {
+  background: var(--at-pale);
+}
+.shell .sheet .vk-photo-strip.vk-photo-prefs {
+  margin: 0;
+}
+body .marketingHero:has(> .vk-photo-cover) .heroMascot {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .shell
+    .sheet
+    .at-desk:has(.vk-desk-links:not([open])):has(+ .vk-photo-prefs) {
+    position: relative;
+    z-index: 1;
+    width: max-content;
+    max-width: 36%;
+    height: 0;
+  }
+  .shell .sheet .at-desk:has(.vk-desk-links:not([open])) + .vk-photo-prefs {
+    margin-top: -16px;
+  }
+}
+@media (max-width: 600px) {
+  .vk-photo-prefs .vk-photo-head {
+    justify-content: flex-start;
+  }
+  .vk-photo-head button.vk-utility {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .vk-photo-cover:after {
+    background: #071f42aa;
+  }
+  dialog.vk-local-modal > header,
+  dialog.vk-local-modal > footer,
+  dialog.vk-local-modal .vk-local-content {
+    padding: 12px;
+  }
+  dialog.vk-local-modal .vk-match {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  .vk-photo-head button,
+  .vk-file-bar,
+  .vk-photo-prefs,
+  dialog.vk-local-modal,
+  .vk-desk-links summary {
+    display: none !important;
+  }
+}
+
+.vk-photo-strip > .vk-photo-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(205px, 100%), 1fr));
+}
+.vk-photo-strip > .vk-photo-grid button:first-child {
+  grid-column: span 2;
+}
+.vk-photo-strip > .vk-photo-grid button:first-child picture {
+  aspect-ratio: 2.5;
+}
+.vk-atelier .at-product .vk-product-photo {
+  position: relative;
+  margin: 0 0 6px;
+}
+.vk-atelier .at-product .vk-product-photo > picture > img {
+  display: block;
+  width: 100%;
+  height: clamp(165px, 15vw, 275px);
+  object-fit: cover;
+  border-radius: 10px;
+}
+.vk-atelier .at-product .vk-product-photo > .vk-photo-head {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+}
+.vk-atelier .at-product .vk-product-photo button.vk-utility {
+  font-size: 12px;
+  min-height: 32px;
+  padding: 6px 10px;
+  background: #fff;
+  color: #173356;
+  border: 1px solid #d6e2f2;
+  box-shadow: 0 2px 9px #071b3633;
+}
+.vk-atelier .at-product .vk-product-photo button.vk-utility:hover {
+  background: #ecf4ff;
+}
+.vk-photo-strip:has(> .vk-photo-grid) {
+  container-type: inline-size;
+}
+@container (max-width:430px) {
+  .vk-photo-strip > .vk-photo-grid button:first-child {
+    grid-column: 1/-1;
+  }
+  .vk-photo-strip > .vk-photo-grid button:first-child picture {
+    aspect-ratio: 1.65;
+  }
+}
+@media print {
+  .vk-product-photo > .vk-photo-head {
+    display: none;
+  }
+}
+
+@media (min-width: 981px) {
+  :root body .shell.vn-business .sheet > .hero:has(> .vk-photo-cover) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 36%);
+    gap: 12px 22px;
+    background: linear-gradient(110deg, #0b2545, #184675);
+  }
+}
+:root
+  body
+  .shell.vn-business
+  .sheet
+  > .hero:has(> .vk-photo-cover)
+  > .vk-photo-cover {
+  display: block;
+  max-width: 460px;
+  margin-inline: auto;
+}
+@media (max-width: 980px) {
+  :root
+    body
+    .shell.vn-business
+    .sheet
+    > .hero:has(> .vk-photo-cover)
+    > .vk-photo-cover {
+    margin-top: 14px;
+  }
+}
+/* Giữ riêng phần chữ và khung ảnh để không cắt mặt đứng công trình. */
+body :is(.hero, .marketingHero, .rowtitle):has(> .vk-photo-cover) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 36%);
+  grid-template-rows: auto auto;
+  align-items: center;
+  padding: 16px 18px 16px clamp(18px, 2vw, 32px);
+  gap: 12px 22px;
+  height: auto;
+  max-height: none;
+  background: linear-gradient(112deg, #0b2545, #143d64);
+  border: 1px solid #365474;
+  border-radius: 16px;
+  color: #fff;
+}
+body
+  :is(.hero, .marketingHero, .rowtitle):has(> .vk-photo-cover)
+  > :is(div, .heroText, .heroActions, .tools) {
+  position: static;
+  grid-column: 1;
+  min-width: 0;
+  width: auto;
+  max-width: 100%;
+  padding-right: 0;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+body .hero:has(> .vk-photo-cover) > div:first-child {
+  grid-row: 1 / 3;
+}
+body
+  :is(.hero, .marketingHero, .rowtitle):has(> .vk-photo-cover)
+  :is(h1, h2, p) {
+  color: white;
+}
+body :is(.hero, .marketingHero, .rowtitle) > .vk-photo-cover {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  inset: auto;
+  z-index: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  background: #081d35;
+  border: 1px solid #ddbc8066;
+  border-radius: 12px;
+}
+body .vk-photo-cover::after {
+  display: none;
+}
+body :is(input, textarea, select)[data-vk-filled] {
+  outline: 2px solid #089681;
+  outline-offset: 1px;
+  scroll-margin: 72px;
+}
+body .vk-file-bar .vk-review-fields {
+  min-height: 40px;
+}
+@media (max-width: 980px) {
+  body :is(.hero, .marketingHero, .rowtitle):has(> .vk-photo-cover) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+  }
+  body :is(.hero, .marketingHero, .rowtitle) > .vk-photo-cover {
+    order: 5;
+    max-width: 460px;
+    align-self: center;
+    flex: none;
+  }
+  body .rowtitle:has(> .vk-photo-cover) .tools > label {
+    max-width: 100%;
+  }
+}
+
+.vk-share-room {
+  display: grid;
+  gap: 9px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--soft, rgba(41, 115, 181, 0.08));
+  border: 1px solid #5984b455;
+  min-width: 0;
+}
+.vk-share-room select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 42px;
+}
+.vk-share-room button:not(:disabled) {
+  background: #145cbb;
+  color: #fff;
+}
+.vk-share-room p {
+  overflow-wrap: anywhere;
+  margin: 2px 0;
+  font-size: 14px;
+}
+.vk-share-room label {
+  font-weight: 600;
+}

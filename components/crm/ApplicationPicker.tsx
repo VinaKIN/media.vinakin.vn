@@ -18,6 +18,7 @@ import {
   Workflow,
   X,
 } from "lucide-react";
+import { PinnedProfile } from "../../shared/shell/appearance";
 import { attachLauncher } from "./launcher-behavior";
 import { marketingEntry, canOpenMarketingPreview } from "../../shared/shell/marketing-entry";
 
@@ -72,6 +73,7 @@ export type PickerProps = {
   center?: boolean;
   suite?: "people" | "workflow" | "payroll";
   previews?: boolean;
+  showPinned?: boolean;
 };
 
 export function ApplicationPicker({
@@ -86,6 +88,7 @@ export function ApplicationPicker({
   hr = false,
   center = false,
   suite,
+  showPinned = false,
   previews = portable || hr || !!suite || center,
 }: PickerProps) {
   const homeHref = portable ? "home.html" : "/home";
@@ -199,6 +202,7 @@ export function ApplicationPicker({
       data-scope={restricted?.scope ?? (previews ? "preview" : "main")}
       data-layout={customizable ? "preview" : undefined}
     >
+      {previews && !restricted && showPinned && <PinnedProfile portable={portable} />}
       <section className="vk-pick-tools" aria-label="Tìm và sắp xếp ứng dụng">
         <span className="vk-find-row">
           <label className="vk-find">

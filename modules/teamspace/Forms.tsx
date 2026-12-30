@@ -35,12 +35,14 @@ export type Context = {
 };
 export function Drawer({
   title,
+  headerActions,
   children,
   close,
   dirty,
   error,
 }: {
   title: string;
+  headerActions?: ReactNode;
   children: ReactNode;
   close: () => void;
   dirty: boolean;
@@ -76,6 +78,7 @@ export function Drawer({
     >
       <div className="ts-top">
         <h2 id="ts-title">{title}</h2>
+        {headerActions}
         <button aria-label="Đóng" className="ts-btn" onClick={leave}>
           <X size={18} />
         </button>
@@ -539,7 +542,7 @@ export function SettingsForm({ app, b, save, dirty, period }: Context) {
                       change({ shift: e.target.value as typeof c.shift })
                     }
                   >
-                    {Object.entries(shifts).map(([k, v]) => (
+                    {Object.entries(shifts).filter(([k]) => k).map(([k, v]) => (
                       <option key={k} value={k}>
                         {v}
                       </option>

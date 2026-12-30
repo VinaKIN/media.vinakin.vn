@@ -1,3 +1,5 @@
+import { ProjectPhotos, PhotoCover } from "../../../shared/ui/ProjectPhotos";
+import { photoKey } from "../../../shared/ui/project-photo";
 import { type ReactNode, useState } from "react";
 import {
   ArrowUpRight,
@@ -324,6 +326,7 @@ export function Sources({ data, open }: { data: Lead[]; open: Explore }) {
   );
 }
 export function Dash({
+  profile,
   overview,
   mascot,
   portals,
@@ -339,6 +342,7 @@ export function Dash({
   filter,
   setFilter,
 }: {
+  profile?: string;
   overview: ReactNode;
   mascot: string;
   portals: boolean;
@@ -369,11 +373,14 @@ export function Dash({
   const max = areas[0]?.count || 1;
   const inspect: Explore = (title, f) => open(title, { ...filter, ...f });
   const draw = JSON.stringify(filter);
+  const albumKey = photoKey(["marketing",profile || "local","dashboard"]);
 
   return (
     <>
 
+      <ProjectPhotos dashboard albumKey={albumKey}/>
       <section className="marketingHero" aria-labelledby="marketingTitle">
+        <PhotoCover key={albumKey} albumKey={albumKey}/>
         <svg className="circuit" viewBox="0 0 560 150" fill="none" aria-hidden="true">
           <path d="M156 12h92l25 25h98l24 24h163M8 45h130l22 22h95l21-21h80l25 25h177M0 95h110l16 16h74M280 94h80l18-18h180M62 136h112l26-26h116l14 14h90l24-24h114" />
           <path stroke="#ffe099" d="M220 143h98l32-32h90l18-18h100" />
@@ -388,7 +395,7 @@ export function Dash({
         />
         <div className="heroText">
           <span><CalendarDays size={15} /> Đến 28/12/2026 · {filter.brand || "Tất cả thương hiệu"}</span>
-          <h1 id="marketingTitle">Tổng quan Marketing</h1>
+          <h1 id="marketingTitle" title="Tổng quan Marketing">Dashboard</h1>
           {filtered.length ? (
             <p>Đã bàn giao <b>{dealt.length}/{filtered.length}</b> Lead cho Kinh doanh trong {days} ngày.</p>
           ) : (

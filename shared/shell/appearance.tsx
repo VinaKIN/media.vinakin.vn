@@ -11,6 +11,7 @@ import {
   type Layout,
 } from "./layout";
 import { watchLayout } from "./preview";
+import { SuiteProfileLink } from "../ui/PersonImage";
 
 function raw() {
   try {
@@ -31,6 +32,12 @@ export function useLayout(enabled = true) {
     return defaults;
   }
 }
+export function PinnedProfile({ portable }: { portable: boolean }) {
+  const prefs = useLayout(portable);
+  return menu(prefs, "people")?.hidden ? null : (
+    <SuiteProfileLink portable={portable} />
+  );
+}
 export function MenuLink({
   id,
   href,
@@ -44,9 +51,14 @@ export function MenuLink({
 }) {
   const entry = menu(useLayout(), id);
   return entry?.hidden ? null : (
-    <a href={href} className={className}>
-      {entry && entry.name !== appNames[id] ? entry.name : name}
-    </a>
+    <>
+      <a href={href} className={className}>
+        {entry && entry.name !== appNames[id] ? entry.name : name}
+      </a>
+      {id === "people" && href === "people.html" && (
+        <SuiteProfileLink portable />
+      )}
+    </>
   );
 }
 // Only palette constants and validated raster data enter the stylesheet.

@@ -216,7 +216,7 @@ export function Popup({
       bar={
         <>
           <button type="button" onClick={() => onFilter(p.panel, slice.key)}>
-            Lọc bàn làm việc theo mục này
+            Lọc Dashboard theo mục này
           </button>
           {/* A day passes, so only lasting figures can be watched. */}
           {!["luy-ke", "bay-ngay"].includes(p.panel) && (
@@ -901,7 +901,7 @@ function QuickView({
         )}
         {pin && (
           <button type="button" aria-pressed={pin.on} onClick={pin.toggle}>
-            {pin.on ? "Bỏ ghim" : "Ghim lên bàn làm việc"}
+            {pin.on ? "Bỏ ghim" : "Ghim lên Dashboard"}
           </button>
         )}
         {m.leader && owner && (

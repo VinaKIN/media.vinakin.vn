@@ -10,6 +10,7 @@ export const names = {
 export type App = keyof typeof names;
 export const units = { VP: "Văn phòng", CT: "Công trình", KHO: "Kho / Xưởng" };
 export const shifts = {
+  "": "Chờ xếp ca",
   HC: "Hành chính",
   CA_CT: "Khảo sát",
   CA_KHO: "Kho sáng",
@@ -53,7 +54,7 @@ const person = z.object({
   id: code,
   name: text,
   org: unit,
-  shift,
+  shift: shift.or(z.literal("")),
   title: text,
   joined: z.iso.date(),
   phase: progress,

@@ -18,6 +18,7 @@ import { Dashboard } from "./workspace/Dashboard";
 import { SalesChooser } from "./SalesChooser";
 import { Settings, settingsTab } from "../../modules/settings/Settings";
 import { ImportWizard, importKind } from "../../shared/record/ImportWizard";
+import { Desk } from "./studio/Desk";
 const subscribeHydration = () => () => {};
 export function SalesPage() {
   // Recreate form defaults once after SSR, when the saved browser state is available.
@@ -27,12 +28,14 @@ export function SalesPage() {
     () => false,
   );
   const m = useSales(),
+    desk = m.params.desk && !m.params.view && !m.params.op && !m.params.tab && !m.invalid,
     settings = m.slug === "crm-all" && m.params.tab === settingsTab;
   return (
     <>
       <SalesNotices />
-      {settings ? <Settings /> : <Header />}
-      {!settings && <Body key={String(hydrated)} />}
+      {!settings && <Desk key={String(hydrated)} />}
+      {settings ? <Settings /> : !desk && <Header />}
+      {!settings && !desk && <Body key={String(hydrated)} />}
       {m.params.op === "import" && (
         <ImportWizard key={m.params.what} kind={importKind(m.params.what)} />
       )}

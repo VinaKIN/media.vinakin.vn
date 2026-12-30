@@ -23,8 +23,8 @@ export function Watching({ open }: { open: (item: Watched) => void }) {
       </div>
       {!items.length && (
         <p>
-          Chưa ghim mục nào. Bấm một con số trên bàn làm việc rồi chọn “Theo dõi
-          chỉ số”, hoặc mở menu ⋯ trong hồ sơ rồi chọn “Ghim lên bàn làm việc”.
+          Chưa ghim mục nào. Bấm một con số trên Dashboard rồi chọn “Theo dõi
+          chỉ số”, hoặc mở menu ⋯ trong hồ sơ rồi chọn “Ghim lên Dashboard”.
         </p>
       )}
       <div className="vz-watch">

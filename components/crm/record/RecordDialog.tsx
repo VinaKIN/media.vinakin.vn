@@ -108,9 +108,9 @@ export function RecordDialog({
 }) {
   const m = useSales(),
     pin = useRecordPin(row);
-  const { layout, change } = useLayout();
+  const { layout } = useLayout();
   const customerPage =
-    row.kind === "customer" && !!m.params.full && !row.mergedInto;
+    row.kind === "customer" && !row.mergedInto;
   const modern = customerPage && !layout.classicCustomer;
   const [quick, act] = useState<QuickKind>(),
     [menu, open] = useState<"handoff" | "merge" | "trash">();
@@ -183,7 +183,7 @@ export function RecordDialog({
       )}
       {pin && (
         <button type="button" aria-pressed={pin.on} onClick={pin.toggle}>
-          {pin.on ? "Bỏ ghim khỏi bàn làm việc" : "Ghim lên bàn làm việc"}
+          {pin.on ? "Bỏ ghim khỏi Dashboard" : "Ghim lên Dashboard"}
         </button>
       )}
     </>
@@ -302,30 +302,24 @@ export function RecordDialog({
       </div>
     </div>
   );
+  const customerActions = customerPage && (
+        <CustomerToolbar
+              key={row.id + m.role}
+              row={row}
+              facts={facts.map(([label]) => label)}
+              open={open}
+              classicActions={actions}
+              preferences={preferences}
+            />
+  );
   return (
     <>
       <Dialog
         side
         title={title}
         bar={
-          modern ? (
-            <CustomerToolbar
-              key={row.id + m.role}
-              row={row}
-              facts={facts.map(([label]) => label)}
-              open={open}
-              preferences={preferences}
-            />
-          ) : full ? (
+          customerPage ? (full ? customerActions : null) : full ? (
             <>
-              {customerPage && (
-                <button
-                  type="button"
-                  onClick={() => change(() => ({ classicCustomer: false }))}
-                >
-                  Dùng giao diện mới
-                </button>
-              )}
               {actions}
               {moreMenu}
             </>
@@ -341,11 +335,14 @@ export function RecordDialog({
               {quickRow}
             </>
           ) : (
-            <div className="sx-quick">
-              {quickRow}
-              {moreMenu}
-              {marks}
-            </div>
+            <>
+              {customerActions}
+              <div className="sx-quick">
+                {quickRow}
+                {!customerPage && moreMenu}
+                {marks}
+              </div>
+            </>
           )
         }
         summary={

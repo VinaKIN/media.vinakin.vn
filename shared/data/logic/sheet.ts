@@ -82,7 +82,7 @@ const textOf = (xml: string) =>
     .map((m) => plain(m[1]))
     .join("");
 
-async function unzip(data: ArrayBuffer) {
+export async function unzip(data: ArrayBuffer) {
   const view = new DataView(data),
     decoder = new TextDecoder();
   let end = data.byteLength - 22;
@@ -161,8 +161,13 @@ export async function readXlsx(
   data: ArrayBuffer,
   valuesOnly = false,
   firstSheetRows?: number[],
+  sheetLines?: number[][],
 ): Promise<Sheet[]> {
-  const file = await unzip(data);
+  // Excel writers may use a namespace prefix on every element, including
+  // formula tags. Normalize markup before checking or reading any values.
+  const readPart = await unzip(data);
+  const file = async (path: string) =>
+    (await readPart(path)).replace(/(<\/?)[\w.-]+:/g, "$1");
   const book = await file("xl/workbook.xml");
   if (!book) fail("Tệp không phải .xlsx hoặc đã hỏng.");
   const links = new Map(
@@ -174,7 +179,7 @@ export async function readXlsx(
   );
   const shared = [
     ...(await file("xl/sharedStrings.xml")).matchAll(
-      /<si>([\s\S]*?)<\/si>|<si\/>/g,
+      /<si\s*\/>|<si(?:\s[^>]*)?>([\s\S]*?)<\/si>/g,
     ),
   ].map((m) => textOf(m[1] ?? ""));
   const styles = await file("xl/styles.xml");
@@ -186,7 +191,7 @@ export async function readXlsx(
   );
   const dated = [
     ...(/<cellXfs[\s\S]*?<\/cellXfs>/.exec(styles)?.[0] ?? "").matchAll(
-      /<xf\s([^>]*)>/g,
+      /<xf\b([^>]*)>/g,
     ),
   ].map((m) => {
     const id = Number(attr(m[1], "numFmtId"));
@@ -195,11 +200,13 @@ export async function readXlsx(
   const old = /<workbookPr[^>]*date1904="(1|true)"/.test(book);
   const sheets: Sheet[] = [];
   for (const m of book.matchAll(/<sheet\s([^>]*)>/g)) {
-    const target = links.get(attr(m[1], "r:id")) ?? "";
+    const target =
+      links.get(attr(m[1].replace(/\s[\w.-]+:id="/g, ' r:id="'), "r:id")) ?? "";
     const xml = await file(
       target.startsWith("/") ? target.slice(1) : "xl/" + target,
     );
     const rows: string[][] = [];
+    const lineNumbers: number[] = [];
     let physicalRow = 0;
     for (const line of xml.matchAll(
       /<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g,
@@ -226,26 +233,34 @@ export async function readXlsx(
               " chứa lỗi hoặc công thức. Hãy dán giá trị rồi nhập lại.",
           );
         }
+        // A typed calendar date may carry a midnight time. Preserve other
+        // timestamps for fields where the time is significant.
         const value =
-          type === "s"
-            ? (shared[Number(raw)] ?? "")
-            : type === "inlineStr"
-              ? textOf(body)
-              : type === "e"
-                ? ""
-                : type || !raw || !Number.isFinite(Number(raw))
-                  ? raw
-                  : dated[Number(attr(head, "s"))]
-                    ? dayFromSerial(Number(raw), old)
-                    : String(Number(raw));
+          type === "d" && /^\d{4}-\d{2}-\d{2}T00:00:00(?:\.0+)?Z?$/.test(raw)
+            ? raw.slice(0, 10)
+            : type === "s"
+              ? (shared[Number(raw)] ?? "")
+              : type === "inlineStr"
+                ? textOf(body)
+                : type === "e"
+                  ? ""
+                  : (type && type !== "n") ||
+                      !raw ||
+                      !Number.isFinite(Number(raw))
+                    ? raw
+                    : dated[Number(attr(head, "s"))]
+                      ? dayFromSerial(Number(raw), old)
+                      : String(Number(raw));
         const at = ref ? columnOf(ref) : row.length;
         if (at < 200) row[at] = value.trim();
       }
       if (row.some(Boolean)) {
         rows.push(Array.from(row, (v) => v ?? ""));
         if (!sheets.length) firstSheetRows?.push(physicalRow);
+        if (sheetLines) lineNumbers.push(physicalRow);
       }
     }
+    sheetLines?.push(lineNumbers);
     sheets.push({
       name: attr(m[1], "name"),
       rows,
@@ -373,11 +388,13 @@ export async function readSheets(
   data: ArrayBuffer,
   valuesOnly = false,
   firstSheetRows?: number[],
+  sheetLines?: number[][],
 ) {
   if (data.byteLength > maxFile) fail("Tệp vượt 10 MB. Hãy chia nhỏ.");
   if (/\.xls$/i.test(name))
     fail("Tệp .xls đời cũ. Mở bằng Excel rồi lưu lại thành .xlsx.");
-  if (/\.xlsx$/i.test(name)) return readXlsx(data, valuesOnly, firstSheetRows);
+  if (/\.xlsx$/i.test(name))
+    return readXlsx(data, valuesOnly, firstSheetRows, sheetLines);
   if (!/\.(csv|txt|tsv)$/i.test(name)) fail("Chỉ nhận tệp .xlsx hoặc .csv.");
   let text: string;
   try {
@@ -385,5 +402,8 @@ export async function readSheets(
   } catch {
     return fail("Tệp CSV cần lưu ở dạng UTF-8 để không lỗi dấu tiếng Việt.");
   }
-  return [{ name, rows: parseText(text, firstSheetRows) }];
+  const lines = firstSheetRows ?? [];
+  const rows = parseText(text, lines);
+  sheetLines?.push(lines);
+  return [{ name, rows }];
 }

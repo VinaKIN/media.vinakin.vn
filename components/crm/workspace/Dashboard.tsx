@@ -1,3 +1,6 @@
+import { ProjectPhotos, PhotoCover } from "../../../shared/ui/ProjectPhotos";
+import { photoKey } from "../../../shared/ui/project-photo";
+import { useSetting } from "../Appearance";
 import { useMemo, useState } from "react";
 import {
   ArrowUpRight,
@@ -29,6 +32,7 @@ import {
 import { Customize } from "./Customize";
 import { Watching } from "./Watching";
 import { TaskMascot } from "../TaskMascot";
+import { Period, Ribbon, Executive } from "../studio/Executive";
 import { JourneyBoard } from "../JourneyBoard";
 import { WebBlock } from "../web/WebBlock";
 import { linkTo } from "../../../lib/crm/quick-find";
@@ -133,6 +137,8 @@ export function Dashboard() {
     f.panels["doanh-so"],
     f.panels["doanh-so"].slices[0],
   );
+  const [luxury, switchStyle] = useSetting("vk.crm.style.v1", "luxury", "classic");
+  const albumKey = photoKey(["sales", m.role, m.previewProfile || m.sellerRep || "local", "dashboard"]);
   const overview = cardOverview(f);
   const count = f.panels["don-hang"].slices[0].entries.length;
   const elsewhere = count
@@ -143,9 +149,12 @@ export function Dashboard() {
       ).length;
   return (
     <>
+      <ProjectPhotos dashboard albumKey={albumKey}><button type="button" className="vk-utility" aria-pressed={luxury} onClick={switchStyle}>{luxury ? "Dùng giao diện gốc" : "Thử giao diện Luxury"}</button></ProjectPhotos>
+      {luxury && <Period f={f}/>}
       <section className="hero">
         <div>
           <Progress />
+          {luxury && <div className="mascot"><TaskMascot action="sales" portable={m.portable}/></div>}
           <h2>Điều hành kinh doanh</h2>
           <p>
             {short(revenue)} doanh số gồm VAT ·{" "}
@@ -174,10 +183,10 @@ export function Dashboard() {
             </button>
           </div>
         </div>
-        <div className="mascot">
-          <TaskMascot action="sales" portable={m.portable} />
-        </div>
+        {luxury ? <Ribbon f={f} open={open}/> : <div className="mascot"><TaskMascot action="sales" portable={m.portable}/></div>}
+        <PhotoCover key={albumKey} albumKey={albumKey}/>
       </section>
+      {luxury && <Executive f={f} open={open}/>}
       {!m.invalid && <JourneyBoard db={m.db} now={m.now} today={m.today}
         href={view=>m.href("crm-deals",{view,full:"1"})} />}
       <div className="ws-toolbar">

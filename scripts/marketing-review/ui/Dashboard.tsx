@@ -1,3 +1,5 @@
+import { ProjectPhotos, PhotoCover } from "../../../shared/ui/ProjectPhotos";
+import { photoKey } from "../../../shared/ui/project-photo";
 import { useState } from "react";
 import {
   ArrowUpRight,
@@ -324,6 +326,7 @@ export function Sources({ data, open }: { data: Lead[]; open: Explore }) {
   );
 }
 export function Dash({
+  profile,
   portals,
   notify,
   waiting,
@@ -337,6 +340,7 @@ export function Dash({
   filter,
   setFilter,
 }: {
+  profile?: string;
   portals: boolean;
   notify: () => void;
   waiting: Case[];
@@ -365,12 +369,15 @@ export function Dash({
   const max = areas[0]?.count || 1;
   const inspect: Explore = (title, f) => open(title, { ...filter, ...f });
   const draw = JSON.stringify(filter);
+  const albumKey = photoKey(["marketing",profile || "local","dashboard"]);
 
   return (
     <>
+      <ProjectPhotos dashboard albumKey={albumKey}/>
       <div className="rowtitle">
+        <PhotoCover key={albumKey} albumKey={albumKey}/>
         <div>
-          <h1>Tổng quan Marketing</h1>
+          <h1 title="Tổng quan Marketing">Dashboard</h1>
           <p>Hiệu quả tiếp nhận và bàn giao cho Kinh doanh</p>
         </div>
         <div className="tools">

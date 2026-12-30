@@ -1116,7 +1116,7 @@ html[data-theme="light"] .vj-profile {
 .shell .vk-ca {
   gap: 8px;
 }
-.shell .sx-record > header .vk-ca :is(button, a) {
+.shell :is(.sx-record > header, .sx-dialog .sx-body) .vk-ca :is(button, a) {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -1134,22 +1134,22 @@ html[data-theme="light"] .vj-profile {
   height: 17px;
   flex-shrink: 0;
 }
-.shell .sx-record > header .vk-ca button.vk-ca-trigger {
+.shell :is(.sx-record > header, .sx-dialog .sx-body) .vk-ca button.vk-ca-trigger {
   width: 40px;
   padding: 0;
 }
-.shell .sx-record > header .vk-ca .vk-ca-split > :is(a, button) {
+.shell :is(.sx-record > header, .sx-dialog .sx-body) .vk-ca .vk-ca-split > :is(a, button) {
   color: white;
   background: #185bda;
   border: 0;
   border-radius: 9px 0 0 9px;
   box-shadow: none;
 }
-.shell .sx-record > header .vk-ca .vk-ca-split > button.vk-ca-trigger {
+.shell :is(.sx-record > header, .sx-dialog .sx-body) .vk-ca .vk-ca-split > button.vk-ca-trigger {
   border-radius: 0 9px 9px 0;
   border-left: 1px solid #ffffff55;
 }
-.shell .sx-record > header .vk-ca .vk-ca-split > :is(a, button):hover {
+.shell :is(.sx-record > header, .sx-dialog .sx-body) .vk-ca .vk-ca-split > :is(a, button):hover {
   background: #0c49b7;
 }
 .shell .vk-ca .vk-ca-pop:not(:popover-open) {
@@ -1178,7 +1178,7 @@ html[data-theme="light"] .vj-profile {
   background: #fff;
   color: #192e4d;
 }
-.shell .sx-record > header .vk-ca .vk-ca-pop > :is(button, a) {
+.shell :is(.sx-record > header, .sx-dialog .sx-body) .vk-ca .vk-ca-pop > :is(button, a) {
   width: 100%;
   border: 0;
   border-radius: 7px;
@@ -1222,7 +1222,7 @@ html[data-theme="light"] .vj-profile {
   background: var(--wash);
   color: var(--gold);
 }
-.shell .sx-record > header .vk-ca .vk-ca-pop > .vk-ca-danger,
+.shell :is(.sx-record > header, .sx-dialog .sx-body) .vk-ca .vk-ca-pop > .vk-ca-danger,
 .shell .vk-ca .vk-ca-danger svg {
   color: #ff8991;
 }
@@ -1291,8 +1291,8 @@ html[data-theme="light"] .vj-profile {
     margin-right: auto;
     min-width: 40px;
   }
-  .shell .sx-record > header .vk-ca > button,
-  .shell .sx-record > header .vk-ca .vk-ca-split > :is(a, button) {
+  .shell :is(.sx-record > header, .sx-dialog .sx-body) .vk-ca > button,
+  .shell :is(.sx-record > header, .sx-dialog .sx-body) .vk-ca .vk-ca-split > :is(a, button) {
     font-size: 13px;
     gap: 4px;
     padding-inline: 7px;

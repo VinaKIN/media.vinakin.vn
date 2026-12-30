@@ -1,13 +1,5 @@
-import {
-  type App,
-  type Book,
-  type Entry,
-  dayAt,
-  fold,
-  locked,
-  units,
-  shifts,
-} from "./model";
+import { checkPeople, intakeFields } from "./intake";
+import { type App, type Book, type Entry, dayAt, fold, locked } from "./model";
 
 export type Field = {
   key: string;
@@ -33,19 +25,9 @@ export function fields(
 ): Field[] {
   const active = peopleOptions(b);
   if (app === "people")
-    return [
-      { key: "id", label: "Mã nhân viên", example: "NV-025" },
-      { key: "name", label: "Họ và tên", example: "Nhân viên mẫu 25" },
-      { key: "org", label: "Bộ phận", example: b.config.org, options: units },
-      { key: "title", label: "Chức danh", example: "Kỹ thuật" },
-      { key: "joined", label: "Ngày vào làm", example: today, type: "date" },
-      {
-        key: "shift",
-        label: "Ca làm việc",
-        example: b.config.shift,
-        options: shifts,
-      },
-    ];
+    return intakeFields(b, today)
+      .slice(0, 6)
+      .map((f) => (f.key === "org" ? { ...f, label: "Bộ phận" } : f));
   if (app === "workflow")
     return [
       { key: "id", label: "Mã báo giá", example: "BG-025" },
@@ -120,6 +102,12 @@ export function match(list: Field[], headers: string[]) {
   );
 }
 export function checkRows(app: App, b: Book, list: Field[], rows: Values[]) {
+  if (app === "people")
+    return checkPeople(
+      b,
+      rows,
+      list.find((f) => f.key === "joined")?.example ?? "",
+    );
   const next = structuredClone(b);
   const issues: Values[] = [];
   for (const row of rows) {
@@ -157,20 +145,7 @@ export function checkRows(app: App, b: Book, list: Field[], rows: Values[]) {
       else if (s.length > 100 || /^[=+@-]/.test(s))
         errors[f.key] = "Tối đa 100 ký tự, không nhập công thức.";
     }
-    if (app === "people") {
-      if (next.staff.some((p) => p.id === v.id))
-        errors.id = "Đã có mã nhân viên này.";
-      if (!Object.keys(errors).length)
-        next.staff.unshift({
-          id: v.id,
-          name: v.name,
-          title: v.title,
-          org: v.org as keyof typeof units,
-          shift: v.shift as keyof typeof shifts,
-          joined: v.joined,
-          phase: 0,
-        });
-    } else if (app === "workflow") {
+    if (app === "workflow") {
       if (next.tasks.some((t) => t.id === v.id))
         errors.id = "Báo giá đã có nhiệm vụ.";
       if (v.tech === v.sales && v.sales)

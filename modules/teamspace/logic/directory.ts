@@ -1,8 +1,27 @@
+import {
+  validateContract,
+  readiness,
+  setStandard,
+  recordOriginal,
+} from "./readiness";
+import type { StandardAction } from "./standards";
+import { changePersonal, publicCards, type PersonalAction } from "./personal";
+import {
+  topicTitles,
+  type Operation,
+  enqueue,
+  attach,
+  configure,
+  operate,
+  validateRow,
+  recordChange,
+} from "./operations";
+import { checkExtra } from "./intake";
+import type { Topic } from "./people-data";
 import { type Book, type Person, seed, schema, dayAt, units } from "./model";
 import {
   type Directory,
   type Decision,
-  type Profile,
   type Contract,
   type Gear,
   type Course,
@@ -11,52 +30,24 @@ import {
   orderSchema,
   gearSchema,
   studySchema,
-  directorySchema,
   noticeTypes,
   intakeStages,
   exitStages,
 } from "./people-data";
-import { fields, checkRows, type Values } from "./inputs";
+import type { Values } from "./inputs";
+import {
+  emptyDirectory,
+  blank,
+  checkPeople,
+  validateDetails,
+  intakeDetails,
+} from "./intake";
+export { emptyDirectory, blank } from "./intake";
 
 export const shiftDay = (day: string, n: number) =>
   dayAt(Date.parse(day) + n * 86400000);
 export const distance = (day: string, to: string) =>
   Math.round((Date.parse(to) - Date.parse(day)) / 86400000);
-export function emptyDirectory(): Directory {
-  return {
-    profiles: {},
-    docs: ["CCCD", "Sơ yếu lý lịch", "Hồ sơ tiếp nhận"],
-    targets: {},
-    reminders: {},
-    handled: [],
-    events: [],
-  };
-}
-export function blank(p: Person): Profile {
-  return {
-    base: {
-      branch: "Đà Nẵng",
-      org: p.org,
-      department: units[p.org],
-      team: "Chưa phân tổ",
-      manager: "",
-      position: p.title,
-      title: p.title,
-    },
-    birthday: "",
-    benefits: "",
-    owner: "Nhân sự",
-    due: "",
-    files: [],
-    orders: [],
-    gear: [],
-    contracts: [],
-    courses: [],
-    stage: [0, 3, 6][p.phase],
-    exit: 0,
-    since: p.joined,
-  };
-}
 export function at(p: Person, d: Directory, date: string) {
   const info = d.profiles[p.id] ?? blank(p);
   const orders = info.orders.filter((x) => x.on <= date);
@@ -96,12 +87,34 @@ export function at(p: Person, d: Directory, date: string) {
   };
 }
 export type Row = ReturnType<typeof at>;
+export function listedCards(b: Book, day: string) {
+  const directory = b.directory ?? emptyDirectory();
+  return publicCards(
+    b.staff
+      .filter((p) => directory.profiles[p.id]?.personal?.about?.listed)
+      .map((p) => at(p, directory, day)),
+  );
+}
 export function scoped(b: Book, role: string, day: string) {
   const d = b.directory ?? emptyDirectory();
   return b.staff
     .filter((p) => role === "hr" || p.id === role)
     .map((p) => at(p, d, day))
-    .filter((r) => role === "hr" || r.active);
+    .filter((r) => role === "hr" || r.active)
+    .map((r) => {
+      if (role === "hr") return r;
+      const extra = Object.fromEntries(
+        Object.entries(r.info.extra ?? {}).filter(
+          ([key]) => d.fields?.[Number(key.slice(1))]?.self,
+        ),
+      );
+      const details = Object.fromEntries(
+        Object.entries(r.info.details ?? {}).filter(([key]) =>
+          intakeDetails.some((f) => f.key === key && f.group !== "Ứng tuyển"),
+        ),
+      );
+      return { ...r, info: { ...r.info, standard: undefined, extra, details } };
+    });
 }
 export function presentation(day: string) {
   const source = seed(day);
@@ -164,6 +177,7 @@ export function presentation(day: string) {
       shiftDay(day, i % 365)
         .slice(5)
         .replace("02-29", "02-28");
+    if (i < 14) f.stage = 5;
     if (i < 234)
       f.contracts.push({
         number: "HD-" + p.id,
@@ -195,6 +209,8 @@ export function dueNotices(
   d: Directory,
   today: string,
   linked?: Set<string>,
+  manager = true,
+  payroll?: Map<string, boolean>,
 ) {
   const out: {
     key: string;
@@ -206,6 +222,16 @@ export function dueNotices(
     done: boolean;
     tab: number;
   }[] = [];
+  const phones = new Map<string, number>();
+  for (const x of rows) {
+    const n = x.info.details?.phone;
+    if (n) phones.set(n, (phones.get(n) ?? 0) + 1);
+  }
+  const pending = new Set(
+    (d.packets ?? [])
+      .filter((x) => x.status === "Bị chặn" || x.status === "Chờ đối chiếu")
+      .map((x) => x.id),
+  );
   for (const p of rows) {
     function push(
       kind: (typeof noticeTypes)[number],
@@ -227,6 +253,51 @@ export function dueNotices(
         done: d.handled.includes(key),
         tab,
       });
+    }
+    if (manager) {
+      if (payroll && (p.active || p.left)) {
+        const status = payroll.get(p.info.standard?.payroll || p.id);
+        if ((p.active && status !== true) || (p.left && status === true))
+          push(
+            "Đấu nối",
+            status === undefined
+              ? "Chưa khớp mã Bảng lương"
+              : "Trạng thái Bảng lương khác hồ sơ",
+            9,
+          );
+      }
+      if (pending.has(p.id))
+        push("Đấu nối", "Cần kiểm tra biên nhận liên ứng dụng", 9);
+      if (p.left && !p.info.standard?.lockedAt)
+        push("Tài khoản", "Chưa có xác nhận khóa tài khoản", 9);
+      if (p.left && (!p.info.standard?.receipt || !p.info.standard?.returnedTo))
+        push("Nghỉ việc", "Chưa đủ biên nhận bàn giao", 9);
+      if (!p.left) {
+        const q = readiness(p, d, today);
+        if (q.missing.length)
+          push(
+            "Xác minh",
+            "Chờ đối chiếu " + q.missing.length + " giấy tờ",
+            4,
+            "",
+            q.missing.join("/"),
+          );
+        const phone = p.info.details?.phone;
+        if (!phone || !p.info.details?.emergencyPhone)
+          push("Liên hệ", "Thiếu số cá nhân hoặc số khẩn cấp", 0);
+        if (phone && (phones.get(phone) ?? 0) > 1)
+          push("Kiểm tra dữ liệu", "Trùng điện thoại, cần kiểm tra", 0);
+        if (
+          p.active &&
+          !p.info.standard?.account &&
+          p.info.details?.emailStatus !== "Không áp dụng"
+        )
+          push("Tài khoản", "Chưa đối chiếu VinaKIN ID", 9);
+        if ((p.info.stage === 6 || p.info.stage === 5) && q.blocks.length)
+          push("Kiểm tra dữ liệu", q.blocks[0], 9);
+        for (const g of p.debt)
+          if (g.expires) push("Bảo hộ", g.item, 3, g.expires);
+      }
     }
     if (!p.left) {
       if (p.contract?.end)
@@ -262,7 +333,11 @@ export function dueNotices(
           next,
         );
       }
-      if (linked && !linked.has(p.id) && p.active)
+      if (
+        linked &&
+        !linked.has(p.info.standard?.attendance || p.id) &&
+        p.active
+      )
         push("Đối chiếu mã", "Chưa xác minh với Chấm công", 0);
     }
     if (p.quit && p.info.exit < 4) {
@@ -283,6 +358,10 @@ export function dueNotices(
   );
 }
 export type Change =
+  | { kind: "readPhoto"; slot: string; index: number }
+  | StandardAction
+  | PersonalAction
+  | Operation
   | {
       kind: "edit";
       name: string;
@@ -291,11 +370,15 @@ export type Change =
       owner: string;
       due: string;
       files: string[];
+      details?: Values;
+      extra?: Values;
+      shift?: string;
+      branch?: string;
     }
   | { kind: "contract"; value: Contract }
   | { kind: "order"; value: Decision }
   | { kind: "gear"; value: Gear }
-  | { kind: "receive" | "return"; index: number }
+  | { kind: "receive" | "return"; index: number; condition?: string }
   | { kind: "course"; value: Course }
   | { kind: "stage"; from: number; exit: boolean; confirmed: boolean }
   | { kind: "notice"; key: string }
@@ -306,7 +389,7 @@ export type Change =
       reminders: Directory["reminders"];
       handover: boolean;
     }
-  | { kind: "import"; rows: Values[] }
+  | { kind: "import"; rows: Values[]; mode?: "update" | "create" | "both" }
   | { kind: "print" | "export"; count: number };
 
 function checkTree(b: Book, d: Directory, date: string) {
@@ -329,29 +412,205 @@ export function applyChange(
   c: Change,
   now: string,
   rev: number,
+): Book {
+  const b = structuredClone(source);
+  mutate(b, role, id, c, now, rev);
+  return schema.parse({ ...b, rev: rev + 1 });
+}
+function mutate(
+  source: Book,
+  role: string,
+  id: string,
+  c: Change,
+  now: string,
+  rev: number,
 ) {
-  if (role !== "hr") throw Error("Bạn không có quyền thực hiện.");
+  if (
+    role !== "hr" &&
+    (!(
+      [
+        "about",
+        "photos",
+        "choosePhoto",
+        "suggestContact",
+        "readPhoto",
+      ].includes(c.kind) ||
+      c.kind === "reply" ||
+      c.kind === "upload" ||
+      c.kind === "readFile"
+    ) ||
+      id !== role ||
+      !scoped(source, role, dayAt(Date.parse(now))).length)
+  )
+    throw Error("Bạn không có quyền thực hiện.");
   if (rev !== source.rev)
     throw Error("Hồ sơ đã thay đổi. Tải lại trước khi lưu.");
   const today = dayAt(Date.parse(now));
-  const b = structuredClone(source);
+  const b = source;
   const d = b.directory ?? emptyDirectory();
   b.directory = d;
   let action = "",
     details = "";
-  if (c.kind === "import") {
+  if (c.kind === "undoUpdate") {
+    const snap = d.undoUpdate;
+    if (!snap || snap.revision !== rev || rev !== c.revision)
+      throw Error("Lô đã thay đổi, không thể hoàn tác.");
+    for (const { id: code, ...values } of snap.rows)
+      Object.assign(d.profiles[code], values);
+    delete d.undoUpdate;
+    action = "Hoàn tác cập nhật Excel";
+    details = snap.rows.length + " dòng";
+  } else if (c.kind === "readPhoto") {
+    if (d.profiles[id]?.personal?.images[c.index]?.slot !== c.slot)
+      throw Error("Không có ảnh.");
+    action = "Xem phiên bản ảnh";
+  } else if (
+    c.kind === "photos" ||
+    c.kind === "choosePhoto" ||
+    c.kind === "about" ||
+    c.kind === "suggestContact" ||
+    c.kind === "reviewContact"
+  ) {
+    action = changePersonal(b, d, id, role, c, now, today);
+  } else if (c.kind === "field" || c.kind === "catalog") {
+    action = configure(b, d, today, c);
+  } else if (
+    c.kind === "stageBatch" ||
+    c.kind === "applyBatch" ||
+    c.kind === "cancelBatch"
+  ) {
+    const queue = (d.batches ??= []);
+    if (c.kind === "stageBatch") {
+      if (!c.rows.length || c.rows.length > 500) throw Error("Cần 1–500 dòng.");
+      const rows = c.rows.map((r) => validateRow(c.topic, r, today));
+      const existing = new Set(
+        queue
+          .filter((x) => x.topic === c.topic && x.status === "Nháp")
+          .flatMap((x) => x.rows.map((v) => JSON.stringify(v))),
+      );
+      if (rows.some((r) => existing.has(JSON.stringify(r))))
+        throw Error("Dòng đã có trong lô nháp.");
+      if (
+        c.topic === "standard" &&
+        new Set(rows.map((v) => v.id)).size !== rows.length
+      )
+        throw Error("Trùng mã nhân viên trong lô dữ liệu chuẩn.");
+      runBatch(b, c.topic, rows, now);
+      queue.unshift({
+        batch: rev + 1,
+        at: now,
+        topic: c.topic,
+        rows,
+        status: "Nháp",
+      });
+      action = "Lưu nháp Excel";
+      details = rows.length + " dòng";
+    } else {
+      const x = queue.find((x) => x.batch === c.batch && x.status === "Nháp");
+      if (!x) throw Error("Lô không còn chờ kiểm tra.");
+      if (c.kind === "applyBatch") {
+        const result = runBatch(b, x.topic, x.rows, now);
+        b.staff = result.staff;
+        d.profiles = result.directory!.profiles;
+        d.events = result.directory!.events;
+        d.packets = result.directory!.packets;
+        x.status = "Đã áp dụng";
+        action = "Áp dụng lô Excel";
+      } else {
+        x.status = "Đã hủy";
+        action = "Hủy lô nháp";
+      }
+      details = "Lô " + x.batch + " · " + x.rows.length + " dòng";
+    }
+  } else if (c.kind === "upload") {
+    if (!c.files.length || c.files.length > 500)
+      throw Error("Kiểm tra số tệp.");
+    for (const x of c.files) {
+      const p = b.staff.find((y) => y.id === x.id);
+      if (
+        !p ||
+        (role !== "hr" && role !== x.id) ||
+        (!d.docs.includes(x.item) &&
+          !Object.values(topicTitles).includes(x.item))
+      )
+        throw Error("Không thể nộp tệp.");
+      const r = at(p, d, today);
+      d.profiles[x.id] = r.info;
+      if (
+        role === "hr" &&
+        !r.info.requests?.some(
+          (t) => t.item === x.item && t.state !== "Đã xác minh",
+        )
+      )
+        (r.info.requests ??= []).push({
+          item: x.item,
+          state: "Chờ bổ sung",
+          due: "",
+          messages: [],
+          versions: [],
+        });
+      attach(r, x.item, x.file, now);
+      enqueue(d, x.id, "Workflow", "Có bản nộp chờ kiểm tra", now);
+    }
+    action = "Nộp tài liệu";
+    details = c.files.length + " tệp";
+  } else if (c.kind === "import") {
     if (!c.rows.length || c.rows.length > 500)
       throw Error("Chọn từ 1 đến 500 dòng.");
-    const result = checkRows(
-      "people",
-      b,
-      fields("people", b, today.slice(0, 7), today),
-      c.rows,
-    );
-    if (!result.ok) throw Error("Lô đã thay đổi hoặc có dòng không hợp lệ.");
+    const update = c.mode === "both" ? "both" : c.mode === "update";
+    const result = checkPeople(b, c.rows, today, update);
+    if (!result.ok)
+      throw Error(
+        Object.values(
+          result.issues.find((x) => Object.keys(x).length) ?? {},
+        )[0] || "Kiểm tra lại các dòng nhập.",
+      );
+    const ids = c.rows.map((v) => v.id.trim().toUpperCase());
+    const prior = ids.map((code) => {
+      const old = d.profiles[code];
+      return {
+        id: code,
+        details: old?.details,
+        birthday: old?.birthday ?? "",
+        extra: old?.extra,
+      };
+    });
+    const accountChanges = prior.filter((before) => {
+      const after = result.next.directory!.profiles[before.id].details;
+      return (
+        before.details?.workEmail !== after?.workEmail ||
+        (before.details?.emailStatus !== after?.emailStatus &&
+          after?.emailStatus === "Đã thu hồi")
+      );
+    });
+    for (const change of accountChanges)
+      enqueue(
+        d,
+        change.id,
+        "VinaKIN ID",
+        result.next.directory!.profiles[change.id].details?.emailStatus ===
+          "Đã thu hồi"
+          ? "Thu hồi email"
+          : "Đối chiếu email",
+        now,
+      );
+    d.undoUpdate =
+      update &&
+      !accountChanges.length &&
+      ids.every((code) => b.staff.some((x) => x.id === code))
+        ? { revision: rev + 1, rows: prior }
+        : undefined;
     b.staff = result.next.staff;
-    action = "Nhập hồ sơ";
-    details = c.rows.length + " hồ sơ mới";
+    d.profiles = result.next.directory!.profiles;
+    action =
+      update === "both"
+        ? "Nhập và cập nhật Excel"
+        : update
+          ? "Cập nhật từ Excel"
+          : "Nhập hồ sơ";
+    details =
+      c.rows.length +
+      (update === "both" ? " dòng" : update ? " hồ sơ cập nhật" : " hồ sơ mới");
   } else if (c.kind === "settings") {
     if (new Set(c.docs).size !== c.docs.length || !c.docs.length)
       throw Error("Cần ít nhất một giấy tờ và không trùng tên.");
@@ -369,29 +628,102 @@ export function applyChange(
     const r = at(p, d, today),
       f = r.info;
     d.profiles[id] = f;
-    if (c.kind === "notice") {
+    if (c.kind === "standard") {
+      details = setStandard(r, d, b.staff, c.values, today, now);
+      action = "Cập nhật dữ liệu chuẩn";
+    } else if (c.kind === "original") {
+      recordOriginal(r, d, c.item, c.note, now);
+      action = "Xác minh bản giấy";
+      details = c.item;
+    } else if (
+      c.kind === "request" ||
+      c.kind === "reply" ||
+      c.kind === "verify" ||
+      c.kind === "returnFile" ||
+      c.kind === "dispatch" ||
+      c.kind === "deliver" ||
+      c.kind === "paper" ||
+      c.kind === "readFile"
+    ) {
+      action = operate(d, r, role, c, now);
+    } else if (c.kind === "notice") {
       if (!c.key.startsWith(id + "|") || d.handled.includes(c.key))
         throw Error("Đã xử lý nhắc việc.");
       d.handled.push(c.key);
       action = "Đã xem và xử lý nhắc việc";
     } else if (c.kind === "edit") {
+      const before = JSON.stringify(f.details ?? {});
       if (!c.name.trim() || /^[=+@-]/.test(c.name.trim()) || c.birthday > today)
         throw Error("Kiểm tra tên và ngày sinh.");
+      const errors: Values = {};
+      if (c.birthday !== f.birthday || c.details) {
+        const detail = validateDetails(
+          b,
+          id,
+          p.joined,
+          c.birthday,
+          { ...f.details, ...c.details },
+          errors,
+        );
+        if (Object.keys(errors).length) throw Error(Object.values(errors)[0]);
+        if (
+          f.details?.workEmail &&
+          !detail.workEmail &&
+          detail.emailStatus !== "Đã thu hồi"
+        )
+          throw Error("Chọn Đã thu hồi khi gỡ email cơ quan.");
+        if (f.details?.workEmail !== detail.workEmail)
+          enqueue(
+            d,
+            id,
+            "VinaKIN ID",
+            detail.workEmail ? "Đối chiếu email" : "Thu hồi email",
+            now,
+          );
+        f.details = detail;
+      }
+      if (c.branch) {
+        const office = offices.find((o) => o === c.branch);
+        if (!office || f.base.branch !== "Chưa xác định" || f.orders.length)
+          throw Error("Kiểm tra lại chi nhánh.");
+        f.base.branch = office;
+      }
+      if (c.shift !== undefined && c.shift !== p.shift) {
+        if (p.shift || !["HC", "CA_CT", "CA_KHO"].includes(c.shift))
+          throw Error("Chỉ xếp ca cho hồ sơ đang chờ.");
+        p.shift = c.shift as Person["shift"];
+      }
       const changes = [
+        before !== JSON.stringify(f.details ?? {})
+          ? "Liên hệ và ứng tuyển"
+          : "",
+        c.branch ? "Chi nhánh" : "",
+        c.shift && c.shift !== r.shift ? "Ca làm việc" : "",
         p.name !== c.name ? "Họ tên" : "",
         f.birthday !== c.birthday ? "Ngày sinh" : "",
         f.files.join() !== c.files.join() ? "Giấy tờ" : "",
         f.benefits !== c.benefits ? "Phúc lợi" : "",
-        "Người phụ trách và hạn",
+        c.owner !== f.owner || c.due !== f.due ? "Người phụ trách và hạn" : "",
       ].filter(Boolean);
       p.name = c.name.trim();
       f.birthday = c.birthday;
       f.benefits = c.benefits;
+      if (c.extra) f.extra = checkExtra(b, today, c.extra);
+      if (
+        c.files.some(
+          (item) =>
+            !f.files.includes(item) &&
+            f.requests?.some(
+              (x) => x.item === item && x.state !== "Đã xác minh",
+            ),
+        )
+      )
+        throw Error("Xác minh bản nộp tại yêu cầu đang mở trước.");
       f.files = c.files;
       f.owner = c.owner;
       f.due = c.due;
       action = "Sửa hồ sơ";
-      details = changes.join(" · ");
+      details = changes.join(" · ") || "Không đổi thông tin";
     } else if (c.kind === "contract") {
       const x = contractSchema.parse(c.value);
       if (
@@ -403,13 +735,18 @@ export function applyChange(
         (x.kind === "Không xác định thời hạn" && x.end)
       )
         throw Error("Kiểm tra thời hạn và ngày vào làm.");
-      if (f.contracts.some((y) => y.number === x.number))
+      if (
+        f.contracts.some(
+          (y) => y.number.toUpperCase() === x.number.toUpperCase(),
+        )
+      )
         throw Error("Số hợp đồng đã tồn tại.");
       if (
         x.on < (f.contracts.at(-1)?.on ?? "") ||
         (["Phụ lục", "Gia hạn"].includes(x.kind) && !f.contracts.length)
       )
         throw Error("Cần hợp đồng gốc và đúng thứ tự ngày hiệu lực.");
+      validateContract(f.contracts, x, today);
       f.contracts.push(x);
       action = "Ghi nhận " + x.kind;
       details = x.number + " · " + x.on;
@@ -433,6 +770,15 @@ export function applyChange(
         throw Error("Người quản lý không còn hoạt động.");
       const prev = at(p, d, x.on);
       f.orders.push(x);
+      for (const target of [
+        "Workflow",
+        "CRM Kinh doanh",
+        "Chấm công & Đơn từ",
+        "VinaKIN ID",
+        "Bảng lương",
+        "Kho",
+      ] as const)
+        enqueue(d, id, target, x.kind + " · " + x.on, now);
       if (x.kind === "Nghỉ việc") {
         f.since = today;
         f.due = x.on;
@@ -469,7 +815,22 @@ export function applyChange(
         (x.received && x.received < x.date)
       )
         throw Error("Kiểm tra ngày cấp và nhận.");
+      if (x.expires && x.expires < x.date)
+        throw Error("Hạn bảo hộ trước ngày cấp.");
+      if (
+        x.serial &&
+        (x.qty !== 1 ||
+          Object.values(d.profiles).some((a) =>
+            a.gear.some(
+              (g) =>
+                !g.returned &&
+                g.serial?.toUpperCase() === x.serial?.toUpperCase(),
+            ),
+          ))
+      )
+        throw Error("Mỗi số sê-ri chỉ cấp cho một thiết bị chưa trả.");
       f.gear.push(x);
+      enqueue(d, id, "Kho", "Kiểm tra bàn giao", now);
       action = "Cấp phát";
       details = x.item + " × " + x.qty;
     } else if (c.kind === "receive" || c.kind === "return") {
@@ -481,7 +842,11 @@ export function applyChange(
       )
         throw Error("Trạng thái cấp phát không phù hợp.");
       if (c.kind === "receive") x.received = today;
-      else x.returned = today;
+      else {
+        x.returned = today;
+        x.condition = c.condition?.trim() || undefined;
+        enqueue(d, id, "Kho", "Đã thu hồi tài sản", now);
+      }
       action = c.kind === "receive" ? "Đã nhận" : "Thu hồi";
       details = x.item + " × " + x.qty;
     } else if (c.kind === "course") {
@@ -503,22 +868,103 @@ export function applyChange(
         if (step >= 2 && r.debt.length)
           throw Error("Cần thu hồi hết tài sản và đồng phục.");
         if (step === 3 && !r.left) throw Error("Chưa tới ngày nghỉ việc.");
+        if (
+          step === 3 &&
+          (!f.standard?.receipt ||
+            !f.standard.returnedTo ||
+            !f.standard.lockedAt)
+        )
+          throw Error(
+            "Cần biên nhận bàn giao và xác nhận khóa tài khoản tại Dữ liệu & vòng đời.",
+          );
         f.exit++;
         action = exitStages[f.exit];
       } else {
+        if (step >= 2 && !p.shift)
+          throw Error("Cần xếp ca trong Sửa hồ sơ trước khi nhận việc.");
         if (step >= 1 && r.missing.length)
           throw Error("Còn thiếu giấy tờ. Mở Sửa hồ sơ để bổ sung.");
         if (step >= 2 && (!r.contract || (r.due !== undefined && r.due < 0)))
           throw Error("Cần hợp đồng có hiệu lực.");
+        if (step === 5) {
+          const blockers = readiness(r, d, today).blocks;
+          if (blockers.length) throw Error(blockers[0]);
+          f.officialOn = today;
+        }
         f.stage++;
         if (f.stage === 3 && !b.config.requireHandover) f.stage++;
         p.phase = f.stage >= 4 ? 2 : f.stage >= 3 ? 1 : 0;
+        if (f.stage === 4 || f.stage === 6) {
+          for (const target of [
+            "Workflow",
+            "Chấm công & Đơn từ",
+            "Bảng lương",
+            "VinaKIN ID",
+          ] as const)
+            enqueue(d, id, target, intakeStages[f.stage], now);
+        }
         action = intakeStages[f.stage];
       }
       f.since = today;
     }
   }
-  d.events.unshift({ id, at: now, actor: "Nhân sự", action, details });
-  directorySchema.parse(d);
-  return schema.parse({ ...b, rev: rev + 1 });
+  if (!action) throw Error("Thao tác không được hỗ trợ.");
+  if (d.undoUpdate && d.undoUpdate.revision <= rev) delete d.undoUpdate;
+  d.events.unshift({
+    id,
+    at: now,
+    actor: role === "hr" ? "Nhân sự" : "Nhân viên",
+    action,
+    details,
+  });
+  return b;
+}
+
+export function runBatch(
+  source: Book,
+  topic: Topic,
+  rows: Values[],
+  now: string,
+) {
+  const current = structuredClone(source);
+  const today = dayAt(Date.parse(now));
+  for (const raw of rows) {
+    const v = validateRow(topic, raw, today);
+    const p = current.staff.find((x) => x.id === v.id);
+    if (!p) throw Error("Không tìm thấy mã nhân viên.");
+    const r = at(p, current.directory ?? emptyDirectory(), v.on || today);
+    mutate(current, "hr", p.id, recordChange(topic, v, r), now, current.rev);
+  }
+  return current;
+}
+
+export function previewBatch(
+  source: Book,
+  topic: Topic,
+  rows: Values[],
+  today: string,
+) {
+  const now = today + "T05:00:00Z";
+  const current = structuredClone(source);
+  return rows.map((raw) => {
+    try {
+      const v = validateRow(topic, raw, today);
+      const person = current.staff.find((p) => p.id === v.id);
+      if (!person) throw Error("Không tìm thấy mã nhân viên.");
+      const r = at(
+        person,
+        current.directory ?? emptyDirectory(),
+        v.on || today,
+      );
+      mutate(current, "hr", v.id, recordChange(topic, v, r), now, current.rev);
+      return {} as Values;
+    } catch (e) {
+      return {
+        row:
+          e instanceof Error && e.name === "Error"
+            ? e.message
+            : "Kiểm tra định dạng, ngày và loại nghiệp vụ.",
+      } as Values;
+    }
+  });
 }

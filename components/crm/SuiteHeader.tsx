@@ -36,7 +36,7 @@ export function HeaderPanel({
 }: {
   title: string;
   children: ReactNode;
-  account?: string;
+  account?: ReactNode;
   count?: number;
 }) {
   const id = useId();

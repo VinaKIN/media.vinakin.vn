@@ -1,6 +1,17 @@
 "use client";
+import { Personal } from "./Personal";
+import { Directory } from "./ContactCard";
+import {
+  PersonImage,
+  refreshPerson,
+  usePinned,
+  pinPerson,
+} from "../../../shared/ui/PersonImage";
+import { photoOf } from "../logic/personal";
 import { useEffect, useState, useRef, useSyncExternalStore } from "react";
 import {
+  ContactRound,
+  BookUser,
   Bell,
   LayoutDashboard,
   Users,
@@ -8,7 +19,8 @@ import {
   FileText,
   ArrowLeftRight,
   Shirt,
-  Upload,
+  MessagesSquare,
+  Cable,
   UserPlus,
   LogOut,
   Settings,
@@ -29,6 +41,7 @@ import {
 } from "../../../components/crm/SuiteHeader";
 import { LauncherMenu } from "../../../components/crm/Launcher";
 import { useTheme } from "../../../components/crm/Appearance";
+import { payrollLinks } from "../../payroll/public";
 import { linkedPeople } from "../../hr/public";
 import { dayAt, schema, seed, type Book } from "../logic/model";
 import {
@@ -39,24 +52,32 @@ import {
   scoped,
   type Change,
 } from "../logic/directory";
-import { Drawer, Add } from "../Forms";
+import { Drawer } from "../Forms";
+import { NewEmployee } from "./IntakeFields";
 import { Audit, Context, Empty, initials, type Edit, type Patch } from "./Desk";
 import { DirectoryList, Board, Structure } from "./DirectoryList";
 import { Overview, Alerts } from "./Overview";
 import { Profile, RecordForm, SettingsForm } from "./Profile";
+import { Messages, Connections, Pending } from "./Operations";
+import { FieldManager } from "./Catalog";
+import { ExcelAction } from "./Documents";
 import { ImportPeople } from "./ImportPeople";
 const pages = [
   ["dashboard", "Dashboard", LayoutDashboard, "Tổng quan"],
   ["alerts", "Cảnh báo", Bell, ""],
+  ["personal", "Hồ sơ cá nhân", ContactRound, "Cá nhân"],
+  ["directory", "Danh bạ nội bộ", BookUser, ""],
   ["list", "Danh sách nhân sự", Users, "Quản lý nhân sự"],
   ["org", "Cơ cấu tổ chức", Network, ""],
   ["contracts", "Hợp đồng lao động", FileText, ""],
   ["changes", "Biến động nhân sự", ArrowLeftRight, ""],
   ["equipment", "Đồng phục & Bảo hộ", Shirt, ""],
-  ["import", "Nhập khẩu dữ liệu", Upload, ""],
+
   ["board", "Tiếp nhận", UserPlus, "Quy trình"],
   ["exit", "Nghỉ việc", LogOut, ""],
-  ["settings", "Thiết lập", Settings, "Hệ thống"],
+  ["messages", "Trao đổi hồ sơ", MessagesSquare, ""],
+  ["sync", "Đấu nối", Cable, "Hệ thống"],
+  ["settings", "Thiết lập", Settings, ""],
   ["history", "Nhật ký", History, ""],
 ] as const;
 function listen(callback: () => void) {
@@ -96,11 +117,11 @@ function Workspace({
     [issue, fail] = useState(""),
     [error, warn] = useState(""),
     [note, message] = useState(""),
+    [payroll, pay] = useState<Map<string, boolean>>(),
     [linked, links] = useState(new Set<string>()),
     [fold, collapse] = useState(false),
     [mobile, menu] = useState(false),
     [editing, change] = useState<Edit>(),
-    [dirty, mark] = useState(false),
     [help, tips] = useState(false),
     [stale, flag] = useState(false);
   const key = demo ? "vk.people.presentation.1" : "vk.teamspace.preview.1";
@@ -114,16 +135,21 @@ function Workspace({
         : params.get("tab") || "dashboard";
   const role = params.get("role") || "hr";
   const editor = role === "hr";
-  const page = pages.find((x) => x[0] === tab) ?? pages[0];
+  const importing = tab === "import" || params.has("excel");
+  const page =
+    pages.find((x) => x[0] === (tab === "import" ? "list" : tab)) ?? pages[0];
   const link = (s: string) => (portable ? s + ".html" : "/" + s);
   const canView =
     editor ||
     [
       "dashboard",
+      "personal",
+      "directory",
       "list",
       "contracts",
       "changes",
       "equipment",
+      "messages",
       "history",
       "alerts",
     ].includes(page[0]);
@@ -144,7 +170,7 @@ function Workspace({
     window.dispatchEvent(new Event("people-view"));
     menu(false);
     warn("");
-    mark(false);
+
     change(undefined);
   }
   const navigate = (tab: string) => go({ tab });
@@ -203,6 +229,11 @@ function Workspace({
       } catch {
         links(new Set());
       }
+      try {
+        pay(!demo && editor ? payrollLinks() : undefined);
+      } catch {
+        pay(undefined);
+      }
     }
     load();
     check();
@@ -210,7 +241,7 @@ function Workspace({
       if (e.key === key) {
         if (
           document.querySelector(
-            "dialog[open],.pp-importing,.pp-settings:focus-within",
+            "dialog[open],.pp-importing,.pp-settings:focus-within,.pc-personal",
           )
         )
           flag(true);
@@ -226,13 +257,35 @@ function Workspace({
       window.removeEventListener("focus", check);
       clearInterval(timer);
     };
-  }, [key, demo]);
+  }, [key, demo, editor]);
   useEffect(() => {
     if (note) {
       const t = setTimeout(() => message(""), 3800);
       return () => clearTimeout(t);
     }
   }, [note]);
+  const pinned = usePinned();
+  useEffect(() => {
+    if (!book || demo || stale) return;
+    try {
+      const all = scoped(book, "hr", today);
+      if (pinned && !all.some((p) => p.id === pinned && p.active))
+        pinPerson("");
+      for (const p of all)
+        refreshPerson(
+          p.id,
+          photoOf(p, "avatar")?.file.key ?? "",
+          p.active,
+          !!p.info.personal?.about?.listed,
+        );
+    } catch {
+      const warning = setTimeout(
+        () => message("Chưa thể đồng bộ ảnh nội bộ trong trình duyệt này."),
+        0,
+      );
+      return () => clearTimeout(warning);
+    }
+  }, [book, demo, today, pinned, stale]);
   if (!book || issue)
     return (
       <div role="status" className="ts-blocked">
@@ -247,7 +300,12 @@ function Workspace({
     d,
     today,
     editor && !demo ? linked : undefined,
+    editor,
+    editor && !demo ? payroll : undefined,
   );
+  const outstanding = rows
+    .flatMap((x) => x.info.requests ?? [])
+    .filter((x) => x.state !== "Đã xác minh").length;
   const count = alerts.filter((a) => !a.done).length;
   const profile = rows.find((p) => p.id === view);
   const open = (id: string, index = 0) =>
@@ -269,9 +327,11 @@ function Workspace({
       const next = applyChange(b, role, id, c, new Date().toISOString(), rev);
       localStorage.setItem(key, JSON.stringify(next));
       setBook(next);
-      change(undefined);
-      mark(false);
-      if (c.kind === "import") navigate("list");
+      if (c.kind !== "catalog") change(undefined);
+      if (c.kind === "import") {
+        if (params.has("excel")) go({ excel: "" });
+        else navigate("list");
+      }
       message("Đã lưu · " + next.directory?.events[0]?.action);
       return true;
     };
@@ -304,6 +364,13 @@ function Workspace({
     );
   const badges: Record<string, number> = {
     alerts: count,
+    personal: editor
+      ? rows.filter((p) =>
+          p.info.personal?.changes.some((c) => c.status === "Chờ duyệt"),
+        ).length
+      : 0,
+    messages: outstanding,
+    sync: d.packets?.filter((x) => x.status !== "Đã nhận").length ?? 0,
     contracts: rows.filter(
       (r) => !r.left && r.due !== undefined && r.due >= 0 && r.due <= 30,
     ).length,
@@ -322,6 +389,7 @@ function Workspace({
         editor,
         demo,
         linked,
+        payroll: editor && !demo ? payroll : undefined,
         alerts,
         go,
         open,
@@ -340,7 +408,12 @@ function Workspace({
           (mobile ? " pp-mobile" : "")
         }
       >
-        <LauncherMenu suite="people" portable={portable} light={light} />
+        <LauncherMenu
+          suite="people"
+          portable={portable}
+          light={light}
+          showPinned={!demo}
+        />
         <header className="ts-head vn-head">
           <SuiteBrand href={link("people")}>
             <span>Thông tin nhân sự</span>
@@ -356,9 +429,12 @@ function Workspace({
                 : undefined
             }
             bell={
-              <HeaderPanel title="Thông báo" count={count}>
+              <HeaderPanel title="Thông báo" count={count + outstanding}>
                 <button onClick={() => navigate("alerts")}>
                   {count} cảnh báo cần xử lý
+                </button>
+                <button onClick={() => navigate("messages")}>
+                  {outstanding} yêu cầu hồ sơ đang mở
                 </button>
               </HeaderPanel>
             }
@@ -379,8 +455,26 @@ function Workspace({
             account={
               <HeaderPanel
                 title="Tài khoản"
-                account={editor ? "NS" : initials(rows[0].name)}
+                account={
+                  editor ? (
+                    "NS"
+                  ) : (
+                    <PersonImage token={photoOf(rows[0], "avatar")?.file.key}>
+                      {initials(rows[0].name)}
+                    </PersonImage>
+                  )
+                }
               >
+                <button
+                  onClick={(e) => {
+                    e.currentTarget
+                      .closest<HTMLElement>("[popover]")
+                      ?.hidePopover();
+                    navigate("personal");
+                  }}
+                >
+                  Hồ sơ cá nhân
+                </button>
                 <label>
                   Vai trò
                   <select
@@ -415,7 +509,7 @@ function Workspace({
               .filter(
                 ([id]) =>
                   editor ||
-                  !["org", "import", "board", "exit", "settings"].includes(id),
+                  !["org", "sync", "board", "exit", "settings"].includes(id),
               )
               .map(([id, name, Icon, group]) => (
                 <div key={id}>
@@ -478,7 +572,17 @@ function Workspace({
                   {demo ? "Về dữ liệu ban đầu" : "Trình bày"}
                 </button>
               )}
-              {editor && page[0] !== "import" && (
+              {!importing &&
+                [
+                  "list",
+                  "org",
+                  "contracts",
+                  "changes",
+                  "equipment",
+                  "board",
+                  "exit",
+                ].includes(page[0]) && <ExcelAction topic={page[0]} />}
+              {editor && !importing && (
                 <button className="ts-btn ts-main" onClick={() => open("new")}>
                   <Plus size={17} />
                   Thêm nhân viên
@@ -498,23 +602,37 @@ function Workspace({
               <button onClick={() => location.reload()}>Tải lại</button>
             </div>
           )}
-          {error && !editing && !view && (
+          {error && !editing && (!view || importing) && (
             <div role="alert" className="ts-error">
               {error}
             </div>
           )}
-          {!canView ? (
+          {!canView || (importing && !editor) ? (
             <Empty>Không có quyền truy cập mục này.</Empty>
+          ) : importing ? (
+            <ImportPeople key={params.get("excel") ?? "list"} />
+          ) : page[0] === "personal" ? (
+            <Personal />
+          ) : page[0] === "directory" ? (
+            <Directory />
           ) : page[0] === "dashboard" ? (
-            <Overview />
+            <>
+              <Pending />
+              <Overview />
+            </>
           ) : page[0] === "alerts" ? (
             <Alerts />
           ) : page[0] === "org" ? (
             <Structure />
-          ) : page[0] === "import" ? (
-            <ImportPeople />
+          ) : page[0] === "messages" ? (
+            <Messages />
+          ) : page[0] === "sync" ? (
+            <Connections />
           ) : page[0] === "settings" ? (
-            <SettingsForm />
+            <>
+              <FieldManager />
+              <SettingsForm />
+            </>
           ) : page[0] === "history" ? (
             <Audit />
           ) : page[0] === "board" || page[0] === "exit" ? (
@@ -533,6 +651,16 @@ function Workspace({
         {note && (
           <div className="pp-toast" role="status">
             {note}
+            {editor && d.undoUpdate?.revision === book.rev && (
+              <button
+                onClick={() => {
+                  message("");
+                  navigate("history");
+                }}
+              >
+                Xem hoàn tác
+              </button>
+            )}
             <button aria-label="Đóng thông báo" onClick={() => message("")}>
               <X size={16} />
             </button>
@@ -553,7 +681,9 @@ function Workspace({
             </div>
           </Drawer>
         )}
-        {profile && <Profile key={view} p={profile} close={close} />}
+        {profile && !importing && (
+          <Profile key={view} p={profile} close={close} />
+        )}
         {editing && editor && (
           <RecordForm
             key={editing.action}
@@ -564,37 +694,8 @@ function Workspace({
             }}
           />
         )}
-        {view === "new" && editor && (
-          <Drawer
-            title="Thêm nhân viên"
-            dirty={dirty}
-            close={close}
-            error={error}
-          >
-            <Add
-              app="people"
-              b={b}
-              period={today.slice(0, 7)}
-              today={today}
-              dirty={() => mark(true)}
-              save={(next) => {
-                const p = next.staff[0];
-                void save("", {
-                  kind: "import",
-                  rows: [
-                    {
-                      id: p.id,
-                      name: p.name,
-                      title: p.title,
-                      joined: p.joined,
-                      org: p.org,
-                      shift: p.shift,
-                    },
-                  ],
-                });
-              }}
-            />
-          </Drawer>
+        {view === "new" && !importing && editor && (
+          <NewEmployee close={close} />
         )}
         {view && !profile && !["settings", "import", "new"].includes(view) && (
           <Drawer title="Hồ sơ" close={close} error="" dirty={false}>

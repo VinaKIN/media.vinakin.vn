@@ -1,14 +1,19 @@
+import { Proof, Readiness } from "./Readiness";
+import { readiness } from "../logic/readiness";
+import { ProfileActions, Requests } from "./Operations";
+import { IntakeFields, formDetails } from "./IntakeFields";
+import { validateDetails } from "../logic/intake";
 import { useState } from "react";
 import {
-  ArrowLeft,
-  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Printer,
-  Pencil,
+  Minimize2,
   Maximize2,
-  FileText,
   Plus,
 } from "lucide-react";
 import { Drawer } from "../Forms";
+import { ProfileHero, ProfileTabs, ProfileOverview } from "./ProfileOverview";
 import { scores, units, shifts } from "../logic/model";
 import { type Row, type Change } from "../logic/directory";
 import {
@@ -30,9 +35,7 @@ import {
   Popup,
   read,
   Empty,
-  Status,
   panels,
-  initials,
   dt,
   type Edit,
 } from "./Desk";
@@ -49,22 +52,33 @@ export function Profile({ p, close }: { p: Row; close: () => void }) {
     d,
     book,
     role,
-    demo,
-    linked,
     today,
+    error: deskError,
   } = useDesk();
   const [wide, expand] = useState(false);
   const requested = Number(params.get("panel"));
-  const tab = Number.isInteger(requested) && panels[requested] ? requested : 0;
+  const tab =
+    Number.isInteger(requested) &&
+    panels[requested] &&
+    (editor || requested !== 9)
+      ? requested
+      : 0;
   const f = p.info,
     idx = rows.findIndex((x) => x.id === p.id);
   const jobs = book.tasks.filter((x) => x.tech === p.id || x.sales === p.id);
+  const pending = jobs.filter((j) => j.stage < 3 && j.cancel !== 3);
+  const late = pending.filter((j) => !j.cancel && j.due < today);
+  const filters = { "Tất cả": jobs, "Đang mở": pending, "Quá hạn": late };
+  const [work, filterWork] = useState<keyof typeof filters>("Tất cả");
   const gear = f.gear
     .map((g, index) => ({ ...g, index }))
     .filter((g) => (tab === 5 ? g.kind === "Tài sản" : g.kind !== "Tài sản"));
-  const move = (index: number) => go({ panel: String(index) });
-  const stage = p.quit ? f.exit : f.stage,
-    steps = p.quit ? exitStages : intakeStages;
+  const move = (index: number) => {
+    filterWork(
+      index === 7 && tab === 0 && pending.length ? "Đang mở" : "Tất cả",
+    );
+    go({ panel: String(index) });
+  };
   const command = (action: Edit["action"], title: string, kind?: string) =>
     editor && (
       <button
@@ -76,170 +90,51 @@ export function Profile({ p, close }: { p: Row; close: () => void }) {
       </button>
     );
   return (
-    <Drawer title="Chi tiết hồ sơ" dirty={false} close={close} error="">
-      <section className={"pp-profile" + (wide ? " pp-wide" : "")}>
-        <div className="pp-banner">
-          <div className="pp-bar">
-            <span className="pp-photo">{initials(p.name)}</span>
-            <div className="pp-grow">
-              <h2>{p.name}</h2>
-              {p.id} · {p.title}
-              <p>
-                {p.department} · {p.branch}
-              </p>
-              <Status p={p} />
-            </div>
-            <div className="pp-bar">
-              <button
-                disabled={!idx}
-                aria-label="Hồ sơ trước"
-                onClick={() => open(rows[idx - 1].id, tab)}
-              >
-                <ArrowLeft size={17} />
-              </button>
-              <button
-                disabled={idx === rows.length - 1}
-                aria-label="Hồ sơ sau"
-                onClick={() => open(rows[idx + 1].id, tab)}
-              >
-                <ArrowRight size={17} />
-              </button>
-              <button aria-label="Toàn màn hình" onClick={() => expand(!wide)}>
-                <Maximize2 size={17} />
-              </button>
-            </div>
-          </div>
-          <div className="pp-bar">
-            {editor && (
-              <button onClick={() => edit({ id: p.id, action: "edit" })}>
-                <Pencil size={15} />
-                Sửa hồ sơ
-              </button>
-            )}
-            <button onClick={() => move(1)}>
-              <FileText size={15} />
-              Hợp đồng
-            </button>
-            {editor && !p.quit && (
-              <button onClick={() => edit({ id: p.id, action: "order" })}>
-                Ghi nhận quyết định
-              </button>
-            )}
-          </div>
-        </div>
-        <div className="pp-tabs">
-          {panels.slice(0, 3).map((label, i) => (
-            <button
-              key={label}
-              aria-pressed={tab === i}
-              onClick={() => move(i)}
-            >
-              {label}
-            </button>
-          ))}
-          <select
-            aria-label="Thêm tab hồ sơ"
-            value={tab >= 3 ? tab : ""}
-            onChange={(e) => move(Number(e.target.value))}
+    <Drawer
+      title="Chi tiết hồ sơ"
+      dirty={false}
+      close={close}
+      error={deskError}
+      headerActions={
+        <div className="pf-controls">
+          <button
+            disabled={idx <= 0}
+            aria-label="Hồ sơ trước"
+            title="Hồ sơ trước"
+            onClick={() => open(rows[idx - 1].id, tab)}
           >
-            <option value="" disabled>
-              Thêm
-            </option>
-            {panels.slice(3).map((t, i) => (
-              <option key={t} value={i + 3}>
-                {t}
-              </option>
-            ))}
-          </select>
+            <ChevronLeft size={18} />
+          </button>
+          <button
+            disabled={idx < 0 || idx >= rows.length - 1}
+            aria-label="Hồ sơ sau"
+            title="Hồ sơ sau"
+            onClick={() => open(rows[idx + 1].id, tab)}
+          >
+            <ChevronRight size={18} />
+          </button>
+          <button
+            aria-label={wide ? "Thu nhỏ" : "Toàn màn hình"}
+            title={wide ? "Thu nhỏ" : "Toàn màn hình"}
+            onClick={() => expand(!wide)}
+          >
+            {wide ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+          </button>
         </div>
-        <div className="pp-content">
+      }
+    >
+      <section className={"pp-profile" + (wide ? " pp-wide" : "")}>
+        <ProfileHero p={p} move={move} />
+        <ProfileTabs tab={tab} move={move} />
+        <div className="pp-content" key={tab}>
+          <ProfileActions p={p} tab={tab} />
           {tab === 0 && (
-            <>
-              <div className="pp-box">
-                <h3>Thông tin công tác</h3>
-                <div className="pp-fields">
-                  {[
-                    ["Mã nhân viên", p.id],
-                    ["Ngày vào làm", dt(p.joined)],
-                    ["Khối", units[p.org]],
-                    ["Bộ phận", p.team],
-                    ["Vị trí", p.position],
-                    ["Ca", shifts[p.shift]],
-                    [
-                      "Quản lý",
-                      rows.find((r) => r.id === p.manager)?.name || "—",
-                    ],
-                    ["Ngày sinh", dt(f.birthday)],
-                  ].map(([k, v]) => (
-                    <div key={k}>
-                      <small>{k}</small>
-                      <b>{v}</b>
-                    </div>
-                  ))}
-                </div>
-                {!demo && (
-                  <div className="pp-bar">
-                    {editor && linked.has(p.id) ? (
-                      <a
-                        className="ts-btn"
-                        href={link("hr") + "#people?linked=1"}
-                        onClick={() =>
-                          sessionStorage.setItem("vk.people.open", p.id)
-                        }
-                      >
-                        Mở hồ sơ chấm công
-                      </a>
-                    ) : (
-                      <a
-                        className="pp-link"
-                        href={link("hr") + (editor ? "#people" : "")}
-                      >
-                        {editor
-                          ? "Đối chiếu mã chấm công"
-                          : "Mở Chấm công & Đơn từ"}
-                      </a>
-                    )}
-                  </div>
-                )}
-              </div>
-              <div className="pp-box">
-                <div className="pp-bar">
-                  <h3 className="pp-grow">Hồ sơ hoàn thiện · {p.percent}%</h3>
-                  <button className="pp-link" onClick={() => move(4)}>
-                    Xem giấy tờ
-                  </button>
-                </div>
-                <progress value={p.percent} max={100} />
-                <p>
-                  {p.missing.length
-                    ? "Còn thiếu " + p.missing.join(", ")
-                    : "Đã đủ giấy tờ"}
-                </p>
-              </div>
-              <div className="pp-box">
-                <h3>
-                  {p.quit ? "Nghỉ việc" : "Tiếp nhận"} · {steps[stage]}
-                </h3>
-                <p>
-                  {f.owner} · Hạn {dt(f.due)}
-                </p>
-                {(p.quit ? exitChecks : checks).map((x, i) => (
-                  <small key={x}>
-                    {stage > i ? "✓" : "○"} {x}
-                  </small>
-                ))}
-                {editor && stage < steps.length - 1 && (
-                  <button
-                    className="ts-btn"
-                    onClick={() =>
-                      edit({ id: p.id, action: p.quit ? "quit" : "stage" })
-                    }
-                  >
-                    Chuyển bước
-                  </button>
-                )}
-              </div>
-            </>
+            <ProfileOverview
+              p={p}
+              move={move}
+              pending={pending.length}
+              late={late.length}
+            />
           )}
           {tab === 1 && <Documents key={p.info.contracts.length} p={p} />}
           {tab === 2 && (
@@ -287,7 +182,8 @@ export function Profile({ p, close }: { p: Row; close: () => void }) {
                     </b>
                     <small>
                       {g.kind} · Cấp {dt(g.date)} · Nhận {dt(g.received)} · Trả{" "}
-                      {dt(g.returned)}
+                      {dt(g.returned)} {g.serial} {g.size}{" "}
+                      {g.expires && " · Hạn " + dt(g.expires)} {g.condition}
                     </small>
                   </div>
                   {editor && !g.returned && (
@@ -315,16 +211,23 @@ export function Profile({ p, close }: { p: Row; close: () => void }) {
               {d.docs.map((x) => (
                 <div className="pp-line" key={x}>
                   {x}
+                  <Proof p={p} item={x} />
                   <span
                     className={
                       "pp-badge " + (f.files.includes(x) ? "good" : "warn")
                     }
                   >
-                    {f.files.includes(x) ? "Đã nộp" : "Chờ bổ sung"}
+                    {f.files.includes(x) ? "Đã khai" : "Chờ bổ sung"}
                   </span>
                 </div>
               ))}
+              {f.references?.map((r, i) => (
+                <p key={i}>
+                  {r.item} · {r.note} · Đã khai từ Excel
+                </p>
+              ))}
               <p>Phúc lợi · {f.benefits || "Chưa cập nhật"}</p>
+              <Requests p={p} />
               {command("edit", "Cập nhật hồ sơ")}
             </section>
           )}
@@ -339,7 +242,8 @@ export function Profile({ p, close }: { p: Row; close: () => void }) {
                   </b>
                   <progress max={100} value={c.percent} />
                   <small>
-                    Ngày cấp {dt(c.issued)} · Đến {dt(c.end)}
+                    {c.certificate} {c.issuer} · Ngày cấp {dt(c.issued)} · Đến{" "}
+                    {dt(c.end)}
                   </small>
                 </article>
               ))}
@@ -349,11 +253,39 @@ export function Profile({ p, close }: { p: Row; close: () => void }) {
           {tab === 7 && (
             <section className="pp-box">
               <h3>{scores(book, p.id, today.slice(0, 7))} điểm trong tháng</h3>
-              {jobs.map((j) => (
+              <div
+                className="pp-bar pf-filters"
+                role="group"
+                aria-label="Lọc công việc"
+              >
+                {(["Tất cả", "Đang mở", "Quá hạn"] as const).map((label) => (
+                  <button
+                    key={label}
+                    className="pp-chip"
+                    aria-pressed={label === work}
+                    onClick={() => filterWork(label)}
+                  >
+                    {label} · {filters[label].length}
+                  </button>
+                ))}
+              </div>
+              {filters[work].map((j) => (
                 <div className="pp-line" key={j.id}>
                   <span>
                     {j.name}
-                    <progress value={j.stage} max={3} />
+                    <small>
+                      {j.cancel === 3
+                        ? "Đã hủy"
+                        : j.stage === 3
+                          ? "Hoàn tất"
+                          : j.cancel
+                            ? "Chờ hủy"
+                            : late.includes(j)
+                              ? "Quá hạn"
+                              : "Đang mở"}{" "}
+                      · Hạn {dt(j.due)}
+                    </small>
+                    <progress aria-label={j.name} value={j.stage} max={3} />
                   </span>
                   <a
                     className="pp-link"
@@ -369,9 +301,16 @@ export function Profile({ p, close }: { p: Row; close: () => void }) {
                   </a>
                 </div>
               ))}
-              {!jobs.length && <Empty>Chưa có công việc liên kết.</Empty>}
+              {!filters[work].length && (
+                <Empty>
+                  {jobs.length
+                    ? "Không có công việc trong bộ lọc này."
+                    : "Chưa có công việc liên kết."}
+                </Empty>
+              )}
             </section>
           )}
+          {tab === 9 && editor && <Readiness p={p} move={move} />}
           {tab === 8 && <Audit id={p.id} />}
         </div>
       </section>
@@ -463,6 +402,9 @@ function Documents({ p }: { p: Row }) {
                 Hiệu lực từ {dt(x.on)} đến{" "}
                 {x.end ? dt(x.end) : "không xác định thời hạn"}
               </p>
+              {x.signed && <p>Ngày ký · {dt(x.signed)}</p>}
+              {x.parent && <p>Hợp đồng gốc · {x.parent}</p>}
+              {x.edition && <p>Bản ký · {x.edition}</p>}
               <p>{x.terms}</p>
               <p>
                 Quyền lợi và nghĩa vụ theo văn bản đã được hai bên thống nhất.
@@ -544,7 +486,8 @@ export function RecordForm({
   state: Edit;
   close: () => void;
 }) {
-  const { rows, today, d, save } = useDesk();
+  const { rows, today, d, save, book } = useDesk();
+  const [errors, showErrors] = useState<Record<string, string>>({});
   const [id, select] = useState(s.id || rows.find((r) => !r.quit)?.id);
   const p = rows.find((r) => r.id === id);
   const [kind, set] = useState(s.kind || "Điều chuyển");
@@ -564,16 +507,40 @@ export function RecordForm({
     if (!p) return;
     const get = (key: string) => read(data, key);
     const action = (c: Change) => void save(p.id, c);
-    if (a === "edit")
+    if (a === "edit") {
+      const details = formDetails(data);
+      const issues: Record<string, string> = {};
+      validateDetails(book, p.id, p.joined, get("birthday"), details, issues);
+      if (get("birthday") > today)
+        issues.birthday = "Ngày sinh không được ở tương lai.";
+      showErrors(issues);
+      const first = Object.keys(issues)[0];
+      if (first) {
+        requestAnimationFrame(() =>
+          document
+            .querySelector<HTMLElement>(
+              'dialog[open] form [name="' + first + '"]',
+            )
+            ?.focus(),
+        );
+        return;
+      }
       action({
         kind: a,
         name: get("name"),
+        details,
+        extra: Object.fromEntries(
+          (d.fields ?? []).map((_, i) => ["x" + i, get("x" + i)]),
+        ),
+        shift: data.has("shift") ? get("shift") : undefined,
+        branch: data.has("branch") ? get("branch") : undefined,
         birthday: get("birthday"),
         benefits: get("benefits"),
         owner: get("owner"),
         due: get("due"),
         files: data.getAll("files").map(String),
       });
+    }
     if (a === "order")
       action({
         kind: a,
@@ -581,6 +548,7 @@ export function RecordForm({
           kind,
           number: get("number"),
           signed: get("signed"),
+          reason: get("reason") || undefined,
           on: get("on"),
           signer: get("signer"),
           to:
@@ -610,7 +578,9 @@ export function RecordForm({
     if (a === "contract")
       action({
         kind: a,
-        value: contractSchema.parse(Object.fromEntries(data)),
+        value: contractSchema.parse(
+          Object.fromEntries([...data].filter(([k, v]) => v || k === "end")),
+        ),
       });
     if (a === "gear")
       action({
@@ -621,6 +591,9 @@ export function RecordForm({
           qty: Number(get("qty")),
           date: get("date"),
           received: get("received"),
+          serial: get("serial") || undefined,
+          size: get("size") || undefined,
+          expires: get("expires") || undefined,
           returned: "",
         }),
       });
@@ -629,11 +602,13 @@ export function RecordForm({
         kind: a,
         value: studySchema.parse({
           ...Object.fromEntries(data),
+          certificate: get("certificate") || undefined,
+          issuer: get("issuer") || undefined,
           percent: Number(get("percent")),
         }),
       });
     if (a === "receive" || a === "return")
-      action({ kind: a, index: s.index ?? -1 });
+      action({ kind: a, index: s.index ?? -1, condition: get("condition") });
     if (a === "stage" || a === "quit")
       action({
         kind: "stage",
@@ -684,6 +659,12 @@ export function RecordForm({
             label="Ngày sinh"
             value={f.birthday}
           />
+          {errors.birthday && (
+            <small className="pp-all ts-error" role="alert">
+              {errors.birthday}
+            </small>
+          )}
+          <IntakeFields p={p} errors={errors} />
           <Field name="owner" label="Người phụ trách" value={f.owner} />
           <Field
             name="due"
@@ -694,7 +675,7 @@ export function RecordForm({
           />
           <Field name="benefits" label="Phúc lợi" optional value={f.benefits} />
           <fieldset className="pp-all">
-            <legend>Giấy tờ đã nộp · Chỉ đánh dấu trạng thái</legend>
+            <legend>Khai báo giấy tờ · Chưa xác minh chứng từ</legend>
             {d.docs.map((x) => (
               <label className="pp-check" key={x}>
                 <input
@@ -732,6 +713,9 @@ export function RecordForm({
           />
           <Field name="on" label="Ngày hiệu lực" type="date" value={today} />
           <Field name="signer" label="Người ký" />
+          {kind === "Nghỉ việc" && (
+            <Field name="reason" label="Lý do nghỉ việc" />
+          )}
           {kind !== "Nghỉ việc" && (
             <>
               <p className="pp-all">
@@ -741,7 +725,11 @@ export function RecordForm({
               <Field
                 name="branch"
                 label="Chi nhánh"
-                options={offices}
+                options={
+                  to.branch === "Chưa xác định"
+                    ? ["Chưa xác định", ...offices]
+                    : offices
+                }
                 value={to.branch}
               />
               <Field name="org" label="Khối" options={units} value={to.org} />
@@ -787,6 +775,13 @@ export function RecordForm({
             options={contractSchema.shape.kind.options}
           />
           <Field name="number" label="Số văn bản" />
+          <Field name="signed" label="Ngày ký" type="date" optional />
+          <Field name="edition" label="Phiên bản ký" optional />
+          <Field
+            name="parent"
+            label="Hợp đồng gốc (phụ lục hoặc gia hạn)"
+            optional
+          />
           <Field name="on" type="date" value={today} label="Ngày hiệu lực" />
           <Field
             name="end"
@@ -816,6 +811,9 @@ export function RecordForm({
             options={gearSchema.shape.kind.options}
           />
           <Field name="item" label="Tên vật phẩm" />
+          <Field name="serial" label="Số sê-ri" optional />
+          <Field name="size" label="Kích cỡ và quy cách" optional />
+          <Field name="expires" label="Hạn bảo hộ" type="date" optional />
           <Field name="qty" label="Số lượng" type="number" value={1} min={1} />
           <Field name="date" label="Ngày cấp" type="date" value={today} />
           <Field name="received" label="Ngày nhận" type="date" optional />
@@ -824,6 +822,8 @@ export function RecordForm({
       {a === "course" && (
         <>
           <Field name="name" label="Tên khóa học / chứng chỉ" />
+          <Field name="certificate" label="Mã chứng chỉ" optional />
+          <Field name="issuer" label="Nơi cấp" optional />
           <Field
             name="issued"
             label="Ngày ghi nhận"
@@ -841,6 +841,9 @@ export function RecordForm({
           />
         </>
       )}
+      {a === "return" && (
+        <Field name="condition" label="Tình trạng khi trả" optional />
+      )}
       {item && (
         <p>
           {item.item} × {item.qty} · {dt(today)}
@@ -852,6 +855,13 @@ export function RecordForm({
             {(exit ? exitStages : intakeStages)[step]} →{" "}
             {(exit ? exitStages : intakeStages)[step + 1]}
           </p>
+          {!exit &&
+            step === 5 &&
+            readiness(p, d, today).blocks.map((x) => (
+              <small className="pp-all" key={x}>
+                {x}
+              </small>
+            ))}
           <label className="pp-check pp-all">
             <input type="checkbox" name="confirm" required />
             {(exit ? exitChecks : checks)[step]}
@@ -906,7 +916,19 @@ export function SettingsForm() {
       <h3>Nhắc trước hạn · số ngày</h3>
       <div className="pp-fields">
         {noticeTypes
-          .filter((x) => !["Đối chiếu mã", "Tài sản", "Giấy tờ"].includes(x))
+          .filter(
+            (x) =>
+              ![
+                "Đối chiếu mã",
+                "Tài sản",
+                "Giấy tờ",
+                "Liên hệ",
+                "Kiểm tra dữ liệu",
+                "Đấu nối",
+                "Tài khoản",
+                "Xác minh",
+              ].includes(x),
+          )
           .map((x) => (
             <Field
               name={"alert." + x}
