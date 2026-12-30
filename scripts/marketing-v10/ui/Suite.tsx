@@ -4,7 +4,6 @@ import {
   ArrowRight,
   SlidersHorizontal,
   BookOpenCheck,
-  CalendarDays,
   ChartColumn,
   FileText,
   Eye,
@@ -13,7 +12,6 @@ import {
   Radio,
 } from "lucide-react";
 import {
-  Clock,
   type Ctx,
   type Tool,
   todo,
@@ -23,7 +21,8 @@ import {
   amount,
 } from "./kit";
 import { Contacts, Inbox, Groups, Creative, Delivery, Workflow } from "./Care";
-import { Reports, Costs } from "./Reports";
+import { Costs } from "./Reports";
+import { Publishing, Insights } from "./Editorial";
 import { sources } from "../spec";
 import { norm, products } from "./logic";
 import { tracked, type Task } from "../suite";
@@ -221,269 +220,6 @@ function Guide({ ctx }: { ctx: Ctx }) {
           ),
         )}
       </div>
-    </>
-  );
-}
-function Posts({ ctx, calendar }: { ctx: Ctx; calendar: boolean }) {
-  const { cid, m, act, seat } = ctx;
-  const [status, set] = useState(""),
-    [edit, choose] = useState(""),
-    [body, type] = useState("");
-  const rows = m.posts
-    .filter((x) => (calendar ? x.due > 0 : x.campaign === cid))
-    .filter((x) => !status || x.status === status);
-  if (calendar) rows.sort((a, b) => b.due - a.due);
-  const ref = m.desk?.library.find(
-      (a) =>
-        a.status === "Đã duyệt" &&
-        a.public &&
-        a.expires > ctx.now &&
-        a.brand === m.campaigns.find((c) => c.id === cid)?.brand,
-    ),
-    p = m.posts.find((x) => x.id === edit);
-  return (
-    <>
-      {!calendar && (
-        <form
-          key={edit}
-          className="card vform"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const f = e.currentTarget,
-              d = new FormData(f),
-              format = val(d, "format");
-            if (
-              await act({
-                kind: "post",
-                id: edit || undefined,
-                campaign: cid,
-                format:
-                  format === "Video" || format === "Hình ảnh"
-                    ? format
-                    : "Bài viết",
-                channel: val(d, "channel"),
-                title: val(d, "title"),
-                body,
-              })
-            ) {
-              choose("");
-              f.reset();
-              type("");
-            }
-          }}
-        >
-          <div className="vbar">
-            <h3>{edit ? "Sửa bản nháp" : "Soạn nội dung"}</h3>
-            <label>
-              Tiêu đề
-              <input
-                required
-                maxLength={150}
-                name="title"
-                defaultValue={p?.title}
-              />
-            </label>
-            <label>
-              Định dạng
-              <select name="format" defaultValue={p?.format}>
-                {options(["Bài viết", "Hình ảnh", "Video"])}
-              </select>
-            </label>
-            <label>
-              Kênh
-              <select name="channel" defaultValue={p?.channel}>
-                {options([
-                  "Facebook",
-                  "Zalo OA",
-                  "Website",
-                  "TikTok",
-                  "YouTube",
-                ])}
-              </select>
-            </label>
-          </div>
-          <textarea
-            rows={3}
-            maxLength={5000}
-            value={body}
-            required
-            onChange={(e) => type(e.target.value)}
-            placeholder="Nội dung, kịch bản video hoặc mô tả hình ảnh…"
-          />
-          <div className="vbar">
-            <button className="btn primary">Lưu nháp</button>
-            <button
-              type="button"
-              className="btn"
-              onClick={() =>
-                type(
-                  (
-                    body +
-                    "\n" +
-                    nameOf(m, cid) +
-                    "\n" +
-                    (ref?.answer ||
-                      "Khám phá giải pháp mở rộng không gian tại showroom.") +
-                    "\nĐặt lịch nhận mẫu cùng VinaKIN."
-                  ).trim(),
-                )
-              }
-            >
-              {ref ? "Chèn gợi ý · " + ref.source : "Chèn gợi ý theo mẫu"}
-            </button>
-            <button
-              type="button"
-              className="link"
-              onClick={() => ctx.go("Tri thức AI")}
-            >
-              Nguồn gợi ý
-            </button>
-            <small>
-              Marketing soạn và trình, Giám đốc duyệt. Người soạn không tự
-              duyệt.
-            </small>
-          </div>
-        </form>
-      )}
-      <div className="vbar">
-        <h3>
-          <CalendarDays size={18} />
-          {calendar ? "Lịch toàn bộ chiến dịch" : "Kho bài"} · {rows.length}
-        </h3>
-        <select
-          aria-label="Trạng thái bài"
-          value={status}
-          onChange={(e) => set(e.target.value)}
-        >
-          <option value="">Tất cả trạng thái</option>
-          {options(
-            calendar
-              ? ["Đã lên lịch", "Đã đăng thử"]
-              : [
-                  "Bản nháp",
-                  "Chờ duyệt",
-                  "Đã duyệt",
-                  "Đã lên lịch",
-                  "Đã đăng thử",
-                ],
-          )}
-        </select>
-        <Clock ctx={ctx} />
-      </div>
-      {!rows.length && <p>Chưa có bài trong bộ lọc này.</p>}
-      {rows.map((x) => (
-        <article className="card vstack" key={x.id}>
-          <div className="vbar">
-            <h3>{x.title}</h3>
-            <span className="badge">{x.status}</span>
-            <small>
-              {x.format} · {x.channel} · {x.author}
-            </small>
-          </div>
-          <p>{x.body}</p>
-          {x.reason && <b>Lý do trả · {x.reason}</b>}
-          {x.due > 0 ? (
-            <small>
-              {new Date(x.due).toLocaleString("vi-VN", {
-                timeZone: "Asia/Ho_Chi_Minh",
-              })}{" "}
-              · {x.reach} tiếp cận · {x.clicks} nhấp
-            </small>
-          ) : (
-            <form
-              className="vbar"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const d = new FormData(e.currentTarget),
-                  a = val(d, "action");
-                const action =
-                  a === "Duyệt" ||
-                  a === "Trả lại" ||
-                  a === "Lên lịch" ||
-                  a === "Đăng thử"
-                    ? a
-                    : "Trình duyệt";
-                void act({
-                  kind: "publish",
-                  action,
-                  id: x.id,
-                  reason: val(d, "reason"),
-                  minutes: Number(val(d, "minutes")),
-                });
-              }}
-            >
-              {x.status === "Bản nháp" ? (
-                <>
-                  {x.author === seat && (
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() => {
-                        choose(x.id);
-                        type(x.body);
-                        window.scrollTo(0, 0);
-                      }}
-                    >
-                      Sửa
-                    </button>
-                  )}
-                  {x.author === "Giám đốc" ? (
-                    seat === "Marketing" ? (
-                      <button
-                        className="btn"
-                        type="button"
-                        onClick={() => {
-                          choose("");
-                          type(x.body);
-                          window.scrollTo(0, 0);
-                        }}
-                      >
-                        Sao chép sang bài Marketing
-                      </button>
-                    ) : (
-                      <small>
-                        Đổi vai Marketing để sao chép, đặt tiêu đề và trình
-                        duyệt.
-                      </small>
-                    )
-                  ) : (
-                    <button className="btn primary">Trình duyệt</button>
-                  )}
-                </>
-              ) : x.status === "Chờ duyệt" ? (
-                seat === "Giám đốc" && x.author !== seat ? (
-                  <>
-                    <select name="action">
-                      {options(["Duyệt", "Trả lại"])}
-                    </select>
-                    <input name="reason" placeholder="Lý do khi trả lại" />
-                    <button className="btn primary">Xác nhận quyết định</button>
-                  </>
-                ) : (
-                  <small>Chờ người duyệt độc lập</small>
-                )
-              ) : (
-                <>
-                  <select name="action">
-                    {options(["Đăng thử", "Lên lịch"])}
-                  </select>
-                  <label>
-                    Chờ khi lên lịch (phút)
-                    <input
-                      type="number"
-                      name="minutes"
-                      min="1"
-                      max="10080"
-                      defaultValue="10"
-                    />
-                  </label>
-                  <button className="btn primary">Xác nhận đăng</button>
-                </>
-              )}
-            </form>
-          )}
-        </article>
-      ))}
     </>
   );
 }
@@ -897,12 +633,12 @@ function Module({ ctx, page }: { ctx: Ctx; page: Tool }) {
     case "Bắt đầu sử dụng":
       return <Guide ctx={ctx} />;
     case "Báo cáo":
-      return <Reports ctx={ctx} />;
+      return <Insights ctx={ctx} />;
     case "Chi phí":
       return <Costs ctx={ctx} />;
     case "Studio nội dung":
     case "Lịch đăng":
-      return <Posts ctx={ctx} calendar={page === "Lịch đăng"} />;
+      return <Publishing ctx={ctx} calendar={page === "Lịch đăng"} />;
     case "Chiến dịch":
       return <Campaigns ctx={ctx} />;
     case "URL tracking":

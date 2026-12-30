@@ -88,7 +88,7 @@ function Archive({
           Kiểm tra V10B
         </button>
         <a href="marketing.html?archive=1">Mở bản V10B</a>
-        <a href="index.html">Tra cứu Marketing cũ</a>
+        <a href="#studio-import">Đối chiếu bài viết, ảnh và SEO</a>
       </div>
       <p role="status">{status}</p>
       {rows.length > 0 && (
@@ -138,7 +138,7 @@ export function OperationMap(props: Props) {
     .filter((g) => g.list.length);
   const pages = groups.flatMap((g) => g.list);
   const found = pages.filter((tag) =>
-    norm([tag, ...steps[tag]].join(" ")).includes(norm(term.trim())),
+    norm([tag, ...steps[tag], ...(historic[tag]??[]).map(([name])=>name)].join(" ")).includes(norm(term.trim())),
   );
   const current = found.includes(focus) ? focus : found[0];
   function selectTag(tag: Destination) {
@@ -200,9 +200,9 @@ export function OperationMap(props: Props) {
         </div>
         {canImport && historic[tag] && (
           <div className="op-history">
-            Tra cứu bản cũ{" "}
+            Mở trong CRM Marketing{" "}
             {historic[tag]?.map(([title, key]) => (
-              <a key={key} href={"index.html#legacy-" + key}>
+              <a key={key} href={"#" + key}>
                 {title}
               </a>
             ))}

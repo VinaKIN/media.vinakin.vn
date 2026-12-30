@@ -234,9 +234,11 @@ test("Các nút trên bảy ứng dụng VinaKIN", { timeout: 180000 }, async (t
               .filter((e) => e.offsetWidth)
               .map((e) => e.getAttribute("href").split(/[?#]/)[0]),
           );
+          // Menu 30/12 chỉ đưa tới CRM Marketing. index vẫn phục vụ đăng nhập.
+          assert.ok(!links.includes("index.html"));
           for (const other of apps.filter((x) => x !== app))
             assert.ok(
-              links.includes(other + ".html"),
+              links.includes((other === "index" ? "marketing-v10" : other) + ".html"),
               app + " → " + other + " " + w,
             );
           await key("Escape");

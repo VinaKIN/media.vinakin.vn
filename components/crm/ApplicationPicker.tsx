@@ -19,7 +19,6 @@ import {
   X,
 } from "lucide-react";
 import { attachLauncher } from "./launcher-behavior";
-import { SuiteLinks } from "../../shared/shell/SuiteLinks";
 import { marketingEntry, canOpenMarketingPreview } from "../../shared/shell/marketing-entry";
 
 export function LauncherButton({ className }: { className?: string } = {}) {
@@ -297,16 +296,6 @@ export function ApplicationPicker({
           )}
         </section>
       )}
-      {v10 && (
-        <a
-          className={marketingV10 ? "vk-legacy-marketing item" : "vk-legacy-marketing"}
-          href={portable ? "index.html" : "/index.html"}
-          aria-current={marketing && !marketingV10 ? "true" : undefined}
-        >
-          <Megaphone size={16} aria-hidden /> Marketing cũ
-        </a>
-      )}
-      {portable && previews && v10 && <SuiteLinks/>}
       <span className="vk-note" role="status" aria-live="polite"></span>
     </div>
   );

@@ -68,7 +68,6 @@ export function attachLauncher(root: HTMLDivElement | null) {
   const groups = Array.from(
     picker.querySelectorAll<HTMLElement>(".vk-app-group"),
   );
-  const legacy = picker.querySelector<HTMLAnchorElement>(".vk-legacy-marketing");
   const ids = [...apps.keys()];
   const customizable = picker.dataset.layout==="preview";
   // When both destinations exist, use the suite names even without a saved layout.
@@ -283,10 +282,6 @@ export function attachLauncher(root: HTMLDivElement | null) {
       if(row)row.hidden=app.hidden;
       if (!app.hidden) found++;
     }
-    if (legacy) {
-      legacy.hidden = excluded.has("marketing") || (!!term && !searchApp(legacy.textContent ?? "").includes(term));
-      if (term && !legacy.hidden) found++;
-    }
     for (const group of groups)
       group.hidden = !group.querySelector(".vk-app:not([hidden])");
     favorites.hidden = !!term && !editing;
@@ -301,10 +296,9 @@ export function attachLauncher(root: HTMLDivElement | null) {
       }
       tables.hidden=!tables.querySelector("a:not([hidden])");
     }
-    for (const section of picker.querySelectorAll<HTMLElement>(".vk-desk-links, .vk-suite-links")) {
+    for (const section of picker.querySelectorAll<HTMLElement>(".vk-desk-links")) {
       for (const link of section.querySelectorAll("a")) {
         link.hidden = editing ||
-          (excluded.has("marketing") && link.hash === "#map") ||
           (excluded.has("workflow") && link.search === "?tab=projects") ||
           (!!term && !searchApp(link.textContent ?? "").includes(term));
         if (!link.hidden) found++;
@@ -447,11 +441,10 @@ export function attachLauncher(root: HTMLDivElement | null) {
         const first=groups.find(g=>!g.hidden);
         const match=Array.from(first?.querySelectorAll<HTMLElement>(".vk-app:not([hidden],[data-vhidden])")??[])
           .sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top)[0];
-        const fallback = legacy && !legacy.hidden ? legacy : null;
         const shortcut = picker.querySelector<HTMLElement>(
-          ":is(.vk-desk-links,.vk-suite-links) a:not([hidden],[data-vhidden])",
+          ".vk-desk-links a:not([hidden],[data-vhidden])",
         );
-        (match ?? fallback ?? tables?.querySelector<HTMLElement>("a:not([hidden])") ?? shortcut)?.click();
+        (match ?? tables?.querySelector<HTMLElement>("a:not([hidden])") ?? shortcut)?.click();
       }
       const id = closest(event, ".vk-favorite-app")?.dataset.app;
       if (editing && id && ["ArrowLeft", "ArrowRight"].includes(event.key)) {

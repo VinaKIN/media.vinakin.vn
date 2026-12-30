@@ -110,7 +110,7 @@ test(
       }
     });
     await t.test(
-      "Hai lối vào Marketing V10 và liên kết về bản cũ",
+      "Hai lối vào CRM Marketing, vẫn truy cập trang đăng nhập trực tiếp",
       async (ctx) => {
         const p = await start(ctx, "home", 390);
         const main = p
@@ -120,8 +120,9 @@ test(
         await main.tap();
         await p.waitForURL("**/marketing-v10.html*");
         await p.locator(".gridicon:visible").first().tap();
-        await p.locator('a.item[href="index.html"]').filter({ hasText: "Marketing cũ" }).tap();
-        await p.waitForURL("**/index.html*");
+        await p.locator("#vk-picker input[type=search]:visible").waitFor();
+        assert.equal(await p.locator('#vk-picker .vk-suite-links, #vk-picker a[href="index.html"]').count(), 0);
+        await p.goto(pathToFileURL("index.html").href);
         await p.waitForTimeout(1500);
         if (await p.locator(".welx:visible").count())
           await p.locator(".welx:visible").first().tap();
@@ -133,14 +134,14 @@ test(
         await p.waitForURL("**/marketing-v10.html*");
       },
     );
-    await t.test("Tìm bản Marketing cũ bằng bàn phím trên Bàn Làm Việc", async (ctx) => {
+    await t.test("Tìm CRM Marketing bằng bàn phím trên Bàn Làm Việc", async (ctx) => {
       const p = await start(ctx, "home");
       await p.locator(".vk-switch:visible").first().click();
       const search = p.locator("#vk-picker input[type=search]");
-      await search.fill("Marketing cũ");
-      await p.locator('#vk-picker a[href="index.html"]:visible').first().waitFor();
+      await search.fill("CRM Marketing");
+      await p.locator('#vk-picker a[href="marketing-v10.html"]:visible').first().waitFor();
       await search.press("Enter");
-      await p.waitForURL("**/index.html*");
+      await p.waitForURL("**/marketing-v10.html*");
     });
     assert.deepEqual(errors, []);
   },

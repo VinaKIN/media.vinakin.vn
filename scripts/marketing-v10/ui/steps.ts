@@ -1,5 +1,4 @@
 import type { Destination } from "./kit";
-import type { legacyTabs } from "../../suite-entry";
 
 type Card = [
   owner: string,
@@ -237,23 +236,23 @@ export const steps: Record<Destination, Card> = {
 };
 
 export const historic: Partial<
-  Record<Destination, [string, (typeof legacyTabs)[number]][]>
+  Record<Destination, [string, string][]>
 > = {
-  Dashboard: [["Dashboard", "db"]],
+  Dashboard: [["Dashboard", "dashboard"]],
   "Báo cáo": [
-    ["Analytics", "ch"],
-    ["SEO website", "seo"],
+    ["Analytics", "reports-analytics"],
+    ["SEO website", "reports-seo"],
   ],
   "Studio nội dung": [
-    ["Studio", "new"],
-    ["Bài viết", "post"],
-    ["Kanban", "kanban"],
-    ["Topic Cluster", "cluster"],
-    ["Thư viện media", "media"],
+    ["Soạn bài", "studio-compose"],
+    ["Bài viết", "studio"],
+    ["Kanban", "studio-board"],
+    ["Cụm chủ đề", "studio-topics"],
+    ["Thư viện media", "studio-media"],
   ],
-  "Lịch đăng": [["Lịch 30 ngày", "cal"]],
-  "Tri thức AI": [["Tri thức AI", "kt"]],
-  "Trung tâm kết nối": [["Kết nối", "chan"]],
-  "Trung tâm Chatbot": [["Chatbot", "adv"]],
-  "Cài đặt": [["Cài đặt", "set"]],
+  "Lịch đăng": [["Lịch 30 ngày", "calendar"]],
+  "Tri thức AI": [["Tri thức AI", "knowledge"]],
+  "Trung tâm kết nối": [["Kết nối", "connect"]],
+  "Trung tâm Chatbot": [["Chatbot", "chatbot"]],
+  "Cài đặt": [["Cài đặt", "settings"]],
 };

@@ -82,6 +82,7 @@ import "../../../shared/ui/phone-nav.css";
 import "./system.css";
 import "./map.css";
 import "./chatbot.css";
+import "./editorial.css";
 import { themeKey, themeName } from "../../../components/crm/theme";
 declare const LOGO: string;
 declare const MASCOT: string;
@@ -127,6 +128,8 @@ const anchors: Record<Page, string> = {
   ROMADIO: "romadio",
 };
 const anchored = (): Page =>
+  location.hash.startsWith("#studio-") ? "Studio nội dung" :
+  location.hash.startsWith("#reports-") ? "Báo cáo" :
   ["#email-groups", "#email-inbox"].includes(location.hash)
     ? "Email"
     : pages.find((p) => anchors[p] === location.hash.slice(1)) ?? "Dashboard";
@@ -320,6 +323,7 @@ function App() {
     const sync = () => {
       const next = anchored();
       setMapping(location.hash === "#map");
+      if (/^#(studio|calendar|reports)\b/.test(location.hash)) window.scrollTo(0, 0);
       setPage(
         canVisit(seat, next)
           ? next
@@ -844,9 +848,7 @@ function App() {
                 <a className="link" href="home.html">
                   Bàn Làm Việc · VinaKIN
                 </a>{" "}
-                <a className="link" href="index.html">
-                  Marketing cũ
-                </a>{" "}
+                {canVisit(seat, "Studio nội dung") && <a className="link" href="#studio">Studio nội dung</a>}{" "}
                 <button className="link" onClick={refresh}>
                   Làm mới · {time(now)}
                 </button>{" "}

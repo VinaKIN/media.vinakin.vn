@@ -32,6 +32,7 @@ test("Q123 · Menu bốn ứng dụng gồm Nhân sự trên web và bản tĩnh
         createElement(LauncherMenu, {
           portable,
           marketing: active === "marketing",
+          marketingV10: active === "marketing" && portable,
           chat: active === "chat",
           hr: active === "hr",
         }),
@@ -41,6 +42,7 @@ test("Q123 · Menu bốn ứng dụng gồm Nhân sự trên web và bản tĩnh
         ["CRM Marketing", "CRM Kinh doanh", "VINAKIN CHAT", "Nhân sự"],
       );
       assert.doesNotMatch(html, /crm-dealer|crm-media|Cổng đại lý|Kho media/);
+      assert.doesNotMatch(html, /vk-legacy-marketing|vk-suite-links|Marketing cũ/);
       assert.equal(html.match(/aria-current="true"/g)?.length, 1);
       if (active === "hr") {
         assert.match(
@@ -120,7 +122,8 @@ test("both entry points have the same switch and all 13 routes have a nonempty d
         .replace(/\sclass="[^"]*"/g, ""),
       /\bdemo\b|Dữ liệu giả định/i,
     );
-    assert.ok(html.includes('href="/index.html"') && html.includes(button));
+    assert.ok(html.includes('href="/marketing-v10.html"') && html.includes(button));
+    assert.ok(!html.includes('href="/index.html"'));
     assert.ok(!html.includes("Chưa kết nối dữ liệu"));
     if (item.slug === "crm-workspace")
       assert.ok(html.includes("4,86 tỷ") && html.includes("320 triệu"));

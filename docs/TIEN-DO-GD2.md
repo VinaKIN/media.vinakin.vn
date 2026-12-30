@@ -1,5 +1,12 @@
 # Nhân sự và Chấm công
 
+## CRM Marketing và menu ứng dụng · 30/12/2026
+
+- Theo bố cục được duyệt, menu 9 ô giữ ô tìm ứng dụng, ghim và hai nhóm theo quyền. Tìm kiếm toàn hệ thống, cảnh báo và tài khoản ở Bàn làm việc. Sơ đồ vận hành nằm trong CRM Marketing. Giữ cửa đăng nhập và dấu trang cũ.
+- Trong Studio nội dung, chọn chiến dịch rồi mở Bài viết, Kanban, Cụm chủ đề, Thư viện media, Nhập dữ liệu hoặc Soạn bài. Chọn bài để sửa nháp, trình, duyệt, trả lại và đặt lịch trong 30 ngày theo giờ Việt Nam. Báo cáo có Analytics và SEO website.
+- Từ Nhập dữ liệu, Marketing hoặc Giám đốc đã đăng nhập trên cùng trình duyệt có thể kiểm tra bài viết, ảnh lưu trực tiếp và số liệu SEO cũ. Chọn từng dòng và xác nhận. Kiểm tra lại trùng khi ghi. Bài nhập là bản nháp với kênh đầu tiên, chỉ số và lịch gốc để đối chiếu riêng. Không tự đăng, không chuyển thông tin kết nối. Chỉ dùng dữ liệu giả định trên trang công khai.
+- Kiểm tra bằng bộ marketing-editorial, launcher, suite-transitions, marketing-map và test:buttons. So sánh dữ liệu gốc trước và sau khi nhập, tải lại rồi kiểm tra lần hai. Kiểm tra quyền theo vai trò, xác nhận lịch và chống trùng kênh cùng phút.
+
 ## Bàn Làm Việc và sơ đồ Marketing · 29/12/2026
 
 - Trang gốc và VinaKIN ID mở Bàn Làm Việc sau khi bản xem thử xác nhận đăng nhập. Mở thẳng `index.html` để tra cứu Marketing cũ. Dấu trang `marketing.html` trên web chuyển sang V10. Bản trước vẫn ở `marketing.html?archive=1`. Không đổi cổng thử quyền V5.

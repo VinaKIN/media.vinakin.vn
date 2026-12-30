@@ -1028,17 +1028,6 @@ button.vk-switch:focus-visible {
     background: var(--pick-selected);
   }
   #vk-picker .vk-desk-links a:hover { text-decoration: underline; }
-  #vk-picker a.vk-legacy-marketing {
-    min-height: 42px;
-    justify-content: center;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--pick-soft);
-  }
-  #vk-picker a.vk-legacy-marketing[aria-current] {
-    background: var(--pick-selected);
-    color: var(--pick-active);
-  }
   #vk-picker .vk-pin-title {gap:4px;flex-wrap:wrap}
   #vk-picker .vk-pin-title b {margin-right:auto}
   #vk-picker .vk-density {

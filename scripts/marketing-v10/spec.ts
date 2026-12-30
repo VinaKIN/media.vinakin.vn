@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { contentItem } from "./editorial";
 export const channels = ["Email", "Zalo ZNS", "SMS Brandname"] as const;
 const value = z.string().trim().max(150),
   text = value.min(1),
@@ -53,6 +54,11 @@ export const task = z.discriminatedUnion("kind", [
     source: z.enum(["Meta", "Google Ads"]),
   }),
   z.strictObject({
+    kind: z.literal("import-content"),
+    campaign: text,
+    items: z.array(contentItem).min(1).max(100),
+  }),
+  z.strictObject({
     kind: z.literal("post"),
     id: text.optional(),
     campaign: text,
@@ -60,12 +66,16 @@ export const task = z.discriminatedUnion("kind", [
     body: copy,
     format: z.enum(["Bài viết", "Hình ảnh", "Video"]),
     channel: text,
+    topic: value.optional(),
+    keyword: value.optional(),
+    mediaId: value.optional(),
   }),
   z.strictObject({
     kind: z.literal("publish"),
     id: text,
     action: z.enum(["Trình duyệt", "Duyệt", "Trả lại", "Lên lịch", "Đăng thử"]),
-    minutes: number,
+    minutes: z.int().min(0).max(43200),
+    at: z.int().positive().optional(),
     reason: value,
   }),
   z.strictObject({

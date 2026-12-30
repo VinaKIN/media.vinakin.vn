@@ -100,7 +100,8 @@ test("Menu 9 ô của CRM trên Marketing và Mail", { timeout: 150000 }, async 
         assert.deepEqual(await ids(), saved);
         assert.equal(await picker.locator(".vk-directory [data-app]:visible").count(), 8);
         await search.fill("xyz-khong-co");
-        assert.equal(await picker.locator(".vk-desk-links a:visible, .vk-suite-links a:visible").count(), 0);
+        assert.equal(await picker.locator(".vk-desk-links a:visible").count(), 0);
+        assert.equal(await picker.locator('.vk-suite-links, .vk-legacy-marketing, a[href="index.html"], a[href*="#suite-"], a[href$="#map"]').count(), 0);
         await page.keyboard.press("Escape");
         assert.equal(await search.inputValue(), "");
         await hit(picker.locator(".vk-close"));

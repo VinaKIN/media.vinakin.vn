@@ -153,11 +153,12 @@ test("Bàn Làm Việc và sơ đồ Marketing", { timeout: 180000 }, async (t) 
       await group.locator("summary").click();
       await group.locator('a[href*="ticket="]').first().waitFor();
       await p.locator(".vk-switch:visible").first().click();
-      await p.locator('#vk-picker a[href="home.html#suite-account"]').click();
+      assert.equal(await p.locator('#vk-picker a[href*="suite-"], #vk-picker a[href$="#map"]').count(), 0);
+      await p.locator('#vk-picker .vh-home-link').click();
+      await p.locator('[aria-label="Tài khoản cá nhân"]').click();
       await p.locator('dialog[open][aria-label="Tài khoản"]').waitFor();
       await p.locator('dialog button[aria-label="Đóng"]').click();
-      await p.locator(".vk-switch:visible").first().click();
-      await p.locator('#vk-picker a[href="home.html#suite-alerts"]').click();
+      await p.locator(".vh-pages button").filter({hasText:"Cảnh báo"}).click();
       await p
         .locator('.vh-pages button[aria-pressed="true"]')
         .filter({ hasText: "Cảnh báo" })

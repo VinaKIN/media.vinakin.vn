@@ -1,3 +1,4 @@
+import { duplicateCheck, type Origin, type Media, type SeoRow } from "./editorial";
 import { type Desk, advanceDesk, trigger } from "./desk";
 import { advanceEmail } from "../email-hub/engine";
 import { z } from "zod";
@@ -28,6 +29,8 @@ type TaskOf<K extends Task["kind"]> = Extract<Task, { kind: K }>;
 export type Channel = (typeof channels)[number];
 type Rule = z.infer<typeof rule>;
 type Post = Omit<TaskOf<"post">, "kind"> & {
+  sourceId?: string;
+  previous?: Origin;
   id: string;
   author: Seat;
   status: string;
@@ -74,6 +77,8 @@ export type Marketing = {
   seq: number;
   campaigns: { id: string; name: string; brand: string; budget: number }[];
   posts: Post[];
+  media?: Media[];
+  seoRows?: SeoRow[];
   costs: (z.infer<typeof spend> & { campaign: string; key?: string })[];
   sales: {
     lead: string;
@@ -419,7 +424,27 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
         });
       break;
     }
+    case "import-content": {
+      const check = duplicateCheck(m);
+      for (const item of c.items) {
+        if (check(item)) throw Error("DUPLICATE");
+      }
+      for (const item of c.items) {
+        if (item.type === "image") (m.media ??= []).push({ ...item, id: "IMG" + next() });
+        else if (item.type === "seo") (m.seoRows ??= []).push(item);
+        else {
+          const { sourceId, title, body, topic, keyword, channel, previous } = item;
+          m.posts.unshift({
+            id: "P" + next(), campaign: c.campaign, sourceId, title, body, topic, keyword, channel, previous,
+            format: "Bài viết", author: seat, status: "Bản nháp",
+            due: 0, clicks: 0, reach: 0, reason: "",
+          });
+        }
+      }
+      break;
+    }
     case "post":
+      if (c.mediaId && !m.media?.some(a => a.id === c.mediaId)) throw Error("INVALID");
       if (c.id) {
         const p = m.posts.find(
           (x) => x.id === c.id && x.campaign === c.campaign,
@@ -446,7 +471,7 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
       if (
         c.action === "Trình duyệt" &&
         p.status === "Bản nháp" &&
-        p.author !== "Giám đốc"
+        p.author !== "Giám đốc" && p.body.trim() && p.channel !== "Chưa chọn kênh"
       )
         p.status = "Chờ duyệt";
       else if (
@@ -461,8 +486,8 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
         p.status === "Đã duyệt" &&
         ["Đăng thử", "Lên lịch"].includes(c.action)
       ) {
-        if (c.action === "Lên lịch" && !c.minutes) throw Error("INVALID");
-        const due = now + c.minutes * 60000;
+        const due = c.at ?? now + c.minutes * 60000;
+        if (c.action === "Lên lịch" && (due <= now || due > now + 43200 * 60000)) throw Error("INVALID");
         if (
           c.action === "Lên lịch" &&
           m.posts.some(
@@ -473,7 +498,7 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
           )
         )
           throw Error("TIME_CLASH");
-        p.due = now + (c.action === "Đăng thử" ? 0 : c.minutes * 60000);
+        p.due = c.action === "Đăng thử" ? now : due;
         p.status = "Đã lên lịch";
       } else throw Error("STALE");
       break;
