@@ -263,7 +263,16 @@ export const infoSchema = z.strictObject({
   exit: z.number().int().min(0).max(4),
   since: day,
 });
+export const teamKinds = ["Phòng ban","Khu vực","Dự án","Chức năng"] as const;
+export const circleSchema = z.strictObject({
+ id: reference, name: word, kind:z.enum(teamKinds), description:z.string().trim().max(240),
+ lead: reference.or(z.literal("")), members:z.array(reference).max(5000),
+ delegated:z.boolean()
+});
+export type Circle = z.infer<typeof circleSchema>;
 export const directorySchema = z.strictObject({
+ circles:z.array(circleSchema).max(500).optional(),
+ partners:z.record(reference,z.array(reference)).optional(),
   undoUpdate: z
     .strictObject({
       revision: z.number().int().positive(),

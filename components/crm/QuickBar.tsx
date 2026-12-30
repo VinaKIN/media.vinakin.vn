@@ -1,3 +1,4 @@
+import {MemberShortcuts} from "../../shared/ui/MemberShortcuts";
 import { SystemLine, useSystemFeed } from "../../shared/ui/SystemNotices";
 import {
   useEffect,
@@ -554,6 +555,7 @@ function AccountPanel() {
       <Title id="vk-account">
         {m.role === "sale" ? reps[0] + " · Sale" : titles[m.role]}
       </Title>
+      <MemberShortcuts className="qb-entry"/>
       <p className="qb-hint">{powers[m.role]}</p>
       <div className="qb-figures">
         {figures.map(([label, n, href]) => (

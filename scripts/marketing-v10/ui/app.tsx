@@ -997,6 +997,8 @@ function App() {
               {pane === "account" && (
                 <>
                   {previewB&&ctx&&<><button className="item" onClick={()=>navigate("Bắt đầu sử dụng")}>Bắt đầu sử dụng</button><button className="item" onClick={()=>jumpB("audit")}>Rà soát chiến dịch</button></>}
+                  <a href="people.html?tab=personal&role=VNK01" className="item">Hồ sơ cá nhân</a>
+                  <a href="people.html?tab=groups&mine=1&role=VNK01" className="item">Nhóm của tôi</a>
                   <a href="home.html#suite-account" className="item">Tài khoản cá nhân · Bàn Làm Việc</a>
                 </>
               )}

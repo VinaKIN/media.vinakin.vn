@@ -1,5 +1,13 @@
 # Nhân sự và Chấm công
 
+## Thành viên và nhóm làm việc · 30/12/2026
+
+- Mở `people.html?tab=list`. Bấm ảnh để xem nhanh và chọn quản lý phối hợp. Bấm tên để mở hồ sơ. Quản lý chính thay đổi bằng quyết định có ngày hiệu lực. Menu ảnh góc phải mở hồ sơ cá nhân, nhóm và liên kết cá nhân trong bản thử.
+- Mở `people.html?tab=groups`. Nhân sự và Vận hành xem, sắp xếp, thêm và sửa nhóm. Trưởng nhóm phải là thành viên. Chỉ trưởng nhóm được giao quyền mới quản lý trong phạm vi đã giao. Quyền truy cập hồ sơ và quyền duyệt giữ nguyên. Chọn một nhóm rồi mở danh sách để lọc thành viên. File tổng hợp do Nhân sự xuất.
+- Mỗi người đang làm chỉ tính một lần khi tổng hợp nhiều nhóm. Hồ sơ chưa tiếp nhận hoặc đã nghỉ được loại khỏi số thành viên hoạt động. Kiểm tra người chưa có nhóm và nhóm thiếu trưởng nhóm trong danh sách.
+- Sổ cũ được giữ nguyên. Dùng `people.html?tab=list&sample=25` để mở riêng 25 hồ sơ hư cấu và 9 nhóm. Mọi thay đổi chỉ lưu trong trình duyệt. Không đưa dữ liệu nhân sự thật vào bản công khai. Các vai trò trong bản thử mô phỏng thao tác, chưa thay quyền hệ thống nội bộ.
+
+
 ## Quyền xem ứng dụng và lịch sử theo cấp · 30/12/2026
 
 - Mở `settings.html#roles/apps`. Phiên Vận hành chọn cấp và bộ quyền tùy chỉnh. Nếu đang xem bộ chuẩn, dùng Tạo bản riêng rồi phân bổ cho người dùng. Giữ riêng bộ Vận hành và Quản trị hệ thống.

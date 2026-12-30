@@ -47,7 +47,7 @@ import { LauncherMenu } from "../../../components/crm/Launcher";
 import { useTheme } from "../../../components/crm/Appearance";
 import { payrollLinks } from "../../payroll/public";
 import { linkedPeople } from "../../hr/public";
-import { dayAt, schema, seed, type Book } from "../logic/model";
+import { dayAt, schema, type Book } from "../logic/model";
 import {
   applyChange,
   emptyDirectory,
@@ -65,6 +65,9 @@ import { Profile, RecordForm, SettingsForm } from "./Profile";
 import { Messages, Connections, Pending } from "./Operations";
 import { FieldManager } from "./Catalog";
 import { ImportPeople } from "./ImportPeople";
+import { PeopleLinks } from "./PeopleLinks";
+import { Groups } from "./Groups";
+import { memberSample } from "../logic/groups";
 const pages = [
   ["dashboard", "Dashboard", LayoutDashboard, "Tổng quan"],
   ["alerts", "Cảnh báo", Bell, ""],
@@ -73,6 +76,7 @@ const pages = [
   ["personal", "Hồ sơ cá nhân", ContactRound, "Cá nhân"],
   ["directory", "Danh bạ nội bộ", BookUser, ""],
   ["list", "Danh sách nhân sự", Users, "Quản lý nhân sự"],
+  ["groups","Nhóm",Users,""],
   ["org", "Cơ cấu tổ chức", Network, ""],
   ["contracts", "Hợp đồng lao động", FileText, ""],
   ["changes", "Biến động nhân sự", ArrowLeftRight, ""],
@@ -100,7 +104,7 @@ export function PeopleDesk({ portable = false }: { portable?: boolean }) {
   const demo = params.get("sample") === "248";
   return (
     <Workspace
-      key={String(demo)}
+      key={params.get("sample")||"shared"}
       demo={demo}
       portable={portable}
       params={params}
@@ -129,7 +133,8 @@ function Workspace({
     [editing, change] = useState<Edit>(),
     [help, tips] = useState(false),
     [stale, flag] = useState(false);
-  const key = demo ? "vk.people.presentation.1" : "vk.teamspace.preview.1";
+  const separate = params.get("sample")==="25";
+  const key = demo ? "vk.people.presentation.1" : separate ? "vk.people.groups.25" : "vk.teamspace.preview.1";
   const busy = useRef(false);
   const [savingMember, setSavingMember] = useState(false);
   const view = params.get("view") || "";
@@ -151,7 +156,7 @@ function Workspace({
       "proposals","notices",
       "dashboard",
       "personal",
-      "directory",
+      "directory","groups",
       "list",
       "contracts",
       "changes",
@@ -219,7 +224,7 @@ function Workspace({
             ? schema.parse(JSON.parse(raw))
             : demo
               ? presentation(date)
-              : seed(date),
+              : memberSample(date),
         );
         flag(false);
         fail("");
@@ -279,7 +284,7 @@ function Workspace({
     : requested || "hr";
   const feed=useSystemFeed(actor,demo);
   useEffect(() => {
-    if (!book || demo || stale) return;
+    if (!book || demo || separate || stale) return;
     try {
       const all = scoped(book, "hr", today);
       if (pinned && !all.some((p) => p.id === pinned && p.active))
@@ -298,7 +303,7 @@ function Workspace({
       );
       return () => clearTimeout(warning);
     }
-  }, [book, demo, today, pinned, stale]);
+  }, [book, demo,separate, today, pinned, stale]);
   if (!book || issue)
     return (
       <div role="status" className="ts-blocked">
@@ -366,7 +371,7 @@ function Workspace({
       if (adding) setSavingMember(false);
     }
   }
-  if (!editor && !rows.length)
+  if (!editor && !rows.length && !(role==="operations"&&tab==="groups"))
     return (
       <div role="alert" className="ts-blocked">
         Không có quyền truy cập hồ sơ.
@@ -469,8 +474,8 @@ function Workspace({
               <HeaderPanel
                 title="Tài khoản"
                 account={
-                  editor ? (
-                    "NS"
+                  editor || !rows.length ? (
+                    editor?"NS":"VH"
                   ) : (
                     <PersonImage token={photoOf(rows[0], "avatar")?.file.key}>
                       {initials(rows[0].name)}
@@ -478,16 +483,7 @@ function Workspace({
                   )
                 }
               >
-                <button
-                  onClick={(e) => {
-                    e.currentTarget
-                      .closest<HTMLElement>("[popover]")
-                      ?.hidePopover();
-                    navigate("personal");
-                  }}
-                >
-                  Hồ sơ cá nhân
-                </button>
+                {role==="operations"?<strong>Vận hành · Quản lý nhóm</strong>:<PeopleLinks/>}
               </HeaderPanel>
             }
           />
@@ -503,9 +499,8 @@ function Workspace({
           <nav aria-label="Thông tin nhân sự">
             {pages
               .filter(
-                ([id]) =>
-                  editor ||
-                  !["org", "sync", "board", "exit", "settings"].includes(id),
+                ([id]) => role==="operations"?id==="groups":id!=="personal"&&(editor ||
+                  !["org", "sync", "board", "exit", "settings"].includes(id)),
               )
               .map(([id, name, Icon, group]) => (
                 <div key={id}>
@@ -556,7 +551,7 @@ function Workspace({
               <h1>{page[1]}</h1>
             </div>
             <div className="pp-bar">
-              {editor && !importing && !["proposals","notices"].includes(tab) && (
+              {editor && !importing && !["proposals","notices","groups"].includes(tab) && (
                 <button className="ts-btn ts-main" onClick={() => open("new")}>
                   <Plus size={17} />
                   Thêm nhân viên
@@ -581,6 +576,8 @@ function Workspace({
               {error}
             </div>
           )}
+          {editor&&tab==="list"&&!demo&&!separate&&!d.circles&&<div className="pp-info">Giữ nguyên danh sách đang có. <button className="pp-link" onClick={()=>go({tab:"list",sample:"25"})}>Xem riêng 25 hồ sơ mẫu</button></div>}
+          {separate&&<div className="pp-info">25 hồ sơ mẫu · Vùng thử riêng <button className="pp-link" onClick={()=>go({tab:"list",sample:""})}>Về danh sách chính</button></div>}
           {!canView || (importing && !editor) ? (
             <Empty>Không có quyền truy cập mục này.</Empty>
           ) : importing ? (
@@ -591,6 +588,8 @@ function Workspace({
             <Bulletins/>
           ) : page[0] === "personal" ? (
             <Personal />
+          ) : page[0] === "groups" ? (
+            <Groups/>
           ) : page[0] === "directory" ? (
             <Directory />
           ) : page[0] === "dashboard" ? (

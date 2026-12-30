@@ -3652,3 +3652,121 @@ iframe.pq-preview {
 .dx .dx-tabs button{min-height:43px;padding:7px;font-size:13px}
 @media(max-width:1050px){.dx-frame>.dx-filters{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}}
 @media(max-width:700px){.dx .dx-tabs{flex-wrap:nowrap}}
+/* Thành viên và nhóm */
+.pp-shell .nm-kpis {gap:10px}
+.pp-shell .nm-kpis button {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 15px;min-height:0;border-radius:11px;box-shadow:none}
+.pp-shell .nm-kpis strong {font-size:20px;line-height:1.4;margin:0}
+.pp-shell .nm-kpis button>span {font-weight:600;font-size:13px}
+.pp-shell .nm-kpis button small {display:none}
+.pp-shell .nm-list .pp-bar,.pp-shell .nm-groups>.pp-bar {gap:8px;padding:10px 14px}
+.pp-shell .nm-list .pp-tools>.pp-bar {padding:0}
+.pp-shell .nm-list .pp-bar select {max-width:165px}
+.pp-shell .nm-list .pp-tools .pp-link {white-space:nowrap}
+.pp-shell .nm-list .pp-needs {border-radius:0;background:var(--pp-surface);margin:0;padding:5px 14px;border:0;border-left:3px solid #d78b16}
+.pp-shell .nm-table :is(td,th) {padding:10px 9px;font-size:13px}
+.pp-shell .nm-table th {font-size:12px;letter-spacing:.01em;color:var(--pp-muted)}
+.pp-shell .nm-table :is(.pp-pin,th:first-child:not(:has(input)),th:first-child:has(input)+th){min-width:90px;width:90px;max-width:90px}
+.pp-shell .nm-table :is(.pp-pin+td,th:first-child:not(:has(input))+th,th:first-child:has(input)+th+th){left:90px}
+.pp-shell .nm-table .nm-person .pp-user {display:block;text-align:left;max-width:182px;overflow:hidden;text-overflow:ellipsis;font-size:14px;color:var(--pp-ink)}
+.pp-shell .nm-table .nm-person .pp-user:hover,.pp-shell .nm-line button:hover {color:var(--sky)}
+.pp-shell .nm-person,.pp-shell .nm-actions,.pp-shell .nm-stack,.pp-shell .nm-links :is(a,button){display:flex;align-items:center;gap:10px;text-align:left;min-width:0}
+.pp-shell .nm-person {font-weight:600}
+.pp-shell .nm-person .pp-avatar,.pp-shell .nm-icon {width:36px;height:36px;display:inline-grid;place-items:center;flex:none}
+.pp-shell .nm-person .pp-avatar:hover {outline:2px solid var(--sky);outline-offset:2px}
+.pp-shell :is(.nm-line,.nm-table,.nm-body,.nm-links) small {display:block;color:var(--pp-muted);font-size:12px;font-weight:400;line-height:1.5;margin-top:3px;text-overflow:ellipsis;overflow:hidden}
+.pp-shell .nm-tags {border-radius:7px;background:var(--pp-soft);padding:5px 8px;font-size:12px;color:var(--sky);white-space:nowrap;max-width:155px;text-overflow:ellipsis;overflow:hidden}
+.pp-shell .nm-links {display:grid;gap:2px;max-height:70dvh;overflow:auto}
+.pp-shell .nm-links small {padding:4px 10px 10px}
+.pp-shell .nm-links :is(a,button){padding:9px 10px;border-radius:8px;color:inherit;text-decoration:none;font-size:14px}
+.pp-shell .nm-links :is(a,button):hover,.pp-shell .nm-picker label.ts-check:hover {background:var(--pp-soft)}
+.pp-shell .nm-groups {overflow:hidden}
+.pp-shell .nm-line {display:grid;align-items:center;grid-template-columns:minmax(160px,2fr) minmax(86px,1fr) minmax(122px,1.35fr) minmax(108px,1fr) 112px;gap:12px;padding:13px 18px;border-top:1px solid var(--pp-stroke);font-size:14px;overflow-wrap:anywhere}
+.pp-shell .nm-line:hover {background:color-mix(in srgb,var(--pp-soft) 50%,transparent)}
+.pp-shell .nm-head {background:var(--pp-surface);color:var(--pp-muted);font-size:13px;font-weight:600}
+.pp-shell .nm-actions {justify-content:flex-end;gap:4px}
+.pp-shell .nm-actions button:not(.ts-btn){border:1px solid var(--pp-stroke);width:32px;height:32px;display:grid;place-items:center;border-radius:8px;background:var(--pp-card)}
+.pp-shell .nm-actions button:disabled {opacity:.35}
+.pp-shell .nm-stack {gap:0}
+.pp-shell .nm-stack i {width:30px;height:30px;border-radius:50%;font-size:11px;font-style:normal;display:grid;place-items:center;background:#dceaff;color:#174fab;border:2px solid var(--pp-card)}
+.pp-shell .nm-stack i+i {margin-left:-8px;background:#d0f6eb;color:#096856}
+.pp-shell .nm-stack i+i+i {background:#ebe6ff;color:#5140aa}
+.pp-shell .nm-stack b {padding-left:7px}
+.pp-shell .nm-icon {background:#e3ecff;color:#1955c2;border-radius:10px}
+.pp-shell .nm-icon.nm-1 {background:#daf5ed;color:#087265}
+.pp-shell .nm-icon.nm-2 {background:#fff0da;color:#995316}
+.pp-shell .nm-icon.nm-3 {background:#ece6ff;color:#6944bb}
+.pp-shell .nm-body form {display:grid;gap:15px;grid-template-columns:minmax(0,1fr)}
+.pp-shell .nm-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pp-shell .nm-picker>div {max-height:220px;overflow:auto;overscroll-behavior:contain;margin-top:6px;border-radius:10px;border:1px solid var(--pp-stroke)}
+.pp-shell .nm-body .ts-check {display:flex;gap:10px;align-items:center;cursor:pointer;font-weight:500}
+.pp-shell .nm-picker .ts-check {padding:9px 12px}
+.pp-shell .nm-impact {background:var(--pp-soft);padding:14px 16px;border-radius:10px;font-size:14px;line-height:1.65}
+.pp-shell .nm-body form>.nm-actions {position:sticky;bottom:0;gap:10px;background:var(--pp-card);padding:10px 0}
+@media(max-width:970px){
+ .pp-shell .nm-line{grid-template-columns:1.4fr 1fr 1fr}
+ .pp-shell .nm-head{display:none}
+ .pp-shell .nm-stack{grid-column:1/3}
+}
+@media(max-width:700px){
+ .pp-shell .nm-list .pp-tools,.pp-shell .nm-list>.pp-bar:not(.pp-needs){gap:6px;flex-wrap:wrap;padding:9px 10px}
+ .pp-shell .nm-list .pp-tools>.pp-bar{display:flex;flex:0 0 auto;padding:0}
+ .pp-shell .nm-list .pp-tools>.pp-grow,.pp-shell .nm-list>.pp-bar:not(.pp-info)>select[aria-label="Loại hợp đồng"],.pp-shell .nm-list>.pp-bar:not(.pp-info)>select[aria-label="Chức danh"]{display:none}
+ .pp-shell .nm-list>.pp-bar>.pp-search,.pp-shell .nm-groups>.pp-bar>.pp-search{flex:1 1 100%;min-width:0}
+ .pp-shell .nm-list>.pp-bar>select{max-width:45%;min-width:0}
+ .pp-shell .nm-list .pp-tools .ts-btn{font-size:12px;padding:6px 8px}
+ .pp-shell .nm-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .pp-shell .nm-kpis button{padding:6px 10px}
+ .pp-shell .nm-kpis button>span{font-size:12px}
+ .pp-shell .nm-kpis strong{font-size:17px}
+ .pp-shell .nm-table table,.pp-shell .nm-table tbody{display:block}
+ .pp-shell .nm-table thead,.pp-shell .nm-table td[data-field]{display:none}
+ .pp-shell .nm-table tr{display:flex;align-items:center;border-bottom:1px solid var(--pp-stroke);flex-wrap:wrap;gap:4px;padding:10px 8px}
+ .pp-shell .nm-table td{position:static!important;border:0;padding:0 3px;box-shadow:none!important}
+ .pp-shell .nm-table td[data-field="Họ và tên"]{display:block;flex:1;min-width:110px}
+ .pp-shell .nm-table td[data-field="Trạng thái"]{display:block;font-size:11px}
+ .pp-shell .nm-table .nm-person{gap:6px}
+ .pp-shell .nm-table .nm-person .pp-user{max-width:36vw}
+ .pp-shell .nm-line {grid-template-columns:minmax(0,1fr) auto;gap:9px;font-size:13px;padding:12px}
+ .pp-shell .nm-line .nm-stack{grid-column:auto}
+ .pp-shell .nm-line .nm-actions{grid-column:2;grid-row:1}
+ .pp-shell .nm-line>span:nth-child(2){grid-row:3;color:var(--pp-muted)}
+ .pp-shell .nm-body,.pp-shell .nm-links{font-size:14px}
+}
+.pp-shell .pp-box:is(.nm-list,.nm-groups){gap:0;padding:0}
+.pp-shell .nm-list>.pp-bar:first-child,.pp-shell .nm-groups>.pp-bar:first-child{padding-top:15px}
+.pp-shell .nm-groups>.pp-bar:last-child,.pp-shell .nm-list>.pp-bar:last-child{padding-bottom:15px}
+.pp-shell .nm-list .pp-needs button{min-height:28px}
+.pp-shell .nm-list .pp-tools .ts-btn{font-size:13px;padding-inline:9px}
+.pp-shell .nm-list .pp-tools>.pp-bar {order:-1}
+.pp-shell .nm-list .pp-tools>.pp-grow{display:none}
+.pp-shell .nm-list .pp-tools>.pp-link{margin-right:auto}
+.pp-shell .nm-list .pp-tools details {order:-1}
+.pp-shell .nm-list>.pp-scroll{border:0;border-radius:0}
+.pp-shell .nm-list>.pp-scroll .pp-user{line-height:1.3}
+.pp-shell .nm-list .pp-tools .pp-menu{right:auto;left:0}
+.pp-shell .nm-list .pp-tools .pp-menu label{min-height:32px}
+.pp-shell .nm-list .pp-scroll th{background:var(--pp-surface)}
+.pp-shell .nm-groups .nm-line{padding-block:11px}
+.pp-shell .nm-groups .nm-line:not(.nm-head) {cursor:pointer}
+@media(max-width:700px){
+.pp-shell .nm-list .pp-tools{flex-wrap:nowrap;overflow:auto;scrollbar-width:thin}
+.pp-shell .nm-list .pp-tools>:is(.pp-bar,details){display:none}
+.pp-shell .nm-list .pp-tools>button{white-space:nowrap}
+.pp-shell .nm-list .pp-tools select{flex:0 0 116px}
+.pp-shell .nm-list .pp-needs{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}
+.pp-shell .nm-list .pp-needs strong{display:none}
+.pp-shell .nm-table td[data-field="Họ và tên"] .pp-user small{white-space:nowrap}
+}
+@media(max-width:700px){
+.pp-shell .nm-list:not(.nm-expanded)>.pp-bar:first-child :is(select,.nm-clear),.pp-shell .nm-list:not(.nm-expanded)>.pp-tools>:is(.ts-btn,select){display:none}
+.pp-shell .nm-list:not(.nm-expanded)>.pp-bar:first-child .pp-search{flex:1 1 0}
+.pp-shell .nm-list:not(.nm-expanded)>.pp-tools{padding:0;border-bottom:1px solid var(--pp-stroke)}
+.pp-shell .nm-list:not(.nm-expanded)>.pp-tools>.pp-link {display:none}
+.pp-shell .nm-list:not(.nm-expanded)>.pp-bar:first-child{flex-wrap:nowrap;padding:10px}
+.pp-shell .nm-list>.pp-tools select{flex-basis:142px}
+.pp-shell .nm-list>.pp-bar:first-child select{flex:1 1 40%;max-width:49%}
+.pp-shell .nm-list .pp-needs{padding:4px 9px}
+.pp-shell .nm-list .pp-tools:empty{display:none}
+.pp-shell .nm-groups .nm-line>span:nth-child(2){display:none}
+.pp-shell .nm-groups .nm-line{gap:5px 10px}
+}

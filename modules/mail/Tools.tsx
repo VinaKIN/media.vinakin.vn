@@ -1,3 +1,4 @@
+import {MemberShortcuts} from "../../shared/ui/MemberShortcuts";
 import { useState } from "react";
 import { useLayout } from "../../shared/shell/appearance";
 import { appNames, menu } from "../../shared/shell/layout";
@@ -395,6 +396,7 @@ export function Tools({
         title={panel === "profile" ? "Tài khoản cá nhân" : "Tùy chọn hộp thư"}
         close={close}
       >
+        {panel==="profile"&&<MemberShortcuts/>}
         <p className="vm-person">
           <Avatar text={a.initials} color={a.color} />
           <strong>{a.name}</strong> {a.email}

@@ -7,7 +7,7 @@ import { VacationPanel } from "./VacationPanel";
 import { plannedDays, reminderDue, invitedPlan } from "./logic/vacations";
 import { useEffect, useId, useState } from "react";
 import { useTheme, useSetting } from "@/components/crm/Appearance";
-import { SuiteBrand, HeaderTools } from "@/components/crm/SuiteHeader";
+import { SuiteBrand, HeaderTools,HeaderPanel } from "@/components/crm/SuiteHeader";
 import { LauncherMenu } from "@/components/crm/Launcher";
 import {
   BarChart3,
@@ -1043,7 +1043,7 @@ function Shell() {
               ? { label: "Mở thiết lập nhân sự", run: () => go("settings") }
               : undefined
           }
-          account={<span className="vn-account" title={me.name}><Avatar p={me} /></span>}
+          account={<HeaderPanel title="Tài khoản" account={<Avatar p={me}/>}><strong>{me.name}</strong><a href="#profile">Cá nhân · Chấm công</a></HeaderPanel>}
           extras={
             <>
               <a href={portable ? "business.html" : "/crm/workspace"}>

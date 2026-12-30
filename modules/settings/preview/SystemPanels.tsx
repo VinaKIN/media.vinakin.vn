@@ -1,3 +1,4 @@
+import {MemberShortcuts} from "../../../shared/ui/MemberShortcuts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Search, ArrowRight, ArrowDown, ArrowUp, Check, ExternalLink, X } from "lucide-react";
 import { qr } from "../../../lib/group/qr";
@@ -376,6 +377,7 @@ export function PanelContent({ kind, ctx, close }: { kind: Panel; ctx: Context; 
   if (kind === "account")
     return (
       <>
+        <MemberShortcuts/>
         <div className="sys-id">
           <b style={{ background: prefs.hue }}>{initials(state.name)}</b>
           <div>

@@ -1,3 +1,4 @@
+import {MemberShortcuts} from "../../shared/ui/MemberShortcuts";
 import Link from "next/link";
 import { ApplicationPicker, LauncherButton } from "../../components/crm/ApplicationPicker";
 import { useState, type ReactNode } from "react";
@@ -219,6 +220,7 @@ export function Frame({
             <Avatar id={s.user} />,
             <>
               <b>{profile.name}</b>
+              <MemberShortcuts/>
               <small>{s.user.toLowerCase()}@example.test · VinaKIN</small>
               {["Đổi mật khẩu", "Thiết lập tài khoản", "Thiết lập bảo mật"].map(
                 (k) => (

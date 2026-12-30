@@ -1,4 +1,5 @@
 "use client";
+import {MemberShortcuts} from "../../shared/ui/MemberShortcuts";
 import { SystemLine, useSystemFeed } from "../../shared/ui/SystemNotices";
 import { useRef, useState, useEffect } from "react";
 import { MarketingRecords } from "../../shared/shell/MarketingRecords";
@@ -131,6 +132,7 @@ function Screen({
         show(""); setStart(""); setView("Cảnh báo");
       } else if(target==="#suite-search") show("Tìm kiếm");
       else if(target==="#suite-account") show("Tài khoản");
+      else if(target==="#suite-settings") show("Thiết lập");
       else return;
       history.replaceState(null,"",location.pathname+location.search);
     };
@@ -417,6 +419,7 @@ function Panel({
   return (
     <>
       <h3>{h.me.name}</h3>
+      {panel==="Tài khoản"&&<MemberShortcuts className="vh-line"/>}
       <p>
         {titles[h.role]} · {h.me.team}
       </p>

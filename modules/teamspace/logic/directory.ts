@@ -357,7 +357,9 @@ export function dueNotices(
       (a.date || "9999").localeCompare(b.date || "9999"),
   );
 }
+import {updateGroups,type TeamChange} from "./groups";
 export type Change =
+  | TeamChange
   | { kind: "readPhoto"; slot: string; index: number }
   | StandardAction
   | PersonalAction
@@ -425,8 +427,9 @@ function mutate(
   now: string,
   rev: number,
 ) {
+  const teamAction=c.kind==="circle"||c.kind==="rankCircle"||c.kind==="partners";
   if (
-    role !== "hr" &&
+    !teamAction && role !== "hr" &&
     (!(
       [
         "about",
@@ -451,7 +454,9 @@ function mutate(
   b.directory = d;
   let action = "",
     details = "";
-  if (c.kind === "undoUpdate") {
+  if (teamAction) {
+    [action,details]=updateGroups(d,role,id,c,b.staff.map(p=>at(p,d,today)));
+  } else if (c.kind === "undoUpdate") {
     const snap = d.undoUpdate;
     if (!snap || snap.revision !== rev || rev !== c.revision)
       throw Error("Lô đã thay đổi, không thể hoàn tác.");
@@ -913,7 +918,7 @@ function mutate(
   d.events.unshift({
     id,
     at: now,
-    actor: role === "hr" ? "Nhân sự" : "Nhân viên",
+    actor: role === "hr" ? "Nhân sự" : role==="operations"?"Vận hành":teamAction?role:"Nhân viên",
     action,
     details,
   });

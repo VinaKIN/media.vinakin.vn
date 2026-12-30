@@ -83,6 +83,7 @@ export function RunDesk({
           <span>Tiền lương</span>
         </SuiteBrand>
         <HeaderTools
+          account={portable&&!fixed?<HeaderPanel title="Tài khoản" account="TL"><a href="home.html#suite-account">Tài khoản và thiết bị</a></HeaderPanel>:undefined}
           bell={
             !fixed && (
               <HeaderPanel title="Thông báo">

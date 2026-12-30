@@ -54,6 +54,7 @@ import {
   type Book,
 } from "./logic/model";
 
+import {memberSample} from "./logic/groups";
 const key = "vk.teamspace.preview.1";
 function subscribe(fn: () => void) {
   window.addEventListener("popstate", fn);
@@ -89,7 +90,8 @@ const primary = {
 };
 function read(today: string) {
   const raw = localStorage.getItem(key);
-  return raw ? schema.parse(JSON.parse(raw)) : seed(today);
+  if(raw)return schema.parse(JSON.parse(raw));
+  return location.pathname.endsWith("/payroll.html")&&!location.pathname.includes("/v5/")?memberSample(today):seed(today);
 }
 export function Teamspace({
   app,
@@ -123,6 +125,10 @@ export function Teamspace({
         {issue || "Đang mở " + names[app] + "…"}
       </div>
     );
+  if (app==="payroll"&&!labRole) {
+    const self=new URLSearchParams(location.search).get("self");
+    if(self&&(!book.staff.some(p=>p.id===self&&p.phase===2)||self!==new URLSearchParams(location.search).get("role")))return <div role="alert" className="ts-blocked">Không có phiếu cá nhân được liên kết.</div>;
+  }
   return <Shell labRole={labRole} app={app} portable={portable} b={book} update={setBook} />;
 }
 function Shell({

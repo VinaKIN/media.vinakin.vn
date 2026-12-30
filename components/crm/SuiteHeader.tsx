@@ -1,4 +1,5 @@
 "use client";
+import {MemberShortcuts} from "../../shared/ui/MemberShortcuts";
 import { SystemLine, useSystemFeed } from "../../shared/ui/SystemNotices";
 import { type ReactNode, useId } from "react";
 import { Bell, Ellipsis, Monitor, PlusCircle, Search, Settings, UserRound } from "lucide-react";
@@ -60,6 +61,7 @@ export function HeaderPanel({
       <div id={id} className="vn-panel" popover="auto" aria-label={title}>
         <strong>{title}</strong>
         {account===undefined&&<SystemLine actor={actor} isolated={isolated}/>}
+        {!!account&&<MemberShortcuts/>}
         {children}
       </div>
     </>
