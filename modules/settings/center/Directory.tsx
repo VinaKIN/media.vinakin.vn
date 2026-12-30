@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Plus, ArrowUpRight, ShieldCheck, UsersRound } from "lucide-react";
 import { useSales } from "../../../components/crm/useSales";
 import { Listing } from "./CatalogTable";
+import { AccessNav, AccessPanel } from "./AccessPanel";
 import { CatalogHome } from "./CatalogHome";
 import { SheetButton } from "./DirectoryExcel";
 import { SourceList } from "./SourceList";
@@ -45,6 +46,7 @@ const tabs: Record<string, Record<string, string>> = {
     "": "Người dùng",
     regional: "Quyền xem theo miền",
     role: "Vai trò",
+    changes: "Lịch sử",
     group: "Nhóm",
     admins: "Quản trị hệ thống",
     matrix: "Quyền theo chức năng",
@@ -616,7 +618,16 @@ export function Directory({
   if (!entries) return children;
   const reg = ctx.book.registry ?? initialRegistry(),
     rows = reg.rows;
-  const nav = (
+  const compact = ctx.portable && page === "roles" && admin(who);
+  const nav = compact ? (
+    <AccessNav
+      tab={key}
+      entries={Object.fromEntries(
+        Object.entries(entries).filter(([k]) => visible(who, page, k)),
+      )}
+      pending={reg.pending.length}
+    />
+  ) : (
     <nav className="vk-tabs" aria-label="Chức năng thiết lập">
       {page === "org" &&
         ["staff", "user", "unit", "position"].includes(key) && (
@@ -646,6 +657,20 @@ export function Directory({
   const render = () => {
     if (!visible(who, page, key))
       return <article>Vai trò này không có quyền xem mục đã chọn.</article>;
+    if (
+      (compact && ["", "role"].includes(key)) ||
+      (page === "roles" && key === "changes" && admin(who))
+    )
+      return (
+        <AccessPanel
+          key={key}
+          ctx={ctx}
+          reg={reg}
+          staff={staff}
+          tab={key}
+          openOld={(source, fresh) => set({ source, fresh })}
+        />
+      );
     if (page === "catalog" && !key)
       return (
         <>

@@ -22,6 +22,7 @@ type Line = {
 export function Listing({
   ctx,
   filters = [],
+  allLabels,
   hidden = [],
   hierarchy,
   title,
@@ -29,10 +30,12 @@ export function Listing({
   lines,
   edit,
   tools,
+  selection,
   description,
 }: {
   ctx?: Context;
   filters?: number[];
+  allLabels?: Record<number, string>;
   hidden?: number[];
   hierarchy?: boolean;
   title: string;
@@ -40,6 +43,11 @@ export function Listing({
   lines: Line[];
   edit?: (r: Item) => void;
   tools?: ReactNode;
+  selection?: {
+    ids: string[];
+    can: (row: Item) => boolean;
+    set: (ids: string[]) => void;
+  };
   description?: string;
 }) {
   const [q, filter] = useState(""),
@@ -79,6 +87,14 @@ export function Listing({
     );
   const first =
     Math.min(page, Math.max(0, Math.ceil(result.length / 20) - 1)) * 20;
+  const pageIds = selection
+    ? result
+        .slice(first, first + 20)
+        .filter((r) => r.item && selection.can(r.item))
+        .map((r) => r.id)
+    : [];
+  const checked =
+    !!pageIds.length && pageIds.every((id) => selection?.ids.includes(id));
   return (
     <article className="vk-panel">
       <div className="vk-bar">
@@ -89,9 +105,14 @@ export function Listing({
         <div className="vk-tools">
           {tools}
           {ctx && (
-            <button aria-expanded={expand} onClick={() => toggle(!expand)}>
+            <button
+              aria-expanded={expand}
+              aria-label="Chọn cột"
+              title="Chọn cột"
+              onClick={() => toggle(!expand)}
+            >
               <Columns3 size={16} />
-              Chọn cột
+              <span>Chọn cột</span>
             </button>
           )}
           {ctx && ctx.actor === "director" && result.length > 0 && (
@@ -167,7 +188,7 @@ export function Listing({
               turn(0);
             }}
           >
-            <option value="">{cols[i]} · Tất cả</option>
+            <option value="">{allLabels?.[i] ?? cols[i] + " · Tất cả"}</option>
             {[...new Set(lines.map((r) => r.cells[i] || "Chưa có"))]
               .sort((a, b) => a.localeCompare(b, "vi"))
               .map((v) => (
@@ -228,6 +249,28 @@ export function Listing({
                             : "none"
                         }
                       >
+                        {selection && i === 0 && (
+                          <input
+                            aria-label="Chọn cả trang"
+                            type="checkbox"
+                            disabled={!pageIds.length}
+                            checked={checked}
+                            onChange={() =>
+                              selection.set(
+                                checked
+                                  ? selection.ids.filter(
+                                      (id) => !pageIds.includes(id),
+                                    )
+                                  : [
+                                      ...new Set([
+                                        ...selection.ids,
+                                        ...pageIds,
+                                      ]),
+                                    ],
+                              )
+                            }
+                          />
+                        )}
                         <button
                           onClick={() => {
                             order(i);
@@ -248,7 +291,7 @@ export function Listing({
                 <tr key={r.id}>
                   {r.cells.map((v, i) =>
                     hide.includes(i) ? null : i ? (
-                      <td key={i}>
+                      <td key={i} data-column={cols[i]}>
                         {/^(Đang dùng|Ngừng dùng|Đã ghép|Chưa ghép|Có phát sinh|Chưa phát sinh|Đang bán|Ngừng bán|Chờ kích hoạt|Hoạt động|Tạm ngưng)$/.test(
                           v,
                         ) ? (
@@ -264,6 +307,20 @@ export function Listing({
                       </td>
                     ) : (
                       <th scope="row" key={i}>
+                        {selection && r.item && selection.can(r.item) && (
+                          <input
+                            type="checkbox"
+                            aria-label={"Chọn " + v}
+                            checked={selection.ids.includes(r.id)}
+                            onChange={(e) =>
+                              selection.set(
+                                e.target.checked
+                                  ? [...selection.ids, r.id]
+                                  : selection.ids.filter((id) => id !== r.id),
+                              )
+                            }
+                          />
+                        )}
                         {r.item ? (
                           <button
                             style={

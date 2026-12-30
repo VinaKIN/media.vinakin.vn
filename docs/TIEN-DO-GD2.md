@@ -1,5 +1,12 @@
 # Nhân sự và Chấm công
 
+## Phân bổ theo bốn cấp trong Thiết lập · 30/12/2026
+
+- Mở `settings.html#roles` và chọn Vận hành · mẫu. Chọn Thêm người để ghép một hồ sơ có sẵn hoặc nhập người mẫu với email @example.test. Chọn phòng chính, quản lý, cấp và vai trò. Đánh dấu nhiều dòng rồi chọn Phân bổ để thay phần phân công trực tiếp. Nếu có một dòng sai, toàn bộ lượt phân bổ được giữ nguyên.
+- Trong Cấp và quyền, tạo bộ quyền hoặc sao chép bộ chuẩn. Chọn ứng dụng, chức năng, thao tác, phạm vi và chỉ số. BLĐ có thể xem toàn công ty, Phòng ban theo đơn vị, quản lý kinh doanh trong đội và Nhân viên theo hồ sơ được giao. Sale không được xuất danh sách.
+- Bấm tên để kiểm tra riêng từng vai trò trực tiếp hoặc qua nhóm. Vận hành mẫu áp dụng ngay, không tự cấp, có đối chiếu trước và sau trong Lịch sử. Quản trị kỹ thuật vẫn theo luồng cũ.
+- Sổ này chỉ lưu trong trình duyệt của bản thử, tách khỏi tài khoản đăng nhập, sổ V5 và quyền trên máy chủ. Không nhập dữ liệu thật.
+
 ## Bản duyệt chi tiết hồ sơ · 29/12/2026
 
 - Mở `people.html?tab=list&view=VNK01` hoặc `people.html?sample=248&tab=list&view=NS001`. Đầu hồ sơ có nút chuyển người trong phạm vi, sao chép mã, mở rộng và thu nhỏ. Giữ chín tab, thanh điều hướng cố định, nền sáng và tối, tắt chuyển động theo thiết bị.

@@ -35,6 +35,7 @@ import { useTheme } from "../../components/crm/Appearance";
 import { SalesProvider, useSales } from "../../components/crm/useSales";
 import { useDemoRole, setDemoRole } from "../../components/crm/useGroup";
 import { canConnect, chosen, remember } from "./logic/preview-identity";
+import { rememberOperator, operatorSelected } from "./logic/operator-switch";
 import { Channels } from "../operations/Channels";
 import { useOperations } from "../operations/state";
 import { groups, settingsTab } from "./Settings";
@@ -109,6 +110,7 @@ function read() {
   }
 }
 export type Context = {
+  operating?: boolean;
   book: Book;
   actor: Actor;
   change: (
@@ -150,6 +152,13 @@ function IntegrationPanel({
 }
 export function Center({ portable = false }: { portable?: boolean }) {
   const demo = useDemoRole(false);
+  const operating = useSyncExternalStore(watch, () => {
+    try {
+      return portable && operatorSelected(sessionStorage, activeAdmin());
+    } catch {
+      return false;
+    }
+  }, () => false);
   const actor = useSyncExternalStore(
     watch,
     () => {
@@ -178,16 +187,19 @@ export function Center({ portable = false }: { portable?: boolean }) {
   return (
     <SalesProvider role={role} slug="crm-all" initial={{}} portable={portable}>
       <Workspace
-        key={actor}
+        key={actor + String(operating)}
+        operating={operating}
         actor={actor}
-        choose={(who) => {
+        choose={(selection) => {
           try {
+            const who = selection==="operator"?"admin":selection;
             if (
               (who === "manager" || who === "director" || who === "sale") &&
               !setDemoRole(who)
             )
               throw Error();
-            remember(sessionStorage, who);
+            if (portable && selection === "operator") rememberOperator(sessionStorage);
+            else remember(sessionStorage, who);
             window.dispatchEvent(new Event("vk-settings-change"));
           } catch {
             warn(
@@ -201,10 +213,12 @@ export function Center({ portable = false }: { portable?: boolean }) {
 }
 function Workspace({
   actor,
+  operating,
   choose,
 }: {
   actor: Actor;
-  choose: (a: Actor) => void;
+  operating: boolean;
+  choose: (a: Actor | "operator") => void;
 }) {
   const m = useSales(),
     [light, toggle] = useTheme();
@@ -309,7 +323,11 @@ function Workspace({
   const change: Context["change"] = (next, message, bank, saved, failed) => {
     const save = () => {
       try {
-          if(m.portable&&actor==="admin"&&!activeAdmin())throw Error("Vai trò đã đổi. Hãy mở lại Thiết lập.");
+          if (m.portable && actor === "admin") {
+            const current = activeAdmin();
+            if (!current || operating !== operatorSelected(sessionStorage, current))
+              throw Error("Vai trò đã đổi. Hãy mở lại Thiết lập.");
+          }
         if (!data || read() !== raw)
           throw Error(
             "Dữ liệu vừa đổi hoặc không đọc được. Tải lại để kiểm tra.",
@@ -373,7 +391,7 @@ function Workspace({
     if (navigator.locks) void navigator.locks.request(storage, save);
     else save();
   };
-  const ctx = { actor, book, change, go, companyVersion, portable: m.portable };
+  const ctx = { actor, book, change, go, companyVersion, portable: m.portable, operating };
   const rule = Object.hasOwn(rules, ruleKey) ? (ruleKey as Rule) : undefined;
   const nav = visibleSections.map(([key, label, Symbol]) => (
     <a
@@ -446,7 +464,7 @@ function Workspace({
                 .join("")
                 .toUpperCase()}
             >
-              <p>{actors[actor]} · Dữ liệu mẫu</p>
+              <p>{operating ? "Vận hành" : actors[actor]} · Dữ liệu mẫu</p>
               <a href="#roles">Kiểm tra quyền</a>
             </HeaderPanel>
           }
@@ -472,14 +490,12 @@ function Workspace({
           </h1>
           <div className="sc-actions">
             {m.portable&&actor==="admin"&&<button type="button" onClick={openStudio} className="sc-primary"><Layers3 size={16}/>Chỉnh trang</button>}
-            {(id === "overview" || id === "roles") && (
+            {(id === "overview" || (id === "roles" && !m.portable)) && (
               <a
                 className="sc-primary"
                 href={
                   m.portable
-                    ? (location.pathname.endsWith("/v5/settings.html")
-                        ? ""
-                        : "v5/") + "permissions.html#3.10"
+                    ? "#roles"
                     : "/system/permission/access-control/user"
                 }
               >
@@ -489,9 +505,10 @@ function Workspace({
             <span className="sc-flag">Dữ liệu mẫu</span>
             <select
               aria-label="Vai trò thử"
-              value={actor}
-              onChange={(e) => choose(e.target.value as Actor)}
+              value={operating?"operator":actor}
+              onChange={(e) => choose(e.target.value as Actor|"operator")}
             >
+              {m.portable && <option value="operator">Vận hành · mẫu</option>}
               {Object.entries(actors).map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}

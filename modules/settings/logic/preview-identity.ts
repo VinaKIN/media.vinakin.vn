@@ -14,8 +14,8 @@ export const accounts = {
   marketing: ["MK", "marketing"],
 } as const satisfies Record<Actor, readonly [string, string]>;
 
-const key = "vk.settings.preview.person.v1";
-const group = "vk.group.position";
+export const key = "vk.settings.preview.person.v1";
+export const group = "vk.group.position";
 export type Choice = { actor: Actor; id: string };
 export function fromAccount(id: string, base: string): Choice {
   const actor = (Object.keys(accounts) as Actor[]).find(

@@ -175,6 +175,7 @@ export const registry = z.object({
           "purchasing",
         ]),
         before: item.optional(),
+        operatorId: code.optional(),
         after: item,
       }),
     )
@@ -556,6 +557,17 @@ function validate(before: Item[], candidate: Item, editing: boolean) {
 }
 export function plan(reg: Registry, actor: Actor, r: Item, editing: boolean) {
   assert(allowed(actor, r.kind), "Vai trò này không được ghi.");
+  const prior = reg.rows.find((v) => v.id === r.id);
+  for (const item of [prior, r]) {
+    if (!item) continue;
+    assert(
+      !item.data.operator &&
+        !item.roles.includes("VT-VH") &&
+        !(item.kind === "role" && item.data.tier) &&
+        !(item.kind === "user" && item.data.tier === "operator"),
+      "Quyền này do Vận hành quản lý.",
+    );
+  }
   const rows = validate(reg.rows, r, editing);
   const before = reg.rows.find((v) => v.id === r.id);
   assert(JSON.stringify(before) !== JSON.stringify(r), "Chưa có thay đổi.");
@@ -584,6 +596,7 @@ function record(
   r: Item,
   actor: Actor,
   at: string,
+  operatorId?: string,
 ) {
   assert(
     actor === "admin" ||
@@ -606,12 +619,51 @@ function record(
         version,
         at,
         by,
+        ...(operatorId ? { operatorId } : {}),
         before: reg.rows.find((x) => x.id === r.id),
         after: rows.find((x) => x.id === r.id)!,
       },
       ...(reg.history ?? []),
     ],
   };
+}
+// Chỉ dùng cho sổ mẫu của Thiết lập. Quy trình submit/resolveRequest vẫn giữ Q138.
+export function applyOperatorEntry(
+  reg: Registry,
+  operatorId: string,
+  r: Item,
+  editing: boolean,
+  at: string,
+) {
+  const owner = active(reg.rows, "user").find((u) => u.id === operatorId);
+  assert(
+    owner?.data.state === "Hoạt động" &&
+      owner.roles.includes("VT-VH") &&
+      active(reg.rows, "role").some(
+        (v) => v.id === "VT-VH" && v.data.operator === "root",
+      ),
+    "Cần tài khoản Vận hành đang hoạt động.",
+  );
+  assert(
+    r.id !== operatorId &&
+      r.id !== "TK-VH" &&
+      r.id !== "VT-VH" &&
+      (r.kind === "user" || r.kind === "role") &&
+      !r.removed &&
+      !r.data.operator,
+    "Không được tự đổi quyền hoặc thay đổi tài khoản Vận hành gốc.",
+  );
+  assert(
+    !reg.pending.some((p) => p.candidate.id === r.id),
+    "Đã có phiếu chờ cho mã này.",
+  );
+  const rows = validate(reg.rows, r, editing);
+  assert(
+    !rolesOf(rows, owner).some((role) => role.id === r.id),
+    "Không tự thay đổi vai trò đang dùng.",
+  );
+  const saved = rows.find((x) => x.id === r.id)!;
+  return record(reg, rows, saved, "admin", at, operatorId);
 }
 export function submit(
   reg: Registry,
