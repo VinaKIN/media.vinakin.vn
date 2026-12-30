@@ -628,7 +628,7 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
     ["flows", "Thiết kế luồng", "Workflow"],
     ["history", "Lịch sử chạy", "History"],
     ["library", "Thư viện mẫu", "LayoutGrid"],
-    ["map", "Sơ đồ luồng", "Network"],
+    ["diagram", "Sơ đồ luồng", "Network"],
     ["connect", "Kết nối", "Cable"],
     ["settings", "Thiết lập", "Settings2"],
   ];
@@ -737,7 +737,7 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
         flows: list,
         history,
         library,
-        map: mapview,
+        diagram: mapview,
         connect,
         settings,
         edit: builder,

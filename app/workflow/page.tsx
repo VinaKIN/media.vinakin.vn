@@ -12,6 +12,7 @@ import "../goals/workspace.css";
 import "../goals/diagram.css";
 import "../goals/map.css";
 import "../goals/studio.css";
+import "./process.css";
 
 export const metadata = { title: "Workflow · VinaKIN" };
 export const dynamic = "force-dynamic";

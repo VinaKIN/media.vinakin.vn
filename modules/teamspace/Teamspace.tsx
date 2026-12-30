@@ -97,9 +97,11 @@ export function Teamspace({
   app,
   portable = false,
   labRole,
+  sections,
 }: {
   app: App;
   portable?: boolean;
+  sections?: (role:string)=>React.ReactNode;
   labRole?: "finance"|"director";
 }) {
   const [book, setBook] = useState<Book | null>(null);
@@ -129,10 +131,11 @@ export function Teamspace({
     const self=new URLSearchParams(location.search).get("self");
     if(self&&(!book.staff.some(p=>p.id===self&&p.phase===2)||self!==new URLSearchParams(location.search).get("role")))return <div role="alert" className="ts-blocked">Không có phiếu cá nhân được liên kết.</div>;
   }
-  return <Shell labRole={labRole} app={app} portable={portable} b={book} update={setBook} />;
+  return <Shell sections={sections} labRole={labRole} app={app} portable={portable} b={book} update={setBook} />;
 }
 function Shell({
   labRole,
+  sections,
   app,
   portable,
   b,
@@ -140,6 +143,7 @@ function Shell({
 }: {
   app: App;
   portable: boolean;
+  sections?: (role:string)=>React.ReactNode;
   labRole?: "finance"|"director";
   b: Book;
   update: (b: Book) => void;
@@ -342,6 +346,11 @@ function Shell({
     warn("");
   };
   const nav: Nav = (patch) => {
+    if (sections && patch.tab === "goals") {
+      const url=new URL(location.href);
+      url.searchParams.set("classic","1");
+      window.history.replaceState(null,"",url);
+    }
     if ("view" in patch) clear();
     say("");
     browse("view" in patch || "tab" in patch ? { quick: "", ...patch } : patch);
@@ -419,6 +428,7 @@ function Shell({
         <SuiteBrand href={link(app)}>
           <span>{names[app]}</span>
         </SuiteBrand>
+        {sections?.(role)}
         <HeaderTools
           center={portable ? "settings.html" : "/settings"}
           light={light}
@@ -548,7 +558,7 @@ function Shell({
               onClick={() => nav({ tab: t.id, q: "", metric: "", unit: "" })}
             >
               <t.Icon size={18} />
-              {t.title}
+              {sections && t.id === "goals" ? "Chỉ tiêu nhóm" : t.title}
             </button>
           ))}
           {review && (

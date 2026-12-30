@@ -18,7 +18,9 @@ export function readPins(value: string | null, allowed: string[]) {
   try {
     const list: unknown = JSON.parse(value);
     if (!Array.isArray(list)) return initial;
-    const valid = list.filter(
+    const valid = list.map(id =>
+      id === "goal" && !allowed.includes("goal") ? "workflow" : id,
+    ).filter(
       (id): id is string => typeof id === "string" && allowed.includes(id),
     );
     return list.length && !valid.length
@@ -277,7 +279,9 @@ export function attachLauncher(root: HTMLDivElement | null) {
     const term = searchApp(search.value);
     let found = 0;
     for (const app of apps.values()) {
-      app.hidden = excluded.has(app.dataset.app!) || (!!term && !searchApp(app.textContent ?? "").includes(term));
+      const keywords = app.dataset.app === "workflow" && picker.dataset.scope === "preview"
+        ? " workflow goal mục tiêu và kpi nhiệm vụ và quy trình tự động hóa" : "";
+      app.hidden = excluded.has(app.dataset.app!) || (!!term && !searchApp((app.textContent ?? "") + keywords).includes(term));
       const row=app.closest<HTMLElement>(".vk-workflow-row");
       if(row)row.hidden=app.hidden;
       if (!app.hidden) found++;

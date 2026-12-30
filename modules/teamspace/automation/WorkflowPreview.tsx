@@ -91,6 +91,7 @@ import {
   FlaskConical,
 } from "lucide-react";
 import { Teamspace } from "../Teamspace";
+import { ProcessBoard } from "../process/ProcessBoard";
 import { LauncherMenu } from "../../../components/crm/Launcher";
 import { useTheme } from "../../../components/crm/Appearance";
 import {
@@ -100,6 +101,8 @@ import {
 } from "../../../components/crm/SuiteHeader";
 import { mountRoom } from "./room";
 import { StudioGoals } from "../../goals/StudioGoals";
+import { WorkflowSections } from "../../coordination/WorkflowSections";
+import { actorFor } from "../../coordination/logic/workspace";
 
 const glyphs = {
   Grid3X3,
@@ -194,14 +197,17 @@ const glyphs = {
 const APP_NAME = "Workflow";
 function subscribe(change: () => void) {
   window.addEventListener("ts-view", change);
+  window.addEventListener("vk-pair", change);
   window.addEventListener("popstate", change);
   return () => {
     window.removeEventListener("ts-view", change);
+    window.removeEventListener("vk-pair", change);
     window.removeEventListener("popstate", change);
   };
 }
 function getMode() {
   const q = new URLSearchParams(location.search);
+  if (q.get("studio") === "map" && ["manager", "director"].includes(q.get("role") ?? "manager")) return "process";
   if (q.get("studio") === "goals")
     return q.get("role") === "director" ? "director" : "manager";
   if (
@@ -228,10 +234,12 @@ export function WorkflowPreview({ portable = false }: { portable?: boolean }) {
         Đang mở Workflow…
       </p>
     );
+  if (mode === "process") return <ProcessBoard portable={portable} />;
   if (mode === "operations")
     return (
       <div className="workflow-operations">
-        <Teamspace app="workflow" portable={portable} />
+        <Teamspace app="workflow" portable={portable}
+          sections={role=><WorkflowSections active="work" actor={actorFor(role)} portable={portable}/>} />
       </div>
     );
   return <Room key={mode} actor={mode} portable={portable} />;
@@ -261,6 +269,7 @@ function Room({ actor, portable }: { actor: string; portable: boolean }) {
           <SuiteBrand href={home}>
             <span>{APP_NAME}</span>
           </SuiteBrand>
+          <WorkflowSections active="studio" actor={actorFor(actor)} portable={portable}/>
           <HeaderTools
             light={light}
             toggle={toggle}

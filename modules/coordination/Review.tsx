@@ -66,6 +66,8 @@ import { auditor, viewable } from "./logic/model";
 import { GoalDesk } from "./GoalDesk";
 import { FlowDesk } from "./FlowDesk";
 import { Sheet } from "./Sheet";
+import { SectionHistory, WorkflowSections } from "./WorkflowSections";
+import { actorFor } from "./logic/workspace";
 const goals = [
   ["home", "Tổng quan", LayoutDashboard],
   ["mine", "Mục tiêu của tôi", Target],
@@ -186,6 +188,7 @@ export function Review({
   portable?: boolean;
 }) {
   const [router] = useState(createRouter);
+  const [sections] = useState(() => new Map<string,string>());
   const search = useSyncExternalStore(router.listen, router.read, server);
   const raw = useSyncExternalStore(subscribe, getData, server);
   const [light, toggle] = useTheme();
@@ -194,10 +197,12 @@ export function Review({
     [message, note] = useState(""),
     [query, find] = useState("");
   const q = new URLSearchParams(search),
-    oldGoal = q.get("studio") === "goals" || q.get("tab") === "goals",
+    oldGoal = q.get("studio") === "goals" || (q.get("tab") === "goals" && !q.has("classic")),
     goal = app === "goal" || oldGoal;
   const nav = goal ? goals : workflow;
-  const user = people[Number(q.get("actor"))] ? Number(q.get("actor")) : 0;
+  const requested = q.has("actor") ? Number(q.get("actor")) : actorFor(q.get("role") || "manager");
+  const validActor = requested !== undefined && people[requested];
+  const user = requested ?? 0;
   const start = goal || manager(user) ? "home" : "mine";
   const shortcut =
     q.get("tab") === "desk"
@@ -214,7 +219,7 @@ export function Review({
   );
   const pin = useSyncExternalStore(subscribe, () => safeRead(pref), server);
   const [version, setVersion] = useState<number | null>(null);
-  const appName = goal ? "Goal" : "Workflow";
+  const appName = goal ? "Workflow · Mục tiêu & KPI" : "Workflow";
   useEffect(() => {
     document.title = appName + " · " + title + " · VinaKIN";
   }, [appName, title]);
@@ -286,7 +291,9 @@ export function Review({
       q.has("unit") ||
       q.has("quick"))
   )
-    return <>{legacy}</>;
+    return <SectionHistory.Provider value={sections}>{legacy}</SectionHistory.Provider>;
+  if (!validActor)
+    return <p role="alert" className="kg-error">Chưa liên kết người xem với hồ sơ KPI.</p>;
   const m = parse(raw);
   if (!m)
     return (
@@ -443,13 +450,13 @@ export function Review({
       ].includes(x[0]),
   );
   const blocked = !visible.some((x) => x[0] === page);
-  const other = goal ? "workflow" : "goal";
   return (
+    <SectionHistory.Provider value={sections}>
     <div
       className={
-        "kg " +
+        "kg kg-unified " +
         (goal
-          ? "gx " +
+          ? "kg-goals " +
             (q.has("focus") ? "gx-focus " : "") +
             (q.has("show") ? "gx-show " : "")
           : "") +
@@ -461,7 +468,7 @@ export function Review({
       <ApplicationPicker
         portable={portable}
         light={light}
-        suite={goal ? "goal" : "workflow"}
+        suite="workflow"
       />
       <header className="kg-header">
         <button
@@ -476,10 +483,9 @@ export function Review({
           <i />
           VinaKIN
         </div>
-        <strong>
-          {goal ? <Target /> : <Workflow />}
-          {appName}
-        </strong>
+        <strong>Workflow</strong>
+        <WorkflowSections active={goal ? "goals" : "linked"} actor={user} portable={portable} />
+        <span className="kg-space" />
         <label className="kg-search">
           <Search size={17} />
           <input
@@ -517,7 +523,6 @@ export function Review({
             }}
           />
         </label>
-        <span className="kg-space" />
         <button
           className="kg-ico"
           aria-label={light ? "Bật nền tối" : "Bật nền sáng"}
@@ -542,7 +547,7 @@ export function Review({
       )}
       <aside className="kg-rail">
         <div className="kg-navtop">
-          <span>{goal ? "Quản trị mục tiêu" : "Vận hành"}</span>
+          <span>{goal ? "Quản trị mục tiêu" : "Việc gắn KPI"}</span>
           <button
             className="kg-ico"
             aria-label="Thu gọn hoặc mở rộng"
@@ -571,14 +576,6 @@ export function Review({
             {id === pin && <Star size={13} />}
           </button>
         ))}
-        <a
-          className="kg-nav kg-app-link"
-          href={(portable ? other + ".html" : "/" + other) + "?actor=" + user}
-        >
-          {goal ? <Workflow /> : <Target />}
-          <span>Mở {goal ? "Workflow" : "Goal"}</span>
-          <ChevronRight />
-        </a>
       </aside>
       <main className="kg-main">
         <div className="kg-row kg-title">
@@ -665,6 +662,7 @@ export function Review({
         )}
       </main>
     </div>
+    </SectionHistory.Provider>
   );
 }
 export function Stats({

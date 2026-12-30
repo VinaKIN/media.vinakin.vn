@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { Review } from "../modules/coordination/Review";
+import { GoalEntry } from "../modules/coordination/GoalEntry";
 createRoot(document.getElementById("root")!).render(
-  <Review portable app="goal" />,
+  <GoalEntry portable />,
 );
