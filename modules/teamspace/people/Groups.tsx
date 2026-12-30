@@ -6,6 +6,7 @@ import {
   MapPin,
   HardHat,
   Users,
+  Network,
   Plus,
   ChevronRight,
   Pencil,
@@ -84,7 +85,9 @@ export function Groups() {
   const [q, find] = useState(""),
     [kind, type] = useState(""),
     [current, select] = useState<string>("");
-  const people = scoped(book, "hr", today).filter((p) => p.active&&!d.rosterBin?.some(x=>x.id===p.id));
+  const people = scoped(book, "hr", today).filter(
+    (p) => p.active && !d.rosterBin?.some((x) => x.id === p.id),
+  );
   const scope = groupScope(d, role, people);
   const me = editor
     ? people.find(
@@ -140,6 +143,11 @@ export function Groups() {
         )}
         {mine && <b>{nameOf(people, me)}</b>}
         <span className="pp-grow" />
+        {editor && (
+          <button className="ts-btn" onClick={() => go({ tab: "org" })}>
+            <Network size={17} /> Sơ đồ tổ chức
+          </button>
+        )}
         {editor && (
           <button
             className="ts-btn"
@@ -200,77 +208,84 @@ export function Groups() {
         </span>
         {scope.admin && !!noLead && <b>{noLead} nhóm thiếu trưởng nhóm</b>}
       </div>
-      <div className="nm-line nm-head">
-        <span>Tên nhóm</span>
-        <span>Phân loại</span>
-        <span>Trưởng nhóm</span>
-        <span>Thành viên</span>
-        <span>Thao tác</span>
-      </div>
-      {groups.map((g) => {
-        const active = subset(g),
-          i = scope.groups.indexOf(g);
-        const Icon = [Building2, MapPin, HardHat, Users][
-          teamKinds.indexOf(g.kind)
-        ];
-        return (
-          <div
-            className="nm-line"
-            key={g.id}
-            onClick={(event) => {
-              if (!(event.target as Element).closest("button")) select(g.id);
-            }}
-          >
-            <button className="nm-person" onClick={() => select(g.id)}>
-              <span className={"nm-icon nm-" + teamKinds.indexOf(g.kind)}>
-                <Icon size={19} />
-              </span>
-              <span>
-                {g.name}
-                <small>{g.id}</small>
-              </span>
-            </button>
-            <span>{g.kind}</span>
-            <span>
-              {nameOf(people, g.lead)}
-              {g.delegated && <small>Đã giao quản lý nhóm</small>}
-            </span>
-            <button
-              className="nm-stack"
-              aria-label={"Xem " + active.length + " thành viên " + g.name}
-              onClick={() => select(g.id)}
+      <div className="pp-team-grid">
+        {groups.map((g) => {
+          const active = subset(g),
+            i = scope.groups.indexOf(g);
+          const Icon = [Building2, MapPin, HardHat, Users][
+            teamKinds.indexOf(g.kind)
+          ];
+          return (
+            <div
+              className="nm-line pp-team"
+              key={g.id}
+              onClick={(event) => {
+                if (!(event.target as Element).closest("button")) select(g.id);
+              }}
             >
-              {active.slice(0, 4).map((p) => (
-                <i key={p.id} className="vk-gAvatar">{editor?<PersonImage token={photoOf(p,"avatar")?.file.key}>{initials(p.name)}</PersonImage>:initials(p.name)}</i>
-              ))}
-              <b>{active.length}</b>
-            </button>
-            <div className="nm-actions">
-              {scope.admin && !kind && !q && !mine && (
-                <>
-                  <button
-                    aria-label={"Đưa lên " + g.name}
-                    disabled={i === 0}
-                    onClick={() => move(g.id, -1)}
-                  >
-                    <ArrowUp size={16} />
-                  </button>
-                  <button
-                    aria-label={"Đưa xuống " + g.name}
-                    disabled={i === scope.groups.length - 1}
-                    onClick={() => move(g.id, 1)}
-                  >
-                    <ArrowDown size={16} />
-                  </button>
-                </>
-              )}
-              <button aria-label={"Mở " + g.name} onClick={() => select(g.id)}>
-                <ChevronRight size={18} />
+              <button className="nm-person" onClick={() => select(g.id)}>
+                <span className={"nm-icon nm-" + teamKinds.indexOf(g.kind)}>
+                  <Icon size={19} />
+                </span>
+                <span>
+                  {g.name}
+                  <small>
+                    {g.kind} · {g.id}
+                  </small>
+                </span>
               </button>
+              <span className="pp-lead">
+                Trưởng nhóm · <b>{nameOf(people, g.lead)}</b>
+                {g.delegated && <small>Đã giao quản lý nhóm</small>}
+              </span>
+              <button
+                className="nm-stack"
+                aria-label={"Xem " + active.length + " thành viên " + g.name}
+                onClick={() => select(g.id)}
+              >
+                {active.slice(0, 4).map((p) => (
+                  <i key={p.id} className="vk-gAvatar">
+                    {editor ? (
+                      <PersonImage token={photoOf(p, "avatar")?.file.key}>
+                        {initials(p.name)}
+                      </PersonImage>
+                    ) : (
+                      initials(p.name)
+                    )}
+                  </i>
+                ))}
+                <b>{active.length} thành viên</b>
+              </button>
+              <div className="nm-actions">
+                {scope.admin && !kind && !q && !mine && (
+                  <>
+                    <button
+                      aria-label={"Đưa lên " + g.name}
+                      disabled={i === 0}
+                      onClick={() => move(g.id, -1)}
+                    >
+                      <ArrowUp size={16} />
+                    </button>
+                    <button
+                      aria-label={"Đưa xuống " + g.name}
+                      disabled={i === scope.groups.length - 1}
+                      onClick={() => move(g.id, 1)}
+                    >
+                      <ArrowDown size={16} />
+                    </button>
+                  </>
+                )}
+                <button
+                  aria-label={"Mở " + g.name}
+                  onClick={() => select(g.id)}
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
       {!groups.length && <p className="pp-bar">Chưa có nhóm phù hợp.</p>}
       {editor && (
         <div className="pp-bar">

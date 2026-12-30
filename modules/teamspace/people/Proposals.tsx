@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  ArrowRight,
+  CalendarClock,
   Check,
   ChevronRight,
   Clock3,
@@ -16,6 +16,7 @@ import {
   Trash2,
   ShieldCheck,
 } from "lucide-react";
+import { inbox, proposalSeat } from "./navigation";
 import { Drawer } from "../Forms";
 import { units, fold, cash, dateVN } from "../logic/model";
 import { metadata } from "../logic/attachments";
@@ -88,8 +89,12 @@ const tabs = [
   "Đã đánh dấu",
   "Đã lưu nháp",
 ];
-const boxes = ["Tất cả đề xuất", "Gửi đến tôi", "Tôi gửi đi", "Đang theo dõi"];
-const icons = [Inbox, ArrowRight, Send, Users];
+const boxes = [
+  [4, "Chờ tôi duyệt", Clock3],
+  [2, "Tôi gửi", Send],
+  [3, "Theo dõi", Users],
+  [5, "Đã xử lý", Check],
+] as const;
 const label = (r: RequestItem) => r.detail?.group ?? r.category;
 async function download(f: Attachment, i: number) {
   const blob = await access<Blob>(false, (s) => {
@@ -106,24 +111,20 @@ async function download(f: Attachment, i: number) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 export function Proposals() {
-  const { book, params, today, role, editor, go, message, demo, link } =
-    useDesk();
+  const { book, params, today, role, go, message, demo, link } = useDesk();
   const pinned = usePinned();
   const staff = book.staff.filter((p) => p.phase === 2);
-  const seat = params.get("seat") || pinned || "NV000001";
-  const actor = editor
-    ? Object.hasOwn(approvers, seat) || staff.some((p) => p.id === seat)
-      ? seat
-      : staff[0]?.id || "manager"
-    : role;
+  const actor = proposalSeat(role, params.get("seat") || pinned, book.staff);
   const me = staff.find((p) => p.id === actor);
   const key = demo ? store + ".sample" : store;
   const { mark, items } = useSystemFeed(actor, demo);
   const starKey = key + ".stars." + actor;
   const get = (name: string) => params.get(name) || "";
   const id = get("proposal"),
-    tab = Number(get("filter")) || 0,
-    box = Number(get("box")) || 0,
+    tab = Object.hasOwn(tabs, Number(get("filter")))
+      ? Number(get("filter"))
+      : 0,
+    box = [1, 2, 3, 4, 5].includes(Number(get("box"))) ? Number(get("box")) : 0,
     group = get("group");
   const [state, set] = useState<Plan>(),
     [error, warn] = useState(""),
@@ -269,18 +270,9 @@ export function Proposals() {
   }
   const overdue = (r: RequestItem) =>
     r.status === "sent" && !!r.detail?.due && r.detail.due < today;
-  const matchBox = (r: RequestItem, i: number) =>
-    i === 1
-      ? reviewer(r) === actor ||
-        r.trail.some((t) => t.by === actor && t.text.startsWith("Đồng ý"))
-      : i === 2
-        ? r.createdBy === actor
-        : i === 3
-          ? r.detail?.watchers.includes(actor)
-          : true;
   const filtered = list.filter(
     (r) =>
-      matchBox(r, box) &&
+      inbox(r, actor, box) &&
       (!group || label(r) === group) &&
       fold([r.title, r.id, label(r), who(r.createdBy)].join(" ")).includes(
         fold(get("find")),
@@ -324,6 +316,17 @@ export function Proposals() {
             onChange={(e) => go({ find: e.target.value })}
           />
         </label>
+        {!demo && (
+          <a
+            className="ts-btn pp-hr-requests"
+            href={
+              link("hr") + "#requests?status=" + encodeURIComponent("Chờ duyệt")
+            }
+            title="Đơn nghỉ, đi trễ, về sớm và làm thêm đang chờ duyệt trong Chấm công"
+          >
+            <CalendarClock size={17} /> Đơn chấm công
+          </a>
+        )}
         {me && (
           <button
             className="ts-btn ts-main"
@@ -339,55 +342,68 @@ export function Proposals() {
           {error}
         </p>
       )}
-      <div className="dx-frame">
-        <div className="dx-filters">
-          {boxes.map((name, i) => {
-            const Icon = icons[i];
-            return (
-              <button
-                key={name}
-                aria-pressed={box === i}
-                onClick={() => go({ box: String(i), filter: "" })}
-              >
-                <Icon size={16} />
-                {name}
-                <small>{list.filter((r) => matchBox(r, i)).length}</small>
-              </button>
-            );
-          })}
-          <label>
-            Nhóm đề xuất
-            <select
-              aria-label="Lọc theo nhóm"
-              value={group}
-              onChange={(e) => go({ group: e.target.value })}
+      <div className="pp-box pp-mail">
+        <div className="pp-queues" aria-label="Hộp đề xuất">
+          {boxes.map(([i, name, Icon]) => (
+            <button
+              key={i}
+              aria-pressed={box === i}
+              onClick={() =>
+                go({
+                  box: box === i ? "" : String(i),
+                  filter: "",
+                  group: "",
+                  find: "",
+                })
+              }
             >
-              <option value="">Tất cả nhóm</option>
-              {[...new Set([...groupNames, ...list.map(label)])].map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          </label>
+              <Icon size={17} />
+              <span>{name}</span>
+              <b>{list.filter((r) => inbox(r, actor, i)).length}</b>
+            </button>
+          ))}
+        </div>
+        <div className="pp-bar">
           <button
-            className="pp-link"
-            onClick={() => go({ box: "", find: "", filter: "", group: "" })}
+            className="pp-chip"
+            aria-pressed={box === 0}
+            onClick={() => go({ box: "", filter: "", group: "", find: "" })}
           >
-            Đặt lại bộ lọc
+            Tất cả đề xuất · {list.length}
           </button>
+          {box === 1 && <b>Gửi đến tôi</b>}
+          <select
+            aria-label="Lọc theo nhóm"
+            value={group}
+            onChange={(e) => go({ group: e.target.value })}
+          >
+            <option value="">Tất cả nhóm</option>
+            {[...new Set([...groupNames, ...list.map(label)])].map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Trạng thái đề xuất"
+            value={tab}
+            onChange={(e) => go({ filter: e.target.value })}
+          >
+            {tabs.map((x, i) => (
+              <option key={x} value={i}>
+                {i === 0 ? "Mọi trạng thái" : x} ·{" "}
+                {filtered.filter((r) => matchTab(r, i)).length}
+              </option>
+            ))}
+          </select>
+          {(group || tab !== 0 || get("find")) && (
+            <button
+              className="pp-link"
+              onClick={() => go({ find: "", filter: "", group: "" })}
+            >
+              Bỏ lọc
+            </button>
+          )}
         </div>
         <div className="dx-body">
-          <div className="dx-tabs">
-            {tabs.map((x, i) => (
-              <button
-                key={x}
-                aria-pressed={i === tab}
-                onClick={() => go({ filter: String(i) })}
-              >
-                {x}
-                <small>{filtered.filter((r) => matchTab(r, i)).length}</small>
-              </button>
-            ))}
-          </div>
           <div className="dx-columns">
             <span>Đề xuất · {rows.length}</span>
             <span>Tiến độ</span>

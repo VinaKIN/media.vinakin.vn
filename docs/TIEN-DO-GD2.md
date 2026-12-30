@@ -697,3 +697,11 @@ Xem [cách thử trên Windows, giới hạn và điều kiện phát hành](NHA
 - Thêm nhân viên có nút Nhập Excel mở đúng mẫu. Giữ bộ nhập theo nghiệp vụ và kiểm tra nội dung chưa lưu. Đã gỡ nút Trình bày của Nhân sự.
 - Đây là bản xem thử dùng dữ liệu giả định cùng trình duyệt. Vai thử chỉ để kiểm tra luồng. Không dùng hồ sơ, thông tin lương hay tài liệu thật. Chưa phát thông báo qua máy chủ, email hoặc điện thoại.
 - Kiểm tra tại máy đạt lint, TypeScript, 1.122 bài nghiệp vụ, 126 bài tích hợp, 29 trường hợp Chrome và bản dựng. Khôi phục nhãn chuyển khu vực trên Marketing V10 để mở lại hồ sơ ghim. Kiểm tra lại menu và hồ sơ đạt. Hai lần xuất cuối khớp 27 tệp.
+
+### Điều hướng Thông tin nhân sự · 30/12/2026
+
+- Dashboard mở các việc chờ duyệt, cảnh báo, yêu cầu hồ sơ và bàn giao. Bộ lọc chi nhánh, khối và tháng nằm trong phần báo cáo bên dưới.
+- Phê duyệt & Đề xuất có bốn hộp. Chờ tôi duyệt chỉ đếm đúng người đang đến lượt theo Q75. Đã xử lý gồm đơn chấp thuận đủ cấp và đơn bị từ chối. Đơn trả lại vẫn tra được trong bộ lọc. Đơn chấm công mở danh sách chờ tại Chấm công theo quyền của ứng dụng đó.
+- Danh sách nhân sự → Nghiệp vụ mở danh bạ, hợp đồng, biến động, đồng phục và bảo hộ, tiếp nhận, nghỉ việc, trao đổi hồ sơ và đường dẫn quản lý ca. Hồ sơ cá nhân ở ảnh đại diện, thông báo ở chuông. Đấu nối, thiết lập và nhật ký nằm trong Thiết lập nhân sự. Người được xem nhật ký cũng có thể mở từ nút ⋯.
+- Nhóm Công Ty hiển thị các thẻ nhóm, người phụ trách và số thành viên đang làm. Nhân sự mở sơ đồ tổ chức tại đây. Vận hành chỉ dùng mục nhóm trong phạm vi cũ.
+- Giữ các liên kết trực tiếp và tên tham số cũ. Điện thoại dùng thanh dưới. Bản công khai dùng dữ liệu giả định, không thay đổi cơ sở dữ liệu hay quy trình duyệt.

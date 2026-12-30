@@ -1,5 +1,4 @@
 "use client";
-import {useSystemFeed} from "../../../shared/ui/SystemNotices";
 import { Proposals } from "./Proposals";
 import { Bulletins } from "./Bulletins";
 import { Personal } from "./Personal";
@@ -29,7 +28,8 @@ import {
   Settings,
   History,
   PanelLeft,
-  Menu,
+  BriefcaseBusiness,
+  UsersRound,
   CalendarClock,
   ClipboardCheck,
   Megaphone,
@@ -67,29 +67,73 @@ import { FieldManager } from "./Catalog";
 import { ImportPeople } from "./ImportPeople";
 import { PeopleLinks } from "./PeopleLinks";
 import { Groups } from "./Groups";
-import {withTeams} from "../logic/roster";
+import { withTeams } from "../logic/roster";
 import { memberSample } from "../logic/groups";
-const pages = [
-  ["dashboard", "Dashboard", LayoutDashboard, "Tổng quan"],
-  ["alerts", "Cảnh báo", Bell, ""],
-  ["proposals", "Đề xuất & Phê duyệt", ClipboardCheck, ""],
-  ["notices","Thông báo",Megaphone,""],
-  ["personal", "Hồ sơ cá nhân", ContactRound, "Cá nhân"],
-  ["directory", "Danh bạ nội bộ", BookUser, ""],
-  ["list", "Danh sách nhân sự", Users, "Quản lý nhân sự"],
-  ["groups","Nhóm",Users,""],
-  ["org", "Cơ cấu tổ chức", Network, ""],
-  ["contracts", "Hợp đồng lao động", FileText, ""],
-  ["changes", "Biến động nhân sự", ArrowLeftRight, ""],
-  ["equipment", "Đồng phục & Bảo hộ", Shirt, ""],
+import { intakeStages, exitStages } from "../logic/people-data";
+import {
+  areas,
+  canVisit,
+  primarySections,
+  proposalSeat,
+  inbox,
+} from "./navigation";
+import { load, store } from "../flow/logic/plan-store";
 
-  ["board", "Tiếp nhận", UserPlus, "Quy trình"],
-  ["exit", "Nghỉ việc", LogOut, ""],
-  ["messages", "Trao đổi hồ sơ", MessagesSquare, ""],
-  ["sync", "Đấu nối", Cable, "Hệ thống"],
-  ["settings", "Thiết lập", Settings, ""],
-  ["history", "Nhật ký", History, ""],
+const pages = [
+  ["dashboard", "Dashboard", LayoutDashboard, ""],
+  ["proposals", "Phê duyệt & Đề xuất", ClipboardCheck, ""],
+  ["list", "Danh sách nhân sự", Users, ""],
+  ["groups", "Nhóm Công Ty", UsersRound, ""],
+  ["alerts", "Cảnh báo", Bell, ""],
+  ["notices", "Thông báo", Megaphone, ""],
+  ["personal", "Hồ sơ cá nhân", ContactRound, ""],
+  ["org", "Cơ cấu tổ chức", Network, ""],
+  ["directory", "Danh bạ nội bộ", BookUser, "work"],
+  ["contracts", "Hợp đồng lao động", FileText, "work"],
+  ["changes", "Biến động nhân sự", ArrowLeftRight, "work"],
+  ["equipment", "Đồng phục & Bảo hộ", Shirt, "work"],
+  ["board", "Tiếp nhận", UserPlus, "work"],
+  ["exit", "Nghỉ việc", LogOut, "work"],
+  ["messages", "Trao đổi hồ sơ", MessagesSquare, "work"],
+  ["sync", "Đấu nối", Cable, "tools"],
+  ["settings", "Thiết lập", Settings, "tools"],
+  ["history", "Nhật ký", History, "tools"],
 ] as const;
+const titles = { work: "Nghiệp vụ nhân sự", tools: "Thiết lập nhân sự" };
+const shortNames = {
+  dashboard: "Dashboard",
+  proposals: "Phê duyệt",
+  list: "Nhân sự",
+  groups: "Nhóm",
+};
+
+function useApprovalCount(actor: string, today: string, demo: boolean) {
+  const [total, setTotal] = useState<number>();
+  useEffect(() => {
+    const key = demo ? store + ".sample" : store;
+    function refresh() {
+      try {
+        setTotal(
+          load(today, key).requests.filter((r) => inbox(r, actor, 4)).length,
+        );
+      } catch {
+        setTotal(undefined);
+      }
+    }
+    function changed(e: StorageEvent) {
+      if (e.key === key || !e.key) refresh();
+    }
+    refresh();
+    window.addEventListener("storage", changed);
+    window.addEventListener("vk-plan-updated", refresh);
+    return () => {
+      window.removeEventListener("storage", changed);
+      window.removeEventListener("vk-plan-updated", refresh);
+    };
+  }, [actor, demo, today]);
+  return total;
+}
+
 function listen(callback: () => void) {
   window.addEventListener("popstate", callback);
   window.addEventListener("people-view", callback);
@@ -105,7 +149,7 @@ export function PeopleDesk({ portable = false }: { portable?: boolean }) {
   const demo = params.get("sample") === "248";
   return (
     <Workspace
-      key={params.get("sample")||"shared"}
+      key={params.get("sample") || "shared"}
       demo={demo}
       portable={portable}
       params={params}
@@ -130,12 +174,16 @@ function Workspace({
     [payroll, pay] = useState<Map<string, boolean>>(),
     [linked, links] = useState(new Set<string>()),
     [fold, collapse] = useState(false),
-    [mobile, menu] = useState(false),
+    [panel, menu] = useState<keyof typeof titles>(),
     [editing, change] = useState<Edit>(),
     [help, tips] = useState(false),
     [stale, flag] = useState(false);
-  const separate = params.get("sample")==="25";
-  const key = demo ? "vk.people.presentation.1" : separate ? "vk.people.groups.25" : "vk.teamspace.preview.1";
+  const separate = params.get("sample") === "25";
+  const key = demo
+    ? "vk.people.presentation.1"
+    : separate
+      ? "vk.people.groups.25"
+      : "vk.teamspace.preview.1";
   const busy = useRef(false);
   const [savingMember, setSavingMember] = useState(false);
   const view = params.get("view") || "";
@@ -151,26 +199,15 @@ function Workspace({
   const page =
     pages.find((x) => x[0] === (tab === "import" ? "list" : tab)) ?? pages[0];
   const link = (s: string) => (portable ? s + ".html" : "/" + s);
-  const canView =
-    editor ||
-    [
-      "proposals","notices",
-      "dashboard",
-      "personal",
-      "directory","groups",
-      "list",
-      "contracts",
-      "changes",
-      "equipment",
-      "messages",
-      "history",
-      "alerts",
-    ].includes(page[0]);
+  const canView = canVisit(page[0], role);
+  const area = areas[page[0]];
+  const parent = pages.find(([id]) => id === area)!;
   function go(patch: Patch) {
     const next = new URL(location.href);
     if ("tab" in patch) {
       for (const k of [...next.searchParams.keys()])
-        if (!["sample", "role","seat"].includes(k)) next.searchParams.delete(k);
+        if (!["sample", "role", "seat"].includes(k))
+          next.searchParams.delete(k);
     }
     for (const [k, v] of Object.entries(patch))
       if (v) next.searchParams.set(k, v);
@@ -181,7 +218,13 @@ function Workspace({
         : "replaceState"
     ](null, "", next);
     window.dispatchEvent(new Event("people-view"));
-    menu(false);
+    if ("tab" in patch) {
+      document
+        .querySelector<HTMLElement>(".pp-shell .vn-panel:popover-open")
+        ?.hidePopover();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    menu(undefined);
     warn("");
 
     change(undefined);
@@ -210,7 +253,6 @@ function Workspace({
           .querySelector<HTMLButtonElement>(".pp-shell .vn-find")
           ?.click();
       }
-      if (e.key === "Escape") menu(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -220,12 +262,14 @@ function Workspace({
       try {
         const raw = localStorage.getItem(key);
         const date = dayAt(Date.now());
-        setBook(withTeams(
-          raw
-            ? schema.parse(JSON.parse(raw))
-            : demo
-              ? presentation(date)
-              : memberSample(date)),
+        setBook(
+          withTeams(
+            raw
+              ? schema.parse(JSON.parse(raw))
+              : demo
+                ? presentation(date)
+                : memberSample(date),
+          ),
         );
         flag(false);
         fail("");
@@ -279,11 +323,9 @@ function Workspace({
   }, [note]);
   const pinned = usePinned();
   const requested = params.get("seat") || pinned;
-  const actor = !editor ? role : tab === "proposals"
-    ? (["manager", "accounting", "director"].includes(requested) || book?.staff.some(p => p.id === requested && p.phase === 2)
-      ? requested : book?.staff.find(p => p.phase === 2)?.id || "manager")
-    : requested || "hr";
-  const feed=useSystemFeed(actor,demo);
+  const seat = proposalSeat(role, requested, book?.staff ?? []);
+  const pending = useApprovalCount(seat, today, demo);
+  const actor = tab === "proposals" ? seat : !editor ? role : requested || "hr";
   useEffect(() => {
     if (!book || demo || separate || stale) return;
     try {
@@ -304,7 +346,7 @@ function Workspace({
       );
       return () => clearTimeout(warning);
     }
-  }, [book, demo,separate, today, pinned, stale]);
+  }, [book, demo, separate, today, pinned, stale]);
   if (!book || issue)
     return (
       <div role="status" className="ts-blocked">
@@ -372,28 +414,23 @@ function Workspace({
       if (adding) setSavingMember(false);
     }
   }
-  if (!editor && !rows.length && !(role==="operations"&&tab==="groups"))
+  if (!editor && !rows.length && !(role === "operations" && tab === "groups"))
     return (
       <div role="alert" className="ts-blocked">
         Không có quyền truy cập hồ sơ.
       </div>
     );
   const badges: Record<string, number> = {
-    alerts:count,
-    notices:feed.unread.length,
-    proposals:feed.unread.filter(i=>i.target==="proposals").length,
-    personal: editor
-      ? rows.filter((p) =>
-          p.info.personal?.changes.some((c) => c.status === "Chờ duyệt"),
-        ).length
-      : 0,
+    proposals: pending ?? 0,
     messages: outstanding,
     sync: d.packets?.filter((x) => x.status !== "Đã nhận").length ?? 0,
     contracts: rows.filter(
       (r) => !r.left && r.due !== undefined && r.due >= 0 && r.due <= 30,
     ).length,
-    board: rows.filter((r) => !r.quit && r.info.stage < 6).length,
-    exit: rows.filter((r) => r.quit && r.info.exit < 4).length,
+    board: rows.filter((r) => !r.quit && r.info.stage < intakeStages.length - 1)
+      .length,
+    exit: rows.filter((r) => r.quit && r.info.exit < exitStages.length - 1)
+      .length,
   };
   return (
     <Context.Provider
@@ -422,8 +459,7 @@ function Workspace({
         className={
           "shell ts pp-shell" +
           (light ? " light" : "") +
-          (fold ? " pp-fold" : "") +
-          (mobile ? " pp-mobile" : "")
+          (fold ? " pp-fold" : "")
         }
       >
         <LauncherMenu
@@ -440,26 +476,42 @@ function Workspace({
             light={light}
             toggle={toggle}
             center={link("settings")}
-            search={{ label: "Tìm mã, tên nhân viên…", run: find }}
+            search={{
+              label:
+                role === "operations" ? "Tìm nhóm…" : "Tìm mã, tên nhân viên…",
+              run: find,
+            }}
             create={
               editor
                 ? { label: "Thêm nhân viên", run: () => open("new") }
                 : undefined
             }
             bell={
-              <HeaderPanel actor={actor} isolated={demo} title="Thông báo" count={count + outstanding}>
-                <button onClick={() => navigate("alerts")}>
-                  {count} cảnh báo cần xử lý
-                </button>
-                <button onClick={() => navigate("messages")}>
-                  {outstanding} yêu cầu hồ sơ đang mở
-                </button>
-                <button onClick={()=>navigate("proposals")}>Đề xuất & Phê duyệt</button>
-              </HeaderPanel>
+              role === "operations" ? undefined : (
+                <HeaderPanel
+                  actor={actor}
+                  isolated={demo}
+                  title="Thông báo"
+                  count={count + outstanding}
+                >
+                  <button onClick={() => navigate("alerts")}>
+                    {count} cảnh báo cần xử lý
+                  </button>
+                  <button onClick={() => navigate("messages")}>
+                    {outstanding} yêu cầu hồ sơ đang mở
+                  </button>
+                  <button onClick={() => navigate("notices")}>
+                    Thông báo công ty
+                  </button>
+                  <button onClick={() => navigate("proposals")}>
+                    Phê duyệt & Đề xuất
+                  </button>
+                </HeaderPanel>
+              )
             }
             settings={
               editor
-                ? { label: "Thiết lập", run: () => navigate("settings") }
+                ? { label: titles.tools, run: () => menu("tools") }
                 : undefined
             }
             extras={
@@ -468,7 +520,15 @@ function Workspace({
                   <HelpCircle size={17} />
                   Hướng dẫn nhân sự
                 </button>
-                <button onClick={() => navigate("dashboard")}>Dashboard</button>
+                {role !== "operations" && (
+                  <>
+                    <button onClick={() => navigate("dashboard")}>
+                      Dashboard
+                    </button>
+                    <button onClick={() => menu("work")}>{titles.work}</button>
+                    <button onClick={() => navigate("history")}>Nhật ký</button>
+                  </>
+                )}
               </>
             }
             account={
@@ -476,7 +536,11 @@ function Workspace({
                 title="Tài khoản"
                 account={
                   editor || !rows.length ? (
-                    editor?"NS":"VH"
+                    editor ? (
+                      "NS"
+                    ) : (
+                      "VH"
+                    )
                   ) : (
                     <PersonImage token={photoOf(rows[0], "avatar")?.file.key}>
                       {initials(rows[0].name)}
@@ -484,87 +548,121 @@ function Workspace({
                   )
                 }
               >
-                {role==="operations"?<strong>Vận hành · Quản lý nhóm</strong>:<PeopleLinks/>}
+                {role === "operations" ? (
+                  <strong>Vận hành · Quản lý nhóm</strong>
+                ) : (
+                  <PeopleLinks />
+                )}
               </HeaderPanel>
             }
           />
         </header>
-        {mobile && (
-          <button
-            aria-label="Đóng điều hướng"
-            className="pp-shade"
-            onClick={() => menu(false)}
-          />
+        {panel && role !== "operations" && (
+          <Drawer
+            title={titles[panel]}
+            dirty={false}
+            error=""
+            close={() => menu(undefined)}
+          >
+            <div className="ts-body pp-shortcuts">
+              {pages
+                .filter(
+                  ([id, , , kind]) => kind === panel && canVisit(id, role),
+                )
+                .map(([id, name, Icon]) => (
+                  <button key={id} onClick={() => navigate(id)}>
+                    <Icon size={19} />
+                    <span>{name}</span>
+                    {!!badges[id] && <b>{badges[id]}</b>}
+                    <ChevronRight size={16} />
+                  </button>
+                ))}
+              {panel === "work" && !demo && (
+                <a href={link("hr") + "#shifts"}>
+                  <CalendarClock size={19} />
+                  <span>Quản lý ca làm việc</span>
+                  <ChevronRight size={16} />
+                </a>
+              )}
+            </div>
+          </Drawer>
         )}
         <aside className="pp-side">
           <nav aria-label="Thông tin nhân sự">
-            {pages
-              .filter(
-                ([id]) => role==="operations"?id==="groups":id!=="personal"&&(editor ||
-                  !["org", "sync", "board", "exit", "settings"].includes(id)),
-              )
-              .map(([id, name, Icon, group]) => (
-                <div key={id}>
-                  {group && <small>{group}</small>}
+            {primarySections
+              .filter((id) => canVisit(id, role))
+              .map((id) => {
+                const [, name, Icon] = pages.find(([key]) => key === id)!;
+                return (
                   <button
+                    key={id}
                     title={name}
                     aria-label={name}
-                    aria-current={tab === id ? "page" : undefined}
+                    aria-current={area === id ? "page" : undefined}
                     onClick={() => navigate(id)}
                   >
-                    <Icon size={18} />
+                    <Icon size={19} />
                     <span>{name}</span>
+                    <span className="pp-short">{shortNames[id]}</span>
                     {badges[id] > 0 && <b>{badges[id]}</b>}
                   </button>
-                </div>
-              ))}
+                );
+              })}
           </nav>
-          <a
-            title="Quản lý ca làm việc"
-            aria-label="Quản lý ca làm việc"
-            href={link("hr") + "#shifts"}
-          >
-            <CalendarClock size={18} />
-            <span>Quản lý ca làm việc</span>
-          </a>
           <button
             className="pp-collapse"
-            title="Thu gọn menu"
+            aria-label={fold ? "Mở rộng menu" : "Thu gọn menu"}
+            title={fold ? "Mở rộng menu" : "Thu gọn menu"}
             onClick={() => collapse(!fold)}
           >
             <PanelLeft size={17} />
-            <span>Thu gọn menu</span>
+            <span>{fold ? "Mở rộng menu" : "Thu gọn menu"}</span>
           </button>
         </aside>
         <main className="pp-main" key={role}>
           <div className="pp-heading">
-            <button
-              className="pp-hamb ts-btn"
-              aria-label="Mở menu nhân sự"
-              onClick={() => menu(!mobile)}
-            >
-              <Menu size={18} />
-            </button>
             <div className="pp-heading-title">
-              <span>
-                Nhân sự <ChevronRight size={15} />
-              </span>
+              {page[0] !== area && (
+                <button
+                  className="pp-link pp-parent"
+                  onClick={() => navigate(area)}
+                >
+                  {parent[1]} <ChevronRight size={15} />
+                </button>
+              )}
               <h1>{page[1]}</h1>
             </div>
             <div className="pp-bar">
-              {editor && !importing && tab==="list"&&<button className="ts-btn" onClick={()=>go({tab:"groups"})}>Sắp xếp nhóm</button>}
-              {editor && !importing && !["proposals","notices","groups"].includes(tab) && (
-                <button className="ts-btn ts-main" onClick={() => open("new")}>
-                  <Plus size={17} />
-                  Thêm nhân viên
+              {area === "list" && !importing && canView && (
+                <button className="ts-btn" onClick={() => menu("work")}>
+                  <BriefcaseBusiness size={17} /> Nghiệp vụ
                 </button>
               )}
+              {editor && !importing && tab === "list" && (
+                <button
+                  className="ts-btn"
+                  onClick={() => go({ tab: "groups" })}
+                >
+                  Sắp xếp nhóm
+                </button>
+              )}
+              {editor &&
+                !importing &&
+                ["dashboard", "list", "board"].includes(tab) && (
+                  <button
+                    className="ts-btn ts-main"
+                    onClick={() => open("new")}
+                  >
+                    <Plus size={17} />
+                    Thêm nhân viên
+                  </button>
+                )}
             </div>
           </div>
           {demo && (
             <p className="pp-info">
-              Hồ sơ giả định lưu riêng, không chuyển sang Chấm công
-              hoặc Bảng lương.
+              Hồ sơ giả định lưu riêng, không chuyển sang Chấm công hoặc Bảng
+              lương.
             </p>
           )}
           {stale && (
@@ -578,25 +676,45 @@ function Workspace({
               {error}
             </div>
           )}
-          {editor&&tab==="list"&&!demo&&!separate&&!d.circles&&<div className="pp-info">Giữ nguyên danh sách đang có. <button className="pp-link" onClick={()=>go({tab:"list",sample:"25"})}>Xem riêng 25 hồ sơ mẫu</button></div>}
-          {separate&&<div className="pp-info">25 hồ sơ mẫu · Vùng thử riêng <button className="pp-link" onClick={()=>go({tab:"list",sample:""})}>Về danh sách chính</button></div>}
+          {editor && tab === "list" && !demo && !separate && !d.circles && (
+            <div className="pp-info">
+              Giữ nguyên danh sách đang có.{" "}
+              <button
+                className="pp-link"
+                onClick={() => go({ tab: "list", sample: "25" })}
+              >
+                Xem riêng 25 hồ sơ mẫu
+              </button>
+            </div>
+          )}
+          {separate && (
+            <div className="pp-info">
+              25 hồ sơ mẫu · Vùng thử riêng{" "}
+              <button
+                className="pp-link"
+                onClick={() => go({ tab: "list", sample: "" })}
+              >
+                Về danh sách chính
+              </button>
+            </div>
+          )}
           {!canView || (importing && !editor) ? (
             <Empty>Không có quyền truy cập mục này.</Empty>
           ) : importing ? (
             <ImportPeople key={params.get("excel") ?? "list"} />
           ) : page[0] === "proposals" ? (
-            <Proposals key={params.get("seat")||role}/>
+            <Proposals key={params.get("seat") || role} />
           ) : page[0] === "notices" ? (
-            <Bulletins/>
+            <Bulletins />
           ) : page[0] === "personal" ? (
             <Personal />
           ) : page[0] === "groups" ? (
-            <Groups/>
+            <Groups />
           ) : page[0] === "directory" ? (
             <Directory />
           ) : page[0] === "dashboard" ? (
             <>
-              <Pending />
+              <Pending waiting={pending} />
               <Overview />
             </>
           ) : page[0] === "alerts" ? (
@@ -620,12 +738,6 @@ function Workspace({
             <div style={{ display: savingMember ? "none" : "contents" }}>
               <DirectoryList key={page[0]} tab={page[0]} />
             </div>
-          )}
-          {editor && !mobile && !demo && (
-            <a className="pp-shift-link" href={link("hr") + "#shifts"}>
-              <CalendarClock size={17} />
-              Quản lý ca làm việc
-            </a>
           )}
           <footer>Dữ liệu giả định · VinaKIN Group</footer>
         </main>
@@ -655,10 +767,12 @@ function Workspace({
             close={() => tips(false)}
           >
             <div className="ts-body">
-              Bấm vào biểu đồ để xem danh sách. Chọn nhân viên để mở hồ sơ.
-              Có thể nhập hàng loạt trong Thêm nhân viên. Khi nhập Excel, dùng mã bộ phận
-              VP, CT hoặc KHO và ca HC, CA_CT hoặc CA_KHO. Chỉ sử dụng dữ liệu
-              giả định.
+              Từ Danh sách nhân sự, chọn Nghiệp vụ để xem hợp đồng, tiếp nhận và
+              nghỉ việc. Mở chuông để xem thông báo, ảnh đại diện để xem hồ sơ
+              cá nhân. Bấm vào biểu đồ để xem danh sách. Chọn nhân viên để mở hồ
+              sơ. Có thể nhập hàng loạt trong Thêm nhân viên. Khi nhập Excel,
+              dùng mã bộ phận VP, CT hoặc KHO và ca HC, CA_CT hoặc CA_KHO. Chỉ
+              sử dụng dữ liệu giả định.
             </div>
           </Drawer>
         )}

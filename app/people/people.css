@@ -3746,7 +3746,6 @@ iframe.pq-preview {
  .pp-shell .nm-line {grid-template-columns:minmax(0,1fr) auto;gap:9px;font-size:13px;padding:12px}
  .pp-shell .nm-line .nm-stack{grid-column:auto}
  .pp-shell .nm-line .nm-actions{grid-column:2;grid-row:1}
- .pp-shell .nm-line>span:nth-child(2){grid-row:3;color:var(--pp-muted)}
  .pp-shell .nm-body,.pp-shell .nm-links{font-size:14px}
 }
 .pp-shell .pp-box:is(.nm-list,.nm-groups){gap:0;padding:0}
@@ -3784,7 +3783,6 @@ iframe.pq-preview {
 .pp-shell .nm-list>.pp-bar:first-child select{flex:1 1 40%;max-width:49%}
 .pp-shell .nm-list .pp-needs{padding:4px 9px}
 .pp-shell .nm-list .pp-tools:empty{display:none}
-.pp-shell .nm-groups .nm-line>span:nth-child(2){display:none}
 .pp-shell .nm-groups .nm-line{gap:5px 10px}
 }
 
@@ -3814,3 +3812,105 @@ iframe.pq-preview {
  .pp-shell .nm-table .nm-tags{max-width:100%;font-size:10px;white-space:normal;text-align:left;min-height:40px}
  .pp-shell .nm-table .vk-status .pp-badge{font-size:11px;padding-inline:8px}
 }
+
+/* Bốn mục Nhân sự và lối tắt theo ngữ cảnh. */
+.pp-shell .pp-side nav {display:flex;flex-direction:column;gap:6px}
+.pp-shell .pp-today .pp-queues,.pp-shell .pp-mail .pp-queues {padding:0}
+.pp-shell .pp-main .pp-today,.pp-shell .pp-main .pp-mail {padding:16px;gap:12px}
+.pp-shell .pp-side nav button {position:relative;min-height:46px;font-weight:600;line-height:1.35}
+.pp-shell .pp-side .pp-short {display:none}
+.pp-shell .pp-heading .pp-parent {display:inline-flex;gap:4px;align-items:center;min-height:40px}
+.pp-shell .pp-shortcuts {display:grid;align-content:start;gap:8px}
+.pp-shell .pp-shortcuts :is(button,a) {
+  display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 14px;
+  background:var(--pp-card);color:var(--pp-ink);text-align:left;
+  border:1px solid var(--pp-stroke);border-radius:12px;text-decoration:none;
+}
+.pp-shortcuts span {flex:1}
+.pp-shortcuts svg,.pp-shell .pp-shortcuts b {color:var(--sky)}
+.pp-shell .pp-shortcuts :is(button,a):hover {background:var(--pp-soft);border-color:var(--sky)}
+.pp-today>.pp-bar>span {color:var(--pp-muted);font-size:13px}
+.pp-shell .pp-queues {display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:10px;padding:0 16px 16px}
+.pp-shell .pp-queues button {
+  --accent:var(--sky);
+  background:color-mix(in srgb,var(--accent) 5%,var(--pp-card));
+  border:1px solid color-mix(in srgb,var(--accent) 21%,var(--pp-card));
+  border-radius:12px;min-height:64px;text-align:left;color:var(--pp-ink);
+  display:flex;align-items:center;gap:10px;min-width:0;font-weight:600;padding:10px 12px;
+}
+.pp-shell .pp-queues button:nth-child(2) {--accent:#ffb658}
+.pp-shell .pp-queues button:nth-child(3) {--accent:#b9adff}
+.pp-shell .pp-queues button:nth-child(4) {--accent:#55dcca}
+.pp-shell.light .pp-queues button:nth-child(2) {--accent:#a05007}
+.pp-shell.light .pp-queues button:nth-child(3) {--accent:#6546bd}
+.pp-shell.light .pp-queues button:nth-child(4) {--accent:#087368}
+.pp-shell .pp-queues button :is(b,svg) {color:var(--accent);flex:none}
+.pp-shell .pp-queues button b {font-size:21px;font-variant-numeric:tabular-nums;margin-left:auto}
+.pp-shell .pp-queues button:is(:hover,[aria-pressed=true]) {
+  background:color-mix(in srgb,var(--accent) 12%,var(--pp-card));border-color:var(--accent)
+}
+.pp-shell .pp-queues button[aria-pressed=true] {box-shadow:inset 0 -2px var(--accent)}
+.pp-shell .pp-mail {overflow:hidden;min-width:0}
+.pp-shell .pp-mail .dx-body {box-shadow:none;border-radius:0;border:0;border-top:1px solid var(--pp-stroke)}
+.pp-shell .pp-mail select {max-width:100%;min-width:0}
+.pp-shell .pp-hr-requests {text-decoration:none}
+.pp-shell .pp-team-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(272px,100%),1fr));gap:14px;padding:8px 16px 18px}
+.pp-shell .pp-team-grid .nm-line.pp-team {
+  display:grid;cursor:pointer;grid-template-columns:minmax(0,1fr) auto;
+  background:var(--pp-card);border:1px solid var(--pp-stroke);border-radius:14px;
+  padding:16px;gap:14px;align-content:start;box-shadow:var(--pp-shadow)
+}
+.pp-shell .pp-team-grid .nm-line.pp-team:hover {border-color:var(--sky);background:color-mix(in srgb,var(--pp-soft) 34%,var(--pp-card))}
+.pp-shell .pp-team .nm-person {grid-column:1/-1;min-height:44px;font-size:15px;text-align:left;color:var(--pp-ink)}
+.pp-shell .pp-team .nm-icon {flex:none;border-radius:12px}
+.pp-shell .pp-team-grid .pp-team .pp-lead {display:block;grid-row:2;grid-column:1/-1;font-size:13px;color:var(--pp-muted)}
+.pp-shell .pp-team .pp-lead b {color:var(--pp-ink)}
+.pp-shell .pp-team .nm-stack {grid-column:1;grid-row:3;display:flex;flex-wrap:wrap;gap:4px 0;min-height:40px}
+.pp-shell .pp-team .nm-stack b {padding:0 4px;font-size:12px;white-space:nowrap}
+.pp-shell .pp-team .nm-actions {grid-column:2;grid-row:3}
+.pp-shell .pp-team .nm-actions button:not(.ts-btn) {width:36px;height:38px}
+@media (prefers-reduced-motion:no-preference) {
+  .pp-shell :is(.pp-queues button,.pp-team,.pp-shortcuts button) {transition:border-color .16s, background-color .16s}
+}
+@media (max-width:1150px) {
+  .shell.ts.pp-shell .pp-side {
+    display:block;position:fixed;inset:auto 0 0;width:100%;height:auto;border:0;
+    z-index:12;border-top:1px solid var(--pp-stroke);box-shadow:0 -4px 16px #071e410a;
+    padding:5px 6px calc(5px + env(safe-area-inset-bottom));
+  }
+  .pp-shell .pp-side nav {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:3px}
+  .pp-shell .pp-side nav button {flex-direction:column;justify-content:center;min-height:56px;gap:4px;padding:5px 1px;font-size:12px;margin:0;text-align:center}
+  .pp-shell .pp-side nav button span {display:none}
+  .pp-shell .pp-side nav button .pp-short {display:inline}
+  .pp-shell .pp-side nav button b {display:block;position:absolute;top:0;left:calc(50% + 9px);background:#b62642;color:#fff}
+  .pp-shell .pp-side button.pp-collapse {display:none}
+  .shell.ts.pp-shell .pp-main {padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  .pp-shell .pp-main :is(button,input,a,select) {scroll-margin-bottom:90px}
+  .pp-shell .pp-toast {bottom:calc(80px + env(safe-area-inset-bottom))}
+  .pp-shell .pp-team .nm-actions button:not(.ts-btn) {width:40px;height:40px}
+}
+@media(max-width:730px) {
+  .pp-shell .pp-queues {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .pp-shell .pp-main .pp-today,.pp-shell .pp-main .pp-mail {padding:12px}
+  .pp-shell .dx-bar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .pp-shell .dx-bar .dx-search,.pp-shell .dx-bar>:last-child:nth-child(2) {grid-column:1/-1}
+  .pp-shell .dx-bar .ts-btn {padding-inline:6px;font-size:13px;min-height:42px}
+  .pp-shell .nm-groups>.pp-bar:first-child {gap:6px}
+  .pp-shell .nm-groups>.pp-bar:first-child :is(.ts-btn,.pp-chip) {font-size:12px;padding-inline:7px}
+  .pp-shell .nm-groups>.pp-bar:first-child>.pp-grow {display:none}
+  .pp-shell .pp-queues button {font-size:12px;gap:6px;line-height:1.3;padding:7px 8px;min-height:58px}
+  .pp-shell .pp-queues button b {font-size:18px}
+  .pp-shell .pp-team-grid {padding:8px 10px 12px;gap:10px}
+  .pp-shell .pp-team-grid .nm-line.pp-team {padding:12px;gap:10px}
+  .pp-shell .pp-mail .pp-bar select {flex:1 1 140px}
+  .pp-shell .pp-heading .pp-bar {gap:6px}
+  .pp-shell .pp-heading .pp-bar .ts-btn {padding-inline:9px;font-size:13px}
+  .pp-shell .ts-drawer[open] {max-width:100vw;width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+}
+@media print {
+  .shell.ts.pp-shell .pp-side,.pp-shell .pp-today {display:none}
+}
+.pp-shell .pp-main .pc-studio > button.ts-btn {
+  min-width:0;max-width:100%;white-space:normal;line-height:1.45;text-align:left
+}
+.pp-shell .pc-studio > button.ts-btn > svg {flex:none}

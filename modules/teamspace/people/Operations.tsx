@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useDesk, Empty, initials, dt } from "./Desk";
 import { type Row } from "../logic/directory";
-import { targets } from "../logic/people-data";
+import { targets, exitStages } from "../logic/people-data";
 import { ExcelAction, DownloadFile, UploadBundle } from "./Documents";
 import { topicTitles } from "../logic/operations";
 
@@ -568,8 +568,8 @@ export function Connections() {
     </section>
   );
 }
-export function Pending() {
-  const { rows, d, go, today, editor } = useDesk();
+export function Pending({ waiting }: { waiting?: number }) {
+  const { rows, d, go, today, editor, alerts } = useDesk();
   const open = rows.flatMap(
     (p) => p.info.requests?.filter((r) => r.state !== "Đã xác minh") ?? [],
   );
@@ -579,29 +579,68 @@ export function Pending() {
       (x) => x.status === "Chờ đối chiếu" || x.status === "Bị chặn",
     ).length ?? 0;
   return (
-    <div className="pp-bar px-pending">
-      <button className="pp-chip" onClick={() => go({ tab: "messages" })}>
-        <Clock size={15} />
-        {open.length} yêu cầu mở ·{" "}
-        {open.filter((r) => r.due && r.due < today).length} quá hạn
-      </button>
-      {editor && (
-        <button className="pp-chip" onClick={() => go({ tab: "sync" })}>
-          <Unplug size={15} />
-          {blocked} kết nối cần xử lý
+    <section className="pp-box pp-today">
+      <div className="pp-bar">
+        <h3 className="pp-grow">Việc cần xử lý</h3>
+        <span>{dt(today)}</span>
+      </div>
+      <div className="pp-queues">
+        <button onClick={() => go({ tab: "proposals", box: "4" })}>
+          <FileCheck2 size={17} />
+          <span>Chờ tôi duyệt</span>
+          <b>{waiting ?? "—"}</b>
         </button>
-      )}
-      {editor &&
-        drafts.map((b) => (
-          <button
-            className="pp-chip"
-            key={b.batch}
-            onClick={() => go({ tab: "list", excel: b.topic })}
-          >
-            <FileCheck2 size={15} />
-            Nháp {topicTitles[b.topic]} · {b.rows.length}
+        <button onClick={() => go({ tab: "alerts" })}>
+          <Clock size={17} />
+          <span>Cảnh báo</span>
+          <b>{alerts.filter((a) => !a.done).length}</b>
+        </button>
+        <button onClick={() => go({ tab: "messages" })}>
+          <MessageCircle size={17} />
+          <span>
+            Yêu cầu hồ sơ
+            {open.some((r) => r.due && r.due < today) && (
+              <small>
+                {open.filter((r) => r.due && r.due < today).length} quá hạn
+              </small>
+            )}
+          </span>
+          <b>{open.length}</b>
+        </button>
+        {editor && (
+          <button onClick={() => go({ tab: "exit" })}>
+            <ArrowUpRight size={17} />
+            <span>Chờ bàn giao</span>
+            <b>
+              {
+                rows.filter(
+                  (r) => r.quit && r.info.exit < exitStages.length - 1,
+                ).length
+              }
+            </b>
           </button>
-        ))}
-    </div>
+        )}
+      </div>
+      {editor && (!!blocked || drafts.length > 0) && (
+        <div className="pp-bar px-pending">
+          {!!blocked && (
+            <button className="pp-chip" onClick={() => go({ tab: "sync" })}>
+              <Unplug size={15} />
+              {blocked} kết nối cần xử lý
+            </button>
+          )}
+          {drafts.map((b) => (
+            <button
+              className="pp-chip"
+              key={b.batch}
+              onClick={() => go({ tab: "list", excel: b.topic })}
+            >
+              <FileCheck2 size={15} />
+              Nháp {topicTitles[b.topic]} · {b.rows.length}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
