@@ -1,11 +1,10 @@
 import { Workbench } from "./Workbench";
 import { OperationMap } from "./OperationMap";
-import { SuiteLinks } from "../../../shared/shell/SuiteLinks";
+import { LauncherButton, ApplicationPicker } from "../../../components/crm/ApplicationPicker";
 import { Follow } from "./Follow";
 import { alarms } from "../operations";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { PageStudio } from "../../../shared/shell/PageStudio";
-import { MenuLink } from "../../../shared/shell/appearance";
 import { createRoot } from "react-dom/client";
 import {
   Menu,
@@ -446,20 +445,7 @@ function App() {
     return () => opener?.focus({ preventScroll: true });
   }, [mobile]);
 
-  const launcher = (
-    <button
-      className="icon gridicon"
-      aria-label="Chuyển khu vực"
-      title="Chuyển ứng dụng"
-      onClick={() => open("apps")}
-    >
-      <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-        {Array.from({ length: 9 }, (_, i) => (
-          <rect key={i} x={1 + (i % 3) * 7} y={1 + Math.floor(i / 3) * 7} width="4" height="4" rx="1" />
-        ))}
-      </svg>
-    </button>
-  );
+  const launcher = <LauncherButton className="icon gridicon" />;
   const brand = (
     <a className="brand" href="home.html" aria-label="Bàn Làm Việc · VinaKIN">
       <i aria-hidden="true" className="brandMark" style={{ backgroundImage: "url(" + LOGO + ")" }} />
@@ -554,6 +540,7 @@ function App() {
         <Show data={data} exit={() => show(false)} />
       ) : (
         <>
+          <ApplicationPicker portable marketing marketingV10 light={!dark} />
           {mobile && (
             <button
               aria-label="Đóng thanh bên"
@@ -922,7 +909,7 @@ function App() {
                   account: "Vai trò xem thử",
                   guide: "Hướng dẫn kiểm tra",
                   records: label,
-                  apps: "Chuyển khu vực",
+                  apps: "Các mục Marketing",
                   more: "Chức năng mở rộng",
                   reset: "Bắt đầu lượt thử mới?",
                 }[pane]
@@ -931,17 +918,6 @@ function App() {
             >
               {pane === "apps" && (
                 <>
-                  <a className="item" href="home.html">Bàn Làm Việc · VinaKIN</a>
-                  <MenuLink className="item" id="business" href="business.html#crm-workspace" name="CRM Kinh doanh · Bộ hồ sơ riêng" />
-                  <MenuLink className="item" id="chat" href="chat.html" name="VINAKIN CHAT" />
-                  <MenuLink className="item" id="hr" href="hr.html" name="Chấm công & Đơn từ" />
-                  <MenuLink className="item" id="people" href="people.html" name="Thông tin nhân sự" />
-                  <MenuLink className="item" id="workflow" href="workflow.html" name="Workflow nội bộ" />
-                  <MenuLink className="item" id="payroll" href="payroll.html" name="Bảng lương" />
-                  <MenuLink className="item" id="settings" href="settings.html" name="Thiết lập chung" />
-                  <a className="item" href="mail.html?from=marketing-v10">Mail nội bộ</a>
-                  <MenuLink className="item" id="marketing" href="index.html" name="Marketing cũ" />
-                  <SuiteLinks/>
                   {pages.map((p, i) => {
                     const Icon = isTool(p) ? icons[p] : navIcons[i];
                     return (
@@ -994,6 +970,9 @@ function App() {
               )}
               {(pane === "more" || pane === "account") && (
                 <>
+                  <button className="task" onClick={() => open("apps")}>
+                    <Menu />Các mục Marketing
+                  </button>
                   {canPortal(seat) && (
                     <button className="task" onClick={() => { close(); show(true); }}>
                       <Presentation />Trình bày hành trình đại lý

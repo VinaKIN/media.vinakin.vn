@@ -176,21 +176,19 @@
   padding: 0 5px;
   letter-spacing: -0.4px;
 }
-.vm .vm-brand svg:not(.lucide) {
+.vm .vm-brand a svg:not(.lucide) {
   width: 33px;
   height: 32px;
 }
-.vm .vm-launcher {
-  width: 34px;
-  display: grid;
-  grid-template: repeat(3, 4px) / repeat(3, 4px);
-  gap: 3px;
-  place-content: center;
-}
-.vm .vm-launcher i {
-  border-radius: 1px;
-  background: white;
-  height: 4px;
+.vm .vm-brand .vm-launcher {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  background: transparent;
 }
 .vm .vm-search {
   display: flex;
@@ -1031,7 +1029,7 @@
     font-size: 18px;
     gap: 5px;
   }
-  .vm .vm-brand svg:not(.lucide) {
+  .vm .vm-brand a svg:not(.lucide) {
     width: 25px;
   }
   .vm .vm-top-tools {
@@ -1194,7 +1192,7 @@
   }
 }
 @media (max-width: 375px) {
-  .vm .vm-brand svg:not(.lucide),
+  .vm .vm-brand a svg:not(.lucide),
   .vm .vm-search > .lucide-search {
     display: none;
   }

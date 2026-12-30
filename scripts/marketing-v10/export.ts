@@ -1,4 +1,5 @@
 import { buildSync } from "esbuild";
+import { launcherCss } from "../launcher-style";
 import { chatbotExamples } from "./chatbot-samples";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -38,7 +39,7 @@ export function exportMarketing() {
   }
   const js = asset(".js").replace(/<\/script/gi, "<\\/script");
   const css =
-    asset(".css") +
+    asset(".css") + launcherCss() +
     ".mkt .vn-head .vn-logo{background-image:url(" +
     picture("logo/vinakin-logo.svg", "svg+xml") +
     ")}";

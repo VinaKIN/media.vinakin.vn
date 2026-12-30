@@ -1,10 +1,10 @@
 import { createRoot } from "react-dom/client";
+import { ApplicationPicker, LauncherButton } from "../../../components/crm/ApplicationPicker";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 export {chosen, remember, fromAccount, verifyChoice} from "../logic/preview-identity";
 export {companySnapshot, companyFields, commitCompany} from "../logic/company-preview";
 import {
-  Grid3X3,
   Search,
   Settings,
   House,
@@ -106,6 +106,21 @@ function preferences(id: string): Preferences {
   } catch {}
   return base;
 }
+// Chỉ nhận liên kết đã được mountSystem lọc theo quyền, kể cả các bảng tự thêm.
+function SystemPicker({ ctx }: { ctx: Context }) {
+  const extra = new Set(["NHAN-SU", "WORKFLOW", "LUONG", "THIET-LAP"]);
+  const visible = ctx.apps.filter((a) => !ctx.prefs.hidden.includes(a.code));
+  const links = visible.map((a) => ({
+    id: a.code, label: a.name, href: a.href, Icon: apps[a.icon] || LayoutGrid,
+  }));
+  const restricted = {
+    scope: "permissions." + ctx.state.who,
+    main: links.filter((a) => !extra.has(a.id)),
+    extra: links.filter((a) => extra.has(a.id)),
+  };
+  // Khi danh sách thay đổi, gắn lại bộ tìm kiếm và ghim với các liên kết mới.
+  return <ApplicationPicker key={JSON.stringify(visible)} portable restricted={restricted} />;
+}
 function TopBar({
   ctx,
   open,
@@ -123,9 +138,7 @@ function TopBar({
   ).length;
   return (
     <div className="sys-top" role="banner">
-      <button onClick={() => open("launch")} aria-label="Chuyển ứng dụng" title="Chuyển ứng dụng">
-        <Grid3X3 size={21} />
-      </button>
+      <LauncherButton />
       <a href="#so-do" className="sys-brand" aria-label="VinaKIN · Sơ đồ chức năng">
         <span />
         <strong>VinaKIN</strong>
@@ -396,6 +409,7 @@ function AppShell({ state, container }: { state: SystemState; container: HTMLEle
   return (
     <>
       <TopBar ctx={ctx} open={show} dark={dark} toggle={toggle} />
+      <SystemPicker ctx={ctx} />
       <div className="sys-left">
         <Sidebar state={state} mini={prefs.mini} collapse={() => update({ mini: !prefs.mini })} />
       </div>

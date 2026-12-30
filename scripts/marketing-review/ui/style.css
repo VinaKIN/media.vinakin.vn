@@ -369,6 +369,9 @@ header .brandMark {
   background: white center / contain content-box no-repeat;
   border-radius: 9px;
 }
+.identity .archive-home {
+  color: inherit;
+}
 .identity .icon {
   color: #e6f0ff;
   border-color: #ffffff38;

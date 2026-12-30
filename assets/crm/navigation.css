@@ -499,6 +499,8 @@ button.vk-switch:focus-visible {
   display: none;
 }
 #vk-picker {
+  --app-tone: #155dcc;
+  --vk-font: Arimo, "Helvetica Neue", Helvetica, Arial, sans-serif;
   --pick-text: #142c45;
   --pick-soft: #53677b;
   --pick-border: #e5e6e4;
@@ -805,6 +807,7 @@ button.vk-switch:focus-visible {
   text-transform: uppercase;
 }
 #vk-picker .vk-app {
+  justify-content: flex-start;
   width: 100%;
   gap: 10px;
   padding: 7px 8px;
@@ -1000,4 +1003,78 @@ button.vk-switch:focus-visible {
   button.vk-switch {
     transition: none;
   }
+}
+
+@media screen {
+  #vk-picker .vk-desk-links {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--pick-border);
+    padding-top: 8px;
+  }
+  #vk-picker .vk-desk-links a {
+    min-height: 42px;
+    display: flex;
+    flex: 1 1 140px;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    color: var(--pick-active);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 9px;
+    background: var(--pick-selected);
+  }
+  #vk-picker .vk-desk-links a:hover { text-decoration: underline; }
+  #vk-picker a.vk-legacy-marketing {
+    min-height: 42px;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--pick-soft);
+  }
+  #vk-picker a.vk-legacy-marketing[aria-current] {
+    background: var(--pick-selected);
+    color: var(--pick-active);
+  }
+  #vk-picker .vk-pin-title {gap:4px;flex-wrap:wrap}
+  #vk-picker .vk-pin-title b {margin-right:auto}
+  #vk-picker .vk-density {
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    font-size:13px;font-weight:600;background:transparent;color:var(--pick-active);
+    padding:8px;border:1px solid var(--pick-border);min-height:40px;border-radius:10px;
+    cursor:pointer;
+  }
+  #vk-picker .vk-density[aria-pressed="true"] {background:var(--pick-selected);border-color:var(--pick-active)}
+  #vk-picker .vk-density[aria-pressed="true"]::before {content:"✓"}
+  #vk-picker .vk-density[aria-pressed="true"] svg {display:none}
+  #vk-picker .vk-density:hover {background:var(--pick-selected)}
+}
+@media screen and (max-width:420px) {
+  #vk-picker .vk-pin-title :is(.vk-edit,.vk-density){padding:5px;min-height:44px;font-size:12px}
+  #vk-picker .vk-pin-title b {font-size:13px}
+}
+/* Giữ độ tương phản của nút trên thanh trắng và thanh màu của từng trang. */
+:root .shell.light.mkt :is(.identity, .phoneBrand) button.vk-switch,
+:root .vm .vm-brand button.vk-switch,
+:root .ghead button.vk-switch {
+  margin: 0;
+  background: #edf5ff;
+  color: #155dcc;
+  border: 1px solid #bdd6fc;
+  box-shadow: none;
+}
+#vk-system .sys-top button.vk-switch {
+  margin: 0;
+  background: #ffffff1a;
+  border-color: #ffffff44;
+}
+body:has(#vk-picker:popover-open) :is(.shell.light.mkt, .vm, .ghead) button.vk-switch {
+  background: #dbeeff;
+  color: #155dcc;
+  border-color: #2878e7;
+  box-shadow: none;
+  transition: none;
 }

@@ -1,4 +1,5 @@
 "use client";
+import { LauncherButton, ApplicationPicker } from "../../components/crm/ApplicationPicker";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Bell,
@@ -24,7 +25,7 @@ import { sampleMail } from "./sample";
 import { Avatar, Dialog, IconButton } from "./ui";
 import { Sidebar } from "./Sidebar";
 import { Inbox } from "./Inbox";
-import { AppLinks, SettingsNav, Tools, settingsUrl, type Panel } from "./Tools";
+import { DockLinks, SettingsNav, Tools, settingsUrl, type Panel } from "./Tools";
 
 function Brand() {
   return (
@@ -202,6 +203,7 @@ function Mailbox({ portable = false, settingsPage = false }: Options) {
       data-folded={prefs.folded}
       data-search={searching}
     >
+      <ApplicationPicker standalone="mail" portable={portable} previews light={!prefs.dark} />
       <div className="vm-header" role="banner">
         <div className="vm-brand">
           <IconButton
@@ -210,16 +212,7 @@ function Mailbox({ portable = false, settingsPage = false }: Options) {
             icon={Menu}
             onClick={() => drawer(true)}
           />
-          <button
-            className="vm-launcher"
-            aria-label="Danh sách ứng dụng"
-            title="Danh sách ứng dụng"
-            onClick={() => open("apps")}
-          >
-            {Array.from({ length: 9 }, (_, i) => (
-              <i key={i} />
-            ))}
-          </button>
+          <LauncherButton className="vm-launcher" />
           <a href={mailLink(portable, from)}>
             <Brand />
             {APP_NAME}
@@ -404,7 +397,7 @@ function Mailbox({ portable = false, settingsPage = false }: Options) {
         {!prefs.folded && (
           <>
             <div>
-              <AppLinks portable={portable} prefs={prefs} dock />
+              <DockLinks portable={portable} prefs={prefs} />
             </div>
             <IconButton
               icon={Settings}

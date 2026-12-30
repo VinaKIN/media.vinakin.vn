@@ -1,38 +1,5 @@
 /* Bảng màu sáng dùng chung. Thanh đầu, KPI, màu trạng thái và bản in giữ màu riêng. */
 @media screen {
-  #vk-picker .vk-desk-links {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    border-top: 1px solid var(--pick-border);
-    padding-top: 8px;
-  }
-  #vk-picker .vk-desk-links a {
-    min-height: 42px;
-    display: flex;
-    flex: 1 1 140px;
-    justify-content: center;
-    align-items: center;
-    gap: 6px;
-    color: var(--pick-active);
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: none;
-    border-radius: 9px;
-    background: var(--pick-selected);
-  }
-  #vk-picker .vk-desk-links a:hover { text-decoration: underline; }
-  #vk-picker a.vk-legacy-marketing {
-    min-height: 42px;
-    justify-content: center;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--pick-soft);
-  }
-  #vk-picker a.vk-legacy-marketing[aria-current] {
-    background: var(--pick-selected);
-    color: var(--pick-active);
-  }
 
   body:has(.shell.light:is(.hr, .vn-business, .ts), .vc-app.vc-day),
   html[data-theme="light"][data-lv]:has(.vn-marketing) {
@@ -118,18 +85,6 @@
 
 /* Phần xem dữ liệu dùng chung, giữ bố cục riêng khi trình bày và in. */
 @media screen {
-  #vk-picker .vk-pin-title {gap:4px;flex-wrap:wrap}
-  #vk-picker .vk-pin-title b {margin-right:auto}
-  #vk-picker .vk-density {
-    display:inline-flex;align-items:center;justify-content:center;gap:5px;
-    font-size:13px;font-weight:600;background:transparent;color:var(--pick-active);
-    padding:8px;border:1px solid var(--pick-border);min-height:40px;border-radius:10px;
-    cursor:pointer;
-  }
-  #vk-picker .vk-density[aria-pressed="true"] {background:var(--pick-selected);border-color:var(--pick-active)}
-  #vk-picker .vk-density[aria-pressed="true"]::before {content:"✓"}
-  #vk-picker .vk-density[aria-pressed="true"] svg {display:none}
-  #vk-picker .vk-density:hover {background:var(--pick-selected)}
   .shell, .vc-app, .vn-marketing {--vk-ink-focus:#7ebaff}
   .shell.light,.vc-app.vc-day,html[data-theme="light"] .vn-marketing {--vk-ink-focus:#185dd0}
   :is(.shell,.vc-app,.vn-marketing) :is(.sx-rows,.ts-scroll,.h-over,.data-table,.sc-table,.metrics,.wf-metrics,.stats,.card,.cw-card) {
@@ -166,10 +121,6 @@
   html[data-vk-compact] .shell:not([data-present="true"]) .metrics .panel.metric {padding-block:10px;min-height:0}
   html[data-vk-compact] .shell:not([data-present="true"]) .sc-top {margin-bottom:12px}
   html[data-vk-compact] .shell:not([data-present="true"]) .sc-nav a {padding-block:8px}
-}
-@media screen and (max-width:420px) {
-  #vk-picker .vk-pin-title :is(.vk-edit,.vk-density){padding:5px;min-height:44px;font-size:12px}
-  #vk-picker .vk-pin-title b {font-size:13px}
 }
 @media screen and (min-width:761px) {
   :root[data-vk-compact] .shell:not(.presenting,[data-present="true"]) :is(.hero:has(.ws-shortcuts),.vk-intro-tasks) {

@@ -1,5 +1,5 @@
 import {currentLayout,activeAdmin,openStudio,watchLayout,tablesForMenu} from "../../shared/shell/preview";
-import {appNames,menu} from "../../shared/shell/layout";
+import {appNames} from "../../shared/shell/layout";
 const limit = 4;
 const defaults = [
   "people",
@@ -72,7 +72,7 @@ export function attachLauncher(root: HTMLDivElement | null) {
   const ids = [...apps.keys()];
   const customizable = picker.dataset.layout==="preview";
   // When both destinations exist, use the suite names even without a saved layout.
-  if (!customizable && apps.has("people")) {
+  if (!customizable && picker.dataset.scope === "preview" && apps.has("people")) {
     const attendance = apps.get("hr");
     const label = attendance?.querySelector(".vk-app-label strong");
     if (attendance && label) {
@@ -85,6 +85,10 @@ export function attachLauncher(root: HTMLDivElement | null) {
   const excluded=new Set<string>();
   const aliases=new Map<string,string>();
   function syncLayout(){
+    excluded.clear();
+    for (const [id, app] of apps) {
+      if (app.hasAttribute("data-vhidden")) excluded.add(id);
+    }
     if(!customizable)return;
     if(manage)manage.hidden=!activeAdmin();
     const state=currentLayout();
@@ -98,9 +102,6 @@ export function attachLauncher(root: HTMLDivElement | null) {
       }));
     }
     restoreDensity();
-    const workflow=picker.querySelector<HTMLAnchorElement>(".vk-desk-links a[href*='workflow']");
-    if(workflow)workflow.hidden=!!menu(state,"workflow")?.hidden;
-    excluded.clear();
     aliases.clear();
     state.apps.forEach((item,i)=>{
       const app=apps.get(item.id);
@@ -165,11 +166,16 @@ export function attachLauncher(root: HTMLDivElement | null) {
       ? event.target.closest<HTMLElement>(selector)
       : null;
   function restore() {
-    if (volatile) return;
+    const allowed = ids.filter(id => !excluded.has(id));
+    if (volatile) {
+      pins = pins.filter(id => allowed.includes(id));
+      return;
+    }
     try {
-      pins = readPins(localStorage.getItem(key), ids.filter(id=>!excluded.has(id)));
+      pins = readPins(localStorage.getItem(key), allowed);
     } catch {
       volatile = true;
+      pins = pins.filter(id => allowed.includes(id));
     }
   }
   function command(action: string, text: string, label: string) {
@@ -197,6 +203,8 @@ export function attachLauncher(root: HTMLDivElement | null) {
       const slot = document.createElement("span");
       slot.dataset.slot = id;
       const tile = app.cloneNode(true) as HTMLElement;
+      // Không mang trạng thái ẩn của lần tìm trước sang ghim đã lọc theo quyền.
+      tile.hidden = false;
       tile.className = "vk-favorite-app";
       tile.querySelector("small")?.remove();
       tile.querySelector(".vk-app-label :is(strong,b)")!.textContent = label;
@@ -293,10 +301,15 @@ export function attachLauncher(root: HTMLDivElement | null) {
       }
       tables.hidden=!tables.querySelector("a:not([hidden])");
     }
-    for(const link of picker.querySelectorAll<HTMLAnchorElement>(".vk-suite-links a")){
-      const inactive=editing || (excluded.has("marketing") && link.hash==="#map") || (!!term && !searchApp(link.textContent??"").includes(term));
-      link.style.display=inactive?"none":"flex";
-      if(!inactive)found++;
+    for (const section of picker.querySelectorAll<HTMLElement>(".vk-desk-links, .vk-suite-links")) {
+      for (const link of section.querySelectorAll("a")) {
+        link.hidden = editing ||
+          (excluded.has("marketing") && link.hash === "#map") ||
+          (excluded.has("workflow") && link.search === "?tab=projects") ||
+          (!!term && !searchApp(link.textContent ?? "").includes(term));
+        if (!link.hidden) found++;
+      }
+      section.hidden = !section.querySelector("a:not([hidden])");
     }
     message.textContent = found
       ? ""
@@ -425,16 +438,20 @@ export function attachLauncher(root: HTMLDivElement | null) {
         } else {
           editing = false;
           draw();
+          filter();
           edit.focus();
         }
       }
       if (event.key === "Enter" && event.target === search) {
         event.preventDefault();
         const first=groups.find(g=>!g.hidden);
-        const match=Array.from(first?.querySelectorAll<HTMLElement>(".vk-app:not([hidden])")??[])
+        const match=Array.from(first?.querySelectorAll<HTMLElement>(".vk-app:not([hidden],[data-vhidden])")??[])
           .sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top)[0];
         const fallback = legacy && !legacy.hidden ? legacy : null;
-        (match ?? fallback ?? tables?.querySelector<HTMLElement>("a:not([hidden])"))?.click();
+        const shortcut = picker.querySelector<HTMLElement>(
+          ":is(.vk-desk-links,.vk-suite-links) a:not([hidden],[data-vhidden])",
+        );
+        (match ?? fallback ?? tables?.querySelector<HTMLElement>("a:not([hidden])") ?? shortcut)?.click();
       }
       const id = closest(event, ".vk-favorite-app")?.dataset.app;
       if (editing && id && ["ArrowLeft", "ArrowRight"].includes(event.key)) {

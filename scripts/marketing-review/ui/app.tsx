@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { PageStudio } from "../../../shared/shell/PageStudio";
+import { LauncherButton, ApplicationPicker } from "../../../components/crm/ApplicationPicker";
 import { MenuLink } from "../../../shared/shell/appearance";
 import { createRoot } from "react-dom/client";
 import {
@@ -20,7 +21,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   Info,
-  Grid3X3,
   PanelLeftClose,
   PanelLeftOpen,
   AlertTriangle,
@@ -462,19 +462,13 @@ function App() {
           )}
           <aside className="sidebar">
             <div className="identity">
-              <button
-                className="icon gridicon"
-                aria-label="Chuyển khu vực"
-                onClick={() => open("apps")}
-              >
-                <Grid3X3 />
-              </button>
+              <LauncherButton className="icon gridicon" />
               <i
                 aria-hidden="true"
                 className="brandMark"
                 style={{ backgroundImage: "url(" + LOGO + ")" }}
               />
-              <a href="marketing-v10.html" style={{color:"inherit"}} title="Mở CRM Marketing V10">V10B · Về V10</a>
+              <MenuLink id="marketing" href="marketing-v10.html" className="archive-home" name="V10B · Về V10" />
               <button
                 aria-label="Đóng menu"
                 className="icon compactOnly push"
@@ -852,6 +846,9 @@ function App() {
               )}
               {pane === "account" && (
                 <>
+                  <button className="task" onClick={() => open("apps")}>
+                    <Menu />Các mục Marketing
+                  </button>
                   <p>
                     Chuyển vai để kiểm tra từng bước trên cùng bộ dữ liệu cục
                     bộ.
@@ -1192,6 +1189,7 @@ function App() {
               {toast}
             </div>
           )}
+          <ApplicationPicker portable standalone="archive" light={!dark} />
         </>
       )}
     </div>

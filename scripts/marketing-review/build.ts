@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { buildSync } from "esbuild";
+import { launcherCss } from "../launcher-style";
 
 function data(path: string, type: string) {
   return JSON.stringify(
@@ -34,7 +35,7 @@ export function buildMarketing() {
     '<meta name="robots" content="noindex"><meta name="vinakin-source" content="28e8af2">',
     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'\">",
     '<title>CRM Marketing V10B · VinaKIN</title><link rel="icon" href="data:,">',
-    "<style>" + css.replaceAll(/<\/style/gi, "<\\/style") + "</style></head>",
+    "<style>" + css.replaceAll(/<\/style/gi, "<\\/style") + launcherCss() + "</style></head>",
     '<body><div id="app"></div><noscript>Bật JavaScript để xem CRM Marketing.</noscript>',
     "<script>" +
       js.replaceAll(/<\/script/gi, "<\\/script") +

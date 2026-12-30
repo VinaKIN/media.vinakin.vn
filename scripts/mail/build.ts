@@ -1,4 +1,5 @@
 import { buildSync } from "esbuild";
+import { launcherCss } from "../launcher-style";
 import { mailTitle } from "../../modules/mail/config";
 export function buildMail() {
   const result = buildSync({
@@ -19,7 +20,7 @@ export function buildMail() {
     '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>' +
     mailTitle +
     "</title><style>body{margin:0}" +
-    css +
+    css + launcherCss() +
     '</style></head><body><div id="vk-mail"></div><script>' +
     js.replace(/<\/script/gi, "<\\/script") +
     "</script></body></html>\n"

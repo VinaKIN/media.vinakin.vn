@@ -1,21 +1,18 @@
 import Link from "next/link";
+import { ApplicationPicker, LauncherButton } from "../../components/crm/ApplicationPicker";
 import { useState, type ReactNode } from "react";
 import {
   Bell,
-  BriefcaseBusiness,
   ChartNoAxesCombined,
   ChevronLeft,
   ChevronRight,
   CircleHelp,
   Ellipsis,
-  Grid3X3,
-  ListChecks,
   Mail,
   Settings,
   Target,
   UserRoundPlus,
   Workflow,
-  UsersRound,
   SlidersHorizontal,
   LogOut,
   PanelLeft,
@@ -96,38 +93,8 @@ export function Frame({
         >
           <PanelLeft />
         </Icon>
-        {button(
-          "apps",
-          "Ứng dụng",
-          <Grid3X3 />,
-          <>
-            <h3>Ứng dụng VinaKIN</h3>
-            <Link prefetch={false} href="/home">
-              <Grid3X3 />
-              Bàn làm việc
-            </Link>
-            <Link prefetch={false} href="/workflow">
-              <Workflow />
-              Workflow
-            </Link>
-            <Link prefetch={false} href="/people">
-              <UsersRound />
-              Thông tin nhân sự
-            </Link>
-            <Link prefetch={false} href="/hr">
-              <BriefcaseBusiness />
-              Chấm công
-            </Link>
-            <Link prefetch={false} href="/payroll">
-              <ListChecks />
-              Bảng lương
-            </Link>
-            <Link prefetch={false} href="/goals">
-              <Target />
-              Mục tiêu
-            </Link>
-          </>,
-        )}
+        <LauncherButton />
+        <ApplicationPicker standalone="goals" previews light />
         <Link prefetch={false} className="gbrand" href="/home">
           <span />
           VinaKIN

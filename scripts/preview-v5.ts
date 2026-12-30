@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { buildSync } from "esbuild";
+import { launcherCss } from "./launcher-style";
 
 // Keep the permission simulator scoped to /v5/. Normal entry points never load its
 // account switcher or simulated grants. Both suites use the same static assets.
@@ -41,6 +42,6 @@ export function writeV5(file: string, html: string) {
   const settings = source
     .replace("/* INSERT_CATALOG_RULES */", () => rules.replace(/<\/script/gi, "<\\/script"))
     .replace("/* SYSTEM_VIEW */", () => view.replace(/<\/script/gi, "<\\/script"))
-    .replace("/* SYSTEM_CSS */", () => [read("modules/settings/preview/system.css"), read("modules/settings/preview/system-motion.css")].join("\n"));
+    .replace("/* SYSTEM_CSS */", () => [read("modules/settings/preview/system.css"), read("modules/settings/preview/system-motion.css"), launcherCss()].join("\n"));
   writeFileSync(join(out, "permissions.html"), assets(settings));
 }
