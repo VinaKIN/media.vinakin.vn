@@ -1,4 +1,5 @@
 "use client";
+import { SystemLine, useSystemFeed } from "../../shared/ui/SystemNotices";
 import { useState, useEffect, useRef } from "react";
 import {
   LayoutDashboard,
@@ -80,6 +81,7 @@ export function PayShell({
 }) {
   const params = new URLSearchParams(location.search);
   const role = fixed ?? params.get("role") ?? "finance";
+  const system=useSystemFeed();
   const section = params.get("section") || "salarycomposition";
   const home = portable ? "payroll.html" : "/payroll";
   const link = (id: string) => sectionLink(id, portable, role);
@@ -179,8 +181,8 @@ export function PayShell({
           ? "Tác động"
           : undefined;
   function launch(id: string) {
-    if (id === "assistant" || id === "alerts")
-      location.assign(studioLink(id === "assistant" ? "Trợ lý" : "Cảnh báo"));
+    if (id === "assistant")
+      location.assign(studioLink("Trợ lý"));
     else modal(id);
   }
   function indicate(target: EventTarget) {
@@ -249,6 +251,7 @@ export function PayShell({
             onClick={() => launch(id)}
           >
             <Icon />
+            {id==="alerts"&&system.unread.length>0&&<sup>{system.unread.length}</sup>}
           </button>
         ))}
         <button
@@ -435,6 +438,7 @@ export function PayShell({
         <div className="pc">
           <Panel title={titles[dialog]} close={close} compact>
             <div className="pay12-links">
+              {dialog==="alerts"&&<><SystemLine/><a href={studioLink("Cảnh báo")}>Cảnh báo tiền lương</a></>}
               {dialog === "find" && (
                 <>
                   <input

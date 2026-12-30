@@ -1,4 +1,5 @@
 "use client";
+import { SystemLine, useSystemFeed } from "../../shared/ui/SystemNotices";
 import { type ReactNode, useId } from "react";
 import { Bell, Ellipsis, Monitor, PlusCircle, Search, Settings, UserRound } from "lucide-react";
 import { LauncherButton } from "./Launcher";
@@ -33,13 +34,17 @@ export function HeaderPanel({
   children,
   account,
   count = 0,
+  actor,isolated,
 }: {
   title: string;
   children: ReactNode;
   account?: ReactNode;
   count?: number;
+  actor?:string;isolated?:boolean;
 }) {
   const id = useId();
+  const updates=useSystemFeed(account===undefined?actor:"",isolated);
+  if(account===undefined)count+=updates.unread.length;
   return (
     <>
       <button
@@ -54,6 +59,7 @@ export function HeaderPanel({
       </button>
       <div id={id} className="vn-panel" popover="auto" aria-label={title}>
         <strong>{title}</strong>
+        {account===undefined&&<SystemLine actor={actor} isolated={isolated}/>}
         {children}
       </div>
     </>

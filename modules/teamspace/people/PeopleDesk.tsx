@@ -1,4 +1,7 @@
 "use client";
+import {useSystemFeed} from "../../../shared/ui/SystemNotices";
+import { Proposals } from "./Proposals";
+import { Bulletins } from "./Bulletins";
 import { Personal } from "./Personal";
 import { Directory } from "./ContactCard";
 import {
@@ -28,7 +31,8 @@ import {
   PanelLeft,
   Menu,
   CalendarClock,
-  Presentation,
+  ClipboardCheck,
+  Megaphone,
   Plus,
   ChevronRight,
   HelpCircle,
@@ -65,6 +69,8 @@ import { ImportPeople } from "./ImportPeople";
 const pages = [
   ["dashboard", "Dashboard", LayoutDashboard, "Tổng quan"],
   ["alerts", "Cảnh báo", Bell, ""],
+  ["proposals", "Đề xuất & Phê duyệt", ClipboardCheck, ""],
+  ["notices","Thông báo",Megaphone,""],
   ["personal", "Hồ sơ cá nhân", ContactRound, "Cá nhân"],
   ["directory", "Danh bạ nội bộ", BookUser, ""],
   ["list", "Danh sách nhân sự", Users, "Quản lý nhân sự"],
@@ -126,6 +132,7 @@ function Workspace({
     [stale, flag] = useState(false);
   const key = demo ? "vk.people.presentation.1" : "vk.teamspace.preview.1";
   const busy = useRef(false);
+  const [savingMember, setSavingMember] = useState(false);
   const view = params.get("view") || "";
   const tab =
     view === "import"
@@ -142,6 +149,7 @@ function Workspace({
   const canView =
     editor ||
     [
+      "proposals","notices",
       "dashboard",
       "personal",
       "directory",
@@ -157,7 +165,7 @@ function Workspace({
     const next = new URL(location.href);
     if ("tab" in patch) {
       for (const k of [...next.searchParams.keys()])
-        if (!["sample", "role"].includes(k)) next.searchParams.delete(k);
+        if (!["sample", "role","seat"].includes(k)) next.searchParams.delete(k);
     }
     for (const [k, v] of Object.entries(patch))
       if (v) next.searchParams.set(k, v);
@@ -265,6 +273,12 @@ function Workspace({
     }
   }, [note]);
   const pinned = usePinned();
+  const requested = params.get("seat") || pinned;
+  const actor = !editor ? role : tab === "proposals"
+    ? (["manager", "accounting", "director"].includes(requested) || book?.staff.some(p => p.id === requested && p.phase === 2)
+      ? requested : book?.staff.find(p => p.phase === 2)?.id || "manager")
+    : requested || "hr";
+  const feed=useSystemFeed(actor,demo);
   useEffect(() => {
     if (!book || demo || stale) return;
     try {
@@ -318,6 +332,8 @@ function Workspace({
   async function save(id: string, c: Change) {
     if (busy.current) return false;
     busy.current = true;
+    const adding = c.kind === "import" && view === "new";
+    if (adding) setSavingMember(true);
     warn("");
     const commit = () => {
       const raw = localStorage.getItem(key);
@@ -348,6 +364,7 @@ function Workspace({
       return false;
     } finally {
       busy.current = false;
+      if (adding) setSavingMember(false);
     }
   }
   const roles = {
@@ -363,7 +380,9 @@ function Workspace({
       </div>
     );
   const badges: Record<string, number> = {
-    alerts: count,
+    alerts:count,
+    notices:feed.unread.length,
+    proposals:feed.unread.filter(i=>i.target==="proposals").length,
     personal: editor
       ? rows.filter((p) =>
           p.info.personal?.changes.some((c) => c.status === "Chờ duyệt"),
@@ -429,13 +448,14 @@ function Workspace({
                 : undefined
             }
             bell={
-              <HeaderPanel title="Thông báo" count={count + outstanding}>
+              <HeaderPanel actor={actor} isolated={demo} title="Thông báo" count={count + outstanding}>
                 <button onClick={() => navigate("alerts")}>
                   {count} cảnh báo cần xử lý
                 </button>
                 <button onClick={() => navigate("messages")}>
                   {outstanding} yêu cầu hồ sơ đang mở
                 </button>
+                <button onClick={()=>navigate("proposals")}>Đề xuất & Phê duyệt</button>
               </HeaderPanel>
             }
             settings={
@@ -560,18 +580,6 @@ function Workspace({
               <h1>{page[1]}</h1>
             </div>
             <div className="pp-bar">
-              {editor && (
-                <button
-                  className="pp-present ts-btn"
-                  aria-pressed={demo}
-                  onClick={() =>
-                    go({ tab: "dashboard", sample: demo ? "" : "248" })
-                  }
-                >
-                  <Presentation size={17} />
-                  {demo ? "Về dữ liệu ban đầu" : "Trình bày"}
-                </button>
-              )}
               {!importing &&
                 [
                   "list",
@@ -582,7 +590,7 @@ function Workspace({
                   "board",
                   "exit",
                 ].includes(page[0]) && <ExcelAction topic={page[0]} />}
-              {editor && !importing && (
+              {editor && !importing && !["proposals","notices"].includes(tab) && (
                 <button className="ts-btn ts-main" onClick={() => open("new")}>
                   <Plus size={17} />
                   Thêm nhân viên
@@ -592,7 +600,7 @@ function Workspace({
           </div>
           {demo && (
             <p className="pp-info">
-              Trình bày · Hồ sơ giả định lưu riêng, không chuyển sang Chấm công
+              Hồ sơ giả định lưu riêng, không chuyển sang Chấm công
               hoặc Bảng lương.
             </p>
           )}
@@ -611,6 +619,10 @@ function Workspace({
             <Empty>Không có quyền truy cập mục này.</Empty>
           ) : importing ? (
             <ImportPeople key={params.get("excel") ?? "list"} />
+          ) : page[0] === "proposals" ? (
+            <Proposals key={params.get("seat")||role}/>
+          ) : page[0] === "notices" ? (
+            <Bulletins/>
           ) : page[0] === "personal" ? (
             <Personal />
           ) : page[0] === "directory" ? (
@@ -638,7 +650,9 @@ function Workspace({
           ) : page[0] === "board" || page[0] === "exit" ? (
             <Board exit={page[0] === "exit"} />
           ) : (
-            <DirectoryList key={page[0]} tab={page[0]} />
+            <div style={{ display: savingMember ? "none" : "contents" }}>
+              <DirectoryList key={page[0]} tab={page[0]} />
+            </div>
           )}
           {editor && !mobile && !demo && (
             <a className="pp-shift-link" href={link("hr") + "#shifts"}>
@@ -675,7 +689,7 @@ function Workspace({
           >
             <div className="ts-body">
               Bấm vào biểu đồ để xem danh sách. Chọn nhân viên để mở hồ sơ.
-              Trình bày dùng bộ dữ liệu riêng. Khi nhập Excel, dùng mã bộ phận
+              Có thể nhập hàng loạt trong Thêm nhân viên. Khi nhập Excel, dùng mã bộ phận
               VP, CT hoặc KHO và ca HC, CA_CT hoặc CA_KHO. Chỉ sử dụng dữ liệu
               giả định.
             </div>
@@ -695,7 +709,7 @@ function Workspace({
           />
         )}
         {view === "new" && !importing && editor && (
-          <NewEmployee close={close} />
+          <NewEmployee close={close} saving={savingMember} />
         )}
         {view && !profile && !["settings", "import", "new"].includes(view) && (
           <Drawer title="Hồ sơ" close={close} error="" dirty={false}>

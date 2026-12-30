@@ -2,6 +2,7 @@ import { DraftAssist } from "./Assist";
 import { InputCatalog } from "./Catalog";
 import { useState } from "react";
 import {
+  FileSpreadsheet,
   Mail,
   Copy,
   Phone,
@@ -161,8 +162,10 @@ export function IntakeFields({ p, errors = {} }: { p?: Row; errors?: Values }) {
     </>
   );
 }
-export function NewEmployee({ close }: { close: () => void }) {
-  const { book, today, save } = useDesk();
+export function NewEmployee({ close, saving }: { close: () => void; saving: boolean }) {
+  const { book, today, save, go } = useDesk();
+  const [switching, ask] = useState(false);
+  const excel = () => go({ tab: "list", excel: "list" });
   const [errors, setErrors] = useState<Values>({});
   function submit(data: FormData) {
     const values = Object.fromEntries(
@@ -184,12 +187,41 @@ export function NewEmployee({ close }: { close: () => void }) {
     <Popup
       close={close}
       title="Thêm nhân viên"
+      saving={saving}
       label="Lưu hồ sơ"
       submit={submit}
     >
       <div className="pp-all pp-info">
         Hồ sơ vào hàng chờ tiếp nhận. Điền các ô có dấu * và ít nhất một trong
         hai trường chức danh, vị trí. Chỉ dùng dữ liệu giả định.
+      </div>
+      <div className="pp-all px-entry">
+        <div>
+          <b>Thêm một nhân viên</b>
+          <small>Điền hồ sơ bên dưới hoặc nhập nhiều nhân viên theo mẫu.</small>
+        </div>
+        <button
+          type="button"
+          className="ts-btn"
+          onClick={(e) => {
+            if (e.currentTarget.form?.dataset.edited === "true") ask(true);
+            else excel();
+          }}
+        >
+          <FileSpreadsheet size={17} />
+          Nhập Excel
+        </button>
+        {switching && (
+          <div role="alert" className="pp-bar">
+            Bỏ nội dung đang nhập để chuyển sang Excel?
+            <button type="button" className="ts-btn" onClick={() => ask(false)}>
+              Ở lại
+            </button>
+            <button type="button" className="ts-btn ts-main" onClick={excel}>
+              Chuyển sang Excel
+            </button>
+          </div>
+        )}
       </div>
       <DraftAssist />
       <IntakeFields errors={errors} />

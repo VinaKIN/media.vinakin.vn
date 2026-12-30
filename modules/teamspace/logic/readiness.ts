@@ -176,6 +176,7 @@ export function setStandard(
     )
   )
     throw Error("Đã chốt căn cứ tiếp nhận chính thức.");
+  p.info.standard = s;
   for (const [key, target] of [
     ["account", "VinaKIN ID"],
     ["attendance", "Chấm công & Đơn từ"],
@@ -184,7 +185,6 @@ export function setStandard(
     if (keys.includes(key))
       enqueue(d, p.id, target, "Đối chiếu mã liên kết", now);
   }
-  p.info.standard = s;
   return keys.map((k) => standardLabels[k]).join(" · ");
 }
 export function recordOriginal(

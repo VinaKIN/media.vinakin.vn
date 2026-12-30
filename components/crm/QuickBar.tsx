@@ -1,3 +1,4 @@
+import { SystemLine, useSystemFeed } from "../../shared/ui/SystemNotices";
 import {
   useEffect,
   useRef,
@@ -341,6 +342,7 @@ function AlertPanel(props: ReturnType<typeof useNotices>) {
   return (
     <>
       <Title id="vk-notifications">Thông báo · {props.count} chưa xem</Title>
+      <SystemLine/>
       <NoticeList {...props} />
       <div className="qb-foot">
         <a href={m.href("crm-ai-center")}>Xem gợi ý bán hàng</a>
@@ -601,7 +603,8 @@ export function QuickBar({
   const m = useSales();
   const due = reminders(m.db, m.today, 0),
     todo = due.late.length + due.today.length,
-    news = useNotices();
+    news = useNotices(),
+    system=useSystemFeed();
   useEffect(() => {
     const keyboard = (e: globalThis.KeyboardEvent) => {
       const combo = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k";
@@ -644,7 +647,7 @@ export function QuickBar({
       label: "Thông báo",
       icon: Bell,
       level: 2,
-      count: news.count,
+      count: news.count+system.unread.length,
     },
     { id: "vk-help", label: "Trợ giúp", icon: CircleHelp, level: 3 },
     { id: "vk-settings", label: "Cài đặt", icon: Settings, level: 3 },
@@ -734,7 +737,7 @@ export function QuickBar({
         <CreatePanel />
       </Panel>
       <Panel id="vk-notifications" label="Thông báo">
-        <AlertPanel {...news} />
+        <AlertPanel {...news} count={news.count+system.unread.length} />
       </Panel>
       <Panel id="vk-help" label="Trợ giúp">
         <HelpPanel presentable={m.role === "director"} />

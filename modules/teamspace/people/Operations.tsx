@@ -1,3 +1,4 @@
+import { Checks } from "./Checks";
 import { PersonImage } from "../../../shared/ui/PersonImage";
 import { photoOf } from "../logic/personal";
 import { useState } from "react";
@@ -464,6 +465,7 @@ export function Connections() {
   return (
     <section className="pp-box">
       <h2>Đối chiếu liên ứng dụng</h2>
+      <Checks filter={filter} select={set} />
       <p className="pp-info">
         Thử cục bộ bằng biên nhận giả định. Dữ liệu ở các ứng dụng khác được giữ
         nguyên.

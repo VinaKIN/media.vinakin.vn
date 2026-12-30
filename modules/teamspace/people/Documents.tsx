@@ -83,7 +83,7 @@ export function BatchList({ topic }: { topic: Topic }) {
     </details>
   ));
 }
-function access<T>(
+export function access<T>(
   write: boolean,
   perform: (store: IDBObjectStore) => () => T,
 ) {

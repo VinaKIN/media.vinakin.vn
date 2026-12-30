@@ -14,8 +14,6 @@ import { Drawer } from "../Forms";
 import { dateVN, units, steps } from "../logic/model";
 import { useDesk, Empty, Find } from "./shared";
 import {
-  planSchema,
-  initialPlan,
   changePlan,
   seeJob,
   canSee,
@@ -34,11 +32,7 @@ import {
 import { quoteCTA } from "./WorkMenu";
 import { ProjectDesk } from "./ProjectDesk";
 
-const store = "vk.workflow.plan.3";
-function load(today: string) {
-  const raw = localStorage.getItem(store);
-  return raw ? planSchema.parse(JSON.parse(raw)) : initialPlan(today);
-}
+import {load,store,storePlan} from "./logic/plan-store";
 export function Planning({ portable }: { portable: boolean }) {
   const { v, today, b, s, nav } = useDesk();
   const [state, set] = useState<Plan | null>(null),
@@ -80,7 +74,7 @@ export function Planning({ portable }: { portable: boolean }) {
     function commit() {
       if (!state) return;
       const n = changePlan(load(today), a, role, today, state.rev, b, s);
-      localStorage.setItem(store, JSON.stringify(n));
+      storePlan(n);
       set(n);
       close();
       if (a.kind === "request" || a.kind === "job")

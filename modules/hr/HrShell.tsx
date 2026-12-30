@@ -1,4 +1,5 @@
 "use client";
+import { SystemLine, useSystemFeed } from "../../shared/ui/SystemNotices";
 import { ReportExplorer } from "./ReportExplorer";
 import { PeriodOverview } from "./PeriodOverview";
 import { AnnualPanel } from "./AnnualPanel";
@@ -407,6 +408,7 @@ function Alerts() {
   );
   return (
     <Drawer title="Thông báo">
+      <SystemLine actor={me.id}/>
       <button type="button" onClick={() => show({ type: "preferences" })}>
         <Settings2 size={16} /> Nhắc nhở thông minh
       </button>
@@ -1002,7 +1004,7 @@ function Shell() {
   }, [overlay, present, presenting, show]);
   const active = section(page),
     showTools = !["punch", "profile", "settings", "audit", "devices", "schedule"].includes(page);
-  const { count } = alertsFor(db, me.id, time);
+  const count = alertsFor(db, me.id, time).count+useSystemFeed(me.id).unread.length;
   return (
     <div
       className={"shell hr " + (light ? "light" : "executive")}

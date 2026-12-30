@@ -479,7 +479,7 @@ function Shell({
                     : undefined
           }
           bell={
-            <HeaderPanel title="Thông báo" count={notices}>
+            <HeaderPanel title="Thông báo" actor={role} count={notices}>
               <p>
                 {people
                   ? notices + " người đang tiếp nhận"

@@ -64,7 +64,7 @@ export async function protectedRecord(
   body: unknown,
 ) {
   const deny = (error: string) => ({ ok: false as const, error });
-  if (!services || services.privateKey.length !== 32) return deny("DISABLED");
+  if (!services || services.privateKey?.length !== 32) return deny("DISABLED");
   try {
     const session = await services.session(),
       result = request.safeParse(body);
@@ -82,6 +82,11 @@ export async function protectedRecord(
     const { id, op, section, revision, purpose, request: key } = access;
     if (
       (role === "employee" && id !== person) ||
+      (purpose === "Kiểm tra chính chủ" && id !== person) ||
+      (purpose === "Đối soát kế toán" &&
+        role !== "accountant" &&
+        role !== "director") ||
+      (op === "save" && (purpose !== "Đối chiếu hồ sơ" || id === person)) ||
       (op === "save" && role !== "hr") ||
       !(await services.authorized(session, access))
     )
@@ -110,10 +115,42 @@ export async function protectedRecord(
         scope.path !== scope.name
       )
         return await fail("DISABLED");
+      // Tên có hậu tố chỉ dùng được trên cụm thử tại máy, đúng tổ chức và kết nối.
+      if (scope.name !== "hr_private") {
+        const url = services.privatePool.options.connectionString;
+        if (
+          process.env.NODE_ENV === "production" ||
+          !url ||
+          process.env.TEST_PG_URL !== url ||
+          !["127.0.0.1", "localhost"].includes(new URL(url).hostname) ||
+          scope.name !== "hr_private_" + tenant.replaceAll("-", "")
+        )
+          return await fail("DISABLED");
+      }
+      if (scope.name === "hr_private") {
+        const {
+          rows: [security],
+        } = await c.query<{ ok: boolean }>(`
+          select not r.rolsuper and not r.rolbypassrls
+          and pg_catalog.current_setting('row_security')='on'
+          and not exists (select 1 from pg_catalog.pg_class
+             where relnamespace=pg_catalog.pg_my_temp_schema() and relname in ('records','audit'))
+          and not has_schema_privilege(current_user,'hr_private','CREATE')
+          and not has_table_privilege(current_user,'hr_private.audit','DELETE,UPDATE,TRUNCATE')
+          and not has_table_privilege(current_user,'hr_private.records','DELETE,TRUNCATE')
+          and 2=(select count(*) from pg_catalog.pg_class c
+             where c.relnamespace='hr_private'::regnamespace and c.relname in ('audit','records')
+             and c.relkind='r' and c.relrowsecurity and c.relforcerowsecurity and not pg_has_role(current_user,c.relowner,'MEMBER'))
+          as ok from pg_catalog.pg_roles r where r.rolname=current_user`);
+        if (!security?.ok) return await fail("DISABLED");
+      }
       await c.query("select set_config('app.tenant',$1,true)", [tenant]);
       await c.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [
         label,
       ]);
+      // Quyền có thể bị thu hồi trong lúc chờ khóa.
+      if (!(await services.authorized(session, access)))
+        return await fail("FORBIDDEN");
       const existing = await c.query<{ digest: Buffer; revision: number }>(
         "select digest,revision from audit where tenant=$1 and request=$2",
         [tenant, key],

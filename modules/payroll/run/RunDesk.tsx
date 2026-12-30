@@ -1,4 +1,5 @@
 "use client";
+import { HeaderPanel } from "../../../components/crm/SuiteHeader";
 import { SectionNav } from "../../../shared/ui/SectionNav";
 import { panelIndex } from "../logic/navigation";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
@@ -81,6 +82,13 @@ export function RunDesk({
           <span>Tiền lương</span>
         </SuiteBrand>
         <HeaderTools
+          bell={
+            !fixed && (
+              <HeaderPanel title="Thông báo">
+                <span>Thông tin kỳ lương</span>
+              </HeaderPanel>
+            )
+          }
           light={light}
           search={{
             label: "Tìm kỳ lương, chức năng…",

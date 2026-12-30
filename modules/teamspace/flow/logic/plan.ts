@@ -1,6 +1,15 @@
 import { z } from "zod";
 import type { Book } from "../../logic/model";
 import type { Lab } from "./model";
+import {
+  detailSchema,
+  groups,
+  groupNames,
+  route,
+  reviewer,
+  canSee,
+} from "./proposals";
+export { requestPath, reviewer, canSee } from "./proposals";
 
 const key = z.string().trim().min(1).max(96);
 const source = z.string().max(36);
@@ -26,6 +35,7 @@ export const categories = [
 const request = z.object({
   ...base,
   category: z.enum(categories),
+  detail: detailSchema.optional(),
   amount: z.number().int().nonnegative().safe(),
   note: z.string().trim().max(300),
   stage: z.number().int().min(0).max(3),
@@ -51,10 +61,10 @@ export type RequestItem = z.infer<typeof request>;
 export type PlanAction =
   | ({ kind: "request"; draft: boolean; id?: string } & Pick<
       RequestItem,
-      "title" | "source" | "category" | "amount" | "note"
+      "title" | "source" | "category" | "amount" | "note" | "detail"
     >)
   | { kind: "approve"; id: string }
-  | { kind: "return" | "refuse"; id: string; note: string }
+  | { kind: "return" | "refuse" | "comment"; id: string; note: string }
   | ({ kind: "job" } & Pick<
       Job,
       "title" | "project" | "owner" | "watcher" | "due" | "source" | "repeat"
@@ -66,14 +76,6 @@ export const approvers: Record<string, string> = {
   accounting: "Kế toán",
   director: "Giám đốc",
 };
-export const requestPath = (sum: number) =>
-  sum < 5000000 ? ["manager"] : ["manager", "accounting", "director"];
-export const reviewer = (r: RequestItem) =>
-  r.status === "sent" ? requestPath(r.amount)[r.stage] : undefined;
-export const canSee = (r: RequestItem, role: string) =>
-  r.createdBy === role ||
-  (r.status !== "draft" &&
-    (reviewer(r) === role || r.trail.some((e) => e.by === role)));
 export const seeJob = (j: Job, role: string) =>
   ["manager", "director", j.owner, j.watcher, j.createdBy].includes(role);
 export function nextDate(date: string, repeat: Job["repeat"]) {
@@ -199,6 +201,10 @@ export function changePlan(
           old.createdBy === role &&
           ["draft", "returned"].includes(old.status)),
     );
+    check(
+      !old?.detail || a.detail,
+      "Sửa phiếu có tệp hoặc người theo dõi tại Thông tin nhân sự.",
+    );
     const r = request.parse({
       ...a,
       id: old?.id ?? "DX-" + String(p.requests.length + 1).padStart(3, "0"),
@@ -206,7 +212,11 @@ export function changePlan(
       status: a.draft ? "draft" : "sent",
       stage: 0,
       trail: [
-        ev(a.draft ? "Đã lưu nháp" : "Đã gửi trưởng bộ phận"),
+        ev(
+          a.draft
+            ? "Đã lưu nháp"
+            : "Đã gửi " + approvers[a.detail?.direct ?? "manager"],
+        ),
         ...(old?.trail ?? []),
       ],
     });
@@ -214,8 +224,42 @@ export function changePlan(
       a.draft || r.category === "Tự do" || r.amount > 0,
       "Nhập số tiền đề nghị lớn hơn 0.",
     );
+    if (r.detail) {
+      const { group, watchers, files, due, direct, recipient } = r.detail;
+      check(
+        groups[groupNames.indexOf(group)] === r.category,
+        "Nhóm đề xuất không khớp.",
+      );
+      check(
+        r.category === "Tự do" ? !!direct && !r.amount : !direct,
+        "Chọn đúng đường duyệt. Chi phí phải theo cấp duyệt.",
+      );
+      check(
+        watchers.every((w) => w !== role && employee(w)) &&
+          new Set(watchers).size === watchers.length,
+        "Kiểm tra người theo dõi.",
+      );
+      check(
+        new Set(files.map((f) => f.digest)).size === files.length,
+        "Tài liệu đính kèm bị trùng.",
+      );
+      check(
+        a.draft || (recipient && r.note && (due || r.category === "Tự do")),
+        "Nhập nơi nhận, mục đích và thời hạn.",
+      );
+    }
     if (old) p.requests[i] = r;
     else p.requests.unshift(r);
+  } else if (a.kind === "comment") {
+    const r = p.requests.find((x) => x.id === a.id);
+    check(
+      r &&
+        r.status !== "draft" &&
+        canSee(r, role) &&
+        (employee(role) || Object.hasOwn(approvers, role)),
+    );
+    check(a.note.trim() && a.note.length <= 260, "Nhập nội dung thảo luận.");
+    r.trail.unshift(ev("Thảo luận · " + a.note.trim()));
   } else if (a.kind === "job") {
     check(
       (manager || (employee(role) && a.owner === role)) &&
@@ -258,7 +302,7 @@ export function changePlan(
     if (a.kind === "approve") {
       r.stage++;
       r.trail.unshift(ev("Đồng ý · " + approvers[role]));
-      if (r.stage === requestPath(r.amount).length) {
+      if (r.stage === route(r).length) {
         r.status = "done";
         addJob(
           {

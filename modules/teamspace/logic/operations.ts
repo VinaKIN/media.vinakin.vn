@@ -306,7 +306,17 @@ export function enqueue(
   at: string,
 ) {
   const q = (d.packets ??= []);
+  const links = d.profiles[id]?.standard;
+  const linkCode =
+    target === "Chấm công & Đơn từ"
+      ? links?.attendance
+      : target === "Bảng lương"
+        ? links?.payroll
+        : target === "VinaKIN ID"
+          ? links?.account
+          : undefined;
   q.unshift({
+    ...(linkCode ? { linkCode } : {}),
     code: (q[0]?.code ?? 0) + 1,
     id,
     target,

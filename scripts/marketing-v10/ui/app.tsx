@@ -1,3 +1,4 @@
+import { SystemLine, useSystemFeed } from "../../../shared/ui/SystemNotices";
 import "../../file-assist";
 import "../../../shared/ui/local-tools.css";
 import { Workbench } from "./Workbench";
@@ -172,6 +173,7 @@ function initialDark() {
 }
 
 function App() {
+  const systemFeed=useSystemFeed();
   const { snapshot, run, error, dismiss, saving, offline, refresh } =
     useReview();
   const seat = snapshot?.seat ?? "Giám đốc",
@@ -304,6 +306,7 @@ function App() {
     waiting = pending(s, role),
     due = tickets.filter((r) => alarms(r, now).length),
     n =
+      systemFeed.unread.length +
       overdue.length +
       alerts.length +
       waiting.length +
@@ -451,7 +454,7 @@ function App() {
     return () => opener?.focus({ preventScroll: true });
   }, [mobile]);
 
-  const launcher = <LauncherButton className="icon gridicon" />;
+  const launcher = <LauncherButton className="icon gridicon" label="Chuyển khu vực" />;
   const brand = (
     <a className="brand" href="home.html" aria-label="Bàn Làm Việc · VinaKIN">
       <i aria-hidden="true" className="brandMark" style={{ backgroundImage: "url(" + LOGO + ")" }} />
@@ -546,7 +549,7 @@ function App() {
         <Show data={data} exit={() => show(false)} />
       ) : (
         <>
-          <ApplicationPicker portable marketing marketingV10 light={!dark} />
+          <ApplicationPicker showPinned portable marketing marketingV10 light={!dark} />
           {mobile && (
             <button
               aria-label="Đóng thanh bên"
@@ -1077,6 +1080,7 @@ function App() {
               )}
               {pane === "alerts" && (
                 <>
+                  <SystemLine/>
                   <a href="home.html#suite-alerts" className="item">Cảnh báo liên ứng dụng</a>
                   {tasks.map(([p, num, label]) => (
                     <button

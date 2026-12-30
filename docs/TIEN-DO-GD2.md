@@ -1,5 +1,12 @@
 # Nhân sự và Chấm công
 
+## Bản duyệt chi tiết hồ sơ · 29/12/2026
+
+- Mở `people.html?tab=list&view=VNK01` hoặc `people.html?sample=248&tab=list&view=NS001`. Đầu hồ sơ có nút chuyển người trong phạm vi, sao chép mã, mở rộng và thu nhỏ. Giữ chín tab, thanh điều hướng cố định, nền sáng và tối, tắt chuyển động theo thiết bị.
+- Tổng quan lấy tỷ lệ giấy tờ từ danh mục, hạn từ hợp đồng hiện hành, việc đang mở từ các việc chưa hoàn tất và chưa hủy. Việc trễ loại các yêu cầu chờ hủy. Mục Cần chú ý chỉ lấy nhắc việc chưa xử lý của người đang xem theo cấu hình cũ.
+- Bản duyệt dùng sổ mẫu riêng bên ngoài kho mã, có thêm ví dụ hồ sơ thiếu giấy tờ và hợp đồng sắp hết hạn. Dữ liệu mặc định của ứng dụng, liên kết chấm công, phân quyền và quy tắc tính điểm giữ nguyên. Không đổi cơ sở dữ liệu hoặc bật dịch vụ thật.
+- Kiểm thử mới ở `tests/browser/people-profile.test.mjs`. Bản tĩnh sinh lại cả các trang dùng chung thành phần ngăn chi tiết. Thay đổi đang ở nhánh cục bộ để duyệt giao diện.
+
 ## CRM Marketing và menu ứng dụng · 30/12/2026
 
 - Theo bố cục được duyệt, menu 9 ô giữ ô tìm ứng dụng, ghim và hai nhóm theo quyền. Tìm kiếm toàn hệ thống, cảnh báo và tài khoản ở Bàn làm việc. Sơ đồ vận hành nằm trong CRM Marketing. Giữ cửa đăng nhập và dấu trang cũ.
@@ -566,3 +573,88 @@ Việc theo dõi tự sinh dùng ngày duyệt làm hạn minh họa. Ưu tiên 
 - Kênh thật giữ tắt. Bản chạy thật không hiện hội thoại mẫu. Không có nơi nhập khóa, không đăng ký webhook, không đọc Zalo cá nhân. Mở Zalo Web thủ công không ghi nhận đã gửi. Mã Bot tách khỏi Zalo OA, chỉ được gọi từ kiểm thử với dữ liệu giả.
 - Trước khi xem xét mở kênh, quản trị cần xác minh tài khoản, quyền nhóm và cấu hình bí mật trên máy chủ. Cần hoàn tất kiểm tra phiên và quyền, giới hạn yêu cầu, lưu bền vững chống trùng, hàng đợi gửi, mẫu đã duyệt và đồng ý theo mục đích. Nếu gửi chưa rõ kết quả, đối chiếu trước khi thử lại.
 - Đối chiếu tài liệu Zalo ngày 29/12/2026, chưa thử với nền tảng thật. [Tạo Bot](https://docs.zaloplatforms.com/docs/BOT/create_bot) · [Webhook](https://docs.zaloplatforms.com/docs/BOT/webhook) · [Xác thực webhook](https://docs.zaloplatforms.com/docs/BOT/apis/setWebhook) · [Thông tin Bot](https://docs.zaloplatforms.com/docs/BOT/apis/getMe) · [Gửi văn bản](https://docs.zaloplatforms.com/docs/BOT/apis/sendMessage).
+
+## Thông tin nhân sự · Tiếp nhận và ứng tuyển · 29/12/2026
+
+- Mở `people.html?sample=248&tab=list&view=new` để thử trên bộ 248 hồ sơ giả định. Bản thường và bộ trình bày dùng hai vùng lưu cục bộ riêng. Không nhập thông tin cá nhân thật. Chấm công & Đơn từ vẫn độc lập.
+- Thêm nhân viên và mẫu nhập mới có 31 trường. Cần mã nhân viên, họ tên, khối, ngày vào làm và ít nhất một trong hai ô chức danh hoặc vị trí. Chọn quản lý theo mã đang hoạt động. Sửa hồ sơ để bổ sung ca và chi nhánh còn trống. Thay đổi cơ cấu vẫn dùng quyết định.
+- Tổng quan có điện thoại, email cơ quan, tình trạng cấp, máy lẻ, email cá nhân, hai địa chỉ, liên hệ khẩn cấp. Có thể mở ứng dụng gọi, thư và sao chép khi trình duyệt cho phép. Để thu hồi email liên hệ, xóa địa chỉ trong Sửa hồ sơ và chọn Đã thu hồi. Không thay đổi tài khoản đăng nhập.
+- Nhân sự ghi nhận 9 mục gồm mã ứng viên, nguồn, vị trí và ngày ứng tuyển, trình độ, chuyên ngành, kinh nghiệm, kỹ năng và loại hợp đồng dự kiến. Không tự lập hợp đồng. Trong Bộ lọc → Thông tin cần bổ sung, chọn Thiếu thông tin ứng tuyển để tìm hồ sơ thiếu ít nhất một trong bốn mục đầu. Không chặn lưu nháp. Hồ sơ trước tuyển, phỏng vấn và đề nghị nhận việc thuộc quy trình riêng theo F14.
+- Nhập XLSX, CSV hoặc dán bảng. Tệp tối đa 10 MB, từ 1 đến 500 dòng dữ liệu trên trang tính. Chọn tiêu đề, kiểm tra từng cột và xác nhận bỏ cột ngoài phạm vi. Bản thử chặn ghép các nhãn hạn chế đã biết, chưa phát hiện mọi giá trị nhạy cảm trong văn bản. Không dùng làm kho tài liệu PDF, DOCX, XLSX. Chỉ số giấy tờ đếm mục đã khai.
+- Xuất để cập nhật gồm mã nhân viên và 20 ô có thể cập nhật. Nhập lại bằng Cập nhật theo mã để xem thay đổi, ô trống giữ giá trị cũ. Không cập nhật ca, cơ cấu, lương hoặc hợp đồng qua tệp này. Khi có thay đổi từ thẻ khác, tải lại rồi kiểm tra trước khi nhập lại.
+- Bộ trình bày gốc vẫn có 248 hồ sơ, 234 đang làm việc, 8 hợp đồng trong 30 ngày và 5 hồ sơ thiếu giấy tờ. Bộ 12 và 248 chưa có điện thoại, email cơ quan và thông tin ứng tuyển. Các bản tĩnh Lương và Workflow cùng dùng cấu trúc hồ sơ nên được tạo lại.
+- Kiểm thử mới trong `tests/people-intake.test.ts` và `tests/browser/people-intake.test.mjs` gồm lưu và mở lại, dữ liệu sai, trùng mã, quyền xem, phiên cũ, cột hạn chế, Excel cập nhật, CSV, bấm hai lần và kích thước màn hình. Cần kho riêng, phân quyền và kiểm tra máy chủ trước khi dùng dữ liệu thật.
+
+## Thông tin nhân sự · Nhập theo nghiệp vụ và kiểm tra hồ sơ · 29/12/2026
+
+- NS-2912-C2 theo lựa chọn 1 tùy chỉnh, 2B, 3A, 4C, 5C. Bản cục bộ ở `people.html?sample=248&tab=list`. Giữ riêng Chấm công & Đơn từ. Giữ dấu trang cũ `?tab=import`, bỏ mục Nhập khẩu dữ liệu trên thanh bên. Dùng nút Nhập Excel ở từng nghiệp vụ. Danh sách hỗ trợ Hai ngăn, Bảng, Thẻ, Kanban. Từ hồ sơ có thể đi thẳng đến nhập đúng mẫu rồi quay lại.
+- Các mẫu hồ sơ, tiếp nhận & ứng tuyển, cơ cấu khi tiếp nhận dùng chung bước đối chiếu theo mã. Chọn thêm, cập nhật hoặc kết hợp. Mã cũ chỉ nhận liên hệ, ngày sinh, ứng tuyển và trường bổ sung. Ô trống giữ giá trị cũ. Thay đổi tổ chức của người đang làm việc đi qua quyết định nhân sự. Tiếp nhận chỉ lưu dữ liệu ứng tuyển khi vào làm, tuyển dụng đầy đủ vẫn theo F14.
+- Bảy mẫu còn lại gồm hợp đồng, biến động, đồng phục và bảo hộ, tài sản, đào tạo, giấy tờ, nghỉ việc. Nhập XLSX, CSV hoặc dán bảng, đối chiếu trước, lưu nháp và xác nhận áp dụng hoặc hủy. Hệ thống kiểm tra lại trước khi áp dụng lô. Ghi giấy tờ mới là khai báo, cần đối chiếu bản nộp. Tải mẫu XLSX ngay tại màn hình để có trường mới nhất.
+- Trong Thiết lập, Nhân sự thêm trường văn bản, số, ngày, email và danh mục, chọn bắt buộc khi tạo và quyền chính chủ. Tối đa 50 trường. Có thể bổ sung giá trị ở trường cho phép trên biểu mẫu hoặc lúc ghép cột. Mẫu, xuất cập nhật và chi tiết hồ sơ cùng đọc cấu hình. Không đưa lương, định danh, tài khoản hoặc dữ liệu thật vào bản thử.
+- Ghép tài liệu theo tên `MãNV__TenTep.pdf` hoặc bảng kê. Kiểm tra mã, loại và trùng trước khi nộp. Hỗ trợ PDF, DOCX, XLSX, JPEG và PNG, tối đa 10 MB mỗi tệp, 500 tệp theo lô và phụ thuộc dung lượng trình duyệt. Chỉ nhận tệp đính kèm, chưa bóc tách nội dung. Chọn Trao đổi hồ sơ để tạo yêu cầu, đặt hạn, nộp, trả kèm lý do, nộp lại và xác minh. Lưu lịch sử từng bản và lần tải.
+- Đấu nối dùng biên nhận giả định với VinaKIN CHAT, Workflow, Chấm công & Đơn từ, Kho, Bảng lương, CRM Kinh doanh và VinaKIN ID. Khi mất phản hồi, đối chiếu biên nhận trước khi gửi lại. Khi thiếu quyền, thử khôi phục rồi kiểm tra lại. Chưa đẩy bản ghi hay tin nhắn sang dịch vụ thật. Các tệp tĩnh Bảng lương và Workflow được tạo lại do dùng chung cấu trúc hồ sơ.
+- Giả định bản trình bày dùng vai trò Nhân sự để quản trị mẫu. Phân vai trình duyệt phục vụ thử giao diện, không bảo vệ dữ liệu thật. Bản tĩnh lưu hồ sơ trong localStorage, nội dung tệp ở IndexedDB. Xóa dữ liệu trang hoặc đổi trình duyệt có thể làm mất quyền truy cập các bản thử. Chỉ kiểm tra dấu hiệu định dạng và mã kiểm tra tệp, chưa quét mã độc.
+- Máy chủ ở `modules/teamspace/server/commands/people.ts` là lệnh nội bộ mặc định tắt. Nhận phiên từ máy chủ, kiểm tra phạm vi tổ chức, chính chủ, quyền cấu hình và quyền tệp. Không tự xác minh tài liệu của mình. Kiểm tra phiên bản, biên nhận theo yêu cầu, mã hóa hồ sơ và tệp, ghi nhật ký và hàng chờ trong cùng giao dịch. Chỉ kiểm thử với bảng tạm PostgreSQL và bộ quét giả lập. Chưa có API công khai, thay đổi cơ sở dữ liệu thật, dịch vụ chuyển tin hay kết nối kho thật. Trước vận hành cần duyệt lưu trữ, phân quyền, quét tệp, quản lý khóa, phục hồi và chính sách lưu giữ.
+- Kiểm thử bổ sung trong `tests/people-operations.test.ts`, `tests/people-operations.integration.ts`, `tests/browser/people-operations.test.mjs`. Không sửa các bài kiểm thử cũ.
+- Chốt kiểm tra cục bộ 30/12/2026. Đạt lint, typecheck, 1.083 bài nghiệp vụ, 119 bài tích hợp trong môi trường riêng, 5 bài Chrome Nhân sự, build và hai lần tạo bản tĩnh có cùng nội dung. Đã tải và nhập lại cả 10 mẫu trên bộ 248 hồ sơ. Chưa phát hành.
+
+## Hồ sơ cá nhân, ảnh và danh bạ · Q80 · 30/12/2026
+
+- Mở `people.html?sample=248&tab=personal&role=NS015` để thử vai nhân viên. Chọn ảnh đại diện, ảnh bìa, ảnh dự án. Xoay và căn khung trước khi lưu. Hỗ trợ chọn lại phiên bản ảnh đại diện, ảnh bìa hoặc trở về mặc định. Nhập giới thiệu, kỹ năng, ngoại ngữ, sở thích. Gợi ý cục bộ từ dòng có nhãn trong TXT, DOCX, CSV hoặc XLSX chỉ điền ô trống. Nhân viên kiểm tra rồi tự lưu.
+- Nhân viên gửi đề nghị cập nhật điện thoại, email cá nhân, hai địa chỉ, người và số liên hệ khẩn cấp, quan hệ. Mở `people.html?sample=248&tab=personal&person=NS015` để Nhân sự xem trước và sau, ghi lý do rồi duyệt hoặc trả lại. Chặn tự duyệt trên máy chủ, yêu cầu trùng, giá trị không hợp lệ và thay đổi đã lỗi thời. Giữ email cơ quan và các trường quản trị ở luồng Nhân sự.
+- Ảnh chính thức tách khỏi ảnh đại diện. Nhân sự chọn từng ảnh hoặc ghép tối đa 500 ảnh một lô theo mã hay bảng kê XLSX, CSV. Cho phép điền ảnh đại diện khi còn trống. Chỉ nhận JPG, PNG tối đa 10 MB mỗi ảnh. Giao diện dựng lại ảnh trước khi lưu. Bản tĩnh lưu ảnh thử ở IndexedDB, thông tin ảnh đi cùng sổ hồ sơ, có giới hạn bộ nhớ của trình duyệt.
+- `people.html?sample=248&tab=directory&role=NS016` dùng để kiểm tra danh bạ sau khi NS015 đồng ý hiển thị. Ngày sinh không có năm và kỷ niệm có lựa chọn riêng. Danh thiếp bên ngoài chỉ tạo khi chính chủ đồng ý, mặc định có tên và tổ chức, được chọn thêm chức danh và email đã cấp. Mã QR và tệp VCF chứa dữ liệu tĩnh, người nhận có thể lưu bản sao.
+- Với dữ liệu ban đầu, thử `people.html?tab=personal&role=VNK01` rồi ghim hồ sơ vào menu chín ô. Lối mở dùng chung trong cùng trình duyệt và cùng nguồn, tách khỏi vai trò đang xem và bộ 248 hồ sơ. Ứng dụng Chấm công đọc ảnh danh bạ theo đúng mã. Giữ hai sổ độc lập.
+- Thêm các lệnh về ảnh, giới thiệu và yêu cầu liên hệ vào `peopleCommand`. Giữ kiểm tra phiên, quyền tệp, phiên bản, khóa chống lặp, quét tệp, mã hóa, nhật ký và hàng chờ trong giao dịch hiện có. Không migration, không mở tuyến web, không gửi ra kênh thật. Bản tĩnh chỉ dùng dữ liệu giả định. Bộ quét thử chỉ phục vụ kiểm thử máy chủ. Chưa bật AI, OCR hay lưu trữ thật.
+- Kiểm thử riêng ở `tests/people-personal.test.ts`, `tests/people-personal.integration.ts` và `tests/browser/people-personal.test.mjs`. Không thay đổi bài kiểm thử cũ.
+- Đạt lint, typecheck, 1.086 kiểm thử nghiệp vụ, 120 kiểm thử tích hợp tách biệt, 6 bài Chrome Nhân sự và build. Xuất lại hai lần, 27 tệp giống nhau. Xác minh menu ghim trên 9 trang, thử hiển thị rồi ẩn ảnh VNK01 ở Chấm công khi đổi lựa chọn danh bạ. Chỉ duyệt cục bộ. Khi gộp cần tạo lại trang tĩnh trên mã mới nhất để giữ phần Marketing V10 đang phát triển riêng.
+
+## Chuẩn hồ sơ và vòng đời nhân viên · Q23, Q25, Q80, Q96 · 30/12/2026
+
+Bản duyệt cục bộ dùng dữ liệu giả định, tách sổ Nhân sự và Chấm công. Không nhập hồ sơ thật, giấy tờ thật hay dữ liệu lương. Bản trình bày lưu riêng. Sổ cũ được giữ nguyên, không tự đánh dấu đã xác minh hay tự chuyển giai đoạn.
+
+### Cách kiểm tra
+
+- Mở `people.html?sample=248&tab=list&view=NS235&panel=9` với vai Nhân sự. Từ Tổng quan bấm một trong ba chỉ số để xem dữ liệu khai báo, giấy tờ hoặc điều kiện chuyển bước. Đối chiếu 248 hồ sơ, 234 đang làm, 14 đang thử việc trên bộ trình bày mới. Hồ sơ NS235 đang chờ hợp đồng. Tài khoản nhân viên chưa tiếp nhận không mở được hồ sơ.
+- Vào **Dữ liệu & vòng đời → Nhập Excel → Tải mẫu Excel**, ghép cột, kiểm tra, lưu nháp và xác nhận áp dụng. Mẫu này dùng mã nhân viên và 17 trường bổ sung. Chỉ nhập thông tin phù hợp, để trống ô muốn giữ. Mã tài khoản, lý do ngoại lệ, kết quả đánh giá và bàn giao được ghi riêng trong hồ sơ. Mẫu tiếp nhận 31 trường tiếp tục dùng được. Với lô chỉ cập nhật hồ sơ tiếp nhận, có thể hoàn tác trong **Nhật ký** trước lần ghi tiếp theo nếu lô không làm thay đổi tài khoản.
+- Vào **Thêm nhân viên → Trợ lý nhập hồ sơ từ CV**. Dán từng dòng như “Họ tên · Minh An” và “Kỹ năng chuyên môn · Lắp đặt”, chọn một gợi ý rồi kiểm tra trước khi lưu. Bộ phân loại nhãn chạy trên máy, so khớp nhãn chính xác và gần đúng bằng các cặp ký tự. Hỗ trợ TXT, DOCX, CSV và trang đầu XLSX theo dạng nhãn và giá trị. Không tự ghi đè, không gửi dữ liệu đi và không đọc ảnh quét. Vẫn cần người kiểm tra các nhãn, số và ngày.
+- Vào **Giấy tờ & Phúc lợi** để đối chiếu giấy tờ gốc theo mã biên nhận hoặc tạo yêu cầu nộp tệp. Người chưa có tài khoản hoạt động được Nhân sự nhận hộ, bỏ qua thông báo Chat. Xem trước PDF và ảnh, đọc trích đoạn DOCX và trang đầu XLSX. Tệp thử lưu ở trình duyệt, tối đa 10 MB mỗi tệp, chưa qua bộ quét thật. Lần xem và tải có kiểm tra tệp và ghi nhật ký.
+- Trở về dữ liệu ban đầu để mở Chấm công hoặc Bảng lương. Thử **Đấu nối** với phản hồi mất kết nối, bị chặn, đối chiếu lại và đã nhận. Không nhập cùng mã chấm công, mã lương cho hai nhân viên. Kiểm tra với vai nhân viên khi mở đường dẫn đến hồ sơ khác.
+
+### Quy tắc và dữ liệu
+
+| Nhóm | Dữ liệu bổ sung và cách kiểm soát |
+| --- | --- |
+| Công tác | Mã người, mã lần làm việc, pháp nhân, nơi làm, mã phòng ban, mã vị trí, ngày nhận việc thực tế, lý do không có quản lý. Tái tuyển phải tách lần làm việc và đối chiếu ngày nghỉ. |
+| Nhân thân và nơi cư trú | Giới tính, quốc tịch, tỉnh thành và xã phường. Liên hệ khẩn cấp không dùng chính số của nhân viên. Số trùng giữa các hồ sơ có cảnh báo để đối chiếu. |
+| Ứng tuyển và năng lực | Mã lần ứng tuyển, kết quả phỏng vấn, phản hồi thư mời, bậc kỹ năng, chuyên môn và yêu cầu an toàn. Quy trình tuyển dụng đầy đủ theo F14 vẫn thuộc giai đoạn riêng. |
+| Liên kết | Mã VinaKIN ID, mã chấm công, mã bảng lương. Thay đổi mã tạo yêu cầu đối chiếu. Khi chưa gắn mã, Chấm công và Bảng lương dùng mã nhân viên. |
+| Đánh giá | Kết quả, ngày đánh giá, người đánh giá và căn cứ. Chỉ chốt khi đủ thông tin chính, có bằng chứng xác minh giấy tờ, hợp đồng chính còn hiệu lực và đánh giá đạt hoặc có căn cứ miễn. Gia hạn hợp đồng thử việc vẫn là thử việc. |
+| Nghỉ việc | Đầu mối, biên nhận và thời điểm đã khóa tài khoản theo giờ Việt Nam. Thu hồi tài sản trước khi hoàn tất, khóa các trường chuẩn sau khi chốt đầy đủ. Việc nhập thời điểm chỉ ghi nhận kết quả kiểm tra của người phụ trách. |
+
+Bảy đích theo dõi gồm VinaKIN ID, Chấm công & Đơn từ, Bảng lương, Workflow, CRM Kinh doanh, Kho và VinaKIN CHAT. Luồng nhận việc và chính thức tạo yêu cầu cho bốn đích đầu. Chấm công đối chiếu mã, Bảng lương chỉ đọc mã và trạng thái làm việc, Workflow đếm việc đang theo dõi. Biên nhận trong bản tĩnh chỉ dùng thử trong sổ Nhân sự. Không gửi tin, tạo người dùng hay khóa tài khoản ngoài hệ thống. Không thay đổi cách tính lương.
+
+### Các bước đưa vào vận hành
+
+1. Bản cục bộ để kiểm tra quyền giao diện, luồng nhập Excel, xác minh, chuyển trạng thái và đối chiếu. Không dùng bộ chọn vai trò ở bản tĩnh để bảo vệ dữ liệu thật.
+2. Các lệnh máy chủ đã có kiểm thử với dữ liệu tạm. Kho riêng cho định danh, bảo hiểm và ngân hàng dùng kết nối riêng, khóa độc lập, kiểm tra phiên, phạm vi, mục đích, phiên bản và ghi nhật ký cùng giao dịch. Không mở API hay thay cấu trúc cơ sở dữ liệu thật.
+3. Trước vận hành cần cấp môi trường kho riêng, quyền tối thiểu theo tổ chức, kiểm tra ràng buộc nhân viên và mục đích tại nguồn, quản lý và luân chuyển khóa, quét tệp, sao lưu và thử phục hồi. Nối hàng chờ từng ứng dụng, thử gửi lặp, thu hồi quyền và đối chiếu biên nhận trước khi bật từng đích. AI trực tuyến và OCR cần duyệt nguồn xử lý, quyền và dữ liệu được đưa ra ngoài. Không tự phê duyệt bằng gợi ý của máy.
+
+Kiểm thử mới nằm ở `tests/people-quality.test.ts`, `tests/browser/people-quality.test.mjs` và `tests/people-quality.integration.ts`. Giữ nguyên các bài cũ. Đạt lint, typecheck, 1.104 bài nghiệp vụ, 122 kiểm thử tích hợp PostgreSQL và Redis tách biệt, 7 kịch bản Chrome Nhân sự và bản dựng Next.js. Xuất lại trang tĩnh hai lần cho cùng kết quả trên 27 tệp. Khi gộp bản duyệt cần xuất lại trên mã đích mới nhất để giữ các thay đổi ở những trang dùng chung.
+
+## Thông tin nhân sự · C5 · 30/12/2026
+
+Xem [cách thử trên Windows, giới hạn và điều kiện phát hành](NHAN-SU-C5.md). Tiếp nối C4 trên nhánh Nhân sự. Thử với hồ sơ giả định, chưa phát hành.
+
+- Trợ lý phân tích nhãn Anh và Việt, lọc theo định dạng, gộp mục trùng, đánh dấu giá trị mâu thuẫn, chỉ điền ô trống do người dùng chọn. Đọc ảnh và PDF qua Windows OCR tại máy bằng `scripts/people-lab.cmd`. Chỉ có bộ đọc tiếng Anh trên máy đã thử, cần kiểm tra dấu tiếng Việt. Không gọi AI bên ngoài.
+- Đấu nối có bốn số đếm dùng để lọc, so mã nhân viên với Chấm công và Bảng lương, kiểm tra sai trạng thái, mở việc và bàn giao. Bản trình bày tách dữ liệu. Lệnh chuyển yêu cầu trên máy chủ chốt trạng thái trước khi gửi, xác thực các mã trên biên nhận và chuyển sang đối chiếu khi kết quả chưa rõ. Bảy đích dùng cơ chế chung. Chưa bật bộ kết nối thật.
+- Kiểm tra quyền trước và sau khi chờ khóa, chặn quyền quá rộng ở kho riêng, kiểm tra nội dung tệp trước khi trả hoặc xác minh, ngăn tự xác nhận qua giao diện và tự duyệt qua Excel. Chưa thay đổi cấu trúc cơ sở dữ liệu. Cần thử tài khoản vận hành, cô lập tổ chức, quét tệp, sao lưu và phục hồi trước khi mở thật.
+- Bổ sung bộ `people-automation` gồm 7 bài nghiệp vụ, 4 bài tích hợp và 2 kịch bản Chrome, giữ nguyên các bài trước. Đạt lint, typecheck, 1.111 bài nghiệp vụ, 126 bài PostgreSQL và Redis tách riêng, 9 kịch bản Chrome Nhân sự và build. Hai lần xuất trang tĩnh cho cùng kết quả trên 27 tệp. Khi gộp bản duyệt cần xuất lại trang tĩnh từ mã đích để giữ thay đổi ở các trang dùng chung.
+
+## Nhân sự · Đề xuất, phê duyệt và thông báo nội bộ (30/12/2026)
+
+- Từ Thông tin nhân sự, mở Đề xuất & Phê duyệt. Tạo đề xuất từ 9 nhóm, lưu nháp hoặc gửi theo tuyến Q75. Có thể nhập người theo dõi, kèm tối đa 10 tệp giả định, đánh dấu, xem hạn và thảo luận. Phiếu trả lại cần lý do và có thể sửa để gửi lại. Duyệt đủ cấp tạo một việc trong Workflow, không thực hiện chi tiền.
+- Từ chuông, mở Thông báo toàn hệ thống. Trong mục Thông báo, chọn vai Nhân sự để soạn. Đổi sang Giám đốc để trả lại hoặc duyệt và đăng. Tin đã đăng mới vào bảng tin chung. Lọc theo chủ đề và đánh dấu đã đọc riêng theo vai. Tin riêng về phiếu lương chỉ hiển thị nếu đối chiếu được duy nhất người nhận của phiếu đã phát hành, không hiện số tiền.
+- Thêm nhân viên có nút Nhập Excel mở đúng mẫu. Giữ bộ nhập theo nghiệp vụ và kiểm tra nội dung chưa lưu. Đã gỡ nút Trình bày của Nhân sự.
+- Đây là bản xem thử dùng dữ liệu giả định cùng trình duyệt. Vai thử chỉ để kiểm tra luồng. Không dùng hồ sơ, thông tin lương hay tài liệu thật. Chưa phát thông báo qua máy chủ, email hoặc điện thoại.
+- Kiểm tra tại máy đạt lint, TypeScript, 1.122 bài nghiệp vụ, 126 bài tích hợp, 29 trường hợp Chrome và bản dựng. Khôi phục nhãn chuyển khu vực trên Marketing V10 để mở lại hồ sơ ghim. Kiểm tra lại menu và hồ sơ đạt. Hai lần xuất cuối khớp 27 tệp.

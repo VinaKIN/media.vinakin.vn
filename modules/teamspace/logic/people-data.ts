@@ -177,6 +177,10 @@ const thread = z.strictObject({
   versions: z.array(z.strictObject({ at: z.string(), file: fileSchema })),
 });
 const packet = z.strictObject({
+  linkCode: z
+    .string()
+    .regex(/^[A-Z0-9][A-Z0-9_-]{1,39}$/)
+    .optional(),
   code: z.number().int(),
   id: reference,
   target: z.enum(targets),

@@ -10,6 +10,7 @@ import { photoSlot } from "../../logic/people-data";
 // Bộ xử lý nội bộ, chưa nối HTTP. Phiên và quyền được lấy lại trên máy chủ.
 import {
   createCipheriv,
+  createHash,
   createDecipheriv,
   createHmac,
   randomBytes,
@@ -20,7 +21,7 @@ import { z } from "zod";
 import { schema, type Book } from "../../logic/model";
 import { applyChange } from "../../logic/directory";
 import { metadata } from "../../logic/attachments";
-import { extraFieldSchema, topics } from "../../logic/people-data";
+import { extraFieldSchema, topics, targets } from "../../logic/people-data";
 const code = z.string().regex(/^[A-Z0-9][A-Z0-9_-]{1,23}$/);
 const field = z.string().trim().min(1).max(100);
 const record = z.record(
@@ -31,6 +32,7 @@ const rows = z.array(record).min(1).max(500);
 const action = z.discriminatedUnion("kind", [
   ...personalActions,
   ...standardActions,
+  z.strictObject({ kind: z.literal("dispatch"), target: z.enum(targets) }),
   z.strictObject({
     kind: z.literal("stage"),
     exit: z.boolean(),
@@ -181,7 +183,7 @@ export async function peopleCommand(
             "choosePhoto",
             "readPhoto",
           ].includes(a.kind))) ||
-      (["catalog", "field"].includes(a.kind) && !user.configure) ||
+      (["catalog", "field", "dispatch"].includes(a.kind) && !user.configure) ||
       ([
         "readFile",
         "verify",
@@ -253,6 +255,16 @@ export async function peopleCommand(
       }
       if (version !== current.rows[0].version || book.rev !== version)
         return await rollback("VERSION_CONFLICT");
+      if (a.kind === "applyBatch") {
+        const draft = book.directory?.batches?.find(
+          (x) => x.batch === a.batch && x.status === "Nháp",
+        );
+        if (
+          draft?.topic === "standard" &&
+          draft.rows.some((row) => row.id === person)
+        )
+          return await rollback("SELF_APPROVAL");
+      }
       if (file && (await s.scan(file)) !== "clean")
         return await rollback("FILE_BLOCKED");
       const now = s.now();
@@ -313,6 +325,11 @@ export async function peopleCommand(
           tenant + "/" + id + "/" + token,
           result.rows[0].body,
         );
+        if (
+          output.length !== img.file.size ||
+          createHash("sha256").update(output).digest("hex") !== img.file.digest
+        )
+          return await rollback("FILE_BLOCKED");
       }
       if (a.kind === "readFile" || a.kind === "verify") {
         const versions =
@@ -326,8 +343,21 @@ export async function peopleCommand(
           [tenant, token, id],
         );
         if (!r.rowCount) return await rollback("NOT_FOUND");
-        if (a.kind === "readFile")
-          output = open(s.key, tenant + "/" + id + "/" + token, r.rows[0].body);
+        const content = open(
+          s.key,
+          tenant + "/" + id + "/" + token,
+          r.rows[0].body,
+        );
+        const expected = (
+          a.kind === "readFile" ? versions?.[a.version] : versions?.at(-1)
+        )?.file;
+        if (
+          !expected ||
+          content.length !== expected.size ||
+          createHash("sha256").update(content).digest("hex") !== expected.digest
+        )
+          return await rollback("FILE_BLOCKED");
+        if (a.kind === "readFile") output = content;
       }
       await client.query(
         "update people_book set version=$2,payload=$3 where tenant=$1",

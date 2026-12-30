@@ -1,4 +1,5 @@
 "use client";
+import { SystemLine, useSystemFeed } from "../../shared/ui/SystemNotices";
 import { useRef, useState, useEffect } from "react";
 import { MarketingRecords } from "../../shared/shell/MarketingRecords";
 import {
@@ -117,6 +118,7 @@ function Screen({
   toggle: () => void;
 }) {
   const h = useHub(portable);
+  const news=useSystemFeed();
   const [view, setView] = useState<View>("Tổng quan");
   const [panel, show] = useState("");
   const [start, setStart] = useState("");
@@ -164,7 +166,7 @@ function Screen({
       </main>
     );
   const { me, x, role } = h;
-  const urgent = x.alerts.filter((a) => a.urgent).length;
+  const urgent = news.unread.length+x.alerts.filter((a) => a.urgent).length;
   return (
     <>
       <LauncherMenu portable={portable} light={light} previews home />
@@ -315,6 +317,7 @@ function Screen({
           </select>
         </div>
         {(view==="Cảnh báo"||view==="Vận hành") && <a className="vh-line" href={(portable?"settings.html":"/settings")+"#desk/alerts"}><Bell/>Kiểm tra tiếp nhận, công nợ và giao hàng <ChevronRight/></a>}
+        {view==="Cảnh báo" && <SystemLine/>}
         {portable && view==="Cảnh báo" && <MarketingRecords role={role} mode="alerts"/>}
         <HomeBoard
           key={view + role + start}

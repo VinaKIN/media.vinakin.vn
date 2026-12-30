@@ -1,3 +1,4 @@
+import {route} from "./logic/proposals";
 import { useState } from "react";
 import { ArrowRight, Check, CheckCircle2, FilePlus2, Plus } from "lucide-react";
 import { cash, dateVN, units } from "../logic/model";
@@ -85,12 +86,12 @@ function Trail({ items }: { items: Job["trail"] }) {
     </section>
   );
 }
-function Path({ sum, current }: { sum: number; current: number }) {
+function Path({ sum, current, steps }: { sum: number; current: number; steps?:string[] }) {
   return (
     <div className="w3-callout">
       <b>Đường đi của phiếu</b>
       <ol className="w3-path">
-        {requestPath(sum).map((k, i) => (
+        {(steps??requestPath(sum)).map((k, i) => (
           <li key={k} aria-current={current === i ? "step" : undefined}>
             {i < current ? <Check size={16} /> : i + 1} {approvers[k]}
           </li>
@@ -228,6 +229,7 @@ export function RequestPanel({ run, list, jobs }: ActionProps) {
   const [amount, sum] = useState(r ? String(r.amount) : "");
   const [note, write] = useState("");
   const employee = b.staff.some((p) => p.id === v.role && p.phase === 2);
+  if(r?.detail) return <section className="wf-stack"><small>{r.id} · {r.detail.group}</small><h2>{r.title}</h2><strong>{cash(r.amount)} · {stage(r)}</strong><p>{r.note}</p><Path sum={r.amount} current={r.stage} steps={route(r)}/><a className="ts-btn ts-main" href={(location.pathname.endsWith(".html")?"people.html":"/people")+"?tab=proposals&"+(Object.hasOwn(approvers,v.role)?"seat":"role")+"="+encodeURIComponent(v.role)+"&proposal="+encodeURIComponent(r.id)}>Mở phiếu đầy đủ và xử lý</a><Trail items={r.trail}/></section>;
   if (
     employee &&
     (v.view === "new" ||

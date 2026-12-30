@@ -119,12 +119,14 @@ export function Popup({
   close,
   children,
   submit,
+  saving = false,
   label = "Lưu thay đổi",
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
   submit: (data: FormData) => void;
+  saving?: boolean;
   label?: string;
 }) {
   const { error } = useDesk(),
@@ -133,6 +135,7 @@ export function Popup({
   const ref = useRef<HTMLFormElement>(null);
   function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (saving) return;
     fail("");
     try {
       submit(new FormData(e.currentTarget));
@@ -141,18 +144,20 @@ export function Popup({
     }
   }
   return (
-    <Drawer title={title} close={close} dirty={dirty} error={issue || error}>
-      <form ref={ref} onChange={() => mark(true)} onSubmit={send}>
-        <div className="ts-body pp-fields">{children}</div>
+    <Drawer title={title} close={() => { if (!saving) close(); }} dirty={!saving && dirty} error={issue || error}>
+      <form ref={ref} data-edited={dirty} onChange={() => mark(true)} onSubmit={send}>
+        <div className="ts-body pp-fields" inert={saving} aria-busy={saving}>{children}</div>
         <div className="ts-actions">
           <button
             className="ts-btn"
             type="button"
+            disabled={saving}
             onClick={() => ref.current?.closest("dialog")?.requestClose()}
           >
             Hủy
           </button>
-          <button className="ts-btn ts-main">{label}</button>
+          {saving && <span role="status">Đang lưu hồ sơ…</span>}
+          <button className="ts-btn ts-main" disabled={saving}>{label}</button>
         </div>
       </form>
     </Drawer>

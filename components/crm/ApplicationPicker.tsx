@@ -22,14 +22,17 @@ import { PinnedProfile } from "../../shared/shell/appearance";
 import { attachLauncher } from "./launcher-behavior";
 import { marketingEntry, canOpenMarketingPreview } from "../../shared/shell/marketing-entry";
 
-export function LauncherButton({ className }: { className?: string } = {}) {
+export function LauncherButton({
+  className,
+  label = "Chuyển ứng dụng",
+}: { className?: string; label?: string } = {}) {
   return (
     <button
       type="button"
       className={className ? "vk-switch " + className : "vk-switch"}
       popoverTarget="vk-picker"
-      aria-label="Chuyển ứng dụng"
-      title="Chuyển ứng dụng"
+      aria-label={label}
+      title={label}
     >
       <span aria-hidden="true">
         <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor">
