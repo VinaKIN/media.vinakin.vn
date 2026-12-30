@@ -5,7 +5,7 @@ import { previewChoice, remember } from "../modules/settings/logic/preview-ident
 const root = createRoot(document.getElementById("root")!);
 try {
   // Only the static preview starts with a sample identity.
-  if (!previewChoice(sessionStorage)) remember(sessionStorage, "director");
+  if (!previewChoice(sessionStorage)) remember(sessionStorage, "director", undefined, true);
   root.render(<Center portable />);
 } catch {
   root.render(

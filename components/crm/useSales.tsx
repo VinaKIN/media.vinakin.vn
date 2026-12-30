@@ -272,6 +272,10 @@ function useModel({ role, slug, portable, initial }: Props) {
         );
       }
       writeChanges(localStorage, raw, checked(next, assignments));
+      if (portable && next.log.length && next.log[0] !== delta.log[0])
+        window.dispatchEvent(new CustomEvent("vk-sales-recorded", {
+          detail: { actor: role, profile: preview?.profile, action: commands.at(-1)?.action },
+        }));
       if (inside) inner.current.set(next.revision, delta.revision);
       window.dispatchEvent(new Event("vk-sales"));
       warn("");
@@ -458,6 +462,10 @@ function useModel({ role, slug, portable, initial }: Props) {
       }
       if (how.inside || how.segment)
         inner.current.set(change.revision, delta.revision);
+      if (portable && change.log.length && change.log[0] !== delta.log[0])
+        window.dispatchEvent(new CustomEvent("vk-sales-recorded", {
+          detail: { actor: role, profile: preview?.profile, action: "customer" },
+        }));
       window.dispatchEvent(new Event("vk-customers"));
       say("Đã thêm " + entries.length + " khách hàng" +
         (viewer && !viewer.sale && !recipient ? " vào hàng chờ phân công của đội." : "."));

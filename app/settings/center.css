@@ -1807,3 +1807,69 @@ body:has(.vk-editor[open]) {
   .sc-main .lv-ranks button {padding:9px 7px}
   .lv-drawer footer {padding:10px 16px}
 }
+
+/* Quyền theo ứng dụng và lịch sử sử dụng */
+.sc-main .ab-pane {display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.ab-row,.ab-row a,.ab-tools,.ab-stat,.ab-grid h3,.ab-card,.ab-card i {display:flex;align-items:center;gap:10px}
+.ab-row,.ab-tools,.ab-stat{flex-wrap:wrap;min-width:0}
+.ab-row{justify-content:space-between}
+.ab-row>* {min-width:0;max-width:100%}
+.sc-main .ab-row select,.ab-row input{width:auto;max-width:100%;min-width:0}
+.ab-row label {display:grid;gap:5px;font-weight:600;font-size:14px}
+.sc-main .ab-row h2,.sc-main .ab-grid h3,.sc-main .ab-feed h3 {margin:0}
+.ab-pane small,.ab-foot,.ab-empty,.ab-note,.ab-diff span,.ab-feed time{color:var(--shade);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.ab-pane small{display:block}
+.ab-note>span{flex:1 1 240px}
+.ab-note,.ab-review{border-radius:12px;background:var(--sc-grid);padding:12px 14px}
+.ab-review {border:1px solid var(--blue);background:var(--tint)}
+.ab-review label {flex:1 1 180px}
+.ab-review strong,.ab-stat b,.ab-row a,.ab-card summary{color:var(--blue)}
+.ab-diff,.ab-feature {border-top:1px solid var(--stroke);padding-top:9px;margin-top:9px;display:grid;gap:3px;font-size:14px}
+.ab-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ab-lane {padding:14px;border:1px solid var(--stroke);border-radius:15px;background:var(--sc-grid);min-width:0}
+.ab-lane[data-lane="on"]{background:color-mix(in srgb,#08af98 6%,var(--sheet));border-color:color-mix(in srgb,#08af98 36%,var(--stroke))}
+.ab-lane.ab-hover {outline:2px dashed var(--blue);outline-offset:-4px;background:var(--tint)}
+.sc-main .ab-lane h3 {font-size:16px;gap:8px}
+.ab-lane[data-lane="on"] h3 svg{color:#0da68f}
+.ab-lane h3 span{margin-left:auto;border-radius:7px;background:var(--sheet);padding:3px 9px}
+.ab-card{margin-top:10px;padding:13px;background:var(--sheet);border:1px solid var(--stroke);border-radius:12px;box-shadow:0 2px 5px #07305a07;--ab-color:#2376d9}
+.ab-card[data-app="people"],.ab-card[data-app="workflow"]{--ab-color:#8d5ce8}
+.ab-card[data-app="marketing"],.ab-card[data-app="stock"]{--ab-color:#e47826}
+.ab-card[data-app="debt"],.ab-card[data-app="hr"]{--ab-color:#009882}
+.ab-card>div{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.5}
+.ab-card>svg{color:var(--shade);flex-shrink:0}
+.ab-card i {background:var(--ab-color);color:white;border-radius:11px;width:38px;height:38px;justify-content:center;flex-shrink:0}
+.ab-card summary {cursor:pointer;font-size:14px}
+.ab-card[draggable=true]{cursor:grab}
+.ab-card[draggable=true]:hover {border-color:var(--blue)}
+.ab-card[draggable=true]:active{cursor:grabbing}
+.ab-card:has(details[open]){align-items:flex-start}
+.sc-main .ab-card details{margin:2px 0 0;padding:0;border:0;background:none}
+.sc-main .ab-card summary{padding:3px 0}
+.sc-main .ab-card button {width:44px;height:44px;padding:0;justify-content:center;flex-shrink:0}
+.ab-empty {padding:24px 12px;margin-top:10px;text-align:center;border-radius:12px;border:1px dashed var(--stroke)}
+.sc-main .ab-tools button[aria-pressed=true]{background:var(--tint);color:var(--blue);border-color:var(--blue)}
+.ab-stat {gap:24px;background:var(--sc-grid);padding:14px 18px;border-radius:12px}
+.ab-stat b {font-size:24px;font-variant-numeric:tabular-nums}
+.ab-chart>div,.ab-feed>div {display:grid;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--stroke);font-size:14px;grid-template-columns:1fr 1.5fr 1.5fr 44px;overflow-wrap:anywhere}
+.ab-chart i,.ab-chart i b{display:block;height:8px;border-radius:6px;background:var(--sc-grid)}
+.ab-chart i b{background:linear-gradient(95deg,#2864d7,#11bea7)}
+.ab-chart div>b {text-align:right}
+.ab-feed>div{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1020px){
+ .ab-grid{grid-template-columns:minmax(0,1fr)}
+ .ab-feed>div {grid-template-columns:1fr 1fr;gap:6px}
+}
+@media(max-width:620px){
+ .sc-main .lv-nav select{grid-column:1/-1}
+ .sc-main .ab-pane{padding:12px}
+ .ab-lane{padding:10px}
+ .ab-card{padding:10px;gap:8px}
+ .ab-card>svg{display:none}
+ .ab-row label,.sc-main .ab-row select,.ab-tools:has(select){width:100%}
+ .ab-chart>div {grid-template-columns:1fr 36px;gap:5px}
+ .ab-chart div>span,.ab-chart i{grid-column:1}
+ .ab-chart div>b{grid-column:2;grid-row:1/4}
+ .ab-tools {gap:6px}
+ .sc-main .ab-tools button{padding-inline:10px}
+}

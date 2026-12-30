@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  LayoutGrid,
   ShieldCheck,
   UsersRound,
   History,
@@ -13,6 +14,7 @@ import {
   Check,
 } from "lucide-react";
 import type { Context } from "../Center";
+import { accounts } from "../logic/preview-identity";
 import {
   actions,
   actionCodes,
@@ -48,6 +50,9 @@ import {
   type Assignment,
   type Person,
 } from "../logic/levels";
+import { AppBoard } from "./AppBoard";
+import { Activity } from "./Activity";
+import { changeTiers } from "../logic/app-rights";
 import { Listing } from "./CatalogTable";
 
 const rank = Object.keys(levels) as Tier[];
@@ -100,6 +105,7 @@ export function AccessNav({
   const main = [
     ["", "Người dùng", UsersRound],
     ["role", "Cấp và quyền", ShieldCheck],
+    ["apps", "Ứng dụng", LayoutGrid],
     ["changes", "Lịch sử", History],
   ] as const;
   const more = Object.entries(entries).filter(
@@ -204,7 +210,26 @@ function Panel({ ctx, reg, tab, staff, openOld }: PanelProps) {
       warn(e instanceof Error ? e.message : "Chưa thể lưu.");
     }
   };
-  if (tab === "changes") return <Log reg={reg} />;
+  if (tab === "apps")
+    return (
+      <AppBoard
+        ctx={ctx}
+        reg={reg}
+        operating={operating}
+        log={(r) => <Log reg={r} />}
+      />
+    );
+  if (tab === "changes")
+    return ctx.portable ? (
+      <Activity
+        ctx={ctx}
+        reg={reg}
+        operating={operating}
+        log={(tier) => <Log reg={reg} tier={tier} />}
+      />
+    ) : (
+      <Log reg={reg} />
+    );
   function edit(x: Item) {
     if (
       roles &&
@@ -271,7 +296,7 @@ function Panel({ ctx, reg, tab, staff, openOld }: PanelProps) {
         }
         description={
           !operating
-            ? "Chọn “Vận hành · mẫu” phía trên để thêm người và phân bổ theo bốn cấp."
+            ? "Tài khoản Vận hành có thể thêm người và phân bổ theo bốn cấp."
             : undefined
         }
         cols={
@@ -511,6 +536,10 @@ function PeopleForm({
   );
   const chosen = people.find((p) => p.id === person);
   const assigned = all.find((r) => r.id === role);
+  const profile =
+    assigned && assigned.data.base !== "admin"
+      ? accounts[assigned.data.base as Base]?.[0]
+      : undefined;
   const selected = users.filter((x) => ids.includes(x.id));
   return (
     <form
@@ -538,6 +567,7 @@ function PeopleForm({
                   person,
                   name: chosen?.name || field("name"),
                   email: field("email"),
+                  profile: field("profile"),
                   state: field("state"),
                 },
                 staff ?? [],
@@ -687,6 +717,35 @@ function PeopleForm({
           </select>
         </label>
       </div>
+      {!ids.length && profile && (
+        <label>
+          Ghép phiên mẫu để ghi lịch sử sử dụng
+          <select
+            key={profile}
+            name="profile"
+            defaultValue={source?.data.profile === profile ? profile : ""}
+          >
+            <option value="">Chưa ghép phiên</option>
+            <option
+              value={profile}
+              disabled={users.some(
+                (u) => u.id !== source?.id && u.data.profile === profile,
+              )}
+            >
+              {bases[assigned!.data.base as Base]} · {profile}
+              {users.some(
+                (u) => u.id !== source?.id && u.data.profile === profile,
+              )
+                ? " · Đã ghép"
+                : ""}
+            </option>
+          </select>
+          <small>
+            Chỉ ghép khi đã đối chiếu đúng người. Mỗi mã phiên chỉ ghép một tài
+            khoản. Đổi vai trò cơ sở sẽ bỏ liên kết.
+          </small>
+        </label>
+      )}
       {assigned && (
         <div className="lv-summary">
           <b>{assigned.name}</b>
@@ -998,6 +1057,9 @@ function Effective({
           {linked(reg, user.data.unit)} · {user.data.state}
         </p>
         <small>
+          Phiên mẫu ·{" "}
+          {user.id === root ? "Vận hành" : user.data.profile || "Chưa ghép"}
+          <br />
           Quản lý trực tiếp · {linked(reg, user.data.head) || "Chưa phân công"}
         </small>
       </section>
@@ -1049,7 +1111,8 @@ function Changes({ reg, item }: { reg: Registry; item: Item }) {
         <p>
           {linked(reg, item.data.unit)} · {item.data.state} · Quản lý{" "}
           {linked(reg, item.data.head) || "chưa gán"} ·{" "}
-          {item.data.person || "Người mẫu"} · {item.data.email}
+          {item.data.person || "Người mẫu"} · {item.data.email} · Phiên{" "}
+          {item.data.profile || "chưa ghép"}
         </p>
       )}
       {item.kind === "role" && (
@@ -1080,10 +1143,11 @@ function Changes({ reg, item }: { reg: Registry; item: Item }) {
     </div>
   );
 }
-function Log({ reg }: { reg: Registry }) {
+function Log({ reg, tier }: { reg: Registry; tier?: Tier | "" }) {
   const [q, type] = useState("");
-  const rows = (reg.history ?? []).filter(
-    (h) =>
+  const rows = changeTiers(reg).filter(
+    ({ event: h, tiers }) =>
+      (!tier || tiers.includes(tier)) &&
       ["user", "role", "group"].includes(h.after.kind) &&
       [h.after.name, h.after.id, h.operatorId, h.before?.name]
         .join(" ")
@@ -1101,12 +1165,13 @@ function Log({ reg }: { reg: Registry }) {
         placeholder="Tên hoặc mã người dùng, bộ quyền…"
       />
       {!rows.length && <p>Không có thay đổi phù hợp.</p>}
-      {rows.map((h) => (
+      {rows.map(({ event: h, tiers }) => (
         <details key={h.version}>
           <summary>
             {h.after.removed ? "Gỡ" : h.before ? "Sửa" : "Thêm"} ·{" "}
             {h.after.name} ({h.after.id}){" "}
             <small>
+              {tiers.map((t) => levels[t]).join(" / ")} ·{" "}
               {h.operatorId || bases[h.by as Base]} ·{" "}
               {new Date(h.at).toLocaleString("vi-VN")}
             </small>

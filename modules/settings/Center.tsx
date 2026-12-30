@@ -61,6 +61,7 @@ import {
 } from "./center/Labs";
 import { Catalog, TableDensity } from "./center/Catalog";
 import { settingsStorage as storage } from "./logic/grid-density";
+import { recordUsage } from "./usage-preview";
 import {activeAdmin,openStudio} from "../../shared/shell/preview";
 import { DocumentImpact } from "./center/DocumentImpact";
 import { Overview } from "./center/Overview";
@@ -296,7 +297,7 @@ function Workspace({
     .filter((x) => searchApp(x.name + " " + x.info).includes(searchApp(query)))
     .filter((x, i, rows) => rows.findIndex((row) => row.href === x.href) === i);
   const go = (key: string, rule?: Rule) => {
-    location.hash = key + (rule ? "/" + rule : "");
+    location.assign("#" + key + (rule ? "/" + rule : ""));
     say("");
   };
   const change: Context["change"] = (next, message, bank, saved, failed) => {
@@ -356,6 +357,12 @@ function Workspace({
             return;
         }
         localStorage.setItem(storage, encoded);
+        if (m.portable && message.startsWith("Xuất Excel")) recordUsage("download", actor);
+        else if (m.portable && id !== "roles") {
+          const operation = id === "sales" || id === "flow" || id === "prints" || id === "data" ||
+            id === "links" || id === "audit" || id === "catalog" || id === "org" || id === "company" ? id : "update";
+          recordUsage(operation, actor);
+        }
         saved?.();
         window.dispatchEvent(new Event("vk-settings-change"));
         say(message);

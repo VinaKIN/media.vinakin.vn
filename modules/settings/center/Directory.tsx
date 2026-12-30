@@ -46,6 +46,7 @@ const tabs: Record<string, Record<string, string>> = {
     "": "Người dùng",
     regional: "Quyền xem theo miền",
     role: "Vai trò",
+    apps: "Ứng dụng",
     changes: "Lịch sử",
     group: "Nhóm",
     admins: "Quản trị hệ thống",
@@ -82,6 +83,7 @@ const tabs: Record<string, Record<string, string>> = {
 };
 const admin = (a: Actor) => a === "admin" || a === "director";
 const visible = (a: Actor, page: string, key: string) => {
+  if (page === "roles" && (key === "apps" || key === "changes")) return true;
   if (page === "links") return key === "mail" ? admin(a) : canConnect(a);
   if (
     page === "org" &&
@@ -618,12 +620,16 @@ export function Directory({
   if (!entries) return children;
   const reg = ctx.book.registry ?? initialRegistry(),
     rows = reg.rows;
+  const available = (k: string) =>
+    page === "roles" && !ctx.portable && (k === "apps" || k === "changes")
+      ? k === "changes" && admin(who)
+      : visible(who, page, k);
   const compact = ctx.portable && page === "roles" && admin(who);
   const nav = compact ? (
     <AccessNav
       tab={key}
       entries={Object.fromEntries(
-        Object.entries(entries).filter(([k]) => visible(who, page, k)),
+        Object.entries(entries).filter(([k]) => available(k)),
       )}
       pending={reg.pending.length}
     />
@@ -634,7 +640,7 @@ export function Directory({
           <a href="#catalog">← Danh mục</a>
         )}
       {Object.entries(entries)
-        .filter(([k]) => visible(who, page, k))
+        .filter(([k]) => available(k))
         .map(([k, title]) => (
           <a
             aria-current={k === key ? "page" : undefined}
@@ -655,11 +661,11 @@ export function Directory({
   );
   const edit = (source: Item) => set({ source, fresh: false });
   const render = () => {
-    if (!visible(who, page, key))
+    if (!available(key))
       return <article>Vai trò này không có quyền xem mục đã chọn.</article>;
     if (
       (compact && ["", "role"].includes(key)) ||
-      (page === "roles" && key === "changes" && admin(who))
+      (page === "roles" && (key === "changes" || key === "apps"))
     )
       return (
         <AccessPanel

@@ -69,10 +69,11 @@ export function remember(
   storage: Pick<Storage, "getItem" | "setItem">,
   actor: Actor,
   id: string = accounts[actor][0],
+  automatic = false,
 ) {
   storage.setItem(
     key,
-    JSON.stringify({ actor, id, crm: storage.getItem(group) }),
+    JSON.stringify({ actor, id, crm: storage.getItem(group), ...(automatic ? { automatic } : {}) }),
   );
 }
 

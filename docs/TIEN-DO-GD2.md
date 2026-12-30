@@ -1,5 +1,13 @@
 # Nhân sự và Chấm công
 
+## Quyền xem ứng dụng và lịch sử theo cấp · 30/12/2026
+
+- Mở `settings.html#roles/apps`. Phiên Vận hành chọn cấp và bộ quyền tùy chỉnh. Nếu đang xem bộ chuẩn, dùng Tạo bản riêng rồi phân bổ cho người dùng. Giữ riêng bộ Vận hành và Quản trị hệ thống.
+- Kéo thẻ hoặc dùng nút cộng và trừ. Xem số người đang hoạt động, tổng tài khoản liên quan và các chức năng thay đổi trước khi lưu. Kéo trả lại trước khi lưu sẽ khôi phục lựa chọn cũ. Gỡ quyền xem sẽ gỡ các thao tác phụ thuộc. Khi cấp mới, chỉ cấp xem hồ sơ được giao và số lượng. Chỉnh thêm tại Cấp và quyền.
+- Phiên Giám đốc có nút Thử kéo thả. Dữ liệu thực hành tách riêng và trở về ban đầu khi rời màn hình. Thao tác không cấp quyền đăng nhập.
+- Trong Người dùng, Vận hành có thể ghép mã phiên đã đối chiếu khi sửa phân bổ. Lịch sử tách thay đổi phân quyền khỏi lượt mở ứng dụng và thao tác đã ghi nhận ở CRM Kinh doanh, Thiết lập. Chỉ ghi từ khi ghép thành công, không suy ra người thực hiện từ vai trò.
+- Vận hành xem cả bốn cấp. BLĐ chỉ xem tổng hợp. Trưởng phòng xem mình và người báo cáo trực tiếp cùng đơn vị tại thời điểm ghi. Nhân viên xem chính mình. Lưu tại trình duyệt đang thử, chưa đồng bộ với máy chủ hoặc V5.
+
 ## Thu gọn phần đầu các ứng dụng · 30/12/2026
 
 - Bỏ hai hàng công cụ phụ ở CRM và các nút tương tự trên những ứng dụng khác. Không chuyển Nhập Excel, chọn vai trò thử, Tiện ích kinh doanh, Thử giao diện Luxury và Tùy chỉnh Dashboard vào menu.

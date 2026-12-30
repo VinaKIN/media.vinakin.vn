@@ -11,6 +11,7 @@ import {
   type Registry,
   type Item,
 } from "./registry";
+import { accounts } from "./preview-identity";
 
 export const levels = {
   operator: "Vận hành",
@@ -37,6 +38,7 @@ export type Assignment = {
 };
 export type Person = { id: string; name: string };
 export type Account = Assignment & {
+  profile?: string;
   id: string;
   name: string;
   email: string;
@@ -246,6 +248,11 @@ function assignment(reg: Registry, item: Item, assign: Assignment) {
     tier: assign.tier,
   };
   if (item.data.unit !== assign.unit) delete (data as Item["data"]).position;
+  if (
+    item.data.profile &&
+    accounts[role.data.base as Base]?.[0] !== item.data.profile
+  )
+    delete (data as Item["data"]).profile;
   return { ...item, data, roles: [role.id] };
 }
 export function assignUsers(
@@ -293,6 +300,20 @@ export function newAccount(
   );
   check(!editing || old, "Tài khoản đã bị gỡ.");
   const item = editing && old ? old : blank("user", value.id, "");
+  const base = active(next.rows, "role").find((r) => r.id === value.role)?.data
+    .base as Base;
+  if (value.profile) {
+    check(
+      base !== "admin" && accounts[base]?.[0] === value.profile,
+      "Mã phiên không khớp với vai trò.",
+    );
+    check(
+      !active(next.rows, "user").some(
+        (u) => u.id !== value.id && u.data.profile === value.profile,
+      ),
+      "Mã phiên đã ghép với tài khoản khác.",
+    );
+  }
   const candidate = assignment(
     next,
     {
@@ -301,6 +322,7 @@ export function newAccount(
       data: {
         ...item.data,
         person: value.person,
+        ...(value.profile === undefined ? {} : { profile: value.profile }),
         email: value.email,
         state: value.state,
       },

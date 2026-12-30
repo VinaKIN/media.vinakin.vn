@@ -562,6 +562,7 @@ export function plan(reg: Registry, actor: Actor, r: Item, editing: boolean) {
     if (!item) continue;
     assert(
       !item.data.operator &&
+        !item.data.profile &&
         !item.roles.includes("VT-VH") &&
         !(item.kind === "role" && item.data.tier) &&
         !(item.kind === "user" && item.data.tier === "operator"),
