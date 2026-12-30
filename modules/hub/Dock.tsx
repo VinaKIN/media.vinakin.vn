@@ -346,23 +346,25 @@ export function Dock({
   ) : (
     <>
       <div className="vh-group-actions">
-        <button onClick={() => setGroupMode("new")}>
+        <label className="vh-search">
+          <Search />
+          <input
+            aria-label="Tìm hội thoại"
+            type="search"
+            placeholder="Tìm chat"
+            title="Tìm người, nhóm, công trình, tin nhắn"
+            value={q}
+            onChange={(e) => find(e.target.value)}
+          />
+        </label>
+
+        <button title="Tạo nhóm" onClick={() => setGroupMode("new")}>
           <UsersRound /> Tạo nhóm
         </button>
-        <button onClick={() => setGroupMode("pick")}>
+        <button title="Thêm nhóm có sẵn" onClick={() => setGroupMode("pick")}>
           <Plus /> Thêm nhóm
         </button>
       </div>
-      <label className="vh-search">
-        <Search />
-        <input
-          aria-label="Tìm hội thoại"
-          type="search"
-          placeholder="Tìm người, nhóm, công trình, tin nhắn"
-          value={q}
-          onChange={(e) => find(e.target.value)}
-        />
-      </label>
       <div className="vh-tabs vq-sections">
         {sections.map((label) => (
           <button
@@ -396,20 +398,38 @@ export function Dock({
         </div>
       )}
       <div className="vh-content vq-list">
-        <button className="vh-line vq-priority" onClick={() => openQueue()}>
-          <Inbox />
-          <span>
-            <b>Cần xử lý · {items.count}</b>
-            <small>
-              {items.rooms.length + items.channels.length} tin chờ ·{" "}
-              {items.alerts.length} cảnh báo CRM
-              {items.reminders.length
-                ? " · " + items.reminders.length + " nhắc hẹn"
-                : ""}
-            </small>
-          </span>
-          <ChevronRight />
-        </button>
+        <div className="vh-shortcuts">
+          <button
+            className="vh-line vq-priority"
+            onClick={() => openQueue()}
+            title={
+              items.rooms.length +
+              items.channels.length +
+              " tin chờ · " +
+              items.alerts.length +
+              " cảnh báo CRM · " +
+              items.reminders.length +
+              " nhắc hẹn"
+            }
+          >
+            <Inbox /> Cần xử lý <b>{items.count}</b>
+            <ChevronRight />
+          </button>
+          {!q && filter === "Tất cả" && (
+            <>
+              <FirstSteps
+                waiting={() => openQueue("Tin chờ")}
+                records={() => go("Hồ sơ")}
+                assist={() =>
+                  help(
+                    "Chọn một cuộc trò chuyện bên dưới, rồi bấm Hỏi trợ lý AI.",
+                  )
+                }
+              />
+              {hint && <p role="status">{hint}</p>}
+            </>
+          )}
+        </div>
         {q.trim() && (
           <div className="vg-find">
             {results.map((r) => (
@@ -435,20 +455,6 @@ export function Dock({
             </button>
           </div>
         )}
-        {!q && filter === "Tất cả" && (
-          <>
-            <FirstSteps
-              waiting={() => openQueue("Tin chờ")}
-              records={() => go("Hồ sơ")}
-              assist={() =>
-                help(
-                  "Chọn một cuộc trò chuyện bên dưới, rồi bấm Hỏi trợ lý AI.",
-                )
-              }
-            />
-            {hint && <p role="status">{hint}</p>}
-          </>
-        )}
         {all.map((t) => (
           <div
             key={t.room.id}
@@ -457,8 +463,10 @@ export function Dock({
             <button onClick={() => go("Chat", t.room.id)}>
               <i data-tone={avatarTone(t.room.id)}>{initials(t.name)}</i>
               <span>
-                <b>{t.name}</b>
-                <small>{preview(t) || t.project?.brand || "Nhóm nội bộ"}</small>
+                <b title={t.name}>{t.name}</b>
+                <small title={preview(t)}>
+                  {preview(t) || t.project?.brand || "Nhóm nội bộ"}
+                </small>
                 {roomLabels(t)
                   .filter((l) =>
                     [
@@ -754,14 +762,19 @@ export function Dock({
           <aside
             ref={panel}
             tabIndex={-1}
-            className="vh-window"
+            className={
+              "vh-window" +
+              (tab === "Chat" && !queue && !h.subject && !other
+                ? " vh-compact"
+                : "")
+            }
             aria-label="VINAKIN CHAT nhanh"
           >
             <header>
               {(thread || (queue && tab !== "Chat")) && (
                 <button
                   aria-label="Về hộp thư"
-                  title={queue ? "Về hàng chờ" : "Về hộp thư"}
+                  title={queue ? "Về hàng chờ" : "Về hộp thư và các tiện ích"}
                   onClick={returnToList}
                 >
                   <ArrowLeft />
@@ -774,7 +787,7 @@ export function Dock({
                   aria-label="Thêm thành viên"
                   onClick={() => setGroupMode("members")}
                 >
-                  <b>{thread.name}</b>
+                  <b title={thread.name}>{thread.name}</b>
                   <small>
                     <UserRoundPlus /> {thread.room.members.length} thành viên ·
                     Thêm
@@ -782,7 +795,7 @@ export function Dock({
                 </button>
               ) : (
                 <span>
-                  <b>
+                  <b title={thread?.name}>
                     {thread?.name ??
                       (tab === "Chat" ? "Đoạn chat" : "VINAKIN CHAT")}
                   </b>
@@ -888,26 +901,28 @@ export function Dock({
                 open={(id) => go("Chat", id)}
               />
             )}
-            <nav>
-              {tools.map(([id, I]) => (
-                <button
-                  key={id}
-                  aria-label={id}
-                  aria-pressed={tab === id}
-                  onClick={() => {
-                    question("");
-                    go(id);
-                  }}
-                >
-                  <I />
-                  {id}
-                  {id === "Duyệt" && pending > 0 && <em>{pending}</em>}
-                  {id === "Chat" && !quiet && unread > 0 && (
-                    <em>{unread > 99 ? "99+" : unread}</em>
-                  )}
-                </button>
-              ))}
-            </nav>
+            {(!thread || big || h.subject || queue) && (
+              <nav>
+                {tools.map(([id, I]) => (
+                  <button
+                    key={id}
+                    aria-label={id}
+                    aria-pressed={tab === id}
+                    onClick={() => {
+                      question("");
+                      go(id);
+                    }}
+                  >
+                    <I />
+                    {id}
+                    {id === "Duyệt" && pending > 0 && <em>{pending}</em>}
+                    {id === "Chat" && !quiet && unread > 0 && (
+                      <em>{unread > 99 ? "99+" : unread}</em>
+                    )}
+                  </button>
+                ))}
+              </nav>
+            )}
           </aside>
           {thread && !other && (
             <aside

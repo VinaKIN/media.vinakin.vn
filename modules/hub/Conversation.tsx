@@ -1,6 +1,8 @@
 import { useRef, useState, useEffect } from "react";
 import {
   AtSign,
+  Plus,
+  X,
   ClipboardPlus,
   LockKeyhole,
   Reply,
@@ -54,6 +56,8 @@ export function Conversation({
 }) {
   const { me, chat, subject } = h,
     { room: r, messages } = t;
+  const [more, setMore] = useState("");
+  const [expandedTools, setExpandedTools] = useState(false);
   const [external, toggle] = useState(false);
   const out = external && hasOutside(r);
   const customer = customerOf(h.db, t);
@@ -78,6 +82,7 @@ export function Conversation({
     (m) => m.id === target && !m.recalled && (!out || !m.internal),
   );
   function close() {
+    setExpandedTools(false);
     show("");
     inspect("");
     openGuide(undefined);
@@ -98,6 +103,8 @@ export function Conversation({
     verify(false);
     quote(undefined);
     type(undefined);
+    setMore("");
+    setExpandedTools(false);
     toggle(!out);
     replySent(false);
   }
@@ -166,6 +173,12 @@ export function Conversation({
     );
     row?.scrollIntoView({ block: "center" });
   }, [focusMessage]);
+  useEffect(() => {
+    if (more)
+      list.current
+        ?.querySelector("article footer")
+        ?.scrollIntoView({ block: "nearest" });
+  }, [more]);
   function mark() {
     const message = out ? last?.id : t.lastItem;
     if (
@@ -328,12 +341,13 @@ export function Conversation({
         )}
         <button
           aria-label="Hồ sơ liên kết"
+          title="Hồ sơ liên kết"
           onClick={() => {
             close();
             show("crm");
           }}
         >
-          <FolderOpen /> Hồ sơ
+          <FolderOpen /> <span>Hồ sơ</span>
         </button>
         {t.unread > 0 && (out ? last : t.lastItem) && (
           <button onClick={mark}>
@@ -450,7 +464,7 @@ export function Conversation({
                   })}{" "}
                   · {m.internal ? "Nội bộ" : "Cùng khách"}
                 </small>
-                <div>
+                <div className="vh-text">
                   {quoted && (
                     <blockquote>{quoted.text.slice(0, 100)}</blockquote>
                   )}
@@ -486,7 +500,18 @@ export function Conversation({
                 </div>
                 {allowed && <PromiseAction h={h} t={t} message={m} />}
                 {allowed && !m.recalled && (
-                  <footer>
+                  <button
+                    className="vh-message-menu"
+                    aria-label="Tùy chọn tin nhắn"
+                    title="Tùy chọn tin nhắn"
+                    aria-expanded={more === m.id}
+                    onClick={() => setMore(more === m.id ? "" : m.id)}
+                  >
+                    <Ellipsis />
+                  </button>
+                )}
+                {allowed && !m.recalled && more === m.id && (
+                  <footer onClick={() => setMore("")}>
                     {(!project || r.messages.some((x) => x.id === m.id)) && (
                       <button
                         title="Trả lời"
@@ -519,6 +544,7 @@ export function Conversation({
                     )}
                     <button
                       aria-label="Thao tác tin nhắn"
+                      title="Thao tác khác"
                       onClick={() => inspect(m.id)}
                     >
                       <Ellipsis />
@@ -660,23 +686,17 @@ export function Conversation({
           </div>
         </div>
       ) : allowed ? (
-        <div className="vh-compose">
+        <div className="vh-compose vh-editor">
           {reply && (
             <button onClick={() => quote(undefined)}>
               Trả lời {memberName(r, reply.by)} ×
             </button>
           )}
-          <div className="vq-composebar">
-            <button
-              className="vq-ask"
-              title="Hỏi trợ lý AI"
-              aria-label="Hỏi trợ lý AI"
-              aria-pressed={!!guide}
-              onClick={() => (guide ? close() : assist())}
-            >
-              <Sparkles />
-              AI
-            </button>
+          <div
+            className="vq-composebar"
+            hidden={!expandedTools}
+            onClick={() => setExpandedTools(false)}
+          >
             <button
               aria-label="Chọn ảnh"
               title="Chọn ảnh"
@@ -713,18 +733,6 @@ export function Conversation({
             <button aria-label="Ghi âm" title="Ghi âm" onClick={box.record}>
               <Mic />
             </button>
-            {!out && (
-              <button
-                aria-label="Bình chọn"
-                title="Bình chọn"
-                onClick={() => {
-                  close();
-                  show("poll");
-                }}
-              >
-                <ChartNoAxesColumn />
-              </button>
-            )}
             <button
               aria-label="Nhắc tên"
               title="Nhắc tên"
@@ -747,13 +755,41 @@ export function Conversation({
           {box.tray}
           {out && <strong className="vg-recipient">Trả lời {recipient}</strong>}
           <div className="vh-row vh-entry">
+            <button
+              aria-label={expandedTools ? "Thu gọn công cụ" : "Thêm công cụ"}
+              title="Ảnh, tệp, ghi âm, nhắc tên và giao việc"
+              aria-expanded={expandedTools}
+              onClick={() => setExpandedTools(!expandedTools)}
+            >
+              {expandedTools ? <X /> : <Plus />}
+            </button>
+            <button
+              className="vq-ask"
+              title="Hỏi trợ lý AI"
+              aria-label="Hỏi trợ lý AI"
+              aria-pressed={!!guide}
+              onClick={() => (guide ? close() : assist())}
+            >
+              <Sparkles />
+            </button>
+            {!out && (
+              <button
+                aria-label="Bình chọn"
+                title="Bình chọn"
+                onClick={() => {
+                  close();
+                  show("poll");
+                }}
+              >
+                <ChartNoAxesColumn />
+              </button>
+            )}
+
             <textarea
               ref={inputRef}
               aria-label={out ? "Tin nhắn cùng khách" : "Tin nhắn nội bộ"}
               rows={1}
-              placeholder={
-                out ? "Soạn phản hồi khách…" : "Nhắn nội bộ, gõ @ gọi AI…"
-              }
+              placeholder={out ? "Phản hồi…" : "Tin nhắn…"}
               maxLength={project ? 1200 : 2000}
               value={value}
               onChange={(e) => {

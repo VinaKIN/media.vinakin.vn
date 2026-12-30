@@ -32,8 +32,7 @@ export function FirstSteps({
         aria-expanded={open}
         onClick={() => set(!open)}
       >
-        <BookOpen />{" "}
-        {open ? "Thu gọn hướng dẫn" : "Lần đầu dùng? Chỉ tôi từng bước"}
+        <BookOpen /> {open ? "Thu gọn" : "Hướng dẫn"}
       </button>
       {open && (
         <div className="vg-tips">
