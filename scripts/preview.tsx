@@ -143,7 +143,8 @@ for (const [page, title] of Object.entries({
       ...(page === "workflow" ? ["app/workflow/flow.css", "app/workflow/desk.css", "app/workflow/kanban.css"] : []),
   ];
   if (page === "workflow") {
-    if (!previewV5) writeNormal("workflow.html", standalone("scripts/workflow.tsx", title + " · VinaKIN", [...teamStyles,"app/workflow/automation.css", "app/goals/goals.css", "app/goals/forms.css", "app/goals/workspace.css", "app/goals/diagram.css", "app/goals/map.css", "app/goals/studio.css"]));
+    if (!previewV5) writeNormal("workflow.html", standalone("scripts/workflow.tsx", title + " · VinaKIN", [...teamStyles,"app/workflow/automation.css", "app/goals/goals.css", "app/goals/forms.css", "app/goals/workspace.css", "app/goals/diagram.css", "app/goals/map.css", "app/goals/studio.css","app/goal/review.css"]));
+    if (!previewV5) writeNormal("goal.html", standalone("scripts/goal.tsx","Goal · VinaKIN",[...foundation, ...appearance,"app/goal/review.css"]));
     writeV5("workflow.html", standalone("scripts/teamspace.tsx", title + " · VinaKIN", teamStyles));
   } else {
     if (!previewV5) writeNormal(page + ".html", standalone("scripts/people.tsx", title + " · VinaKIN", [...teamStyles,"app/people/people.css"]));

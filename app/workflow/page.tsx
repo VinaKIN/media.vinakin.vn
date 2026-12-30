@@ -1,4 +1,6 @@
 import { WorkflowPreview } from "@/modules/teamspace/automation/WorkflowPreview";
+import { Review } from "@/modules/coordination/Review";
+import "../goal/review.css";
 import "../teamspace.css";
 import "./flow.css";
 import "./desk.css";
@@ -21,5 +23,5 @@ export default function Page() {
       </p>
     );
   }
-  return <WorkflowPreview />;
+  return <Review app="workflow" legacy={<WorkflowPreview />} />;
 }

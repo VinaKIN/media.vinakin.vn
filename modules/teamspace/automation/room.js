@@ -632,7 +632,7 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
     ["connect", "Kết nối", "Cable"],
     ["settings", "Thiết lập", "Settings2"],
   ];
-  const operations = nav.slice(0, 6).map((x) => x[0]).filter(k => k !== "goals");
+  const operations = nav.slice(0, 5).map((x) => x[0]);
   function navigation() {
     return nav
       .map(
@@ -675,6 +675,13 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
     }
     if (view === "edit" && editor?.dirty) saveDraft();
     if (pop.open) pop.close();
+    if (k === "goals") {
+      const url = new URL(location.href);
+      url.search = "?studio=goals&page=home&actor=" + (actor === "director" ? 2 : 0);
+      window.history.pushState(window.history.state, "", url);
+      window.dispatchEvent(new Event("vk-pair"));
+      return;
+    }
     view = k;
     pg = 0;
     filter = f;

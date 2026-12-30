@@ -16,6 +16,7 @@ import {
   Mail,
   FolderKanban,
   Workflow,
+  Target,
   X,
 } from "lucide-react";
 import { PinnedProfile } from "../../shared/shell/appearance";
@@ -74,7 +75,7 @@ export type PickerProps = {
   chat?: boolean;
   hr?: boolean;
   center?: boolean;
-  suite?: "people" | "workflow" | "payroll";
+  suite?: "people" | "workflow" | "payroll" | "goal";
   previews?: boolean;
   showPinned?: boolean;
 };
@@ -142,7 +143,7 @@ export function ApplicationPicker({
     {
       id: "workflow",
       label: "Workflow",
-      info: "Việc, mục tiêu và KPI",
+      info: "Nhiệm vụ và quy trình",
       Icon: Workflow,
     },
     {
@@ -268,6 +269,7 @@ export function ApplicationPicker({
             aria-label="Trang nhân sự"
           >
             <p>Nhân sự &amp; công việc</p>
+            {!restricted && (suite === "goal" || suite === "workflow") && item({ id: "goal", label: "Goal", info: "Mục tiêu và KPI", Icon: Target, href: portable ? "goal.html" : "/goal", current: suite === "goal" }, true)}
             {extra.map((app) =>
               app.id === "workflow" && !chat && !restricted ? (
                 <span className="vk-workflow-row" key={app.id}>
@@ -287,6 +289,11 @@ export function ApplicationPicker({
           </section>
         )}
       </section>
+      {previews && !restricted && !chat && suite !== "goal" && suite !== "workflow" && (
+        <div className="vk-desk-links" aria-label="Quản trị mục tiêu">
+          <a href={portable ? "goal.html" : "/goal"}><Target size={16} aria-hidden /> Goal · Mục tiêu và KPI</a>
+        </div>
+      )}
       {customizable && <section hidden className="vk-custom-tables" aria-label="Bảng tùy chỉnh" />}
       {previews && !chat && !restricted && (
         <section className="vk-desk-links" aria-label="Lối tắt cá nhân và công trình">
