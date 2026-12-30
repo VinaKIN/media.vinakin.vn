@@ -541,6 +541,12 @@ Việc theo dõi tự sinh dùng ngày duyệt làm hạn minh họa. Ưu tiên 
 - Kéo thẻ tiếp nhận hoặc nghỉ việc sang bước kế tiếp rồi xác nhận. Kéo một người trong cơ cấu tổ chức để chuẩn bị quyết định. Chỉ ghi nhận văn bản đã duyệt bên ngoài. Bản in là mẫu tham khảo. Thiết lập danh sách giấy tờ, mốc nhắc và định biên theo nhu cầu.
 - Bản xem thử dùng vai trò giả định và dữ liệu trên máy. Phiên nội bộ vẫn đóng. Bước tiếp theo của Chấm công, Chat và máy chủ cần có xác thực, phân quyền từng hồ sơ, sổ lịch sử, đối soát và kiểm tra tích hợp trước khi dùng dữ liệu thật.
 
+## Chatbot Marketing V10 · 30/12/2026
+
+- Trong **Hệ thống → Trung tâm Chatbot**, khi có bản lưu bị khóa, bấm **Đăng nhập bản cũ** trên trình duyệt từng sử dụng. Dùng tài khoản mẫu của Marketing cũ. Sau khi xác thực thành công, trang tự trở lại Chatbot V10 trong cùng thẻ và đọc bản lưu tại chỗ.
+- Kiểm tra dòng **Bản lưu cũ** và đối chiếu một phiên bản trong **Kịch bản**. Nút **Mở bản gốc** vẫn đi đến giao diện cũ. Không dùng số liệu ở chế độ **Mẫu gốc** để kết luận đã phục hồi hồ sơ.
+- Luồng này chỉ áp dụng cho bản xem thử. Không chuyển dữ liệu giữa các trình duyệt, không tạo phiên mới thay người dùng, không ghi đè bản lưu và không tự khởi chạy hội thoại thử.
+
 ## Zalo CRM trong VinaKIN CHAT · 29/12/2026
 
 - Trong Chat, mở **Chức năng khác → Chăm sóc khách hàng · Zalo** bằng vai trò có quyền nhắn tin nội bộ. Dùng dữ liệu mẫu để lọc hội thoại, phân công, gắn công trình, lập nháp và chuyển vai trò thử để duyệt. Chỉ mô phỏng gửi và duyệt đề xuất đơn. Đóng hộp thư sẽ xóa trạng thái thử.

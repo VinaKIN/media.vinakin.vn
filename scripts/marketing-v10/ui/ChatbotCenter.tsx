@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { chatbotSignIn } from "../../suite-entry";
 import {
   ArrowUpRight,
   BookOpenCheck,
@@ -75,7 +76,7 @@ type Conversation = {
 };
 const statuses: Record<ArchiveResult["state"], string> = {
   ready: "Đang xem bản lưu Marketing cũ trên trình duyệt này. Chỉ đọc.",
-  locked: "Có bản lưu trên máy. Đăng nhập Marketing cũ rồi quay lại để xem.",
+  locked: "Có bản lưu trên máy. Sau khi đăng nhập, V10 sẽ tự mở lại và đọc bản lưu.",
   invalid: "Không đọc được định dạng bản lưu cũ. Dữ liệu được giữ nguyên.",
   empty: "Chưa tìm thấy bản lưu cũ trên trình duyệt này.",
   unavailable: "Trình duyệt chưa cho phép đọc bản lưu cũ.",
@@ -460,7 +461,7 @@ export function ChatbotCenter({
             record.state !== "unavailable" &&
             typeof location !== "undefined" &&
             location.protocol !== "file:" && (
-              <a href="index.html#legacy-adv">
+              <a href={record.state === "locked" ? chatbotSignIn : "index.html#legacy-adv"}>
                 {record.state === "locked" ? "Đăng nhập bản cũ" : "Mở bản gốc"}{" "}
                 ↗
               </a>

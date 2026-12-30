@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
+import { isChatbotSignIn } from "./suite-entry";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   AccessDialog,
@@ -81,7 +82,12 @@ export function mountMarketingLogin(home = false) {
         }
       >
         <h1>Chào mừng trở lại!</h1>
-        <p className="vi-intro">{home ? "Đăng nhập để mở Bàn Làm Việc" : "CRM Marketing · Bản cũ"} · Chỉ dùng tài khoản mẫu.</p>
+        <p className="vi-intro">
+          {isChatbotSignIn(location)
+            ? "Đăng nhập Marketing cũ để tự quay lại Chatbot V10"
+            : home ? "Đăng nhập để mở Bàn Làm Việc" : "CRM Marketing · Bản cũ"}
+          {" · Chỉ dùng tài khoản mẫu."}
+        </p>
         <MarketingFields fields={fields} />
       </AccessFrame>,
     ),

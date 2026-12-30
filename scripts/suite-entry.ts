@@ -25,6 +25,17 @@ export const legacyTabs = [
 export const oldDestination = (hash: string) =>
   legacyTabs.find((key) => hash === "#legacy-" + key);
 
+// Dedicated preview return, never a URL provided by a query parameter.
+export const chatbotSignIn = "index.html#resume-chatbot-v10";
+export function isChatbotSignIn(
+  url: Pick<Location, "protocol" | "pathname" | "hash" | "search">,
+) {
+  return (
+    (url.protocol === "https:" || url.protocol === "http:") &&
+    url.pathname + url.search + url.hash === "/" + chatbotSignIn
+  );
+}
+
 // Keep the existing sign-in and explicit legacy bookmarks. Never copy sign-in fields.
 export function bindEntry() {
   if (
@@ -49,7 +60,8 @@ export function bindEntry() {
     false,
   );
   const tab = oldDestination(location.hash);
-  if (!home && !tab) return false;
+  const resumeChatbot = isChatbotSignIn(location);
+  if (!home && !tab && !resumeChatbot) return false;
   const modal = document.getElementById("loginMod");
   if (!modal) return false;
   const observer = new MutationObserver(check);
@@ -65,10 +77,16 @@ export function bindEntry() {
     clearTimeout(timeout);
     window.removeEventListener("pageshow", check);
     if (home && !location.hash) location.replace("home.html");
-    if (tab && oldDestination(location.hash) === tab) {
-      const item = document.getElementById("nav-" + tab);
-      if (item && !item.hidden && getComputedStyle(item).display !== "none")
-        item.click();
+    const destination = resumeChatbot ? "adv" : tab;
+    if (!destination) return;
+    const item = document.getElementById("nav-" + destination);
+    if (!item || item.hidden || getComputedStyle(item).display === "none") return;
+    if (resumeChatbot) {
+      // Opening the old sandbox here would also start a new conversation.
+      if (server.demo === true && isChatbotSignIn(location))
+        location.replace("marketing-v10.html#chatbot");
+    } else if (oldDestination(location.hash) === tab) {
+      item.click();
     }
   }
   check();
