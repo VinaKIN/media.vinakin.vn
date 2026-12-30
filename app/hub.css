@@ -1160,7 +1160,7 @@ body:has(
     [data-present="true"],
     #loginMod.open,
     .advp.open,
-    dialog[open]
+    dialog[open]:not(.vh-groups)
   )
   .vh-dock {
   display: none;
@@ -1261,7 +1261,7 @@ body:has(.mb.open) .vh-marketing {
     display: none;
   }
   .vh-dock:has(.vh-stack) .vh-float,
-  .vh-float .vh-head:nth-child(n + 3) {
+  .vh-float .vh-avatar:nth-child(n + 3) {
     display: none;
   }
   .vh-mobile-heads:has(.vh-heads) {
@@ -1296,7 +1296,12 @@ body:has(.mb.open) .vh-marketing {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(15deg, #05254d94 30%, #0c39746e 62%, transparent);
+    background: linear-gradient(
+      15deg,
+      #05254d94 30%,
+      #0c39746e 62%,
+      transparent
+    );
     pointer-events: none;
   }
   .vh .vh-hero > * {
@@ -1516,7 +1521,7 @@ body:has(.mb.open) .vh-marketing {
     flex: 1;
     min-width: 0;
   }
-  .vh .vh-window.vq-companion {
+  .vh .vq-split > .vh-window.vq-companion {
     display: flex;
     width: 388px;
     height: min(696px, calc(100dvh - 72px));
@@ -2154,4 +2159,256 @@ body:has(.mb.open) .vh-marketing {
     .vq-composebar {
     display: none;
   }
+}
+
+/* Chat nhanh: chỉ mở danh sách bên cạnh khi phóng to. */
+.vh .vh-avatar {
+  position: relative;
+  flex: none;
+}
+.vh .vh-avatar .vh-dismiss {
+  position: absolute;
+  right: -6px;
+  top: -5px;
+  width: 23px;
+  min-width: 23px;
+  height: 23px;
+  min-height: 23px;
+  padding: 0;
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+  box-shadow: 0 2px 6px #072a5c33;
+}
+.vh .vh-avatar .vh-dismiss:hover {
+  background: var(--bad);
+  color: var(--paper);
+}
+.vh .vh-dismiss svg,
+.vh .vh-members svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+.vh .vh-avatar .vh-head em {
+  left: -7px;
+  right: auto;
+}
+.vh .vh-float .vh-head[aria-pressed="true"] .vh-hint {
+  display: none;
+}
+.vh .vh-window > header {
+  padding: 6px;
+  gap: 0;
+}
+.vh .vh-window > header .vh-members {
+  flex: 1;
+  display: block;
+  padding: 2px 4px;
+  text-align: left;
+  min-width: 0;
+}
+.vh .vh-window > header b {
+  font-size: 15px;
+}
+.vh .vh-window > nav {
+  padding: 3px;
+}
+.vh .vh-window > nav button {
+  padding: 4px 2px;
+  gap: 2px;
+}
+.vh .vh-window .vh-messages {
+  padding: 10px 12px;
+  gap: 5px;
+}
+.vh .vh-messages article > div {
+  padding: 7px 11px;
+}
+.vh .vh-window .vh-compose {
+  padding: 5px 8px 8px;
+  gap: 4px;
+  flex: none;
+}
+.vh .vh-window .vh-compose .vh-entry {
+  flex-wrap: nowrap;
+  align-items: flex-end;
+}
+.vh .vh-window .vh-entry textarea {
+  field-sizing: content;
+  flex: 1;
+  border-radius: 20px;
+  min-width: 0;
+  min-height: 40px;
+  height: auto;
+  max-height: 96px;
+  line-height: 20px;
+  padding: 9px 13px;
+  resize: none;
+  overflow-y: auto;
+}
+.vh .vh-window .vh-entry button {
+  border-radius: 20px;
+  flex: none;
+}
+.vh .vh-entry .vh-primary span {
+  position: absolute;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.vh .vh-window .vq-composebar {
+  gap: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.vh .vh-window .vq-composebar .vq-ask {
+  padding: 4px 8px;
+}
+@media (min-width: 641px) {
+  .vh-dock:not(.vh-max) .vh-stack:not(:has(.vh-pair)) {
+    width: 376px;
+  }
+  .vh-dock:not(.vh-max) .vh-window {
+    height: min(536px, calc(100dvh - 54px));
+    border-radius: 16px;
+  }
+}
+@media (min-width: 941px) and (pointer: fine) {
+  .vh .vh-window > header :is(button, a):not(.vh-members) {
+    width: 32px;
+    min-height: 34px;
+    padding: 5px;
+  }
+}
+@media (max-width: 640px) {
+  .vh
+    .vh-window
+    > header
+    :is([aria-label="Phóng to"], [aria-label="Kích thước thường"]) {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .vh .vh-window .vq-composebar .vq-ask {
+    font-size: 0;
+    gap: 0;
+  }
+}
+.vh .vh-group-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: 8px 10px 0;
+}
+.vh .vh-group-actions button {
+  background: var(--wash);
+  flex: 1;
+}
+.vh .vh-group-actions button:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.vh .vh-group-actions + .vh-search {
+  margin: 6px 10px;
+}
+.vh dialog.vh-groups {
+  pointer-events: auto;
+  margin: auto;
+  padding: 0;
+  width: min(394px, calc(100vw - 24px));
+  max-height: min(590px, 92dvh);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 18px 72px #071e484d;
+}
+.vh dialog.vh-groups[open] {
+  display: flex;
+  flex-direction: column;
+}
+.vh .vh-groups::backdrop {
+  background: #061e4466;
+}
+.vh .vh-groups :is(header, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: 6px;
+  padding: 10px 14px;
+}
+.vh .vh-groups header {
+  border-bottom: 1px solid var(--edge);
+  font-size: 17px;
+}
+.vh .vh-groups footer {
+  border-top: 1px solid var(--edge);
+}
+.vh .vh-groups form {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-height: 0;
+}
+.vh .vh-groups :is(p, .vh-group-name, .vh-group-search) {
+  margin: 10px 14px 0;
+  flex: none;
+}
+.vh .vh-groups .vh-group-name {
+  font-weight: 600;
+}
+.vh .vh-groups .vh-group-name input {
+  display: block;
+  margin-top: 4px;
+}
+.vh .vh-group-search {
+  position: relative;
+}
+.vh .vh-group-search svg {
+  position: absolute;
+  top: 12px;
+  left: 10px;
+  color: var(--muted);
+}
+.vh .vh-groups .vh-group-search input {
+  padding-left: 36px;
+}
+.vh .vh-group-list {
+  overflow: auto;
+  min-height: 56px;
+  padding: 6px 10px 10px;
+  overscroll-behavior: contain;
+}
+.vh .vh-group-list :is(label, button) {
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  cursor: pointer;
+  font-weight: 600;
+}
+.vh .vh-group-list span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.vh .vh-group-list :is(label:hover, label:has(:checked), button:hover) {
+  background: var(--wash);
+}
+.vh .vh-group-list input[type="checkbox"] {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.vh .vh-group-list svg {
+  color: var(--accent);
+}
+.vh .vh-groups [role="alert"] {
+  color: var(--bad);
+  margin-bottom: 10px;
 }

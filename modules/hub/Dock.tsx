@@ -14,6 +14,9 @@ import {
   PanelRight,
   Search,
   Sparkles,
+  UserRoundPlus,
+  UsersRound,
+  Plus,
   Users,
   Inbox,
   SlidersHorizontal,
@@ -42,10 +45,12 @@ import { Conversation } from "./Conversation";
 import { Tools } from "./Tools";
 import { Topic } from "./Topic";
 import { Heads } from "./Heads";
+import { QuickGroups, type GroupMode } from "./QuickGroups";
 import { Records } from "./Records";
 import {
   avatarTone,
   chatHeads,
+  dismissedRooms,
   recentRooms,
   rememberRoom,
 } from "./logic/heads";
@@ -124,6 +129,7 @@ export function Dock({
   const [ask, question] = useState("");
   const [pos, move] = useState(initialPos);
   const [big, size] = useState(false);
+  const [groupMode, setGroupMode] = useState<GroupMode | null>(null);
   const [shortcuts, menu] = useState(false);
   const [filter, filterBy] = useState("Tất cả");
   const [flags, tag] = useState<Filter[]>([]);
@@ -134,18 +140,6 @@ export function Dock({
   const [hint, help] = useState("");
   const [firstGroup, groupBy] = useState("Tất cả");
   const [backLink, markBack] = useState(() => get(trail, true) === "back");
-  function openQueue(group = "Tất cả") {
-    put(trail + ".filter", group, true);
-    put(trail + ".top", "0", true);
-    groupBy(group);
-    go("Chat", "", true);
-    review(true);
-  }
-  function returnToList() {
-    go("Chat", "", queue);
-    markBack(false);
-    put(trail, "", true);
-  }
   const [channel, focusChannel] = useState("");
   const items = useAttention(h);
   const stack = useRef<HTMLDivElement>(null);
@@ -186,7 +180,9 @@ export function Dock({
   const hidden = useValue(mascotKey) === "1";
   const folded = useValue(mine + ".folded") === "1";
   const recent = recentRooms(useValue(mine + ".recent", true));
-  const heads = chatHeads(h.threads, h.prefs, recent);
+  const dismissed = dismissedRooms(useValue(mine + ".dismissed"));
+  const added = recentRooms(useValue(mine + ".added"));
+  const heads = chatHeads(h.threads, h.prefs, recent, dismissed, added);
   const active = h.threads.find((t) => t.room.id === room);
   const other = h.threads.find((t) => t.room.id === second);
   const pins = h.threads.filter((t) => t.pinned).slice(0, 5);
@@ -197,14 +193,7 @@ export function Dock({
       : heads.slice(0, 3).reduce((n, t) => n + t.unread, 0);
   const pending = h.totalPending;
   const thread = tab === "Chat" ? active : undefined;
-  const quickRooms = (
-    <Heads
-      rooms={heads.slice(0, 3)}
-      quiet={quiet}
-      current={expanded ? thread?.room.id : undefined}
-      open={(id) => go("Chat", id)}
-    />
-  );
+  const canAdd = thread && thread.room.kind !== "direct" && !thread.room.closed;
   function show(next: boolean) {
     expand(next);
     menu(false);
@@ -218,6 +207,21 @@ export function Dock({
     choose(id);
     put(mine + ".room", id, true);
     if (id) {
+      const restore = dismissed.includes(id);
+      if (restore || groupMode === "new" || groupMode === "pick") {
+        const saved = put(
+          mine + ".added",
+          JSON.stringify(rememberRoom(added, id).slice(0, 3)),
+        );
+        const visible =
+          !restore ||
+          put(
+            mine + ".dismissed",
+            JSON.stringify(dismissed.filter((x) => x !== id)),
+          );
+        if (!saved || !visible)
+          note("Chưa lưu được bong bóng trên thanh Chat nhanh.");
+      }
       const slots = heads.slice(0, 3).map((t) => t.room.id);
       // Keep the target under the pointer when switching between visible avatars.
       const next = slots.includes(id) ? slots : rememberRoom(slots, id);
@@ -235,11 +239,48 @@ export function Dock({
     highlight("");
     focusChannel("");
     set(t);
+    note("");
     select(id);
     show(true);
-    note("");
     if (t !== "Chat" || id === second || !id) pair("");
   }
+  function openQueue(group = "Tất cả") {
+    put(trail + ".filter", group, true);
+    put(trail + ".top", "0", true);
+    groupBy(group);
+    go("Chat", "", true);
+    review(true);
+  }
+  function returnToList() {
+    go("Chat", "", queue);
+    markBack(false);
+    put(trail, "", true);
+  }
+  function closeChat() {
+    select("");
+    pair("");
+    show(false);
+  }
+  function dismiss(id: string) {
+    if (!put(mine + ".dismissed", JSON.stringify([...dismissed, id]))) {
+      show(true);
+      note("Không lưu được thay đổi trên thiết bị.");
+      return;
+    }
+    if (room === id) closeChat();
+    else if (second === id) pair("");
+    else if (expanded) panel.current?.focus();
+    else trigger.current?.focus();
+  }
+  const quickRooms = (
+    <Heads
+      rooms={heads.slice(0, 3)}
+      quiet={quiet}
+      current={expanded ? thread?.room.id : undefined}
+      open={(id) => go("Chat", id)}
+      dismiss={dismiss}
+    />
+  );
   const openFromHome = useEffectEvent((tab: Tab, id: string) => {
     go(tab, id);
     pair("");
@@ -304,6 +345,14 @@ export function Dock({
     />
   ) : (
     <>
+      <div className="vh-group-actions">
+        <button onClick={() => setGroupMode("new")}>
+          <UsersRound /> Tạo nhóm
+        </button>
+        <button onClick={() => setGroupMode("pick")}>
+          <Plus /> Thêm nhóm
+        </button>
+      </div>
       <label className="vh-search">
         <Search />
         <input
@@ -677,14 +726,16 @@ export function Dock({
             <span aria-hidden="true" />
           )}
           {!quiet && unread > 0 && (
-            <em className={unread <= shownUnread ? "vh-in-heads" : undefined}>{unread > 99 ? "99+" : unread}</em>
+            <em className={unread <= shownUnread ? "vh-in-heads" : undefined}>
+              {unread > 99 ? "99+" : unread}
+            </em>
           )}
         </button>
       </div>
       {expanded && (
         <div
           ref={stack}
-          className={"vh-stack" + (thread && !other ? " vq-split" : "")}
+          className={"vh-stack" + (big && thread && !other ? " vq-split" : "")}
         >
           {other && (
             <aside className="vh-window vh-pair">
@@ -716,15 +767,30 @@ export function Dock({
                   <ArrowLeft />
                 </button>
               )}
-              <span>
-                <b>
-                  {thread?.name ??
-                    (tab === "Chat" ? "Đoạn chat" : "VINAKIN CHAT")}
-                </b>
-                <small>
-                  {h.me.name} · {titles[h.role]}
-                </small>
-              </span>
+              {canAdd ? (
+                <button
+                  className="vh-members"
+                  title={"Thêm thành viên · " + thread.name}
+                  aria-label="Thêm thành viên"
+                  onClick={() => setGroupMode("members")}
+                >
+                  <b>{thread.name}</b>
+                  <small>
+                    <UserRoundPlus /> {thread.room.members.length} thành viên ·
+                    Thêm
+                  </small>
+                </button>
+              ) : (
+                <span>
+                  <b>
+                    {thread?.name ??
+                      (tab === "Chat" ? "Đoạn chat" : "VINAKIN CHAT")}
+                  </b>
+                  <small>
+                    {h.me.name} · {titles[h.role]}
+                  </small>
+                </span>
+              )}
               {thread && (
                 <button
                   onClick={() => pin(thread)}
@@ -748,12 +814,26 @@ export function Dock({
               </a>
               <button
                 aria-label={big ? "Kích thước thường" : "Phóng to"}
+                title={
+                  big
+                    ? "Kích thước thường"
+                    : thread && !other
+                      ? "Phóng to và hiện danh sách"
+                      : "Phóng to"
+                }
                 onClick={() => size(!big)}
               >
                 {big ? <Minimize2 /> : <Maximize2 />}
               </button>
               <button aria-label="Thu nhỏ chat" onClick={() => show(false)}>
                 <Minus />
+              </button>
+              <button
+                aria-label="Đóng chat"
+                title="Đóng chat"
+                onClick={closeChat}
+              >
+                <X />
               </button>
             </header>
             {tab === "Chat" && !folded && (
@@ -853,6 +933,20 @@ export function Dock({
             </aside>
           )}
         </div>
+      )}
+      {expanded && groupMode && (
+        <QuickGroups
+          h={h}
+          thread={thread}
+          initial={groupMode}
+          shown={heads.slice(0, 3).map((t) => t.room.id)}
+          close={() => setGroupMode(null)}
+          open={(id) => {
+            setGroupMode(null);
+            put(mine + ".folded", "");
+            go("Chat", id);
+          }}
+        />
       )}
     </div>
   );

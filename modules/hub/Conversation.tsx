@@ -669,17 +669,24 @@ export function Conversation({
           <div className="vq-composebar">
             <button
               className="vq-ask"
+              title="Hỏi trợ lý AI"
+              aria-label="Hỏi trợ lý AI"
               aria-pressed={!!guide}
               onClick={() => (guide ? close() : assist())}
             >
               <Sparkles />
-              Hỏi trợ lý AI
+              AI
             </button>
-            <button aria-label="Chọn ảnh" onClick={box.pickPhoto}>
+            <button
+              aria-label="Chọn ảnh"
+              title="Chọn ảnh"
+              onClick={box.pickPhoto}
+            >
               <ImagePlus />
             </button>
             <button
               aria-label="Chụp ảnh"
+              title="Chụp ảnh"
               onClick={() => capture.current?.click()}
             >
               <Camera />
@@ -696,15 +703,20 @@ export function Conversation({
                 e.target.value = "";
               }}
             />
-            <button aria-label="Đính kèm tệp" onClick={box.pickFile}>
+            <button
+              aria-label="Đính kèm tệp"
+              title="Đính kèm tệp"
+              onClick={box.pickFile}
+            >
               <Paperclip />
             </button>
-            <button aria-label="Ghi âm" onClick={box.record}>
+            <button aria-label="Ghi âm" title="Ghi âm" onClick={box.record}>
               <Mic />
             </button>
             {!out && (
               <button
                 aria-label="Bình chọn"
+                title="Bình chọn"
                 onClick={() => {
                   close();
                   show("poll");
@@ -713,46 +725,16 @@ export function Conversation({
                 <ChartNoAxesColumn />
               </button>
             )}
-          </div>
-          {box.tray}
-          {out && <strong className="vg-recipient">Trả lời {recipient}</strong>}
-          <textarea
-            ref={inputRef}
-            aria-label={out ? "Tin nhắn cùng khách" : "Tin nhắn nội bộ"}
-            rows={2}
-            placeholder={
-              out ? "Soạn phản hồi khách…" : "Nhắn nội bộ, gõ @ để gọi trợ lý…"
-            }
-            maxLength={project ? 1200 : 2000}
-            value={value}
-            onChange={(e) => {
-              const next = e.target.value;
-              write(next);
-              note("");
-              const m = /(?:^|\s)@(\S*)$/.exec(next);
-              if (m) assist(undefined, m[1], !out, true);
-              else if (guide && !guide.agent) close();
-            }}
-            onKeyDown={(e) => {
-              if (
-                e.key === "Enter" &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing
-              ) {
-                e.preventDefault();
-                void send();
-              }
-            }}
-          />
-          <div className="vh-row">
             <button
               aria-label="Nhắc tên"
+              title="Nhắc tên"
               onClick={() => assist(undefined, "", !out)}
             >
               <AtSign />
             </button>
             <button
               aria-label="Giao việc mới"
+              title="Giao việc mới"
               onClick={() => {
                 edit("task");
                 task("");
@@ -761,14 +743,50 @@ export function Conversation({
             >
               <ClipboardPlus />
             </button>
+          </div>
+          {box.tray}
+          {out && <strong className="vg-recipient">Trả lời {recipient}</strong>}
+          <div className="vh-row vh-entry">
+            <textarea
+              ref={inputRef}
+              aria-label={out ? "Tin nhắn cùng khách" : "Tin nhắn nội bộ"}
+              rows={1}
+              placeholder={
+                out ? "Soạn phản hồi khách…" : "Nhắn nội bộ, gõ @ gọi AI…"
+              }
+              maxLength={project ? 1200 : 2000}
+              value={value}
+              onChange={(e) => {
+                const next = e.target.value;
+                write(next);
+                note("");
+                const m = /(?:^|\s)@(\S*)$/.exec(next);
+                if (m) assist(undefined, m[1], !out, true);
+                else if (guide && !guide.agent) close();
+              }}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing
+                ) {
+                  e.preventDefault();
+                  void send();
+                }
+              }}
+            />
             {card && (
-              <button title={"Chia sẻ " + card.id} onClick={() => share(true)}>
+              <button
+                aria-label={"Chia sẻ " + card.id}
+                title={"Chia sẻ " + card.id}
+                onClick={() => share(true)}
+              >
                 <Share2 />
-                {card.id}
               </button>
             )}
             <button
               className="vh-primary"
+              title={out ? "Xem lại" : "Gửi nội bộ"}
               disabled={
                 (!value.trim() && !box.list.length) ||
                 h.group.busy ||
@@ -776,7 +794,7 @@ export function Conversation({
               }
               onClick={() => send()}
             >
-              <Send /> {out ? "Xem lại" : "Gửi nội bộ"}
+              <Send /> {out ? "Xem lại" : <span>Gửi nội bộ</span>}
             </button>
           </div>
         </div>

@@ -23,6 +23,12 @@
 - Trong Thiết lập, rời trang Phân quyền bằng vai trò thử Phó Giám đốc, sang Khách hàng rồi tải lại. Phải giữ vai trò vừa chọn và không có mục Tài chính. Lựa chọn này chỉ áp dụng trên bản thử Vận hành.
 - Sau `npm run preview:static`, chạy `node --test --test-concurrency=1 tests/browser/suite-transitions.test.mjs tests/browser/chat-guided.test.mjs tests/browser/operations.test.mjs` với Chrome và Playwright. Dùng bộ dữ liệu giả định.
 
+## Chat nhanh · 30/12/2026 · Q96, Q98
+
+- Bấm × ở từng bong bóng để ẩn trên trình duyệt đang dùng. Mở lại hội thoại từ hộp thư để hiện lại. Tin nhắn, bản nháp và ghim vẫn được giữ.
+- Từ hộp thư, chọn Tạo nhóm để đặt tên và chọn đồng nghiệp. Thêm nhóm đưa một nhóm có sẵn lên thanh nổi. Bấm tên nhóm đang mở để thêm thành viên nội bộ theo quyền.
+- Khung mặc định chỉ hiện một hội thoại. Trên màn hình rộng, bấm Phóng to để xem thêm danh sách. Kiểm tra lại bản nháp sau khi tải trang và mở nhóm trong VINAKIN CHAT đầy đủ. Dữ liệu xem thử lưu trong trình duyệt.
+
 ## Bàn Làm Việc và vùng Chat nhanh · 29/12/2026
 
 - Giữ đường dẫn `home.html` và `/home`. Tên mới là **Bàn Làm Việc** trên thanh đầu, tiêu đề trình duyệt và đường dẫn về trang này. Tên bàn làm việc riêng trong CRM Kinh doanh giữ nguyên.
