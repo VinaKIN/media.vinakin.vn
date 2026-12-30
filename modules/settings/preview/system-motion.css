@@ -744,3 +744,97 @@ body.sys-reduced :is(#main, #drawer, #vk-system) * {
   animation: none !important;
   transition: none !important;
 }
+/* Trang Phân quyền V5 dùng chung menu cho mười địa chỉ trước đây. */
+.perm-actions,.perm-sub,.perm-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.permission-work .headbox .switch {margin: 0}
+.permission-work .headbox .perm-actions {gap: 12px}
+.permission-work .headbox .primary {min-height: 38px; border-radius: 8px}
+.permission-work tr:has(button[data-act]) {cursor: pointer}
+.perm-sub {margin: 0 0 14px}
+.perm-sub button {border-radius: 8px; padding: 7px 12px}
+.perm-sub [aria-current] {color: var(--blue); background: var(--hover); border-color: var(--blue)}
+#drawer .perm-choose > .perm-actions {margin: 14px 0}
+#drawer .perm-choose .vgrid th, #drawer .perm-choose .vgrid td {min-width: 0}
+#drawer .perm-profile .sub {margin: 6px 0 14px; overflow-wrap:anywhere}
+#drawer .perm-profile .sys-impact {padding: 10px 12px; border: 0}
+#drawer .perm-app {
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+}
+#drawer .perm-app .perm-actions {justify-content: space-between}
+#drawer .perm-app > small {display:block; margin-top:6px; color: var(--sub)}
+#drawer .perm-entry {border-top:1px solid var(--line); margin-top:10px; padding-top:10px; font-size:13px}
+.perm-badges {margin-top:6px; gap: 5px}
+#drawer .perm-badges span {
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: var(--hover);
+  color: var(--blue);
+  font-size: 12px;
+  line-height: 1.5;
+}
+#drawer .perm-filter {display:flex;align-items:center;gap:12px;margin:12px 0;font-size:14px}
+#drawer .perm-filter select {flex:1; min-width:0}
+#drawer .perm-field {margin: 14px 0}
+#drawer .perm-section > .choice {background:var(--paper);font-weight:600;color:var(--ink)}
+#drawer .perm-section .checkline {display:flex; gap:6px}
+#drawer .perm-section .checkline label {cursor:pointer}
+#drawer .perm-section .checkline label:has(input:checked) {color:var(--blue);border-color:var(--blue);background:var(--hover)}
+#drawer .perm-section .checkline label:has(input:disabled) {opacity:.65;cursor:not-allowed}
+#drawer .perm-section .choice input {accent-color:var(--blue)}
+#drawer .perm-section[hidden],#drawer .perm-section .acChildren[hidden] {display:none}
+#drawer .perm-role .entrybar .rightbox {flex-wrap:wrap}
+#drawer .perm-role .rules th {white-space:normal}
+#drawer .perm-role .rules th:first-child {min-width:160px}
+#drawer .perm-role .rules td {min-width:62px}
+#drawer .perm-role .rules td:first-child {position:sticky;left:0; background:var(--surface);z-index:1}
+#drawer:has(.perm-role) {width:min(1030px,100vw)}
+@media(max-width:760px){
+  #main .permission-work .headbox {gap:10px}
+  #main .permission-work .headbox .perm-actions {width:100%;gap:8px}
+  #main .permission-work .headbox .switch {flex:1;min-width:0;font-size:0;display:flex}
+  #main .permission-work .headbox .switch select {width:100%;min-width:0;min-height:40px;font-size:14px}
+  #main .permission-work .perm-actions button {width:auto;font-size:13px;min-height:40px}
+  #drawer .perm-section .choice,#drawer .perm-sub button,#drawer .perm-actions button {min-height:40px}
+  #drawer .perm-actions .vbrand {min-width:0}
+  #drawer .perm-role .rules td:first-child {max-width:130px;white-space:normal}
+  #drawer .perm-role .rules th:first-child {min-width:115px}
+  #drawer .perm-profile + .actions {display:flex;flex-wrap:wrap;gap:6px}
+  #drawer .perm-profile + .actions button {width:auto;flex:1;font-size:13px}
+  #system-users .su-scroll td:is(:nth-child(3),:nth-child(4),:nth-child(6)) {display:none}
+}
+#drawer .perm-contact span {display:inline-block;max-width:100%}
+#drawer .top [data-act="acBack"] {font-size: 20px;min-width:40px}
+#drawer .top [data-act="acBack"] + h2 {flex:1}
+#drawer .top h2:focus {outline:none}
+@media (max-width:760px) {
+  #main .permission-work .headbox p.desc {display:block; font-size:12px; margin:4px 0}
+  #main .permission-work .headbox .switch {gap:0}
+  #drawer .perm-choose .vgrid tr {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+  #drawer .perm-choose .vgrid td {display:block; text-align:left; padding:3px 0;min-height:0}
+  #drawer .perm-choose .vgrid td::before,#drawer .perm-choose .vgrid td:nth-child(3) {display:none}
+  #drawer .perm-choose .vgrid td:last-child {grid-area:1/2/3;align-self:center}
+  #drawer .perm-choose .vgrid td:last-child button {min-height:40px}
+}
+/* Giữ tương phản của nút hành động và lựa chọn ở nền tối. */
+.sys-dark #drawer :is(.actions,.vfoot,.cellText,.checkline .choice,.vpager,.scroll,.stub) {
+  background:var(--surface);
+  border-color:var(--line);
+  color:var(--ink);
+}
+.sys-dark #drawer :is(.note,.to,.vhead,.vfilter,.perm-section > .choice,.perm-sub [aria-current]),
+.sys-dark #main .permission-work :is(.perm-sub [aria-current],.note,.stub,.acnotice,.vfoot) {
+  background:var(--hover);
+  color:var(--ink);
+  border-color:var(--line);
+}
+.sys-dark #drawer .primary,.sys-dark #main .permission-work .primary {background:#165fc5;color:#fff;border-color:#4286df}
+.sys-dark #drawer .access .choice:has(input:checked) {background:var(--hover);border-color:var(--blue)}
+.sys-dark #drawer .access .checkline label:has(input:disabled) {opacity:.8}

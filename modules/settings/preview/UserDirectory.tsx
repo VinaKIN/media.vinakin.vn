@@ -131,7 +131,10 @@ function DataTable({ state, items }: { state: SystemState; items: ReturnType<typ
         </thead>
         <tbody>
           {items.map((p) => (
-            <tr key={p.id}>
+            <tr key={p.id} onClick={(event) => {
+              if ((event.target as HTMLElement).closest("button,a,input,select") || window.getSelection()?.toString()) return;
+              event.currentTarget.querySelector<HTMLButtonElement>(".su-person")?.click();
+            }}>
               <td data-label={columns[0]}>{p.id}</td>
               <td>
                 <button title="Xem hồ sơ quyền" className="su-person" data-act={"acSummary:" + p.id}>
@@ -171,7 +174,7 @@ function DataTable({ state, items }: { state: SystemState; items: ReturnType<typ
                     aria-label={"Sửa quyền " + p.name}
                     data-act={"acPerson:" + p.id}
                   >
-                    <Pencil size={15} /> Sửa
+                    <Pencil size={15} /> Phân quyền
                   </button>
                 )}
                 {canLock(state.who, state.admin, p) ? (
@@ -338,7 +341,7 @@ export function UserDirectory({ state }: { state: SystemState }) {
         {state.create && (
           <button className="su-add" data-act="acCreate">
             <Plus size={17} />
-            Thêm mới
+            Thêm người dùng
           </button>
         )}
       </div>

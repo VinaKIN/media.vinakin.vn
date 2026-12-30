@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { themeKey, themeName } from "../../../components/crm/theme";
 import { systemLinks, systemRoute, appOrder, type SystemState } from "../logic/system-preview";
+import { permissionMenu, permissionSection } from "../logic/system-preview";
 import {
   Dialog,
   PanelContent,
@@ -55,7 +56,8 @@ import {
   type Preferences,
 } from "./SystemPanels";
 import { UserDirectory, initials } from "./UserDirectory";
-export { systemRoute };
+export { systemRoute, permissionMenu, permissionSection };
+export { operationTitles, activeOperations, directoryRows } from "../logic/system-preview";
 const icons = [
   House,
   Shapes,
@@ -217,7 +219,7 @@ function Sidebar({
   }
   const nested: Record<number, { label: string; to: string }[]> = {
     1: [...branch(2), ...branch(6)],
-    2: [{ label: "Người dùng", to: "3.10" }, ...branch(3).slice(0, 9)],
+    2: permissionMenu,
     3: branch(1).slice(1),
     8: [
       { label: "Thùng rác", to: "7.4" },
@@ -257,7 +259,7 @@ function Sidebar({
                   <a
                     key={x.to}
                     href={"#" + x.to}
-                    aria-current={state.path === x.to ? "page" : undefined}
+                    aria-current={(i === 2 ? permissionSection(state.path)?.to : state.path) === x.to ? "page" : undefined}
                   >
                     {x.label}
                   </a>

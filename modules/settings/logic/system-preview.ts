@@ -154,3 +154,25 @@ export type SystemState = {
   notices: Notice[];
   parts: string[][];
 };
+
+// Các đường dẫn cũ vẫn mở đúng bảng. Menu và thanh ngang dùng chung thứ tự.
+export const permissionMenu = [
+  { label: "Người dùng", to: "3.10", pages: ["3.10", "3.3", "3.7"] },
+  { label: "Vai trò và nhóm", to: "3.1", pages: ["3.1", "3.8"] },
+  { label: "Ứng dụng", to: "3.2", pages: ["3.2"] },
+  { label: "Phê duyệt", to: "3.4", pages: ["3.4", "3.5"] },
+  { label: "Quản trị", to: "3.6", pages: ["3.6", "3.9"] },
+];
+
+export function permissionSection(path: string) {
+  return permissionMenu.find((group) => group.pages.includes(path));
+}
+
+export const operationTitles = [
+  "Xem tổng hợp", "Xem chi tiết", "Thêm mới", "Chỉnh sửa", "Nhập Excel", "Xuất dữ liệu", "Duyệt",
+];
+
+// Chỉ mô tả quyền có hiệu lực sau khi đã giới hạn theo người, nhóm và ứng dụng.
+export function activeOperations(ops: string) {
+  return operationTitles.filter((_, index) => ops.includes(String(index)));
+}
