@@ -1,4 +1,4 @@
-import { ProjectPhotos, PhotoCover } from "../../../shared/ui/ProjectPhotos";
+import { PhotoCover } from "../../../shared/ui/ProjectPhotos";
 import { photoKey } from "../../../shared/ui/project-photo";
 import { type ReactNode, useState } from "react";
 import {
@@ -378,7 +378,6 @@ export function Dash({
   return (
     <>
 
-      <ProjectPhotos dashboard albumKey={albumKey}/>
       <section className="marketingHero" aria-labelledby="marketingTitle">
         <PhotoCover key={albumKey} albumKey={albumKey}/>
         <svg className="circuit" viewBox="0 0 560 150" fill="none" aria-hidden="true">

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
+import { readFile } from "node:fs/promises";
 const { chromium } = createRequire(import.meta.url)(
   process.env.VK_PLAYWRIGHT || "playwright-core",
 );
@@ -184,16 +185,31 @@ test(
       },
     );
     await trial(
-      "Dashboard giữ trọn ảnh khi chưa chọn kiểu cắt",
+      "Dashboard bỏ thanh phụ và vẫn giữ trọn ảnh bìa đã lưu",
       "business.html#crm-workspace",
-      async (p, button, click) => {
-        await click("Tùy chỉnh Dashboard");
-        const d = p.locator("dialog.vk-local-modal[open]");
-        await d
-          .locator("input[type=file]")
-          .setInputFiles("assets/crm/atelier/c-bietthu.webp");
-        await d.locator(".vk-photo-preview img").waitFor();
-        await click("Lưu ảnh");
+      async (p) => {
+        await p.locator(".sheet .hero").first().waitFor();
+        assert.equal(await p.locator(".vx-toolbar,.vk-photo-prefs,.at-desk").count(), 0);
+        await p.locator('.toolbar button[popovertarget="vk-more"]:visible').first().click();
+        assert.doesNotMatch(
+          await p.locator("#vk-more").innerText(),
+          /Nhập Excel|Vai trò|Tiện ích kinh doanh|Thử giao diện Luxury|Tùy chỉnh Dashboard/i,
+        );
+        const image = await readFile("assets/crm/atelier/c-bietthu.webp", "base64");
+        await p.evaluate((src) => new Promise((resolve, reject) => {
+          const req = indexedDB.open("vk.local.project-images.v1", 1);
+          req.onupgradeneeded = () => req.result.createObjectStore("albums");
+          req.onerror = () => reject(req.error);
+          req.onsuccess = () => {
+            const db = req.result, tx = db.transaction("albums", "readwrite");
+            const blob = new Blob([Uint8Array.from(atob(src), c => c.charCodeAt(0))], {type:"image/webp"});
+            const photos = [{id:"c", blob, caption:"Ảnh mẫu", fit:"contain", x:50, y:50}];
+            tx.objectStore("albums").put({rev:1, cover:"c", photos},
+              JSON.stringify(["vk.local.photos.v1", "sales", "director", "local", "dashboard"]));
+            tx.oncomplete = () => { db.close(); resolve(); };
+            tx.onabort = () => reject(tx.error);
+          };
+        }), image);
         await p.reload();
         const img = p.locator(".vk-photo-cover img");
         await img.waitFor();

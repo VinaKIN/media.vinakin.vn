@@ -33,9 +33,9 @@ import {
 } from "../../components/crm/SuiteHeader";
 import { useTheme } from "../../components/crm/Appearance";
 import { SalesProvider, useSales } from "../../components/crm/useSales";
-import { useDemoRole, setDemoRole } from "../../components/crm/useGroup";
-import { canConnect, chosen, remember } from "./logic/preview-identity";
-import { rememberOperator, operatorSelected } from "./logic/operator-switch";
+import { useDemoRole } from "../../components/crm/useGroup";
+import { canConnect, chosen } from "./logic/preview-identity";
+import { operatorSelected } from "./logic/operator-switch";
 import { Channels } from "../operations/Channels";
 import { useOperations } from "../operations/state";
 import { groups, settingsTab } from "./Settings";
@@ -172,13 +172,11 @@ export function Center({ portable = false }: { portable?: boolean }) {
     },
     () => demo,
   );
-  const [problem, warn] = useState("");
-  if (!actor || actor === "dealer" || problem)
+  if (!actor || actor === "dealer")
     return (
       <main className="shell sc">
         <article role="alert">
-          {problem ||
-            "Không thể xác minh vai trò vào Thiết lập. Vui lòng chọn lại tài khoản."}
+          Không thể xác minh vai trò vào Thiết lập. Vui lòng chọn lại tài khoản.
           {portable&&<p><a href="vinakin-id.html">Chọn tài khoản mẫu</a></p>}
         </article>
       </main>
@@ -190,23 +188,6 @@ export function Center({ portable = false }: { portable?: boolean }) {
         key={actor + String(operating)}
         operating={operating}
         actor={actor}
-        choose={(selection) => {
-          try {
-            const who = selection==="operator"?"admin":selection;
-            if (
-              (who === "manager" || who === "director" || who === "sale") &&
-              !setDemoRole(who)
-            )
-              throw Error();
-            if (portable && selection === "operator") rememberOperator(sessionStorage);
-            else remember(sessionStorage, who);
-            window.dispatchEvent(new Event("vk-settings-change"));
-          } catch {
-            warn(
-              "Không thể lưu vai trò. Vui lòng kiểm tra quyền lưu của trình duyệt.",
-            );
-          }
-        }}
       />
     </SalesProvider>
   );
@@ -214,11 +195,9 @@ export function Center({ portable = false }: { portable?: boolean }) {
 function Workspace({
   actor,
   operating,
-  choose,
 }: {
   actor: Actor;
   operating: boolean;
-  choose: (a: Actor | "operator") => void;
 }) {
   const m = useSales(),
     [light, toggle] = useTheme();
@@ -456,7 +435,7 @@ function Workspace({
           }
           account={
             <HeaderPanel
-              title="Vai trò thử"
+              title="Tài khoản"
               account={actors[actor]
                 .split(" ")
                 .map((a) => a[0])
@@ -503,18 +482,6 @@ function Workspace({
               </a>
             )}
             <span className="sc-flag">Dữ liệu mẫu</span>
-            <select
-              aria-label="Vai trò thử"
-              value={operating?"operator":actor}
-              onChange={(e) => choose(e.target.value as Actor|"operator")}
-            >
-              {m.portable && <option value="operator">Vận hành · mẫu</option>}
-              {Object.entries(actors).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
           </div>
         </div>
         <select

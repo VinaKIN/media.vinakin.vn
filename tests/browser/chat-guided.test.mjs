@@ -404,10 +404,10 @@ test(
       ),
     );
     await press('[aria-label="Thu nhỏ chat"]');
+    assert.equal(await read(() => !!document.querySelector('[aria-label="Vai trò bản thử"]')), false);
     await read(() => {
-      const s = document.querySelector('[aria-label="Vai trò bản thử"]');
-      s.value = "sale";
-      s.dispatchEvent(new Event("change", { bubbles: true }));
+      sessionStorage.setItem("vk.group.position", "sale");
+      window.dispatchEvent(new Event("vk-group"));
     });
     await sleep(300);
     await openCompactChat();

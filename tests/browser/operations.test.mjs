@@ -8,6 +8,7 @@ import { resolve, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
+import { sampleAccount } from "./sample-account.mjs";
 
 // Hồ sơ tạm, trang tĩnh, không truy cập dịch vụ ngoài. Node 24+ có sẵn WebSocket.
 test(
@@ -223,20 +224,6 @@ test(
         await read(() => document.documentElement.scrollWidth <= innerWidth),
       );
     }
-    async function select(name, value) {
-      await read(
-        (name, value) => {
-          const field = document.querySelector(
-            'select[aria-label="' + name + '"]',
-          );
-          field.value = value;
-          field.dispatchEvent(new Event("change", { bubbles: true }));
-        },
-        name,
-        value,
-      );
-      await sleep(120);
-    }
     async function fill(selector, value) {
       await read(
         (s, v) => {
@@ -258,7 +245,14 @@ test(
       await sleep(180);
       await fits();
     }
-    const who = (role) => select("Vai trò thử", role);
+    const who = async (role) => {
+      assert.equal(await read(() => !!document.querySelector('select[aria-label="Vai trò thử"]')), false);
+      await read(sampleAccount, role);
+      const before = await read(() => performance.timeOrigin);
+      await send("Page.reload");
+      await until((old) => performance.timeOrigin !== old && document.readyState === "complete", before);
+      await ready(".sc-content");
+    };
     await width(1440);
     await open("settings", "#links");
     await ready(".op-cards");
@@ -298,7 +292,7 @@ test(
     await snap("Ke-toan");
     await click(".op-stock summary");
     await fill(".op-stock input", "Đề nghị kiểm đếm");
-    await click(".op-stock button");
+    await click('.op-stock details[open] form button:not([type="button"])');
     await until(() => document.body.innerText.includes("Đang chờ Kho"));
     await who("warehouse");
     await click(".op-box button");
@@ -306,7 +300,7 @@ test(
     await who("admin");
     await nav("desk/grants");
     await fill('[name="end"]', "2027-01-01");
-    await click(".op-form button");
+    await click('.op-form button:not([type="button"])');
     await ready(".op-impact");
     await click(".op-primary");
     await until(() => document.body.innerText.includes("CẤP QUYỀN"));

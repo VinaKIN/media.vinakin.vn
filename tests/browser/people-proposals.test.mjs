@@ -55,9 +55,9 @@ test("Q75 · đề xuất kèm tệp, duyệt ba cấp, chuyển sang Workflow, 
  const row=p.locator(".dx-open").filter({hasText:"Thiết kế tài liệu"});
  await row.waitFor();await shot("list");
  for(const w of [320,390,768,1280]){await fits(w);if(w===390)await shot("mobile")}
- const seat=p.getByLabel("Vai trò đề xuất");
+ assert.equal(await p.getByLabel("Vai trò đề xuất").count(),0);
  for(const actor of ["manager","accounting","director"]){
- await seat.selectOption(actor);await row.click();
+  await open("people.html?tab=proposals&seat="+actor);await row.click();
  await p.locator(".dx-detail").getByText(/Tài liệu 1/).waitFor();
  if(actor==="manager"){await shot("details");await btn("Trả lại").click();await p.getByText(/Cần nêu lý do/).waitFor();}
  await btn("Chấp thuận").click();await p.locator("dialog[open]").waitFor({state:"hidden"});
@@ -79,7 +79,8 @@ test("Q99 · thông báo có kiểm duyệt đến các ứng dụng, lọc và 
  await p.locator("[name=subject]").fill("Chính sách tháng mới");await p.locator("[name=body]").fill("Xem nội dung trong CRM Kinh doanh.");
  await btn("Gửi Giám đốc duyệt").click();await p.locator(".dx-queue").waitFor();
  assert.equal(await p.locator(".dx-news").count(),0);
- await p.getByLabel("Vai trò thông báo").selectOption("director");await btn("Duyệt và đăng").click();
+ assert.equal(await p.getByLabel("Vai trò thông báo").count(),0);
+ await open("people.html?tab=notices&seat=director");await btn("Duyệt và đăng").click();
  await p.locator(".dx-news").getByText("Chính sách tháng mới").waitFor();await shot("news");
  await fits(390);await btn("Đánh dấu đã đọc").click();await btn("Chỉ chưa đọc").click();
  assert.equal(await p.locator(".dx-news").count(),0);

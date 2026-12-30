@@ -6,8 +6,8 @@ import { useTheme } from "../crm/Appearance";
 import { HeaderPanel, HeaderTools, SuiteBrand } from "../crm/SuiteHeader";
 import { LauncherMenu } from "../crm/Launcher";
 import { useGroup } from "../crm/useGroup";
-import { can, positions, titles } from "../../lib/group/model";
-import { meOf, person, personas } from "../../lib/group/chat-people";
+import { can, titles } from "../../lib/group/model";
+import { meOf } from "../../lib/group/chat-people";
 import { LiveInbox } from "./LiveInbox";
 import { Desk } from "./rooms/Desk";
 import { useDevice } from "./rooms/store";
@@ -49,7 +49,6 @@ export default function ChatApp({
     send,
     error,
     refresh,
-    switchRole,
     busy,
   } = useGroup(live, false, "vk.chat.position");
   const [light, toggleTheme] = useTheme();
@@ -141,42 +140,7 @@ export default function ChatApp({
                         .toUpperCase()
                 }
               >
-                {live ? (
-                  <strong>{titles[v.position]}</strong>
-                ) : (
-                  <label>
-                    Vai trò · Bản demo
-                    <select
-                      aria-label="Vai trò demo trong Chat"
-                      disabled={busy}
-                      value={me.id}
-                      onChange={(e) => {
-                        const next = person(e.target.value);
-                        if (!next?.role) return;
-                        try {
-                          sessionStorage.setItem(personKey, next.id);
-                        } catch {}
-                        e.currentTarget
-                          .closest<HTMLElement>("[popover]")
-                          ?.hidePopover();
-                        switchRole(next.role);
-                        setSearch(false);
-                        setZaloOpen(false);
-                        show(start);
-                      }}
-                    >
-                      {positions.map((r) => (
-                        <optgroup key={r} label={titles[r]}>
-                          {personas(r).map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
-                  </label>
-                )}
+                    <strong>{live ? titles[v.position] : me.name}</strong>
               </HeaderPanel>
             ) : undefined
           }

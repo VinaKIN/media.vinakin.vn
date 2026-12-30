@@ -888,10 +888,6 @@ function ShiftHeader() {
                   Bảng công chi tiết
                 </button>
               )}
-            <button onClick={() => show({ type: "roles" })}>
-              <UserRound size={16} />
-              {roles[role]} · Đổi vai trò
-            </button>
           </div>
           {personal
             ? canRequest && (
@@ -917,7 +913,7 @@ function ShiftHeader() {
   );
 }
 function PageHeader() {
-  const { page, db, me, today, selected, filter, hr, role, forms, show, from, to } = useHr();
+  const { page, db, me, today, selected, filter, hr, forms, show, from, to } = useHr();
   if (page === "home" || page === "detail" || page === "punch") return <ShiftHeader key={page} />;
   const pending = forms.filter((f) => f.status === "Chờ duyệt").length;
   const count = selected.filter((p) => !filter.shift || filter.shift === p.shift).length;
@@ -943,20 +939,13 @@ function PageHeader() {
     return (
       <div className="h-row h-title">
         <h2>Hồ sơ của tôi</h2>
-        <ExcelTools compact />
       </div>
     );
   return (
     <>
-      <div className="h-tools">
-        {["home", "logs", "detail", "reports"].includes(page) && <ViewMap />}
-        <ExcelTools />
-        <span>Vai trò</span>
-        <button onClick={() => show({ type: "roles" })} aria-label="Chọn người dùng thử">
-          {roles[role]}
-          <ChevronDown size={15} />
-        </button>
-      </div>
+      {(page === "logs" || page === "reports") && (
+        <div className="h-tools"><ViewMap /></div>
+      )}
       <section className="hero">
         <div>
           <span className="progress-note">
@@ -1054,16 +1043,7 @@ function Shell() {
               ? { label: "Mở thiết lập nhân sự", run: () => go("settings") }
               : undefined
           }
-          account={
-            <button
-              className="vn-account"
-              title={me.name}
-              aria-label="Chuyển vai trò"
-              onClick={() => show({ type: "roles" })}
-            >
-              <Avatar p={me} />
-            </button>
-          }
+          account={<span className="vn-account" title={me.name}><Avatar p={me} /></span>}
           extras={
             <>
               <a href={portable ? "business.html" : "/crm/workspace"}>
@@ -1097,14 +1077,6 @@ function Shell() {
       </aside>
       <div className="h-body">
         <main className="h-mainarea">
-          {me.id !== "VNK03" && !["home", "detail", "punch"].includes(page) && (
-            <div className="h-note h-row">
-              <b>Đang xem thử · {roles[role]}</b>
-              <button type="button" onClick={() => show({ type: "roles" })}>
-                Đổi người xem
-              </button>
-            </div>
-          )}
           {allowed(page, role, db.system?.hidden) && <PageHeader />}
           {showTools && page !== "home" && page !== "detail" && allowed(page, role, db.system?.hidden) && (
             <>

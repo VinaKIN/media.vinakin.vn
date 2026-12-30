@@ -324,31 +324,6 @@ export function Proposals() {
             onChange={(e) => go({ find: e.target.value })}
           />
         </label>
-        {editor && (
-          <label className="dx-seat">
-            Vai thử
-            <select
-              aria-label="Vai trò đề xuất"
-              value={actor}
-              onChange={(e) => go({ tab: "proposals", seat: e.target.value })}
-            >
-              <optgroup label="Nhân viên">
-                {staff.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} · {p.id}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Phê duyệt">
-                {Object.entries(approvers).map(([id, name]) => (
-                  <option value={id} key={id}>
-                    {name}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
-          </label>
-        )}
         {me && (
           <button
             className="ts-btn ts-main"

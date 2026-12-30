@@ -63,7 +63,9 @@ test("Q80 • Nhập theo tab, trường thêm, tài liệu và phản hồi có
     await p.locator(".pp-side").getByText("Nhập khẩu dữ liệu").count(),
     0,
   );
-  await click("Nhập Excel", p.locator(".pp-heading"));
+    assert.equal(await btn("Nhập Excel", p.locator(".pp-heading")).count(), 0);
+    await click("Thêm nhân viên", p.locator(".pp-heading"));
+    await click("Nhập Excel", p.locator("dialog[open]"));
   await click("Thêm mới và cập nhật");
   await paste(
     "Mã NV\tHọ tên\tKhối\tChức danh\tNgày vào làm\tNgoại ngữ\nNS015\t\t\t\t\tTiếng Anh\nNEW-80\tHồ sơ mẫu\tVP\tChuyên viên\t2026-01-01\tTiếng Pháp",
@@ -75,7 +77,8 @@ test("Q80 • Nhập theo tab, trường thêm, tài liệu và phản hồi có
   assert.equal(updated.directory.profiles.NS015.extra.x0, "Tiếng Anh");
   assert.equal(updated.directory.profiles["NEW-80"].extra.x0, "Tiếng Pháp");
   await nav("equipment");
-  await click("Nhập Excel");
+    assert.equal(await btn("Nhập Excel", p.locator(".pp-heading")).count(), 0);
+    await nav("equipment&excel=equipment");
   await paste(
     "Mã NV\tLoại cấp phát\tTên vật phẩm\tSố lượng\tNgày cấp\nNS015\tBảo hộ\tMũ mẫu\t2\t2026-12-01",
   );

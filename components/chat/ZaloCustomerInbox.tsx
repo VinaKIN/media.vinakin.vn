@@ -22,10 +22,9 @@ const templates = [
   "Em sẽ kiểm tra thông tin và gửi lại báo giá.",
   "Anh/chị vui lòng xác nhận số lượng và kích thước cần tư vấn.",
 ];
-export function ZaloCustomerInbox() {
+export function ZaloCustomerInbox({ role = "employee" }: { role?: CareRole } = {}) {
   const [threads, write] = useState(samples),
     [selected, choose] = useState("KH-MAU-01"),
-    [role, setRole] = useState<CareRole>("employee"),
     [query, search] = useState(""),
     [filter, setFilter] = useState<"all" | CareState | "group">("all"),
     [draft, setDraft] = useState(""),
@@ -46,18 +45,6 @@ export function ZaloCustomerInbox() {
       <div className="vc-zalo-preview-bar">
         <strong>Hộp thư chăm sóc khách hàng</strong>
         <span className="vc-zalo-state">Dữ liệu mẫu · Không gửi Zalo thật</span>
-        <label>
-          Vai trò thử{" "}
-          <select
-            value={role}
-            onChange={(e) =>
-              setRole(e.target.value === "manager" ? "manager" : "employee")
-            }
-          >
-            <option value="employee">Nhân viên</option>
-            <option value="manager">Quản lý</option>
-          </select>
-        </label>
       </div>
       <div className="vc-zalo-metrics">
         <span>

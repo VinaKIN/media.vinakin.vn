@@ -287,15 +287,10 @@ function Room({ actor, portable }: { actor: string; portable: boolean }) {
             }
             account={
               <HeaderPanel
-                title="Vai trò mẫu"
+                title="Tài khoản"
                 account={actor === "manager" ? "QL" : "GĐ"}
               >
                 <p>Chỉ dùng dữ liệu giả trên trình duyệt</p>
-                <a href={home}>Quản lý · thiết kế luồng</a>
-                <a href={home + "?role=director"}>Giám đốc · xem và duyệt</a>
-                <a href={home + "?tab=work&role=VNK01"}>
-                  Nhân viên · việc của tôi
-                </a>
               </HeaderPanel>
             }
             extras={

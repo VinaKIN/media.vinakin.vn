@@ -4,7 +4,7 @@ import "../../../shared/ui/local-tools.css";
 import { Workbench } from "./Workbench";
 import {AnalyticsB,FlowB} from "./AnalyticsB";
 import {CustomersB,journeys} from "./CustomersB";
-import {trial,type Screen} from "./field";
+import {trial} from "./field";
 import {OfflineEntry} from "./CaptureB";
 import "./journey-b.css";
 
@@ -45,7 +45,6 @@ import {
 import {
   team,
   type Brand,
-  type User,
   type Lead,
   type Criteria,
   type Fault,
@@ -65,11 +64,10 @@ import { Upload, Create } from "./Intake";
 import type { Lead as Contact } from "./imports/logic";
 import { Alerts, WorkCard, isTicket } from "./Controls";
 import { useReview } from "./client";
-import { canSelectSeat, needsSelection, profileChanged } from "../browser";
+import { needsSelection, profileChanged } from "../browser";
 import {
   empty,
   roleOf,
-  seats,
   seatName,
   canPortal,
   time,
@@ -166,13 +164,6 @@ const canVisit = (u: Seat, p: Page) =>
       : pages.indexOf(p) > 2
         ? canPortal(u)
         : u !== "Quản trị";
-const actorTitle: Record<User, string> = {
-  "Giám đốc": "Toàn bộ hồ sơ thử",
-  Marketing: "Tiếp nhận và bàn giao",
-  QLKD: "Đội kinh doanh 1",
-  Sale: "Minh Khang · Hồ sơ được giao",
-  "Quản trị": "Nhật ký kỹ thuật",
-};
 
 function initialDark() {
   try {
@@ -745,8 +736,8 @@ function App() {
                 </button>
                 <button
                   className="avatar"
-                  title={"Đổi vai trò · " + seatName(seat)}
-                  aria-label={"Đổi vai trò · " + seatName(seat)}
+                  title={"Tài khoản · " + seatName(seat)}
+                  aria-label={"Tài khoản · " + seatName(seat)}
                   onClick={() => open("account")}
                 >
                   <span>
@@ -973,7 +964,7 @@ function App() {
                 {
                   alerts: "Thông báo",
                   search: "Tìm kiếm",
-                  account: "Vai trò xem thử",
+                  account: "Tài khoản",
                   guide: "Hướng dẫn kiểm tra",
                   records: label,
                   apps: "Các mục Marketing",
@@ -1007,33 +998,6 @@ function App() {
                 <>
                   {previewB&&ctx&&<><button className="item" onClick={()=>navigate("Bắt đầu sử dụng")}>Bắt đầu sử dụng</button><button className="item" onClick={()=>jumpB("audit")}>Rà soát chiến dịch</button></>}
                   <a href="home.html#suite-account" className="item">Tài khoản cá nhân · Bàn Làm Việc</a>
-                  <p>
-                    Chuyển vai để kiểm tra từng bước trên cùng bộ dữ liệu cục
-                    bộ.
-                  </p>
-                  {seats.filter((r)=>canSelectSeat(r)&&((snapshot as Screen).trialAdmin!==false||r===seat)).map((r) => (
-                    <button
-                      key={r}
-                      className="item"
-                      onClick={() => selectRole(r)}
-                    >
-                      <span>
-                        <b>{seatName(r)}</b>
-                        <small>
-                          {r === "QLKD 2"
-                            ? "Đội kinh doanh 2"
-                            : roleOf(r) === "Sale"
-                              ? "Chỉ hồ sơ được giao"
-                              : actorTitle[roleOf(r)]}
-                        </small>
-                      </span>
-                      {r === seat ? (
-                        <span className="badge push">Đang xem</span>
-                      ) : (
-                        <ChevronRight className="push" />
-                      )}
-                    </button>
-                  ))}
                 </>
               )}
               {(pane === "more" || pane === "account") && (

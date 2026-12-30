@@ -532,20 +532,6 @@ export function Review({
         >
           <Lightbulb />
         </button>
-        <select
-          aria-label="Vai trò mẫu"
-          value={user}
-          onChange={(e) => {
-            const n = Number(e.target.value);
-            tab(goal || manager(n) ? "home" : "mine", n);
-          }}
-        >
-          {people.map((p, i) => (
-            <option value={i} key={i}>
-              {p.name} · {p.role}
-            </option>
-          ))}
-        </select>
       </header>
       {menu && (
         <button

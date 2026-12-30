@@ -1,4 +1,3 @@
-import { useSetting } from "../Appearance";
 import { useState } from "react";
 import {
   ArrowLeft,
@@ -119,63 +118,33 @@ const pages = [
   },
 ] as const;
 export function Desk() {
-  const [luxury] = useSetting("vk.crm.style.v1", "luxury", "classic");
   const m = useSales(),
     p = m.params;
-  if (p.view || p.op || p.tab || m.invalid) return null;
+  if (!p.desk || p.view || p.op || p.tab || m.invalid) return null;
   const allowed = pages.filter((x) => !("admin" in x) || m.leader);
   const selected = allowed.find((x) => x.key === p.desk && m.slug === x.slug);
-  const items = allowed.filter(
-    (x) =>
-      m.slug === "crm-all" ||
-      (m.slug === "crm-workspace" && !["forecast", "follow"].includes(x.key)) ||
-      x.slug === m.slug ||
-      (m.slug === "crm-deals" && ["tasks", "chat"].includes(x.key)) ||
-      (m.slug === "crm-customers" && ["follow", "chat"].includes(x.key)) ||
-      (m.slug === "crm-quotes" && ["gallery", "offers"].includes(x.key)) ||
-      (m.slug === "crm-ai-center" && x.key === "rules"),
-  );
-  if (p.desk && !selected)
+  if (!selected)
     return (
       <div className="at at-tools" role="status">
         Mục này không khả dụng trong phạm vi hiện tại.{" "}
         <a href={m.href(m.slug)}>Quay lại</a>
       </div>
     );
-  if (!items.length) return null;
   return (
     <div className="at at-desk">
-      <details className="vk-desk-links" key={m.slug + String(luxury)} open={luxury || !!selected || m.slug === "crm-all"}><summary>Tiện ích kinh doanh · {items.length}</summary>
-      <nav aria-label="Tiện ích kinh doanh" className="at-tools at-nav">
-        {selected && (
-          <a href={m.href(m.slug)}>
-            <ArrowLeft size={15} />
-            Quay lại
-          </a>
-        )}
-        {items.map((x) => (
-          <a
-            key={x.key}
-            href={m.href(x.slug, { desk: x.key })}
-            aria-current={selected === x ? "page" : undefined}
-          >
-            <x.icon size={16} />
-            {x.title}
-          </a>
-        ))}
-      </nav></details>
-      {selected && (
-        <section
-          className="at-pane"
-          key={selected.key + "-" + m.role + "-" + (m.sellerRep || "")}
-        >
-          <div className="at-heading">
-            <h2>{selected.title}</h2>
-            <small>{vi(m.today)} · Bản thử cục bộ</small>
-          </div>
-          <selected.body />
-        </section>
-      )}
+      <a className="sx-link" href={m.href(m.slug)}>
+        <ArrowLeft size={15}/> Quay lại
+      </a>
+      <section
+        className="at-pane"
+        key={selected.key + "-" + m.role + "-" + (m.sellerRep || "")}
+      >
+        <div className="at-heading">
+          <h2>{selected.title}</h2>
+          <small>{vi(m.today)} · Bản thử cục bộ</small>
+        </div>
+        <selected.body />
+      </section>
     </div>
   );
 }

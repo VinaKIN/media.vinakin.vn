@@ -1,4 +1,4 @@
-import { ProjectPhotos, PhotoCover } from "../../../shared/ui/ProjectPhotos";
+import { PhotoCover } from "../../../shared/ui/ProjectPhotos";
 import { photoKey } from "../../../shared/ui/project-photo";
 import { useState } from "react";
 import {
@@ -373,7 +373,6 @@ export function Dash({
 
   return (
     <>
-      <ProjectPhotos dashboard albumKey={albumKey}/>
       <div className="rowtitle">
         <PhotoCover key={albumKey} albumKey={albumKey}/>
         <div>

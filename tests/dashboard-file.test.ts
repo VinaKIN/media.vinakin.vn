@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import Catalog from "../components/crm/Catalog";
+import { menu } from "../config/business-menu.config";
+import { tags } from "../config/crm-tags.config";
 import {
   allowedColumn,
   columnFor,
@@ -23,12 +25,37 @@ const screen = (
       view: query.view,
     }),
   );
-test("Dashboard mặc định dùng nền cũ và vẫn có tùy chỉnh", () => {
+test("Dashboard giữ nền, số liệu và không còn hai hàng công cụ phụ", () => {
   const html = screen("crm-workspace", {});
   assert.match(html, /Dashboard/);
-  assert.ok(html.includes("Tùy chỉnh Dashboard"));
+  assert.doesNotMatch(html, /Tùy chỉnh Dashboard|Thử giao diện Luxury|Dùng giao diện gốc/);
   assert.ok(!html.includes('class="at at-ribbon"'));
   assert.ok(html.includes("4,86 tỷ"));
+});
+test("CRM bỏ thanh phụ khỏi phân hệ và thẻ, giữ lối vào nội dung", () => {
+  for (const item of menu) {
+    for (const portable of [false, true]) {
+      const html = renderToStaticMarkup(
+        createElement(Catalog, { slug: item.slug, path: item.route, portable }),
+      );
+      assert.doesNotMatch(
+        html,
+        /vx-toolbar|sx-role|vx-open|Tiện ích kinh doanh|Tùy chỉnh Dashboard|Thử giao diện Luxury/,
+        item.slug,
+      );
+      assert.match(html, /id="vk-more"/);
+    }
+  }
+  for (const tag of tags) {
+    const html = renderToStaticMarkup(
+      createElement(Catalog, { slug: "crm-all", path: "/crm/all", portable: true, selected: tag.slug }),
+    );
+    assert.doesNotMatch(html, /vx-toolbar|sx-role|vx-open|Tiện ích kinh doanh/, tag.slug);
+    assert.ok(html.includes('data-tag="' + tag.slug + '"'), tag.slug);
+  }
+  const task = screen("crm-workspace", { desk: "tasks" });
+  assert.match(task, /Việc của tôi/);
+  assert.match(task, /Quay lại/);
 });
 test("Menu đủ thao tác từ hồ sơ toàn trang và hồ sơ bên cạnh", () => {
   for (const extra of ["", "1"]) {

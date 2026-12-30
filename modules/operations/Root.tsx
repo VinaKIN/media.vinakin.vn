@@ -24,7 +24,7 @@ import { LauncherMenu } from "../../components/crm/Launcher";
 import { sellers } from "../settings/logic/territories";
 import { titles, role as roles, type Role } from "./logic/control";
 import { useHash, useOperations } from "./state";
-import { previewChoice, remember, rememberDeputy } from "../settings/logic/preview-identity";
+import { previewChoice } from "../settings/logic/preview-identity";
 import { Grants, Tasks } from "./Access";
 import { Accounting } from "./Accounting";
 import { Directory, Profile, Alerts, History, MapPanel } from "./Overview";
@@ -103,7 +103,7 @@ function Operations({
   hash: string;
   demo: Role;
 }) {
-  const [role, choose] = useState<Role>(demo);
+  const role = demo;
   const [person, pick] = useState(0);
   const [light, toggle] = useTheme();
   const { ctx, notice, say } = useOperations(role, person, portable);
@@ -165,7 +165,7 @@ function Operations({
           }
           account={
             <HeaderPanel
-              title="Vai trò thử"
+              title="Tài khoản"
               account={titles[role]
                 .split(" ")
                 .map((a) => a[0])
@@ -205,37 +205,6 @@ function Operations({
           </h1>
           <div className="sc-actions">
             <span className="sc-flag">Dữ liệu mẫu</span>
-            <select
-              aria-label="Vai trò thử"
-              value={role}
-              onChange={(e) => {
-                const who = roles.parse(e.target.value);
-                try {
-                  if (who === "deputy") rememberDeputy(sessionStorage);
-                  else remember(sessionStorage, who);
-                } catch {
-                  say("Không lưu được vai trò thử. Vui lòng kiểm tra quyền lưu của trình duyệt.");
-                  return;
-                }
-                choose(who);
-                say("");
-                pick(0);
-                if (
-                  !nav.some(
-                    ([to, , , list]) =>
-                      to === hash &&
-                      (list === "*" || list.split(" ").includes(who)),
-                  )
-                )
-                  go("desk");
-              }}
-            >
-              {Object.entries(titles).map(([k, name]) => (
-                <option key={k} value={k}>
-                  {name}
-                </option>
-              ))}
-            </select>
             {["sale", "manager"].includes(role) && (
               <select
                 aria-label="Phạm vi mẫu"

@@ -1,4 +1,4 @@
-import { ProjectPhotos, PhotoCover } from "../../../shared/ui/ProjectPhotos";
+import { PhotoCover } from "../../../shared/ui/ProjectPhotos";
 import { photoKey } from "../../../shared/ui/project-photo";
 import { useSetting } from "../Appearance";
 import { useMemo, useState } from "react";
@@ -137,7 +137,7 @@ export function Dashboard() {
     f.panels["doanh-so"],
     f.panels["doanh-so"].slices[0],
   );
-  const [luxury, switchStyle] = useSetting("vk.crm.style.v1", "luxury", "classic");
+  const [luxury] = useSetting("vk.crm.style.v1", "luxury", "classic");
   const albumKey = photoKey(["sales", m.role, m.previewProfile || m.sellerRep || "local", "dashboard"]);
   const overview = cardOverview(f);
   const count = f.panels["don-hang"].slices[0].entries.length;
@@ -149,7 +149,6 @@ export function Dashboard() {
       ).length;
   return (
     <>
-      <ProjectPhotos dashboard albumKey={albumKey}><button type="button" className="vk-utility" aria-pressed={luxury} onClick={switchStyle}>{luxury ? "Dùng giao diện gốc" : "Thử giao diện Luxury"}</button></ProjectPhotos>
       {luxury && <Period f={f}/>}
       <section className="hero">
         <div>

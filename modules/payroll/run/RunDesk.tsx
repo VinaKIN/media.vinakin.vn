@@ -14,7 +14,6 @@ import {
   History as Clock,
   BookOpen,
   ArrowUpRight,
-  ShieldCheck,
   LayoutDashboard,
 } from "lucide-react";
 import { useTheme } from "../../../components/crm/Appearance";
@@ -128,7 +127,7 @@ export function RunDesk({
           <p>
             {fixed
               ? "Mỗi cửa sổ phòng thử dùng một vai trò riêng. Tải lại để nhận thay đổi."
-              : "Chọn vai trò trong menu để trải nghiệm cả quy trình trên cùng trình duyệt."}
+              : "Trạng thái và thao tác của từng kỳ phụ thuộc vào tài khoản đang xem."}
           </p>
           <p>
             Tháng 12/2026 sẵn sàng để thử. Các tháng 9–11 đã có phiếu. Chỉ dùng
@@ -362,26 +361,6 @@ function Workspace({
   return (
     <>
       <aside className="pc rk-side">
-        <div className="rk-person">
-          <small>{server ? "Phòng thử · PostgreSQL" : "Thử trên máy"}</small>
-          {switchRole ? (
-            <select
-              aria-label="Vai trò"
-              value={role}
-              onChange={(e) => switchRole(e.target.value as Role)}
-            >
-              {Object.entries(actors).map(([r, n]) => (
-                <option key={r} value={r}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <b>
-              <ShieldCheck /> {actors[role]}
-            </b>
-          )}
-        </div>
         <SectionNav label="Tiền lương">
           {!own && (
             <button aria-pressed={page === 8} onClick={() => go(8)}>

@@ -1,8 +1,14 @@
 # Nhân sự và Chấm công
 
+## Thu gọn phần đầu các ứng dụng · 30/12/2026
+
+- Bỏ hai hàng công cụ phụ ở CRM và các nút tương tự trên những ứng dụng khác. Không chuyển Nhập Excel, chọn vai trò thử, Tiện ích kinh doanh, Thử giao diện Luxury và Tùy chỉnh Dashboard vào menu.
+- Giữ quyền của tài khoản, ảnh đã lưu, bộ lọc, biểu mẫu và các thao tác nhập theo nghiệp vụ. Ví dụ, vào Thêm nhân viên để nhập danh sách hoặc mở hồ sơ khách hàng mới để điền từ tệp.
+- Kiểm tra giao diện máy tính và điện thoại, menu mở rộng, chuyển ứng dụng, biểu mẫu và phạm vi quyền với phiên mẫu.
+
 ## Phân bổ theo bốn cấp trong Thiết lập · 30/12/2026
 
-- Mở `settings.html#roles` và chọn Vận hành · mẫu. Chọn Thêm người để ghép một hồ sơ có sẵn hoặc nhập người mẫu với email @example.test. Chọn phòng chính, quản lý, cấp và vai trò. Đánh dấu nhiều dòng rồi chọn Phân bổ để thay phần phân công trực tiếp. Nếu có một dòng sai, toàn bộ lượt phân bổ được giữ nguyên.
+- Với phiên mẫu đã có quyền Vận hành, mở `settings.html#roles`. Chọn Thêm người để ghép một hồ sơ có sẵn hoặc nhập người mẫu với email @example.test. Chọn phòng chính, quản lý, cấp và vai trò. Đánh dấu nhiều dòng rồi chọn Phân bổ để thay phần phân công trực tiếp. Nếu có một dòng sai, toàn bộ lượt phân bổ được giữ nguyên.
 - Trong Cấp và quyền, tạo bộ quyền hoặc sao chép bộ chuẩn. Chọn ứng dụng, chức năng, thao tác, phạm vi và chỉ số. BLĐ có thể xem toàn công ty, Phòng ban theo đơn vị, quản lý kinh doanh trong đội và Nhân viên theo hồ sơ được giao. Sale không được xuất danh sách.
 - Bấm tên để kiểm tra riêng từng vai trò trực tiếp hoặc qua nhóm. Vận hành mẫu áp dụng ngay, không tự cấp, có đối chiếu trước và sau trong Lịch sử. Quản trị kỹ thuật vẫn theo luồng cũ.
 - Sổ này chỉ lưu trong trình duyệt của bản thử, tách khỏi tài khoản đăng nhập, sổ V5 và quyền trên máy chủ. Không nhập dữ liệu thật.

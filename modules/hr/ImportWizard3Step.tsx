@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import {
   Download,
-  FileSpreadsheet,
   FolderKanban,
   History,
   Upload,
@@ -53,22 +52,15 @@ export function download(name: string, rows: string[][]) {
   write(name, [{ name: "VinaKIN", rows }]);
 }
 
-export function ExcelTools({ compact = false }: { compact?: boolean }) {
+export function ExcelTools() {
   const { show, page, role } = useHr();
   return (
     <div className="hx-tools">
-      {!compact && (
-        <button onClick={() => show({ type: "projects" })}>
-          <FolderKanban size={16} />
-          Công trình
-        </button>
-      )}
-      <button className="hx-excel" aria-label="Nhập Excel" onClick={() => show({ type: "import" })}>
-        <FileSpreadsheet size={16} />
-        {compact ? "Excel" : "Nhập Excel"}
+      <button onClick={() => show({ type: "projects" })}>
+        <FolderKanban size={16} />
+        Công trình
       </button>
-      {!compact &&
-        ["home", "logs", "summary", "detail", "reports"].includes(page) &&
+      {["home", "logs", "summary", "detail", "reports"].includes(page) &&
         role !== "accountant" && (
           <button onClick={() => show({ type: "reconcile" })}>
             <FileCheck2 size={16} />

@@ -32,7 +32,6 @@ import {
 import { LauncherButton, LauncherMenu } from "../../components/crm/Launcher";
 import { marketingEntry } from "../../shared/shell/marketing-entry";
 import { useTheme } from "../../components/crm/Appearance";
-import { setDemoRole } from "../../components/crm/useGroup";
 import { titles } from "../../lib/group/model";
 import { useHub, useReady, useValue, put, type Hub } from "./state";
 import { href, link, searchRows } from "./logic/overview";
@@ -297,24 +296,6 @@ function Screen({
             );
           })}
           </div>
-          <select
-            aria-label="Vai trò bản thử"
-            value={role}
-            onChange={(e) => {
-              const r = e.target.value;
-              if (r === "sale" || r === "manager" || r === "director") {
-                setDemoRole(r);
-                setView("Tổng quan");
-                setStart("");
-              }
-            }}
-          >
-            {(["director", "manager", "sale"] as const).map((r) => (
-              <option key={r} value={r}>
-                {titles[r]}
-              </option>
-            ))}
-          </select>
         </div>
         {(view==="Cảnh báo"||view==="Vận hành") && <a className="vh-line" href={(portable?"settings.html":"/settings")+"#desk/alerts"}><Bell/>Kiểm tra tiếp nhận, công nợ và giao hàng <ChevronRight/></a>}
         {view==="Cảnh báo" && <SystemLine/>}

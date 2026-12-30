@@ -521,45 +521,7 @@ function Shell({
                 .join("")
                 .toUpperCase()}
             >
-              <label>
-                Vai trò
-                <select
-                  aria-label="Vai trò"
-                  disabled={!!labRole}
-                  value={role}
-                  onChange={(e) => {
-                    e.currentTarget
-                      .closest<HTMLElement>("[popover]")
-                      ?.hidePopover();
-                    mask(true);
-                    nav({
-                      role: e.target.value,
-                      tab:
-                        work &&
-                        [
-                          "requests",
-                          "work",
-                          "board",
-                          "orders",
-                          "desk",
-                          "projects",
-                        ].includes(tab.id)
-                          ? tab.id
-                          : "",
-                      view: "",
-                      q: "",
-                      metric: "",
-                      unit: "",
-                    });
-                  }}
-                >
-                  {Object.entries(roles).map(([k, s]) => (
-                    <option key={k} value={k}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <p>{roles[role]}</p>
             </HeaderPanel>
           }
         />
@@ -618,7 +580,7 @@ function Shell({
         </div>
       </aside>
       <main className="ts-content">
-        {work && <WorkMenu {...{ v, nav, tabs, roles }} />}
+        {work && <WorkMenu {...{ v, nav, tabs }} />}
         {catalog ? <Components key={role} role={role} server={!!labRole} back={()=>nav({tab:"list",view:"",q:"",metric:""})}/> : flow ? (
           <>
             <FlowDesk

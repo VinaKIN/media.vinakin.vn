@@ -16,9 +16,9 @@ import { Trail } from "./relations/RelationUI";
 import { kindFor } from "../../lib/crm/relations";
 import { SalesPage } from "./SalesPage";
 import {VisitArea} from "../../modules/visits/preview";
-import {ExcelButton, ExcelProvider, SourceLink} from "../../modules/excel/Excel";
-import { positions, titles } from "../../lib/group/model";
-import { setDemoRole, useDemoRole } from "./useGroup";
+import {ExcelProvider, SourceLink} from "../../modules/excel/Excel";
+import { titles } from "../../lib/group/model";
+import { useDemoRole } from "./useGroup";
 import { tags } from "../../config/crm-tags.config";
 import { screenState, getTagsByModule } from "../../lib/crm/tag-helpers";
 import { BusinessMenuIcon, MenuLink } from "./BusinessMenuIcon";
@@ -318,43 +318,6 @@ export default function Catalog({
       <ExcelProvider>
         <main>
           <div className="sheet">
-            {!live && !presenting && !isExtension(active) && (
-              <div className="vx-toolbar">
-                {sales && <ExcelButton slug={active} />}
-                <div className="sx-role">
-                  {preview?.profile ? (
-                    <span aria-label="Tài khoản đang xem">
-                      {titles[role]} · {preview.profile}
-                      {(preview.crmTeam || preview.crmSale) && <strong> · Đội {(preview.crmTeam ?? preview.crmSale)?.team}</strong>}
-                    </span>
-                  ) : (
-                    <>
-                      <label>
-                        Vai trò{" "}
-                        <select
-                          aria-label="Vai trò"
-                          value={role}
-                          onChange={(e) =>
-                            setDemoRole(
-                              e.target.value as (typeof positions)[number],
-                            )
-                          }
-                        >
-                          {positions.map((p) => (
-                            <option key={p} value={p}>
-                              {titles[p]}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      {role === "manager" && portable && (
-                        <a href="v5/permissions.html#3.10">Chọn quản lý có mã đội</a>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
             {portable && !live && !preview && !presenting && !dealer && slug==="crm-customers" &&
               <MarketingRecords role={role} mode="sales"/>}
             {live && slug === "crm-customers" && customers}
@@ -615,7 +578,7 @@ function TagGrid({ slug, href }: { slug: ModuleSlug; href: string }) {
             </div>
             {here ? <strong>Chi tiết</strong> : <ChevronRight size={15} aria-hidden />}
           </a>
-          <div className="vx-tools"><SourceLink slug={t.slug}/><ExcelButton slug={t.slug} compact/></div>
+          <div className="vx-tools"><SourceLink slug={t.slug}/></div>
           </div>
           );
         })}
@@ -666,7 +629,6 @@ function TagDetail({
         </a>
       </div>
       <p>{tagStatus[selected] ?? detail.description}</p>
-      <ExcelButton slug={detail.slug} compact/>
       {selected !== "report-ecommerce" && selected !== slug && (
         <a
           className="text-link"

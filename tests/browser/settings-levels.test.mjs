@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
+import { sampleAccount } from "./sample-account.mjs";
 const { chromium } = createRequire(import.meta.url)(
   process.env.VK_PLAYWRIGHT || "playwright-core",
 );
@@ -66,9 +67,10 @@ test(
             ),
             true,
           );
-        const mode = p.locator('select[aria-label="Vai trò thử"]');
         await p.goto(pathToFileURL("settings.html").href + "#roles");
-        await mode.selectOption("operator");
+        assert.equal(await p.locator('select[aria-label="Vai trò thử"]').count(), 0);
+        await p.evaluate(sampleAccount, "operator");
+        await p.reload();
         await b("Thêm người").waitFor();
         await noOver();
         await shot("settings");
@@ -150,7 +152,8 @@ test(
         await p.locator(".lv-log summary").first().click();
         await noOver();
         await link("Người dùng").click();
-        await mode.selectOption("director");
+        await p.evaluate(sampleAccount, "director");
+        await p.reload();
         await p.locator(".lv-ranks").waitFor();
         assert.equal(await b("Thêm người").count(), 0);
         await noOver();

@@ -31,7 +31,6 @@ import {
 import {
   team,
   type Brand,
-  type User,
   type Lead,
   type Criteria,
   type Fault,
@@ -54,7 +53,6 @@ import { useReview } from "./client";
 import {
   empty,
   roleOf,
-  seats,
   seatName,
   canPortal,
   time,
@@ -138,13 +136,6 @@ const canVisit = (u: Seat, p: Page) =>
       : pages.indexOf(p) > 2
         ? canPortal(u)
         : u !== "Quản trị";
-const actorTitle: Record<User, string> = {
-  "Giám đốc": "Toàn bộ hồ sơ thử",
-  Marketing: "Tiếp nhận và bàn giao",
-  QLKD: "Đội kinh doanh 1",
-  Sale: "Minh Khang · Hồ sơ được giao",
-  "Quản trị": "Nhật ký kỹ thuật",
-};
 function App() {
   const { snapshot, run, error, dismiss, saving, offline, refresh } =
     useReview();
@@ -608,8 +599,8 @@ function App() {
                 </button>
                 <button
                   className="avatar"
-                  title="Đổi vai trò"
-                  aria-label={"Đổi vai trò · " + seatName(seat)}
+                  title="Tài khoản"
+                  aria-label={"Tài khoản · " + seatName(seat)}
                   onClick={() => open("account")}
                 >
                   <span>
@@ -818,7 +809,7 @@ function App() {
                 {
                   alerts: "Thông báo",
                   search: "Tìm kiếm",
-                  account: "Vai trò xem thử",
+                  account: "Tài khoản",
                   guide: "Hướng dẫn kiểm tra",
                   records: label,
                   apps: "Khu vực bản duyệt",
@@ -852,33 +843,6 @@ function App() {
                   <button className="task" onClick={() => open("apps")}>
                     <Menu />Các mục Marketing
                   </button>
-                  <p>
-                    Chuyển vai để kiểm tra từng bước trên cùng bộ dữ liệu cục
-                    bộ.
-                  </p>
-                  {seats.map((r) => (
-                    <button
-                      key={r}
-                      className="item"
-                      onClick={() => selectRole(r)}
-                    >
-                      <span>
-                        <b>{seatName(r)}</b>
-                        <small>
-                          {r === "QLKD 2"
-                            ? "Đội kinh doanh 2"
-                            : roleOf(r) === "Sale"
-                              ? "Chỉ hồ sơ được giao"
-                              : actorTitle[roleOf(r)]}
-                        </small>
-                      </span>
-                      {r === seat ? (
-                        <span className="badge push">Đang xem</span>
-                      ) : (
-                        <ChevronRight className="push" />
-                      )}
-                    </button>
-                  ))}
                   <button className="task" onClick={() => open("search")}>
                     <Search />
                     Tìm kiếm

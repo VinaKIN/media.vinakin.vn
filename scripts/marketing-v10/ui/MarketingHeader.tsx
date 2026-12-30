@@ -86,7 +86,7 @@ export function MarketingHeader({
             <button
               className="vn-account"
               title={seat}
-              aria-label={"Đổi vai trò · " + seat}
+              aria-label={"Tài khoản · " + seat}
               onClick={() => open("account")}
             >
               {initials}

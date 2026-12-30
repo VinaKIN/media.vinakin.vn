@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { sampleAccount } from "./sample-account.mjs";
 
 const { chromium } = createRequire(import.meta.url)(
   process.env.VK_PLAYWRIGHT || "playwright-core",
@@ -37,32 +38,40 @@ test(
       "Đổi vai trò khi rời trang phân quyền rồi tải lại",
       async (ctx) => {
         const p = await start(ctx, "settings", 1280, "#desk");
-        const role = p.locator('select[aria-label="Vai trò thử"]:visible');
-        await role.selectOption("admin");
+        const as = async (name) => {
+          assert.equal(await p.locator('select[aria-label="Vai trò thử"]').count(), 0);
+          await p.evaluate(sampleAccount, name);
+          await p.reload();
+          await p.locator(".sc-content").waitFor();
+        };
+        await as("admin");
         await p.locator('.sc-nav a[href="#desk/grants"]').click();
         await p
           .locator("h1")
           .filter({ hasText: "Phân quyền địa bàn" })
           .first()
           .waitFor();
-        await role.selectOption("director");
-        await role.selectOption("deputy");
+        await as("director");
+        await as("deputy");
+        await p.locator(".sc-content").getByText(/chưa được cấp quyền/).waitFor();
+        await p.locator('.sc-content a[href="#desk"]').click();
         await p.waitForURL("**#desk");
         await p.locator('.sc-nav a[href="#desk/clients"]').click();
         await p.locator(".op-split").waitFor();
         for (const reload of [false, true]) {
           if (reload) await p.reload();
           await p.locator(".op-split").waitFor();
-          assert.equal(await role.inputValue(), "deputy");
+          assert.equal(await p.evaluate(() =>
+            JSON.parse(sessionStorage.getItem("vk.settings.preview.person.v1")).actor), "deputy");
           assert.equal(await p.locator(".op-list button").count(), 0);
           assert.equal(await p.locator('a[href="#desk/finance"]').count(), 0);
         }
-        await role.selectOption("director");
+        await as("director");
         await p.locator(".op-list button").first().click();
         await p
           .getByRole("button", { name: "Tài chính", exact: true })
           .waitFor();
-        await role.selectOption("deputy");
+        await as("deputy");
         assert.equal(await p.locator(".op-list button").count(), 0);
         assert.equal(
           await p

@@ -64,7 +64,6 @@ import { Overview, Alerts } from "./Overview";
 import { Profile, RecordForm, SettingsForm } from "./Profile";
 import { Messages, Connections, Pending } from "./Operations";
 import { FieldManager } from "./Catalog";
-import { ExcelAction } from "./Documents";
 import { ImportPeople } from "./ImportPeople";
 const pages = [
   ["dashboard", "Dashboard", LayoutDashboard, "Tổng quan"],
@@ -367,12 +366,6 @@ function Workspace({
       if (adding) setSavingMember(false);
     }
   }
-  const roles = {
-    hr: "Nhân sự",
-    ...Object.fromEntries(
-      rows.filter((p) => p.active).map((p) => [p.id, p.name]),
-    ),
-  };
   if (!editor && !rows.length)
     return (
       <div role="alert" className="ts-blocked">
@@ -495,23 +488,6 @@ function Workspace({
                 >
                   Hồ sơ cá nhân
                 </button>
-                <label>
-                  Vai trò
-                  <select
-                    aria-label="Vai trò"
-                    value={role}
-                    onChange={(e) => {
-                      e.target.closest<HTMLElement>("[popover]")?.hidePopover();
-                      go({ tab: "dashboard", role: e.target.value });
-                    }}
-                  >
-                    {Object.entries(roles).map(([id, name]) => (
-                      <option key={id} value={id}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
               </HeaderPanel>
             }
           />
@@ -580,16 +556,6 @@ function Workspace({
               <h1>{page[1]}</h1>
             </div>
             <div className="pp-bar">
-              {!importing &&
-                [
-                  "list",
-                  "org",
-                  "contracts",
-                  "changes",
-                  "equipment",
-                  "board",
-                  "exit",
-                ].includes(page[0]) && <ExcelAction topic={page[0]} />}
               {editor && !importing && !["proposals","notices"].includes(tab) && (
                 <button className="ts-btn ts-main" onClick={() => open("new")}>
                   <Plus size={17} />

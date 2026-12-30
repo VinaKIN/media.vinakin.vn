@@ -93,7 +93,6 @@ export function GroupWorkspace({
     home = slug === "crm-workspace";
   const {
     current: v,
-    switchRole,
     notice,
     error,
     send,
@@ -195,23 +194,6 @@ export function GroupWorkspace({
               <Store size={15} />
               Đại lý
             </span>
-          ) : !home && !ledger ? (
-            <label className="gh-role">
-              Vai trò
-              <select
-                value={v.position}
-                onChange={(e) => {
-                  const r = positions.find((r) => r === e.target.value);
-                  if (r) switchRole(r);
-                }}
-              >
-                {positions.map((r) => (
-                  <option key={r} value={r}>
-                    {titles[r]}
-                  </option>
-                ))}
-              </select>
-            </label>
           ) : null}
         </div>
       </div>

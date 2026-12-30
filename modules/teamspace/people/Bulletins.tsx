@@ -22,11 +22,10 @@ import {
   useSystemFeed,
   readBoard,
 } from "../../../shared/ui/SystemNotices";
-import { approvers } from "../flow/logic/plan";
 import { usePinned } from "../../../shared/ui/PersonImage";
 
 export function Bulletins() {
-  const { role, editor, demo, today, params, book, go, message, link } =
+  const { role, editor, demo, today, params, go, message, link } =
     useDesk();
   const pinned = usePinned();
   const actor = editor ? params.get("seat") || pinned || "hr" : role;
@@ -122,34 +121,6 @@ export function Bulletins() {
             {feed.unread.length} chưa đọc · {feed.items.length} thông báo
           </small>
         </div>
-        {editor && (
-          <label className="dx-seat">
-            Vai thử
-            <select
-              aria-label="Vai trò thông báo"
-              value={actor}
-              onChange={(e) => {
-                select("");
-                only(false);
-                go({ tab: "notices", seat: e.target.value });
-              }}
-            >
-              <option value="hr">Nhân sự</option>
-              {Object.entries(approvers).map(([k, v]) => (
-                <option value={k} key={k}>
-                  {v}
-                </option>
-              ))}
-              {book.staff
-                .filter((p) => p.phase === 2)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} · {p.id}
-                  </option>
-                ))}
-            </select>
-          </label>
-        )}
         {actor === "hr" && (
           <button
             className="ts-btn ts-main"

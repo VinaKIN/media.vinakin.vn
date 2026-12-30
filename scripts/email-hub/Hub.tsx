@@ -1013,16 +1013,6 @@ export function EmailHub(o: Options) {
           <section className="em-panel">
             <div className="em-row">
               <h3>Phiếu duyệt · {queue.length}</h3>
-              <span>Vai trò thử</span>
-              {(["Marketing", "Huy", "Giám đốc"] as const).map((name) => (
-                <button
-                  key={name}
-                  aria-pressed={name === user}
-                  onClick={() => o.change(name)}
-                >
-                  {name}
-                </button>
-              ))}
             </div>
             {user === "Huy" && (
               <div className="em-row">

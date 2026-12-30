@@ -42,9 +42,8 @@ import { useSales } from "./useSales";
 import { settingsTab } from "../../modules/settings/Settings";
 import { StockLookup } from "./StockLookup";
 import { NoticeList, useNotices } from "./Notices";
-import { setDemoRole } from "./useGroup";
 import { ThemeButton, useSetting, useTheme } from "./Appearance";
-import { positions, titles } from "../../lib/group/model";
+import { titles } from "../../lib/group/model";
 import { reps } from "../../lib/crm/presentation";
 import type { Row } from "../../lib/crm/sales-model";
 import { days, num, vi } from "../../lib/crm/sales-calc";
@@ -566,25 +565,7 @@ function AccountPanel() {
       </div>
       {m.previewProfile ? (
         <p className="qb-hint">Tài khoản {m.previewProfile} · <a href="permissions.html#3.10">Chọn tài khoản trong Thiết lập</a></p>
-      ) : <>
-      <p className="qb-group">Xem với vai trò</p>
-      <div className="qb-choice" role="group" aria-label="Xem với vai trò">
-        {positions.map((p) => (
-          <button
-            key={p}
-            type="button"
-            aria-pressed={p === m.role}
-            onClick={() => {
-              hide("vk-account");
-              if (!setDemoRole(p))
-                m.warn("Trình duyệt chặn bộ nhớ nên chưa đổi được vai trò.");
-            }}
-          >
-            {titles[p]}
-          </button>
-        ))}
-      </div>
-      </>}
+      ) : null}
     </>
   );
 }

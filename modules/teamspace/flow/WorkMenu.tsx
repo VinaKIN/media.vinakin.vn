@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import {
   CircleHelp,
   ArrowRight,
-  ChevronDown,
   CheckCheck,
   PanelTop,
   MousePointer2,
@@ -46,12 +45,10 @@ export function WorkMenu({
   v,
   nav,
   tabs,
-  roles,
 }: {
   v: View;
   nav: Nav;
   tabs: Entry[];
-  roles: Record<string, string>;
 }) {
   const [guide, set] = useState(false);
   useEffect(() => {
@@ -93,28 +90,6 @@ export function WorkMenu({
           )}
         </div>
         <div className="w3-right">
-          <label className="w3-role">
-            <span>Vai thử</span>
-            <select
-              aria-label="Xem với vai trò mẫu"
-              value={v.role}
-              onChange={(e) =>
-                go(
-                  ["design", "runs", "automation"].includes(v.tab)
-                    ? "work"
-                    : v.tab,
-                  e.target.value,
-                )
-              }
-            >
-              {Object.entries(roles).map(([k, x]) => (
-                <option key={k} value={k}>
-                  {x}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={14} />
-          </label>
           <button className="w3-guide" onClick={() => set(true)}>
             <CircleHelp size={17} />
             Hướng dẫn
@@ -159,9 +134,9 @@ export function WorkMenu({
               <CheckCheck />
               <h3>3. Theo dõi kết quả</h3>
               <p>
-                Trên Đề xuất, nhân viên có thể lưu nháp hoặc gửi duyệt. Đổi vai
-                thử để xem phiếu đến lượt từng người. Duyệt xong sẽ có việc mới
-                trên Bảng gọn.
+                Trên Đề xuất, nhân viên có thể lưu nháp hoặc gửi duyệt.
+                Người phụ trách nhận phiếu theo từng bước. Sau khi duyệt,
+                công việc xuất hiện trên Bảng gọn.
               </p>
               <button className="ts-btn" onClick={() => go("requests")}>
                 Mở đề xuất
