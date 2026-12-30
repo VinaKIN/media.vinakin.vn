@@ -970,7 +970,6 @@
   }
 }
 
-
 /* Phiếu hai cột. Chỉ phần bảng cuộn, đầu phiếu và tác vụ luôn hiện. */
 .rk.ts dialog.modal73:has(> .p-scroll > .rk-slip) {
   width: min(888px, 96vw);
@@ -1338,6 +1337,555 @@
     display: none !important;
   }
   body:has(.rk-slip) dialog:not(:has(.rk-slip)) {
+    display: none !important;
+  }
+}
+/* Tổng quan tiền lương, dùng màu của giao diện sáng và tối hiện có. */
+.rk .vpay {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.rk .vpay :is(h2, p),
+.rk .vpay-box > h2 {
+  margin: 0;
+}
+.rk .vpay h2 {
+  font-size: 18px;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.rk .vpay small,
+.rk .vpay-line small,
+.rk .vpay-import small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.rk .vpay-row,
+.rk .vpay-actions,
+.rk .vpay-legend,
+.rk .vpay-import,
+.rk .vpay-ringrow,
+.rk .vpay-sliptop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rk .vpay-row,
+.rk .vpay-sliptop {
+  justify-content: space-between;
+}
+.rk .vpay-row > div,
+.rk .vpay-box,
+.rk .vpay-hero,
+.rk .vpay-slip > div,
+.rk .vpay-actions,
+.rk .vpay-cards > button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rk .vpay-actions,
+.rk .vpay-legend,
+.rk .vpay-import,
+.rk .vpay-listhead,
+.rk .vpay-tools {
+  flex-wrap: wrap;
+}
+.rk .vpay-hero,
+.rk .vpay-box,
+.rk .vpay-cards > button {
+  border-radius: 17px;
+  border: 1px solid var(--line);
+  padding: 20px;
+  background: var(--paper);
+  box-shadow: var(--ts-shadow);
+}
+.rk .vpay-tools select,
+.rk .vpay input {
+  min-width: 0;
+  max-width: 100%;
+}
+.rk .vpay-actions input {
+  width: 185px;
+}
+.rk .vpay-tools > select {
+  font-weight: 650;
+}
+.rk.ts .vpay-person {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  text-align: left;
+  line-height: 1.4;
+  white-space: normal;
+}
+.rk .vpay-person > span {
+  border-radius: 50%;
+  background: #143860;
+  color: #f6d897;
+  font-size: 15px;
+  display: grid;
+  place-items: center;
+  width: 41px;
+  height: 41px;
+}
+.rk .vpay-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.rk .vpay-hero {
+  background:
+    repeating-radial-gradient(
+        ellipse 35% 106% at 100% -28%,
+        transparent 0 10px,
+        #a8ccec17 11px,
+        transparent 12px
+      )
+      right top / 47% 100% no-repeat,
+    linear-gradient(115deg, #0e2847, #164677);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px 24px;
+  line-height: 1.6;
+}
+.rk .vpay-hero .vpay-cap {
+  color: #ffdb9e;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.rk.ts .pc .vpay-hero button {
+  color: #122c4a;
+  background: #fffdf8;
+  border-color: #fff;
+  border-radius: 10px;
+}
+.rk.ts .pc .vpay-hero button:hover {
+  color: #194e96;
+  background: #e9efff;
+}
+.rk .vpay-hero small {
+  color: #d5e7ff;
+}
+.rk.shell.ts .pc .vpay-hero .vpay-three b {
+  color: #fff !important;
+}
+.rk .vpay-options {
+  margin: 12px 0;
+  display: grid;
+  gap: 12px;
+}
+.rk .vpay-options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.5;
+}
+.rk .vpay.vpay-first > .vpay-history {
+  order: 1;
+}
+.rk .vpay.vpay-first > .vpay-analytics {
+  order: 2;
+}
+.rk .vpay .vpay-analytics {
+  min-width: 0;
+}
+.rk .vpay .vpay-analytics > .vpay-cover {
+  width: 100%;
+}
+.rk .vpay .vpay-person svg {
+  margin-left: 4px;
+}
+.rk .vpay .vpay-filter-note {
+  display: block;
+  margin: 0 0 12px;
+}
+.rk .vpay .vpay-listhead {
+  gap: 10px;
+}
+.rk .vpay-major {
+  font-size: clamp(24px, 2.35vw, 38px);
+  font-weight: 700;
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  flex-wrap: wrap;
+  line-height: 1.36;
+  margin: 10px 0;
+}
+.rk .vpay-major small {
+  display: inline-block;
+  color: #c1fce7;
+  background: #b1ffe721;
+  padding: 3px 9px;
+  border-radius: 5px;
+  font-weight: 600;
+}
+.rk.ts .pc .vpay-hero .vpay-link,
+.rk.ts .pc .vpay-hero .vpay-link:hover {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  justify-content: flex-start;
+  color: #ffe3a9;
+  padding: 3px 0;
+  font-size: 13px;
+  white-space: normal;
+  text-align: left;
+}
+.rk .vpay-three {
+  display: grid;
+  grid-template-columns: 1.1fr 1.1fr 1fr;
+  gap: 8px;
+  border-top: 1px solid #ffffff40;
+  margin-top: 14px;
+  padding-top: 14px;
+  font-size: 15px;
+}
+.rk .vpay-action {
+  display: grid;
+  align-content: space-between;
+  gap: 12px;
+}
+.rk .vpay-warn {
+  background: color-mix(in srgb, #e2a95c 13%, var(--paper));
+  border: 1px solid color-mix(in srgb, #e2a95c 36%, var(--line));
+  border-radius: 12px;
+  padding: 14px;
+  margin-top: 12px;
+}
+.rk .vpay-warn p {
+  margin: 5px 0 10px;
+  font-size: 13px;
+}
+.rk .vpay-action .vpay-warn {
+  margin-top: 0;
+}
+.rk .vpay-cover {
+  width: 100%;
+  white-space: normal;
+  padding: 15px;
+  border-radius: 13px;
+  color: var(--active);
+}
+.rk .vpay-slip {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: 1.45fr repeat(4, minmax(0, 1fr)) auto;
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+}
+.rk .vpay-slip > div:not(:first-child) {
+  text-align: right;
+}
+.rk .vpay-slip > div:nth-child(2) {
+  color: var(--ts-highlight);
+}
+.rk .vpay-slip > div:first-child {
+  font-size: 13px;
+}
+.rk .vpay-slip > div:first-child b {
+  font-size: 15px;
+}
+.rk .vpay-late {
+  color: #ffc987;
+  font-weight: 650;
+}
+.rk.light .vpay-late {
+  color: #a33b13;
+}
+.rk .vpay-listhead {
+  margin-bottom: 14px;
+}
+.rk .vpay-listhead small {
+  font-weight: 500;
+}
+.rk .vpay-line,
+.rk .vpay-total,
+.rk .vpay-import {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+.rk .vpay-line:first-child {
+  border-top: 0;
+}
+.rk .vpay-line > b {
+  white-space: nowrap;
+}
+.rk .vpay-box progress {
+  max-width: 70%;
+  accent-color: #129785;
+}
+.rk .vpay-total,
+.rk .vpay-import {
+  border: 0;
+  background: var(--wash);
+  border-radius: 11px;
+  padding: 13px;
+}
+.rk .vpay-import {
+  margin-bottom: 10px;
+}
+.rk .vpay-import small {
+  width: 100%;
+}
+.rk .vpay-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+}
+.rk.ts .pc .vpay-cards button {
+  display: flex;
+  justify-content: flex-start;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+  padding: 17px;
+  white-space: normal;
+}
+.rk.ts .pc .vpay-cards button:hover {
+  border-color: var(--active);
+  background: var(--wash);
+}
+.rk .vpay-cards strong {
+  font-size: clamp(16px, 1.45vw, 26px);
+}
+.rk .vpay-ringrow {
+  gap: 22px;
+  justify-content: center;
+  margin: 24px 0;
+}
+.rk .vpay-ring {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  width: clamp(105px, 9vw, 145px);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+.rk .vpay-ring > div {
+  width: 78%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--paper);
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-size: 12px;
+}
+.rk .vpay-ring b {
+  font-size: 21px;
+}
+.rk .vpay-values {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+.rk .vpay-values .vpay-row {
+  padding: 5px 0;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.rk .vpay-values i,
+.rk .vpay-legend i {
+  display: inline-block;
+  border-radius: 3px;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+}
+.rk .vpay-bars {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  margin: 10px 0;
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 38px,
+    var(--line) 38px 39px
+  );
+}
+.rk.ts .pc .vpay-bars button {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  flex: 1 0 104px;
+  align-items: center;
+  font-size: 12px;
+  padding: 8px 3px;
+  gap: 6px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  box-shadow: none;
+  min-height: 176px;
+  background: transparent;
+}
+.rk.ts .pc .vpay-bars button:is([aria-pressed="true"], :hover) {
+  background: var(--wash);
+  border-color: var(--line);
+  color: var(--active);
+}
+.rk .vpay-stack {
+  width: 41px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.rk .vpay-legend {
+  font-size: 12px;
+}
+.rk .vpay-sliptop {
+  gap: 6px;
+  margin-bottom: 10px;
+  background: var(--wash);
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.rk .vpay-sliptop b {
+  display: block;
+}
+@media (max-width: 1160px) {
+  .rk .vpay-two {
+    gap: 12px;
+    grid-template-columns: 1.2fr 1fr;
+  }
+  .rk .vpay-box,
+  .rk .vpay-hero {
+    padding: 16px;
+  }
+  .rk .vpay-ringrow {
+    gap: 10px;
+  }
+  .rk .vpay-slip {
+    grid-template-columns: 1fr 1fr 1fr auto;
+  }
+  .rk .vpay-slip > div:first-child,
+  .rk .vpay-slip > button {
+    grid-row: span 2;
+  }
+  .rk .vpay-slip > button {
+    grid-area: 1/4/3/5;
+  }
+  .rk .vpay-three {
+    font-size: 13px;
+  }
+}
+@media (max-width: 1020px) {
+  .rk .vpay-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rk .vpay-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rk .vpay-ringrow {
+    gap: 26px;
+  }
+}
+@media (max-width: 630px) {
+  .rk .vpay {
+    gap: 12px;
+  }
+  .rk .vpay-box,
+  .rk .vpay-hero {
+    padding: 14px;
+  }
+  .rk .vpay-actions {
+    width: 100%;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .rk .vpay-actions :is(input, select) {
+    flex: 1;
+    min-width: 0;
+    width: 0;
+  }
+  .rk .vpay-person small {
+    font-size: 12px;
+  }
+  .rk .vpay h2 {
+    font-size: 16px;
+  }
+  .rk .vpay-tools > select {
+    width: 100%;
+  }
+  .rk .vpay :is(button, select, input) {
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .rk .vpay-three small,
+  .rk .vpay-sliptop {
+    font-size: 11px;
+  }
+  .rk .vpay-three b {
+    font-size: 12px;
+  }
+  .rk .vpay-hero .vpay-cap {
+    letter-spacing: 0.35px;
+    font-size: 11px;
+  }
+  .rk .vpay-three {
+    gap: 4px;
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  .rk .vpay-ringrow {
+    gap: 13px;
+  }
+  .rk .vpay-values {
+    font-size: 12px;
+  }
+  .rk .vpay-cards {
+    gap: 9px;
+  }
+  .rk .vpay-slip {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .rk .vpay-slip > div:first-child {
+    grid-column: span 2;
+    grid-row: auto;
+  }
+  .rk .vpay-slip > button {
+    grid-area: auto;
+    grid-column: span 2;
+  }
+  .rk .vpay-slip > div:not(:first-child) {
+    text-align: left;
+  }
+  .rk.ts .pc .vpay-bars button {
+    flex-basis: 87px;
+    font-size: 11px;
+  }
+  .rk .vpay-sliptop {
+    padding: 7px;
+    gap: 5px;
+  }
+  .rk .vpay-sliptop span {
+    flex: 1;
+  }
+}
+@media print {
+  .rk .vpay-sliptop,
+  .rk .vpay > :not(dialog):not(:has(dialog)) {
     display: none !important;
   }
 }

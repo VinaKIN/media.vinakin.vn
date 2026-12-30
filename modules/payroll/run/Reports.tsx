@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { sameScopeBudget } from "../logic/overview";
 import { Star, CalendarClock, Download } from "lucide-react";
 import { type Desk, closed, summary, money, units } from "./ledger";
 import { type Result, type Cycle, reports, actors } from "./model";
@@ -8,20 +9,31 @@ import { Form, Field } from "./Forms";
 import { download } from "../../teamspace/Forms";
 import { fold } from "../logic/catalog";
 
-export function Reports({ ctx }: { ctx: Desk }) {
+export function Reports({
+  ctx,
+  initialIndex = 0,
+  scope = "",
+}: {
+  ctx: Desk;
+  initialIndex?: number;
+  scope?: string;
+}) {
   const { book: b, role } = ctx,
     edit = role === "finance",
     all = closed(b),
     years = [...new Set(all.map((c) => c.month.slice(0, 4)))].sort().reverse();
-  const [year, set] = useState(years[0] ?? "2026"),
-    [index, go] = useState(0),
+  const [year, set] = useState(
+      all.find((c) => c.id === scope)?.month.slice(0, 4) ?? years[0] ?? "2026",
+    ),
+    [only, restrict] = useState(scope),
+    [index, go] = useState(initialIndex),
     [unit, by] = useState("VinaKIN"),
     [q, search] = useState(""),
     [pick, open] = useState<{ c: Cycle; r: Result }>(),
     [day, schedule] = useState(0),
     [email, to] = useState("baocao@example.test");
   const list = all
-    .filter((c) => c.month.startsWith(year))
+    .filter((c) => c.month.startsWith(year) && (!only || only === c.id))
     .sort((a, b) => a.month.localeCompare(b.month))
     .map((c) => ({
       c,
@@ -46,7 +58,7 @@ export function Reports({ ctx }: { ctx: Desk }) {
     ["Kỳ", "Trạng thái", "Thực lĩnh", "Phiếu", "Đã xác nhận"],
     ["Nhân viên", "Kỳ", "Công", "Lương", "Thuế", "Thực lĩnh"],
     ["Nhân viên", "Kỳ", "Trước ứng", "Đã trừ ứng", "Còn nhận"],
-    ["Kỳ", "Ngân sách cả bảng", "Chi phí lọc", "Còn lại", "Sử dụng"],
+    ["Kỳ", "Ngân sách", "Chi phí lọc", "Còn lại", "Sử dụng"],
   ][index];
   const lines = list
     .flatMap(({ c, rows }) =>
@@ -57,6 +69,7 @@ export function Reports({ ctx }: { ctx: Desk }) {
         const slips = c.slips.filter((s) =>
           rows.some((r) => r.employee.id === s.person),
         );
+        const plan = sameScopeBudget(c, unit, q);
         const data = [
           [emp, period, r.gross, r.deduct, r.input.advance, r.net],
           [period, String(rows.length), t.gross, t.tax, t.insurance, t.net],
@@ -80,11 +93,14 @@ export function Reports({ ctx }: { ctx: Desk }) {
           [emp, period, r.net + r.input.advance, r.input.advance, r.net],
           [
             period,
-            c.limit,
+            plan ??
+              (q.trim() || (unit !== "VinaKIN" && unit !== c.unit)
+                ? "Khác phạm vi"
+                : "Chưa cấu hình"),
             t.cost,
-            c.limit - t.cost,
-            c.limit
-              ? ((100 * t.cost) / c.limit).toFixed(b.settings.digits) + "%"
+            plan !== undefined ? plan - t.cost : "—",
+            plan !== undefined
+              ? ((100 * t.cost) / plan).toFixed(b.settings.digits) + "%"
               : "—",
           ],
         ][index];
@@ -117,11 +133,32 @@ export function Reports({ ctx }: { ctx: Desk }) {
           <select
             aria-label="Năm"
             value={year}
-            onChange={(e) => set(e.target.value)}
+            onChange={(e) => {
+              set(e.target.value);
+              restrict("");
+              detail("");
+            }}
           >
             {years.map((y) => (
               <option key={y}>{y}</option>
             ))}
+          </select>
+          <select
+            aria-label="Kỳ báo cáo"
+            value={only}
+            onChange={(e) => {
+              restrict(e.target.value);
+              detail("");
+            }}
+          >
+            <option value="">Mọi kỳ đã khóa</option>
+            {all
+              .filter((c) => c.month.startsWith(year))
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} · Kỳ {c.seq}
+                </option>
+              ))}
           </select>
           <select
             aria-label="Đơn vị"
@@ -181,7 +218,20 @@ export function Reports({ ctx }: { ctx: Desk }) {
           Chỉ kỳ đã khóa và được chọn báo cáo. Kỳ điều chỉnh thay kỳ gốc. Tạm
           ứng lấy theo khoản đã trừ trong kỳ.
         </p>
-        <h3>Chi phí công ty · {money(sum.cost)} đ</h3>
+        {index === 7 &&
+          (q.trim() ||
+            list.some(({ c }) => unit !== "VinaKIN" && unit !== c.unit)) && (
+            <p role="status">
+              Không so chi phí đã lọc với ngân sách khác phạm vi. Bỏ lọc nhân
+              viên và chọn toàn bộ đơn vị để đối chiếu.
+            </p>
+          )}
+        <h3>
+          Chi phí công ty ·{" "}
+          {sum.cost === 0 && !list.length
+            ? "Chưa có dữ liệu"
+            : money(sum.cost) + " đ"}
+        </h3>
         {list.map(({ c, rows }) => (
           <div className="rk-bar" key={c.id}>
             <span>{formatMonth(c.month)}</span>

@@ -26,6 +26,7 @@ import {
   operations,
 } from "./model";
 import { formatMonth, dateVN, calculationCurrent } from "./book";
+import { late, vnDay } from "../logic/overview";
 import { Ask, Create, Release, InputForm, Form } from "./Forms";
 import { Compare } from "./Compare";
 import { SlipView } from "./Slips";
@@ -34,6 +35,8 @@ import { download } from "../../teamspace/Forms";
 
 type Props = {
   ctx: Desk;
+  startMetric?: number;
+  initialPeriod?: string;
   selected: string;
   select: (id: string) => void;
   switchRole?: (r: Role) => void;
@@ -100,14 +103,26 @@ export function Period(props: Props) {
         />
       )}
       {c ? (
-        <Board {...props} key={c.id} c={c} />
+        <Board
+          {...props}
+          key={c.id + ":" + props.startMetric}
+          startMetric={props.initialPeriod === c.id ? props.startMetric : 0}
+          c={c}
+        />
       ) : (
         <p>Chưa có kỳ. Kế toán có thể tạo kỳ hoặc khôi phục trong Nhật ký.</p>
       )}
     </>
   );
 }
-function Board({ ctx, c, switchRole, approve, select }: Props & { c: Cycle }) {
+function Board({
+  ctx,
+  c,
+  switchRole,
+  approve,
+  select,
+  startMetric,
+}: Props & { c: Cycle }) {
   const { role, book: b, send } = ctx,
     hr = role === "hr",
     finance = role === "finance",
@@ -122,7 +137,7 @@ function Board({ ctx, c, switchRole, approve, select }: Props & { c: Cycle }) {
     [line, edit] = useState<Input>(),
     [q, search] = useState(""),
     [unit, filter] = useState(""),
-    [metric, focus] = useState(0),
+    [metric, focus] = useState(startMetric ?? 0),
     [show, reveal] = useState(true),
     [page, go] = useState(0),
     [sort, order] = useState(0),
@@ -152,6 +167,7 @@ function Board({ ctx, c, switchRole, approve, select }: Props & { c: Cycle }) {
   const slip = c.slips.find((s) => s.person === person);
   const data = active === "Dữ liệu đầu vào",
     isSlip = active === "Phiếu lương";
+  const today = vnDay(new Date());
   const list = c.staff
     .filter((e, i) => {
       const x = c.inputs[i],
@@ -161,19 +177,23 @@ function Board({ ctx, c, switchRole, approve, select }: Props & { c: Cycle }) {
         (!unit || e.unit === unit) &&
         fold(e.name + " " + e.id + " " + e.job).includes(fold(q)) &&
         (metric === 0 ||
-          (metric === 1
-            ? x.days < standard
-            : metric === 2
-              ? hr
-                ? x.days === standard
-                : stage < 2
-                  ? x.advance > 0
-                  : !!r?.issue
-              : hr
-                ? x.days === 0
-                : stage === 5
-                  ? s?.state !== "Đã xác nhận"
-                  : stage >= 2 || x.days > 0))
+          (metric === 4 || metric === 5
+            ? !!s &&
+              (late(s, today) ||
+                (metric === 5 && !s.obsolete && s.state === "Khiếu nại"))
+            : metric === 1
+              ? x.days < standard
+              : metric === 2
+                ? hr
+                  ? x.days === standard
+                  : stage < 2
+                    ? x.advance > 0
+                    : !!r?.issue
+                : hr
+                  ? x.days === 0
+                  : stage === 5
+                    ? s?.state !== "Đã xác nhận"
+                    : stage >= 2 || x.days > 0))
       );
     })
     .sort((a, b) => (sort ? sort * a.name.localeCompare(b.name, "vi") : 0));
@@ -226,7 +246,7 @@ function Board({ ctx, c, switchRole, approve, select }: Props & { c: Cycle }) {
     {
       name: hr ? "Đủ công" : stage < 2 ? "Có tạm ứng" : "Dòng cần sửa",
       value: hr
-        ? c.staff.length - count
+        ? c.inputs.filter((x) => x.days === standard).length
         : stage < 2
           ? c.inputs.filter((x) => x.advance).length
           : issues.length,
@@ -441,6 +461,13 @@ function Board({ ctx, c, switchRole, approve, select }: Props & { c: Cycle }) {
           )}
         </div>
         <div className="rk-tools px-filters">
+          {metric >= 4 && (
+            <strong>
+              {metric === 4
+                ? "Phiếu quá hạn xác nhận"
+                : "Phiếu quá hạn hoặc có khiếu nại"}
+            </strong>
+          )}
           <input
             aria-label="Tìm nhân viên"
             value={q}

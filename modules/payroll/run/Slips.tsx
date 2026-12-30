@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from "react";
-import { fold } from "../logic/catalog";
+import { figures, late, vnDay } from "../logic/overview";
+import { slipRows } from "./slipRows";
 import { Printer, Eye, EyeOff, Ellipsis } from "lucide-react";
-import { type Cycle, type Result, type Slip } from "./model";
+import { type Cycle, type Result } from "./model";
 import { type Desk, money } from "./ledger";
 import { Panel } from "../Panels";
 import { formatMonth } from "./book";
-import { Ask } from "./Forms";
+import { Ask, Form } from "./Forms";
 import { SlipIdentity, SlipTable } from "./SlipTable";
 
 export function SlipView({
@@ -25,6 +26,7 @@ export function SlipView({
     own = ctx.role === "employee",
     settings = { ...ctx.book.settings, ...s?.presentation };
   const [ask, set] = useState(false),
+    [confirm, approve] = useState(false),
     [formulas, showFormulas] = useState(false),
     [masked, mask] = useState(!visible),
     [info, showInfo] = useState(false),
@@ -138,7 +140,9 @@ export function SlipView({
             {s
               ? s.obsolete
                 ? "Đã điều chỉnh · Chỉ tra cứu"
-                : s.state + " · Hạn " + s.due.split("-").reverse().join("/")
+                : s.state +
+                  (late(s, vnDay(new Date())) ? " · Quá hạn " : " · Hạn ") +
+                  s.due.split("-").reverse().join("/")
               : "Thông tin phiếu"}
             {s?.thread?.length || s?.answer || s?.question
               ? " · Xem trao đổi"
@@ -178,16 +182,7 @@ export function SlipView({
                         ? "Hiện số tiền để kiểm tra trước khi xác nhận"
                         : undefined
                     }
-                    onClick={async () => {
-                      if (
-                        await ctx.send({
-                          op: "accept",
-                          period: c.id,
-                          slip: s.id,
-                        })
-                      )
-                        close();
-                    }}
+                    onClick={() => approve(true)}
                   >
                     Xác nhận phiếu
                   </button>
@@ -205,6 +200,25 @@ export function SlipView({
           <h2>{settings.title}</h2>
           <SlipIdentity c={c} r={r} />
         </div>
+        {own && !r.issue && (
+          <div className="vpay-sliptop">
+            <span>
+              Thực nhận <b>{masked ? "••••••" : money(r.net) + " đ"}</b>
+            </span>
+            <span>
+              Sau thuế và BH{" "}
+              <b>{masked ? "••••••" : money(figures(r).post) + " đ"}</b>
+            </span>
+            <span>
+              Ứng và trừ khác{" "}
+              <b>
+                {masked
+                  ? "••••••"
+                  : money(figures(r).extra + r.input.advance) + " đ"}
+              </b>
+            </span>
+          </div>
+        )}
         <SlipTable r={r} masked={masked} formulas={formulas && canExplain} />
         <div className="rk-slip-paper">
           <p>{s?.note ?? settings.personalNote}</p>
@@ -255,9 +269,37 @@ export function SlipView({
           <small>Dữ liệu giả định · Không dùng để chi trả</small>
         </Panel>
       )}
+      {confirm && s && own && respond && !masked && (
+        <Form
+          title="Xác nhận nội dung phiếu"
+          close={() => approve(false)}
+          label="Đồng ý xác nhận"
+          disabled={ctx.busy}
+          save={async () => {
+            const result = await ctx.send({
+              op: "accept",
+              period: c.id,
+              slip: s.id,
+            });
+            if (result) close();
+            return result;
+          }}
+        >
+          <p>
+            {r.employee.name} · {c.name} · Thực nhận {money(r.net)} đ
+          </p>
+          <p>
+            Bạn xác nhận đã kiểm tra nội dung phiếu. Trạng thái chi tiền được
+            theo dõi riêng.
+          </p>
+        </Form>
+      )}
       {ask && s && (
         <Ask
           title="Gửi khiếu nại"
+          topics={slipRows(r, false)
+            .slice(3)
+            .map((v) => v.label)}
           close={() => set(false)}
           save={(reason) =>
             ctx.send({ op: "dispute", period: c.id, slip: s.id, reason })
@@ -265,179 +307,5 @@ export function SlipView({
         />
       )}
     </Panel>
-  );
-}
-export function Mine({
-  ctx,
-  unlock,
-  locked,
-}: {
-  ctx: Desk;
-  unlock: () => void;
-  locked: boolean;
-}) {
-  const periods = ctx.book.periods;
-  const years = [...new Set(periods.map((c) => c.month.slice(0, 4)))]
-    .sort()
-    .reverse();
-  const linked = new URLSearchParams(location.search).get("slip");
-  const linkedPeriod = periods.find((c) => c.slips[0]?.id === linked);
-  const wanted = new URLSearchParams(location.search).get("year") ?? "";
-  const [query, search] = useState(""),
-    [status, filter] = useState(""),
-    [profile, details] = useState(false);
-  const [year, select] = useState(
-      linkedPeriod?.month.slice(0, 4) ??
-        (years.includes(wanted) ? wanted : years[0]),
-    ),
-    [id, view] = useState(""),
-    [visible, show] = useState(false);
-  useEffect(() => {
-    function hide() {
-      if (document.hidden) {
-        show(false);
-        view("");
-      }
-    }
-    document.addEventListener("visibilitychange", hide);
-    return () => document.removeEventListener("visibilitychange", hide);
-  }, []);
-  const me = ctx.book.people[0];
-  const list = periods
-    .filter(
-      (c) =>
-        c.month.startsWith(year) &&
-        (!linked || c === linkedPeriod) &&
-        (!status || status === c.slips[0].state) &&
-        fold(c.name + " " + c.month).includes(fold(query)),
-    )
-    .sort((a, b) => b.month.localeCompare(a.month));
-  const current = list.find((c) => c.id === id),
-    max = Math.max(1, ...list.map((c) => c.rows[0]?.net ?? 0));
-  async function open(c: Cycle, s: Slip) {
-    if (locked) {
-      unlock();
-      return;
-    }
-    if (await ctx.send({ op: "open", period: c.id, slip: s.id })) view(c.id);
-  }
-  return (
-    <>
-      <div className="rk-tools">
-        {me && (
-          <button aria-pressed={profile} onClick={() => details(!profile)}>
-            Thông tin nhân sự
-          </button>
-        )}
-        <input
-          type="search"
-          placeholder="Lọc nhanh theo kỳ…"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
-        <select
-          aria-label="Trạng thái phiếu"
-          value={status}
-          onChange={(e) => filter(e.target.value)}
-        >
-          <option value="">Mọi trạng thái</option>
-          {Array.from(new Set(periods.map((c) => c.slips[0].state))).map(
-            (v) => (
-              <option key={v}>{v}</option>
-            ),
-          )}
-        </select>
-        {linked && <a href={ctx.home + "?tab=run&as=employee"}>Tất cả phiếu</a>}
-        {!linked && (
-          <label>
-            Năm{" "}
-            <select value={year} onChange={(e) => select(e.target.value)}>
-              {years.map((y) => (
-                <option key={y}>{y}</option>
-              ))}
-            </select>
-          </label>
-        )}
-        <button onClick={() => (locked ? unlock() : show(!visible))}>
-          {visible && !locked ? <EyeOff /> : <Eye />}
-          {locked ? "Mở khóa" : visible ? "Ẩn số tiền" : "Hiện số tiền"}
-        </button>
-        <span>
-          {list.length} phiếu · Chỉ tài khoản {ctx.book.people[0]?.id}
-        </span>
-      </div>
-      {profile && me && (
-        <div className="rk-card">
-          <h2>
-            {me.name} · {me.id}
-          </h2>
-          <p>
-            {me.job} · {me.unit} · {me.contract}
-          </p>
-          <p>{me.insured ? "Tham gia bảo hiểm" : "Chưa tham gia bảo hiểm"}</p>
-        </div>
-      )}
-      {list[0] && (
-        <div className="rk-card">
-          <small>PHIẾU GẦN NHẤT TRONG BỘ LỌC</small>
-          <h3>{list[0].name}</h3>
-          <div className="rk-tools">
-            {[
-              ["Thực lĩnh", list[0].rows[0]?.net],
-              ["Bảo hiểm", list[0].rows[0]?.insurance],
-              ["Thuế TNCN", list[0].rows[0]?.tax],
-            ].map(([label, n]) => (
-              <span key={label}>
-                {label} ·{" "}
-                <b>
-                  {visible && !locked && typeof n === "number"
-                    ? money(n) + " đ"
-                    : "••••"}
-                </b>
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className="rk-cards">
-        {list.map((c) => {
-          const s = c.slips[0],
-            r = c.rows[0];
-          return (
-            <article key={c.id}>
-              <small>
-                {s.obsolete ? "Đã điều chỉnh" : s.state}
-                {s.reminders ? " · Đã nhắc " + s.reminders + " lần" : ""}
-              </small>
-              <h2>{c.name}</h2>
-              <strong>
-                {r && visible ? money(r.net) + " đ" : "••• ••• đ"}
-              </strong>
-              {r && visible && <progress value={r.net} max={max} />}
-              <p>Hạn xác nhận · {s.due.split("-").reverse().join("/")}</p>
-              <button className="p-primary" onClick={() => open(c, s)}>
-                {locked ? "Mở khóa phiếu" : "Xem phiếu"}
-              </button>
-            </article>
-          );
-        })}
-      </div>
-      {!list.length && (
-        <p>
-          {linked
-            ? "Không tìm thấy phiếu của bạn."
-            : "Chưa có phiếu được phát hành trong năm."}
-        </p>
-      )}
-      {current?.rows[0] && !locked && (
-        <SlipView
-          ctx={ctx}
-          c={current}
-          r={current.rows[0]}
-          visible={visible}
-          close={() => view("")}
-        />
-      )}
-    </>
   );
 }

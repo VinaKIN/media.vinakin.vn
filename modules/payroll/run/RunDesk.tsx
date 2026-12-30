@@ -15,7 +15,7 @@ import {
   BookOpen,
   ArrowUpRight,
   ShieldCheck,
-  RefreshCw,
+  LayoutDashboard,
 } from "lucide-react";
 import { useTheme } from "../../../components/crm/Appearance";
 import { LauncherMenu } from "../../../components/crm/Launcher";
@@ -30,7 +30,9 @@ import { Period } from "./Period";
 import { Directory, Setup, Templates } from "./Setup";
 import { Reports, History } from "./Reports";
 import { Connections } from "./Connections";
-import { Mine } from "./Slips";
+import { Mine } from "./Income";
+import { Overview } from "./Overview";
+import { matchPeriod } from "../logic/overview";
 import { Form, Field } from "./Forms";
 import { Panel } from "../Panels";
 
@@ -169,9 +171,14 @@ function Workspace({
   closeSearch: () => void;
 }) {
   const api = useMemo(() => session(role, server), [role, server]);
-  const [page, go] = useState(() =>
-      panelIndex(new URLSearchParams(location.search).get("panel"), role),
+  const [page, changePage] = useState(() =>
+      role !== "employee" &&
+      new URLSearchParams(location.search).get("panel") === "overview"
+        ? 8
+        : panelIndex(new URLSearchParams(location.search).get("panel"), role),
     ),
+    [startMetric, setMetric] = useState(0),
+    [report, setReport] = useState({ index: 0, id: "" }),
     [state, update] = useState<{
       book: Book;
       catalog?: Catalog;
@@ -182,6 +189,17 @@ function Workspace({
     [message, tell] = useState(""),
     [otp, prompt] = useState<{ period: string; code: string }>(),
     [value, type] = useState("");
+  function go(page: number, metric = 0, index = 0, id = "") {
+    setMetric(metric);
+    setReport({ index, id });
+    changePage(page);
+    const url = new URL(location.href);
+    if (page)
+      url.searchParams.set("panel", page === 8 ? "overview" : String(page));
+    else url.searchParams.delete("panel");
+    history.replaceState(null, "", url);
+    document.querySelector(".rk-main")?.scrollTo(0, 0);
+  }
   const active = useRef(false),
     timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const notice = useCallback((s: string) => {
@@ -232,7 +250,16 @@ function Workspace({
     : role === "hr"
       ? "Kiểm tra công"
       : menus[0][0];
-  const title = page === 0 ? firstLabel : menus[page][0];
+  const title =
+    page === 8
+      ? role === "hr"
+        ? "Tổng quan ngày công"
+        : finance
+          ? "Điều hành kỳ lương"
+          : "Tổng quan phê duyệt"
+      : page === 0
+        ? firstLabel
+        : menus[page][0];
   useEffect(() => {
     if (!state || !finance) return;
     const book = state.book;
@@ -356,6 +383,12 @@ function Workspace({
           )}
         </div>
         <SectionNav label="Tiền lương">
+          {!own && (
+            <button aria-pressed={page === 8} onClick={() => go(8)}>
+              <LayoutDashboard />
+              Tổng quan
+            </button>
+          )}
           {menus.map(([label, Icon], i) =>
             i === 0 ||
             finance ||
@@ -418,16 +451,32 @@ function Workspace({
           </button>
         </div>
         {own ? (
-          <>
-            <button disabled={busy} onClick={refresh}>
-              <RefreshCw />
-              Tải lại
-            </button>
-            <Mine ctx={ctx} locked={locked} unlock={() => challenge()} />
-          </>
+          <Mine
+            ctx={ctx}
+            locked={locked}
+            unlock={() => challenge()}
+            refresh={refresh}
+          />
+        ) : page === 8 ? (
+          <Overview
+            ctx={ctx}
+            selected={selected}
+            select={select}
+            refresh={refresh}
+            period={(id, n) => {
+              select(id);
+              go(0, n);
+            }}
+            report={(id, index) => {
+              select(id);
+              go(3, 0, index, id);
+            }}
+          />
         ) : page === 0 ? (
           <Period
             ctx={ctx}
+            startMetric={startMetric}
+            initialPeriod={selected}
             selected={selected}
             select={select}
             refresh={refresh}
@@ -439,7 +488,12 @@ function Workspace({
         ) : page === 2 ? (
           <Templates ctx={ctx} />
         ) : page === 3 ? (
-          <Reports ctx={ctx} />
+          <Reports
+            key={report.id + ":" + report.index}
+            ctx={ctx}
+            initialIndex={report.index}
+            scope={report.id}
+          />
         ) : page === 4 ? (
           <Setup ctx={ctx} />
         ) : page === 7 ? (
@@ -521,7 +575,7 @@ function QuickFind({
   const matches = (text: string) => fold(text).includes(fold(q));
   const items: { name: string; run: () => void }[] = [];
   for (const c of ctx.book.periods.filter(
-    (c) => !c.deleted && matches(c.name + " " + c.month + " " + c.unit),
+    (c) => !c.deleted && (matchPeriod(c, q) || matches(c.unit)),
   )) {
     items.push({
       name: c.name + " · " + c.unit,
@@ -537,6 +591,8 @@ function QuickFind({
       },
     });
   }
+  if (!own && matches("Tổng quan"))
+    items.push({ name: "Tổng quan", run: () => go(8) });
   if (manager) {
     menus.forEach(([name], i) => {
       if (matches(name) && (finance || [0, 3, 5, 7].includes(i)))

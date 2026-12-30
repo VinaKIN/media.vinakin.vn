@@ -170,27 +170,44 @@ export function Ask({
   title,
   close,
   save,
+  topics,
 }: {
+  topics?: string[];
   title: string;
   close: () => void;
   save: (reason: string) => Promise<unknown>;
 }) {
-  const [s, set] = useState("");
+  const [s, set] = useState(""),
+    [topic, pickTopic] = useState("");
+  const prefix = topic ? "[" + topic + "] " : "",
+    max = 500 - prefix.length;
   return (
     <Form
       title={title}
       close={close}
       label={title}
-      save={() => save(s)}
-      disabled={s.trim().length < 4}
+      save={() => save(prefix + s.trim())}
+      disabled={s.trim().length < 4 || s.length > max}
     >
+      {topics && (
+        <label className="rk-field">
+          Khoản cần kiểm tra
+          <select value={topic} onChange={(e) => pickTopic(e.target.value)}>
+            <option value="">Toàn bộ phiếu</option>
+            {topics.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="rk-field">
-        Nội dung · 4–500 ký tự
+        Nội dung · 4–{max} ký tự{" "}
+        {s.length > max ? "· Cần rút gọn nội dung" : ""}
         <textarea
           data-first
           rows={4}
           value={s}
-          maxLength={500}
+          maxLength={max}
           onChange={(e) => set(e.target.value)}
         />
       </label>
@@ -522,6 +539,39 @@ export function InputForm({
                     đ
                   </b>
                 )}
+              </div>
+              <div className="vpay-import">
+                <strong>
+                  {lines.length - changed.length} dòng không đổi ·{" "}
+                  {c.staff.length - lines.length} người ngoài lô nhập
+                </strong>
+                {keys.map((k) => {
+                  const delta = changed.reduce(
+                    (sum, r) =>
+                      sum +
+                      (k === "days" ? Math.round(r[k] * 100) : r[k]) -
+                      (k === "days"
+                        ? Math.round(
+                            (c.inputs.find((i) => i.id === r.id)?.[k] ?? 0) *
+                              100,
+                          )
+                        : (c.inputs.find((i) => i.id === r.id)?.[k] ?? 0)),
+                    0,
+                  );
+                  return delta !== 0 ? (
+                    <span key={k}>
+                      {sources[k]} {delta > 0 ? "+" : ""}
+                      {money(k === "days" ? delta / 100 : delta)}{" "}
+                      {k === "days" ? "công" : "đ"}
+                    </span>
+                  ) : null;
+                })}
+                <small>
+                  {!changed.length ? "Không có dữ liệu mới. " : ""}
+                  {hr
+                    ? "Đối chiếu thay đổi ngày công trước khi lưu."
+                    : "Từng cột thể hiện chênh lệch đầu vào, không cộng thành thực nhận."}
+                </small>
               </div>
               <div className="rk-table px-review">
                 <table>
