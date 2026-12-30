@@ -11,10 +11,20 @@ const opTeams=()=>[...new Set(Object.values(acPeople).filter(p=>!isTechnical(p))
 const opTeamLabel=t=>({B1:'Kinh doanh Bắc · B1',T1:'Kinh doanh Trung · T1'})[t]||t;
 const opTeamPeople=t=>Object.values(acPeople).filter(p=>!isTechnical(p)&&p.team===t);
 const opTeamCap=(p,i)=>operations.limits[p.team]?.rows?.[i];
-export function opAccess(p,i,row){
+const opRoleTier=r=>policy.roleTier(r.base,r.tier);
+const opTierOf=p=>isOwner(p)?'operator':opRoleTier(acRoles[p.role]);
+const opTierName=r=>policy.levels[opRoleTier(r)]||'Quản trị kỹ thuật';
+const opTierMembers=t=>Object.values(acPeople).filter(p=>opTierOf(p)===t);
+const opTierLimit=(p,i)=>operations.tiers?.[opTierOf(p)]?.rows?.[i];
+const opTierRev=t=>JSON.stringify([operations.tiers?.[t]?.rev||0,acRows.length,
+ opTierMembers(t).map(p=>[p.id,p.rev,p.role,acRoles[p.role].rev])]);
+export function opAccess(p,i,row,preview){
  if(!acAlive(p)||!dEnabled(i))return dEmpty();
  if(isTechnical(p))return policy.privilegedRow(i,isOwner(p),acRows[i].slice(2));
- return policy.restrictRow(row,opTeamCap(p,i));
+ const base=policy.restrictRow(row,opTeamCap(p,i));
+ const next=policy.tierView(base,opTierOf(p),preview?preview[i]:opTierLimit(p,i));
+ if(next.ops!==base.ops||next.metrics.length!==base.metrics.length||next.scope<base.scope&&base.ops)next.viewLimited=true;
+ return next;
 }
 function opOrder(kind,list){
  const order=operations.order[kind]||[];
@@ -22,9 +32,10 @@ function opOrder(kind,list){
  return list.slice().sort((a,b)=>rank(a)-rank(b));
 }
 const opDepartmentVersion=t=>JSON.stringify([operations.limits[t]?.rev||0,opTeamPeople(t).map(p=>[p.id,p.role,p.rev,acRoles[p.role].rev]),acRows.length]);
-const opTypes=['person','role','binding','group','member','department','delegate','root','zone','mandate','owner'];
+const opTypes=['person','role','binding','group','member','department','tier','delegate','root','zone','mandate','owner'];
 function opTargets(req){
  const p=acPeople[req.id],d=req.payload;
+ if(req.type==='tier')return opTierMembers(d.tier);
  if(req.type==='department')return opTeamPeople(d.team);
  if(req.type==='member')return d.rows.map(x=>acPeople[x.id]).filter(Boolean);
  if(req.type==='group')return Object.values(acPeople).filter(x=>Object.values(vBind[x.id]||{}).some(b=>vChain(b.group).some(g=>g.id===req.id)));
@@ -32,11 +43,23 @@ function opTargets(req){
  return p?[p]:[];
 }
 function opHigh(r){
+ if(r.type==='tier')return true;
  const bases=opTargets(r).map(acBase);
  if(r.payload.base)bases.push(r.payload.base);
  return r.high||policy.sensitive(r.type,bases);
 }
 function opCanPropose(r,p){
+ if(r.type==='tier'){
+  const {tier,rows}=r.payload;
+  return isOwner(p)&&Object.hasOwn(policy.maxViewScope,tier)&&r.id==='tier-'+tier&&
+   r.version===opTierRev(tier)&&Object.entries(rows).every(([i,x])=>acRows[i]&&
+    policy.validView(x,tier,acRows[i].slice(2)));
+ }
+ if(r.type==='role'){
+  const next=opRoleTier(r.payload);
+  if(!next||acRoles[r.id]&&opRoleTier(acRoles[r.id])!==next)return false;
+  if(!isOwner(p)&&r.source&&opRoleTier(acRoles[r.source])!==next)return false;
+ }
  if(!acAlive(p))return false;
  if(r.type==='owner')return (isOwner(p)||isBackup(p)&&p.id===r.id)&&r.payload.rev===operations.rev&&
   r.id!==operations.owner&&isTechnical(acPeople[r.id])&&acAlive(acPeople[r.id]);
@@ -71,6 +94,7 @@ function opCanPropose(r,p){
 function opCanBind(actor,p,role,apps){
  const d=acAccess[actor.id],r=acRoles[role];
  if(!acAlive(p)||!r||r.base!==acBase(p)||!acActive(d)||!d.tasks.includes('binding')||acHigh.includes(r.base)||isTechnical(p)||r.team!==p.team)return false;
+ if(opRoleTier(r)!==opTierOf(p))return false;
  const mine=acEffective(actor);
  return apps.length>0&&apps.every(a=>policy.assignable(actor,p,d,a,vLimit(actor,a),vRowsOps(r,a),todayVN())&&
   vRows(a).every(i=>!r.items[i].ops||r.items[i].scope<=mine[i].scope&&vMask(r.items[i].ops,mine[i].ops)===r.items[i].ops&&r.items[i].metrics.every(m=>mine[i].metrics.includes(m))));
@@ -80,13 +104,17 @@ export function opReview(req){
  req.mandateRev=acMandate()?.rev;
  req.ownerRev=operations.rev;
  const targets=opTargets(req);
- const secure=opHigh(req),immediate=acAdmin()&&!secure&&opTypes.includes(req.type);
+ const viewOnly=req.type==='tier',secure=opHigh(req),immediate=acAdmin()&&(!secure||viewOnly)&&opTypes.includes(req.type);
  acCheck(opCanPropose(req,acMe()),'Chỉ trong phòng, ứng dụng, thời hạn và quyền được giao. Không tự cấp quyền.');
- if(targets.some(t=>acBase(t)==='director')&&opHigh(req))acCheck(Object.values(acPeople).some(u=>acAlive(u)&&acBase(u)==='director'&&!targets.includes(u)),'Cần một Giám đốc khác không bị ảnh hưởng để duyệt thay đổi này.');
- const people=targets.filter(acVisible).map(x=>x.name+' · '+x.id);
- const note=immediate?'Quyền thông thường có hiệu lực ngay khi xác nhận.':'Cần Giám đốc duyệt độc lập.'+(secure?' Xác thực hai bước trên dữ liệu mẫu.':'');
+ if(!viewOnly&&targets.some(t=>acBase(t)==='director')&&opHigh(req))acCheck(Object.values(acPeople).some(u=>acAlive(u)&&acBase(u)==='director'&&!targets.includes(u)),'Cần một Giám đốc khác không bị ảnh hưởng để duyệt thay đổi này.');
+ const people=targets.filter(acVisible).filter(p=>{
+  if(!viewOnly)return true;
+  const next=acEffective(p,req.payload.rows);
+  return acEffective(p).some((row,i)=>acExplain(row)!==acExplain(next[i]));
+ }).map(x=>x.name+' · '+x.id);
+ const note=viewOnly?'Vận hành xác nhận bằng mã mẫu. Chỉ thay đổi giới hạn xem của cấp này.':immediate?'Quyền thông thường có hiệu lực ngay khi xác nhận.':'Cần Giám đốc duyệt độc lập.'+(secure?' Xác thực hai bước trên dữ liệu mẫu.':'');
  const form=acForm('Xác nhận thay đổi','<h3>'+esc(req.label)+'</h3><p class="note">'+note+'</p>'+
-  (people.length?'<p><b>Ảnh hưởng '+people.length+' tài khoản</b> · '+esc(people.join(', '))+'</p>':'')+
+  (people.length?'<p><b>Ảnh hưởng '+people.length+' tài khoản</b> · '+esc(people.join(', '))+'</p>':viewOnly?'<p>Chưa làm đổi quyền thực tế của tài khoản hiện tại. Giới hạn này cũng áp dụng cho người được gán sau.</p>':'')+
   req.diff.map(([n,b,a])=>'<div class="to"><strong>'+esc(n)+'</strong><span>Trước · '+esc(b||'Chưa có')+'</span><b>Sau · '+esc(a||'Không cấp')+'</b></div>').join('')+
   (secure?vChallenge():''),v=>{
     acCheck(req.author===acWho&&req.ownerRev===operations.rev&&opCanPropose(req,acMe()));
@@ -103,6 +131,13 @@ export function opReview(req){
  form.elements.note.value=req.note;
 }
 function opApplySpecial(r){
+ if(r.type==='tier'){
+  const {tier,rows}=r.payload;
+  const prev=(operations.tiers??={})[tier];
+  (operations.tierHistory??=[]).unshift({ref:r.ref,tier,actor:r.author,rows:structuredClone(prev?.rows||{})});
+  operations.tiers[tier]={rows:structuredClone(rows),rev:(prev?.rev||0)+1};
+  opTierMembers(tier).forEach(p=>p.rev++);
+ }
  if(r.type==='owner'){
   const old=operations.owner;
   Object.assign(operations,policy.handover(operations,r.author,r.id,acWho,r.payload.rev));
@@ -157,12 +192,13 @@ export function opMigrate(){
 export function opEditBound(row,i,p){
  const caps=[p?opTeamCap(p,i):undefined];
  if(!acAdmin()&&acMandate())caps.push(acEffective(acMe())[i]);
- return policy.restrictRow(row,...caps);
+ const bound=policy.restrictRow(row,...caps);
+ return p&&!isTechnical(p)?policy.tierView(bound,opTierOf(p),opTierLimit(p,i)):bound;
 }
 export function opTeamHint(p){
  if(isTechnical(p))return '<p class="note">'+esc(opTitle(p))+(isOwner(p)?' · Xem và xuất toàn công ty. Dùng tài khoản nghiệp vụ để lập và duyệt chứng từ.':' · Không có quyền xem số liệu nghiệp vụ.')+'</p>';
  const rows=operations.limits[p.team]?.rows||{};
- return '<div class="op-inline"><span>'+esc(opTeamLabel(p.team))+' · '+Object.keys(rows).length+' giới hạn phòng</span>'+
+ return '<div class="op-inline"><span>'+esc(opTierName(acRoles[p.role]))+' · '+esc(opTeamLabel(p.team))+' · '+Object.keys(rows).length+' giới hạn phòng</span>'+
  (acAdmin()?acTool('Quyền phòng ban','opTeam:'+opTeams().indexOf(p.team)):'')+'</div>';
 }
 export function opCenter(){
@@ -172,13 +208,100 @@ export function opCenter(){
  isBackup(acMe())?acTool('Đề nghị tiếp quản','opBackup',true):'';
  const summary='<section class="op-center"><div><div class="op-kicker">Quản trị vận hành</div><h2>'+esc(owner.name)+' · '+esc(owner.id)+'</h2><p>Toàn công ty · Dự phòng '+esc(operations.backup||'chưa chỉ định')+'</p></div><div class="op-row">'+actions+'</div></section>';
  if(!home)return summary;
- return summary+'<div class="op-row op-short">'+
+ return summary+opTierPanel()+'<div class="op-row op-short">'+
  acTool('Nhân viên','go:3:9')+acTool('Vai trò và cấp bậc','go:3:0')+acTool('Nhóm quyền','go:3:7')+
  acTool('Báo cáo toàn công ty','opReport')+acTool('Lịch sử phòng ban','opHistory')+'</div>'+
  acCard('Phân quyền phòng ban','Giới hạn được áp dụng cho cả nhân viên mới. Quyền cá nhân vẫn theo vai trò và nhóm.','',
  acTable(['Phòng ban / đội','Nhân viên','Giới hạn',''],opTeams().map((team,i)=>[
  btn(esc(opTeamLabel(team)),'opTeam:'+i,'name'),opTeamPeople(team).length,
  Object.keys(operations.limits[team]?.rows||{}).length+' chức năng',acTool('Thiết lập','opTeam:'+i)])));
+}
+function opTierPanel(){
+ const actions=acTool('Lịch sử cấp','opTierHistory')+acTool('+ Tạo vai trò','acNewRole',true);
+ const cards=Object.entries(policy.levels).map(([tier,name],j)=>{
+  const owner=tier==='operator',count=opTierMembers(tier).filter(acAlive).length;
+  const limited=Object.keys(operations.tiers?.[tier]?.rows||{}).length;
+  const tag=owner?'Toàn công ty':limited?limited+' giới hạn':acScopes[policy.maxViewScope[tier]];
+  return '<button type="button" class="op-tier" data-act="opTier:'+tier+'"><span class="op-num">0'+(j+1)+'</span>'+
+   '<span class="op-legend"><b>'+esc(name)+'</b><small>'+count+' tài khoản · '+esc(tag)+'</small></span><span aria-hidden="true">›</span></button>';
+ });
+ return acCard('Quyền xem theo cấp','Chọn cấp để đặt giới hạn. Phòng, vai trò và từng người có thể được xem ít hơn.',actions,
+  '<div class="op-tiers">'+cards.join('')+'</div>');
+}
+function opTierIndexes(tier){
+ const profiles=Object.values(acCeiling).filter(r=>policy.tierOptions(r.base).includes(tier));
+ return acRows.flatMap((_,i)=>dEnabled(i)&&profiles.some(r=>/[01]/.test(r.items[i]?.ops||''))?[i]:[]);
+}
+function opTierEditor(tier){
+ acCheck(acAdmin()&&Object.hasOwn(policy.levels,tier));
+ if(tier==='operator'){
+  const p=acMe();
+  return modal('Vận hành · '+esc(p.name),'<div class="access"><p class="note">Một chủ vận hành xem và xuất số liệu toàn công ty. Tài khoản dự phòng chưa được xem. Chuyển quyền chủ cần duyệt độc lập.</p>'+
+   '<p>Tạo vai trò cho ba cấp còn lại, đặt phạm vi và chọn chỉ số. Mở từng mốc chấm công cần lý do. Tin nhắn riêng và hộp thư cá nhân được giữ riêng.</p></div>',
+   acTool('Báo cáo toàn công ty','opReport')+acTool('+ Tạo vai trò','acNewRole',true));
+ }
+ const max=policy.maxViewScope[tier],people=opTierMembers(tier).filter(acAlive);
+ const prev=operations.tiers?.[tier]?.rows||{},indexes=opTierIndexes(tier);
+ const apps=[...new Set(indexes.map(i=>acRows[i][0]))];
+ const controls='<p class="note">'+people.length+' tài khoản đang hoạt động · Tối đa '+esc(acScopes[max])+
+  (tier==='department'?' · Quản lý kinh doanh chỉ xem đội mình.':'')+'</p>'+
+  '<div class="op-row op-summary">'+people.map(p=>acSmall(p.name,p.id)).join('')+'</div>'+
+  '<p class="sub">Bỏ Xem chi tiết để chỉ xem số tổng hợp. Bỏ cả hai để ẩn chức năng. Việc chọn lại chỉ khôi phục quyền đã được cấp.</p>'+
+  acField('Ứng dụng','application',[['all','Tất cả ứng dụng'],...apps.map(a=>[a,acApps[a]])],'all')+
+  '<div id="opViews">'+indexes.map(i=>{
+    const [a,title,...metrics]=acRows[i],x=prev[i]||{ops:'01',scope:max,metrics};
+    return '<section class="perm-field op-cap" data-idx="'+i+'" data-app="'+a+'"><div class="one"><h3>'+esc(acApps[a])+' · '+esc(title)+'</h3>'+
+     '<select name="range'+i+'" aria-label="Phạm vi '+esc(title)+'">'+acOptions(acScopes.slice(0,max+1).map((s,j)=>[j,s]),x.scope)+'</select></div>'+
+     '<div class="checkline">'+acPick('summary'+i,0,'Xem tổng hợp',x.ops.includes('0'))+
+     acPick('detail'+i,1,'Xem chi tiết',x.ops.includes('1'))+'</div>'+
+     '<div class="checkline op-metrics">'+metrics.map(m=>acPick('metric'+i,m,m,x.metrics.includes(m))).join('')+'</div>'+
+     '<div class="op-row"><button type="button" data-limit="off">Ẩn chức năng</button><button type="button" data-limit="default">Theo vai trò</button></div></section>';
+  }).join('')+'</div>';
+ const form=acForm('Quyền xem · '+policy.levels[tier],controls,(v,fd)=>{
+  const rows=structuredClone(prev);
+  for(const i of indexes){
+   const ops=(fd.has('summary'+i)?'0':'')+(fd.has('detail'+i)?'1':'');
+   const metrics=ops.includes('0')?fd.getAll('metric'+i):[];
+   const scope=ops?Number(v['range'+i]):0;
+   acCheck(policy.validView({ops,scope,metrics},tier,acRows[i].slice(2)),'Kiểm tra phạm vi và chỉ số của '+acRows[i][1]+'.');
+   if(ops==='01'&&scope===max&&metrics.length===acRows[i].length-2)delete rows[i];
+   else rows[i]={ops,scope,metrics};
+  }
+  opSubmitTier(tier,rows,v.note);
+ });
+ const filter=form.elements.application;
+ const blocks=[...form.querySelectorAll('#opViews section')];
+ filter.onchange=()=>blocks.forEach(s=>s.hidden=filter.value!=='all'&&filter.value!==s.dataset.app);
+ for(const s of blocks){
+  const i=s.dataset.idx,summary=form.elements['summary'+i],detail=form.elements['detail'+i];
+  const fields=[...s.querySelectorAll('.op-metrics input')];
+  const scope=form.elements['range'+i];
+  const sync=()=>{scope.disabled=!summary.checked&&!detail.checked};
+  sync();
+  summary.onchange=()=>{fields.forEach(el=>el.checked=summary.checked);sync()};
+  detail.onchange=sync;
+  fields.forEach(x=>x.onchange=()=>{summary.checked=fields.some(el=>el.checked);sync()});
+  s.onclick=e=>{
+   const action=e.target.dataset.limit;if(!action)return;
+   s.querySelectorAll('input').forEach(el=>el.checked=action==='default');
+   scope.value=String(max);sync();
+  };
+ }
+}
+function opSubmitTier(tier,rows,note){
+ acCheck(acAdmin()&&Object.hasOwn(policy.maxViewScope,tier));
+ const prev=operations.tiers?.[tier]?.rows||{},diff=[];
+ const explain=x=>x?acExplain(x):'Theo vai trò · tối đa '+acScopes[policy.maxViewScope[tier]];
+ for(const [i,[a,title]] of acRows.entries()){
+  if(explain(prev[i])!==explain(rows[i]))diff.push([acApps[a]+' · '+title,explain(prev[i]),explain(rows[i])]);
+ }
+ acCheck(diff.length,'Chưa có thay đổi.');
+ acSubmit({type:'tier',id:'tier-'+tier,label:'Quyền xem · '+policy.levels[tier],version:opTierRev(tier),note,payload:{tier,rows},diff});
+}
+function opTierHistory(){
+ acCheck(acAdmin());
+ modal('Lịch sử quyền theo cấp','<div class="access">'+acTable(['Phiếu','Cấp','Người lập',''],(operations.tierHistory||[]).map(x=>[
+  '#'+x.ref,esc(policy.levels[x.tier]),esc(acName(x.actor)),acTool('Khôi phục bản trước','opRestoreTier:'+x.ref)]))+'</div>');
 }
 function opTransfer(backup){
  acCheck(backup?isBackup(acMe()):acAdmin());
@@ -314,6 +437,12 @@ document.addEventListener('click',event=>{
   if(action==='opBackup')return opTransfer(true);
   acCheck(acAdmin());
   if(action==='opTransfer')opTransfer(false);
+  if(action==='opTier')return opTierEditor(id);
+  if(action==='opTierHistory')return opTierHistory();
+  if(action==='opRestoreTier'){
+   const entry=operations.tierHistory?.find(h=>h.ref===+id);acCheck(entry);
+   return opSubmitTier(entry.tier,entry.rows,'Khôi phục giới hạn trước phiếu #'+entry.ref);
+  }
   if(action==='opTeam')opTeam(+id||0);
   if(action==='opSort')opSort(id);
   if(action==='opReport')opReport();

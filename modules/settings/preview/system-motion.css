@@ -853,6 +853,25 @@ body.sys-reduced :is(#main, #drawer, #vk-system) * {
 .op-cap{border:1px solid #899fbc55;border-radius:12px;padding:12px;margin:12px 0}
 .op-cap .op-row{margin:12px 0 0;font-size:13px}
 .op-cap[hidden]{display:none!important}
+.access .op-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,216px),1fr));gap:10px;padding:12px}
+.access button.op-tier{display:flex;gap:10px;align-items:center;justify-content:start;min-width:0;white-space:normal;height:auto;padding:14px 12px;border-radius:12px;text-align:left;border:1px solid var(--line);color:var(--ink);background:transparent}
+.access button.op-tier:is(:hover,:focus-visible){background:var(--hover);border-color:var(--blue)}
+.access .op-tier .op-num{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#174ea2;color:white;font-weight:700;flex:none}
+.access .op-tier:nth-child(2) .op-num{background:#6145af}
+.access .op-tier:nth-child(3) .op-num{background:#007565}
+.access .op-tier:nth-child(4) .op-num{background:#376684}
+.op-tier .op-legend{display:grid;gap:5px;flex:1;min-width:0}
+.op-tier .op-legend small,.op-summary small{font-size:12px;color:var(--sub);font-weight:400}
+.op-tier .op-legend b{font-size:15px}
+.op-tier>span:last-child{font-size:21px;color:var(--blue)}
+.op-summary{font-size:13px;max-height:94px;overflow:auto;margin:12px 0}
+.op-summary small{padding-right:8px;border-right:1px solid var(--line)}
+#opViews .op-metrics{margin-top:8px}
+#opViews .op-row button{font-size:12px;min-height:34px}
+#opViews .one{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#opViews .one h3{flex:1;min-width:140px;margin:0;overflow-wrap:anywhere}
+#opViews .one select{min-width:0;max-width:100%;width:auto}
+@media(max-width:560px){.access .op-tiers{gap:6px}.access button.op-tier{padding:9px}#opViews .one select{width:100%}}
 #opCaps .op-row button{font-size:12px;min-height:32px}
 .access .op-center button:not(.primary){background:#eff7ff;color:#124f95}
 .access .op-center button.primary{background:#fff;color:#0f4384;border-color:#fff}

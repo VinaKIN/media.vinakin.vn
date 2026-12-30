@@ -71,6 +71,12 @@
   const crmSale=verified&&role==='sale'&&own?Object.freeze({id:p.id,team:p.team,sale:true,sales:[own]}):undefined;
   const mixed=()=>{
     if(technical)return true;
+    // The native dashboards combine several data sets. Fall back to filtered rows
+    // when a tier narrows just one of them, even on a direct sibling link.
+    const limited=ids=>p.items.some((row,i)=>row.viewLimited&&ids.includes(p.features[i][0]));
+    if(file==='home.html'&&p.items.some(row=>row.viewLimited))return true;
+    if(file==='business.html'&&limited([0,2,3]))return true;
+    if(page.row!=null&&limited([p.features[page.row][0]]))return true;
     // Keep direct conversations and attendance evidence out of the owner's normal view.
     if(owner&&['chat.html','hr.html'].includes(file))return true;
     if(page.row==null)return file==='home.html'&&!lead;
