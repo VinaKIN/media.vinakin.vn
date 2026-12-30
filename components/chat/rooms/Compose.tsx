@@ -5,7 +5,6 @@ import {
   BadgeCheck,
   Camera,
   ChartNoAxesColumn,
-  CirclePlus,
   ClipboardList,
   ContactRound,
   FilePlus2,
@@ -18,7 +17,6 @@ import {
   QrCode,
   Pin,
   Ruler,
-  Send,
   Sticker,
   Undo2,
   X,
@@ -32,7 +30,10 @@ import {
   reviewRisks,
 } from "../../../modules/hub/logic/guided";
 import { ChatGuide } from "../../../modules/hub/RoomGuide";
-import { commands as agents, type Agent } from "../../../modules/hub/logic/attention";
+import {
+  commands as agents,
+  type Agent,
+} from "../../../modules/hub/logic/attention";
 import { stickerOf, suggest } from "../../../lib/group/chat-extra";
 import { partText } from "../../../lib/group/chat-parts";
 import { arrange, flipIn, row } from "../../../lib/group/chat-prefs";
@@ -49,6 +50,7 @@ import { useAttach } from "./Attach";
 import { useCurrent } from "./context";
 import type { Pending } from "./files";
 import { placesFor } from "./PartForms";
+import { MessageBar } from "./MessageBar";
 import { PickSticker } from "./parts";
 import { saveDevice, uid, useDevice } from "./store";
 
@@ -183,12 +185,17 @@ export function Compose() {
     }
     await offer(text.trim());
   }
+  // A typed label with files is still a normal message and needs file review.
+  const standalone = (what: string) =>
+    !!stickerOf(what) && what !== text.trim();
   async function offer(what: string) {
     verify("");
     if (
       c.split &&
       !internal &&
-      (((attach || box.list.length) && !stickerOf(what)) ||
+      (what !== text.trim() ||
+        attach ||
+        box.list.length ||
         !agreed.has(slot) ||
         warnings(what).length)
     )
@@ -197,7 +204,7 @@ export function Compose() {
   }
   async function deliver(what: string) {
     // A sticker goes alone: the unsent text, quote and file stay as they are.
-    const alone = !!stickerOf(what) && what !== text.trim(),
+    const alone = standalone(what),
       pending = alone ? [] : box.list,
       id = uid();
     if (c.split && !internal) agreed.add(slot);
@@ -440,10 +447,11 @@ export function Compose() {
       !tool
         ? suggest(textOf(last), c.side)
         : [];
+  const active = !!(text || attach || box.list.length || box.loading);
   const composer = (
     <form
       className={
-        "vc-compose" +
+        "vc-compose vm-full" +
         (more ? " vc-open" : "") +
         " cr-plain" +
         (c.split && !internal ? " cr-to-out" : "")
@@ -493,7 +501,7 @@ export function Compose() {
             </section>
           )}
           {asking.text && <p className="cw-preview">{asking.text}</p>}
-          {!!box.list.length && !stickerOf(asking.text) && (
+          {!!box.list.length && !standalone(asking.text) && (
             <p>
               Kèm{" "}
               {partText({
@@ -502,7 +510,7 @@ export function Compose() {
               })}
             </p>
           )}
-          {attach && !stickerOf(asking.text) && (
+          {attach && !standalone(asking.text) && (
             <p>
               Tệp đính kèm ·{" "}
               {files.find((f) => f.id === attach)?.kind ?? "Đã khóa"}
@@ -523,7 +531,7 @@ export function Compose() {
                 busy ||
                 (warnings(asking.text).length > 0 && verified !== stamp) ||
                 (!!attach &&
-                  !stickerOf(asking.text) &&
+                  !standalone(asking.text) &&
                   !files.some((f) => f.id === attach))
               }
             >
@@ -703,52 +711,68 @@ export function Compose() {
           <X size={14} />
         </button>
       )}
-      <button
-        type="button"
-        className="vc-icon vc-more"
-        aria-label={more ? "Đóng chức năng" : "Mở chức năng"}
-        aria-expanded={more}
-        onClick={() => {
+      <MessageBar
+        full
+        input={input}
+        active={active}
+        disabled={
+          busy || box.loading || (active && !text.trim() && !box.list.length)
+        }
+        expanded={more}
+        toggle={() => {
           if (!more) sort(now());
           pinUp(false);
           setMore(!more);
           open(null);
           input.current?.blur();
         }}
-      >
-        <CirclePlus size={24} />
-      </button>
-      <textarea
-        ref={input}
-        aria-label="Tin nhắn"
-        rows={1}
-        maxLength={limit}
-        value={text}
-        readOnly={busy}
-        placeholder={
-          (c.split
-            ? internal
-              ? "Nhắn nội bộ"
-              : project
-                ? "Nhắn cho đại lý"
-                : "Nhắn cho người ngoài"
-            : phone
-              ? "Nhắn tin"
-              : "Nhập tin nhắn tới " + c.title) +
-          (phone ? "" : hub ? "…  @ nhắc tên  / lệnh nhanh" : "…  @ nhắc tên")
+        record={box.record}
+        photo={box.pickPhoto}
+        change={setText}
+        sendLabel="Gửi"
+        send={(preset) =>
+          preset ? void offer(preset) : input.current?.form?.requestSubmit()
         }
-        onFocus={() => setMore(false)}
-        onChange={(e) => {
-          setText(e.target.value);
-          open(null);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            e.currentTarget.form?.requestSubmit();
+      >
+        <textarea
+          ref={input}
+          aria-label="Tin nhắn"
+          rows={1}
+          maxLength={limit}
+          value={text}
+          readOnly={busy}
+          placeholder={
+            c.split
+              ? internal
+                ? "Nhắn nội bộ"
+                : project
+                  ? "Nhắn cho đại lý"
+                  : "Nhắn cho người ngoài"
+              : "Tin nhắn"
           }
-        }}
-      />
+          title={
+            "Nhắn tới " +
+            c.title +
+            " · @ nhắc tên" +
+            (hub ? " · / lệnh nhanh" : "")
+          }
+          onFocus={() => setMore(false)}
+          onChange={(e) => {
+            setText(e.target.value);
+            open(null);
+          }}
+          onKeyDown={(e) => {
+            if (
+              e.key === "Enter" &&
+              !e.shiftKey &&
+              !e.nativeEvent.isComposing
+            ) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
+        />
+      </MessageBar>
       <div className="vc-tools">
         <div className="vc-extra" role="group" aria-label="Chức năng">
           {phone && (
@@ -806,15 +830,6 @@ export function Compose() {
             );
           })}
         </div>
-        <button
-          type="submit"
-          disabled={(!text.trim() && !box.list.length) || busy || box.loading}
-          className="vc-send"
-          aria-label="Gửi"
-        >
-          <Send size={16} />
-          <span>Gửi</span>
-        </button>
       </div>
     </form>
   );

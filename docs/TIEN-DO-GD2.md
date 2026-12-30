@@ -40,7 +40,8 @@
 ## Chat nhanh · 30/12/2026 · Q96, Q98
 
 - Khung nổi ở Bàn Làm Việc rộng 328 px, cao tối đa 456 px trên máy tính. Danh sách mặc định hiện trọn năm hội thoại mẫu ở màn hình đủ cao. Trong hội thoại, dùng mũi tên về hộp thư để chuyển tiện ích hoặc phóng to để mở cùng danh sách.
-- Bấm dấu cộng cạnh ô soạn để chọn ảnh, chụp ảnh, đính kèm, ghi âm, nhắc tên hoặc giao việc. Bấm dấu ba chấm ở tin nhắn để trả lời, giao việc, xin duyệt hoặc mở thao tác khác. Giữ riêng nội bộ và khách. Tin dài xuống dòng, cuộn trong vùng tin nhắn.
+- Khi ô nhắn tin trống, chọn ghi âm, ảnh, nhãn dán, GIF hoặc gửi 👍. Gõ chữ để mở rộng ô nhập và đổi 👍 thành nút gửi. Bấm mặt cười để chèn biểu tượng tại con trỏ. Bốn GIF lưu cùng trang, dùng chung với Chat đầy đủ.
+- Trong Chat nhanh, dấu cộng nằm cạnh bình chọn khi chưa gõ và chuyển xuống cạnh ô soạn khi có nội dung. Bấm để chụp ảnh, đính kèm, nhắc tên hoặc giao việc. Bấm dấu ba chấm ở tin nhắn để trả lời, giao việc, xin duyệt hoặc mở thao tác khác. Giữ riêng nội bộ và khách. Tin dài xuống dòng, cuộn trong vùng tin nhắn.
 
 - Bấm × ở từng bong bóng để ẩn trên trình duyệt đang dùng. Mở lại hội thoại từ hộp thư để hiện lại. Tin nhắn, bản nháp và ghim vẫn được giữ.
 - Từ hộp thư, chọn Tạo nhóm để đặt tên và chọn đồng nghiệp. Thêm nhóm đưa một nhóm có sẵn lên thanh nổi. Bấm tên nhóm đang mở để thêm thành viên nội bộ theo quyền.

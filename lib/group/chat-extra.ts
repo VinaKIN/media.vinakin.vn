@@ -15,10 +15,18 @@ export const stickers = [
   { id: "cam-on", label: "Cảm ơn", tone: "nhanh" },
 ] as const;
 export type StickerId = (typeof stickers)[number]["id"];
-export const stickerText = (id: StickerId) =>
-  "[" + stickers.find((s) => s.id === id)!.label + "]";
+// Keep the same readable message format. A message can never supply a URL.
+export const gifs = [
+  { id: "heart", label: "GIF Trái tim" },
+  { id: "star", label: "GIF Ngôi sao" },
+  { id: "good", label: "GIF Tuyệt vời" },
+  { id: "smile", label: "GIF Vui vẻ" },
+] as const;
+const pictures = [...stickers, ...gifs];
+export const stickerText = (id: (typeof pictures)[number]["id"]) =>
+  "[" + pictures.find((s) => s.id === id)!.label + "]";
 export const stickerOf = (text: string) =>
-  stickers.find((s) => text === "[" + s.label + "]");
+  pictures.find((s) => text === "[" + s.label + "]");
 
 // Ready answers to the last message, by the words in it. No AI, nothing is
 // sent: a tap only fills the message box. The first rule that fits wins.

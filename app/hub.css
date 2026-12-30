@@ -2211,35 +2211,6 @@ body:has(.mb.open) .vh-marketing {
   gap: 4px;
   flex: none;
 }
-.vh .vh-window .vh-compose .vh-entry {
-  flex-wrap: nowrap;
-  align-items: flex-end;
-}
-.vh .vh-window .vh-entry textarea {
-  field-sizing: content;
-  flex: 1;
-  border-radius: 20px;
-  min-width: 0;
-  min-height: 40px;
-  height: auto;
-  max-height: 96px;
-  line-height: 20px;
-  padding: 9px 13px;
-  resize: none;
-  overflow-y: auto;
-}
-.vh .vh-window .vh-entry button {
-  border-radius: 20px;
-  flex: none;
-}
-.vh .vh-entry .vh-primary span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 .vh .vh-window .vq-composebar {
   gap: 0;
   flex-wrap: nowrap;
@@ -2397,25 +2368,6 @@ body:has(.mb.open) .vh-marketing {
   background: var(--paper);
   color: var(--accent);
 }
-.vh .vh-window .vh-editor {
-  padding: 6px;
-}
-.vh .vh-window .vh-editor .vh-entry {
-  gap: 1px;
-}
-.vh .vh-window .vh-editor .vh-entry button:not(.vh-primary) {
-  padding: 3px;
-  width: 40px;
-}
-.vh .vh-entry .vh-primary {
-  margin-left: 4px;
-}
-.vh .vh-entry .vq-ask {
-  color: var(--accent);
-}
-.vh .vh-entry .vq-ask svg {
-  color: inherit;
-}
 .vh .vh-editor .vq-composebar[hidden] {
   display: none;
 }
@@ -2547,4 +2499,346 @@ body:has(.mb.open) .vh-marketing {
 .vh .vh-groups [role="alert"] {
   color: var(--bad);
   margin-bottom: 10px;
+}
+
+/* Thanh nhắn tin dùng chung ở Chat nhanh và phòng Chat. */
+.vh .vh-window .vm-context {
+  display: flex;
+  align-items: center;
+  flex: none;
+  background: var(--wash);
+  padding: 0 4px;
+}
+.vh .vh-window .vm-context:has(.vq-external) {
+  background: color-mix(in srgb, var(--warm) 12%, var(--paper));
+}
+.vh .vh-window .vm-context .vh-scope {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  gap: 3px;
+  padding: 0 3px;
+  font-weight: 600;
+}
+.vh .vh-window .vm-context button {
+  padding: 2px;
+  min-width: 30px;
+  min-height: 32px;
+}
+.vh .vh-window .vm-context > button {
+  width: 32px;
+  border-radius: 50%;
+}
+.vh .vm-context button:hover {
+  background: var(--paper);
+}
+.vh .vh-window .vh-editor:has(.vm-picker),
+.vc-app .vm-full:has(.vm-picker) {
+  position: relative;
+  z-index: 5;
+  overflow: visible;
+}
+.vm-composer {
+  --vm-blue: #086ded;
+  --vm-well: #f0f2f5;
+  --vm-paper: #fff;
+  --vm-muted: #616974;
+  --vm-text: #161f30;
+  --vm-hit: 32px;
+  min-width: 0;
+  width: 100%;
+  position: relative;
+  container-type: inline-size;
+}
+:is(.vh-night, .vc-dark) .vm-composer {
+  --vm-blue: #78baff;
+  --vm-well: #263f5b;
+  --vm-paper: #112c4b;
+  --vm-text: #f0f6ff;
+  --vm-muted: #c3d4e6;
+}
+.vc-app .vm-full .vm-composer {
+  order: 3;
+  flex: 1 0 100%;
+}
+.vc-app .vc-compose.vm-full:not(.vc-open) .vc-extra {
+  display: none;
+}
+.vc-app .vc-compose.vm-full.vc-open .vc-extra {
+  max-height: 38dvh;
+  overflow-y: auto;
+}
+.vh .vh-window .vh-editor,
+.vc-app .vc-compose.vm-full {
+  padding: 6px 4px;
+}
+.vm-composer .vm-line {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  align-items: flex-end;
+}
+.vm-composer .vm-field {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  min-width: 0;
+  background: var(--vm-well);
+  border-radius: 20px;
+  margin: 2px 4px 2px 7px;
+}
+.vm-composer .vm-field:focus-within {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--vm-blue) 35%, transparent);
+}
+:is(.vh .vh-window .vh-editor, .vc-app .vc-compose.vm-full)
+  .vm-composer
+  .vm-line
+  .vm-field
+  textarea {
+  flex: 1;
+  order: 0;
+  min-width: 0;
+  width: 0;
+  field-sizing: content;
+  min-height: 20px;
+  height: auto;
+  max-height: 80px;
+  line-height: 20px;
+  padding: 0 0 0 12px;
+  color: var(--vm-text);
+  background: none;
+  font-size: 15px;
+  font-weight: 400;
+  margin: 8px 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow-y: auto;
+  box-shadow: none;
+}
+.vm-composer .vm-line .vm-field textarea::placeholder {
+  color: var(--vm-muted);
+  opacity: 1;
+}
+:is(.vh .vh-window .vh-editor, .vc-app .vc-compose.vm-full)
+  .vm-composer
+  .vm-line
+  button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  width: var(--vm-hit);
+  min-width: 0;
+  height: 40px;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  color: var(--vm-blue);
+  box-shadow: none;
+  border-radius: 20px;
+}
+:is(.vh .vh-window .vh-editor, .vc-app .vc-compose.vm-full)
+  .vm-composer
+  .vm-line
+  .vm-field
+  button {
+  width: 36px;
+  height: 36px;
+}
+:is(.vh .vh-window .vh-editor, .vc-app .vc-compose.vm-full)
+  .vm-composer
+  .vm-line
+  button:is(:hover, [aria-expanded="true"]) {
+  background: color-mix(in srgb, var(--vm-blue) 10%, transparent);
+}
+.vm-composer .vm-line button > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:is(.vh, .vc-app) .vm-composer .vm-line button svg {
+  width: 20px;
+  height: 20px;
+  color: inherit;
+  stroke-width: 2.15;
+}
+.vm-line .vm-mic rect,
+.vm-line .vm-photo,
+.vm-line .vm-sticker {
+  fill: currentColor;
+}
+.vm-line .vm-photo :is(circle, path),
+.vm-line .vm-sticker path:not(:first-child) {
+  stroke: var(--vm-paper);
+}
+.vm-line .vm-photo circle {
+  fill: var(--vm-paper);
+}
+.vm-line .vm-gif {
+  display: inline-block;
+  padding: 0 2px;
+  background: var(--vm-blue);
+  border-radius: 5px;
+  color: var(--vm-paper);
+  font:
+    800 10px/17px "Segoe UI",
+    Arial,
+    sans-serif;
+  letter-spacing: -0.4px;
+}
+:is(.vh, .vc-app) .vm-composer .vm-line button.vm-plus svg {
+  border-radius: 50%;
+  background: var(--vm-blue);
+  color: var(--vm-paper);
+  padding: 2px;
+  stroke-width: 3;
+}
+.vm-composer .vm-picker {
+  position: absolute;
+  z-index: 5;
+  inset: auto 2px calc(100% + 6px);
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 348px;
+  max-height: min(240px, 40dvh);
+  overflow: auto;
+  padding: 6px;
+  background: var(--vm-paper);
+  border: 1px solid var(--vm-well);
+  border-radius: 16px;
+  box-shadow: 0 4px 22px #0b254533;
+}
+:is(.vc-app, .vh .vh-window) .vm-composer .vm-picker button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: transparent;
+  color: var(--vm-text);
+  font-size: 21px;
+  width: auto;
+  padding: 0;
+  min-width: 40px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 12px;
+  flex: 1 0 12.5%;
+}
+:is(.vc-app, .vh .vh-window) .vm-composer .vm-picker button:hover {
+  background: var(--vm-well);
+}
+.vm-composer .vm-picker .cr-sticks {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+.vm-composer .vm-picker .cr-sticker,
+.vh .vh-text .cr-sticker {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  padding: 4px;
+  border: 0;
+  gap: 6px;
+  font-size: 13px;
+  color: inherit;
+  background: none;
+  white-space: nowrap;
+}
+.vm-picker .cr-sticker svg {
+  color: var(--vm-blue);
+}
+.vm-motion {
+  display: inline-block;
+  vertical-align: middle;
+}
+.vm-motion img {
+  display: block;
+}
+.vm-motion span {
+  display: none;
+}
+.vm-picker .vm-motion img {
+  width: 62px;
+  height: 62px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vm-motion img {
+    display: none;
+  }
+  .vm-motion span {
+    display: inline;
+    font-size: 14px;
+  }
+}
+@container (min-width:350px) {
+  .vm-composer .vm-line {
+    --vm-hit: 40px;
+  }
+}
+@container (max-width:335px) {
+  .vm-full .vm-line {
+    --vm-hit: 28px;
+  }
+  .vm-composer .vm-picker > button {
+    flex-basis: 16.6%;
+  }
+}
+
+:is(.vc-app, .vh .vh-window) .vm-composer .vm-picker button.vm-small-gifs {
+  display: none;
+}
+@media (max-width: 640px), (pointer: coarse) {
+  .vh .vh-window .vm-context button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .vh .vh-window .vm-context > button {
+    width: 40px;
+  }
+  .vm-composer .vm-line {
+    --vm-hit: 40px;
+  }
+  :is(.vh .vh-window .vh-editor, .vc-app .vc-compose.vm-full)
+    .vm-composer
+    .vm-line
+    .vm-field
+    textarea {
+    font-size: 16px;
+  }
+  :is(.vh .vh-window .vh-editor, .vc-app .vc-compose.vm-full)
+    .vm-composer
+    .vm-line
+    .vm-field
+    button {
+    width: 40px;
+    height: 40px;
+  }
+  .vm-composer .vm-field {
+    margin-block: 0;
+    align-items: center;
+  }
+  @container (max-width:345px) {
+    :is(.vh .vh-window .vh-editor, .vc-app .vc-compose.vm-full)
+      .vm-composer
+      .vm-line
+      button:has(.vm-gif),
+    .vc-app .vc-compose.vm-full .vm-composer .vm-line button:has(.vm-mic) {
+      display: none;
+    }
+    :is(.vc-app, .vh .vh-window) .vm-composer .vm-picker button.vm-small-gifs {
+      display: flex;
+      font-size: 14px;
+      color: var(--vm-blue);
+    }
+  }
 }

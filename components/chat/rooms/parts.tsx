@@ -90,6 +90,26 @@ const marks: Record<StickerId, LucideIcon> = {
 export function Sticker({ text }: { text: string }) {
   const s = stickerOf(text);
   if (!s) return null;
+  if (!("tone" in s)) {
+    // Next serves public/ at the root. The static exports share that directory.
+    const path = typeof location === "undefined" ? "" : location.pathname;
+    const base = path.includes("/v5/")
+      ? "../public/"
+      : path.endsWith(".html") || path === "/"
+        ? "public/"
+        : "/";
+    return (
+      <picture className="vm-motion">
+        <img
+          width={96}
+          height={96}
+          src={base + "chat/" + s.id + ".gif"}
+          alt={s.label}
+        />
+        <span>{s.label}</span>
+      </picture>
+    );
+  }
   const Icon = marks[s.id];
   return (
     <span className="cr-sticker" data-tone={s.tone}>

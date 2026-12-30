@@ -1,8 +1,6 @@
 import { useRef, useState, useEffect } from "react";
 import {
   AtSign,
-  Plus,
-  X,
   ClipboardPlus,
   LockKeyhole,
   Reply,
@@ -19,6 +17,9 @@ import {
   ChartNoAxesColumn,
   FolderOpen,
 } from "lucide-react";
+import { MessageBar, MoreTools } from "../../components/chat/rooms/MessageBar";
+import { Sticker } from "../../components/chat/rooms/parts";
+import { stickerOf } from "../../lib/group/chat-extra";
 import type { Hub } from "./state";
 import { saveDevice, useDevice } from "../../components/chat/rooms/store";
 import { canShare, key, type Thread } from "./logic/inbox";
@@ -210,25 +211,27 @@ export function Conversation({
     close();
     note("Đã chèn bản nháp. Kiểm tra trước khi gửi.");
   }
-  async function send(confirmed = false) {
+  const active = !!(value || box.list.length || box.loading);
+  async function send(confirmed = false, preset?: string) {
+    const body = preset ?? value;
     if (
-      (!value.trim() && !box.list.length) ||
+      (!body.trim() && !box.list.length) ||
       busy.current ||
       !allowed ||
       box.loading
     )
       return;
-    const command = assistantCommand(value);
+    const command = assistantCommand(body);
     if (command) {
       write(command.draft);
       assist(command.agent, command.question);
       return;
     }
-    if (unfinishedCommand(value)) {
+    if (unfinishedCommand(body)) {
       note("Chọn trợ lý hoặc xóa lệnh @ đang gõ trước khi gửi.");
       return;
     }
-    if (out && /(?:^|\s)@\S*/.test(value)) {
+    if (out && /(?:^|\s)@\S*/.test(body)) {
       note("Xóa lệnh @ hoặc chọn trợ lý trước khi trả lời khách.");
       return;
     }
@@ -237,11 +240,12 @@ export function Conversation({
       return;
     }
     if (out && (!confirmed || !approved)) {
+      if (preset) write(preset);
       acceptRisk("");
       verify(true);
       return;
     }
-    if (value.length > (project ? 1200 : 2000)) {
+    if (body.length > (project ? 1200 : 2000)) {
       note("Nội dung vượt giới hạn. Vui lòng rút gọn.");
       return;
     }
@@ -253,7 +257,7 @@ export function Conversation({
         op: "say",
         room: r.id,
         id: key(),
-        text: value.trim(),
+        text: body.trim(),
         internal: !out,
         ...(reply && !reply.recalled ? { reply: reply.id } : {}),
         ...(files.length ? { part: { kind: "files", files } } : {}),
@@ -324,37 +328,74 @@ export function Conversation({
   }
   return (
     <>
-      <div className={"vh-scope" + (out ? " vq-external" : "")}>
-        {out ? <Users /> : <LockKeyhole />}
-        {out ? "Cùng khách" : "Nội bộ"}
-        {hasOutside(r) && !guide && (
+      <div className="vm-context">
+        <div className={"vh-scope" + (out ? " vq-external" : "")}>
+          {out ? <Users /> : <LockKeyhole />}
+          {out ? "Cùng khách" : "Nội bộ"}
+          {hasOutside(r) && !guide && (
+            <button
+              className={!out && awaiting(r, messages) ? "vg-reply" : undefined}
+              onClick={changeSide}
+            >
+              {out
+                ? "Về nội bộ"
+                : awaiting(r, messages)
+                  ? "Trả lời khách"
+                  : "Cùng khách"}
+            </button>
+          )}
           <button
-            className={!out && awaiting(r, messages) ? "vg-reply" : undefined}
-            onClick={changeSide}
+            aria-label="Hồ sơ liên kết"
+            title="Hồ sơ liên kết"
+            onClick={() => {
+              close();
+              show("crm");
+            }}
           >
-            {out
-              ? "Về nội bộ"
-              : awaiting(r, messages)
-                ? "Trả lời khách"
-                : "Cùng khách"}
+            <FolderOpen />
           </button>
-        )}
-        <button
-          aria-label="Hồ sơ liên kết"
-          title="Hồ sơ liên kết"
-          onClick={() => {
-            close();
-            show("crm");
-          }}
-        >
-          <FolderOpen /> <span>Hồ sơ</span>
-        </button>
-        {t.unread > 0 && (out ? last : t.lastItem) && (
-          <button onClick={mark}>
-            <CheckCheck />
-            Đã đọc
-          </button>
-        )}
+          {t.unread > 0 && (out ? last : t.lastItem) && (
+            <button title="Đã đọc" aria-label="Đã đọc" onClick={mark}>
+              <CheckCheck />
+            </button>
+          )}
+        </div>
+        {allowed &&
+          !mode &&
+          !shared &&
+          !confirm &&
+          (!guide || guide.typing) && (
+            <>
+              <button
+                className="vq-ask"
+                title="Hỏi trợ lý AI"
+                aria-label="Hỏi trợ lý AI"
+                aria-pressed={!!guide}
+                onClick={() => (guide ? close() : assist())}
+              >
+                <Sparkles />
+              </button>
+              {!out && (
+                <button
+                  aria-label="Bình chọn"
+                  title="Bình chọn"
+                  onClick={() => {
+                    close();
+                    show("poll");
+                  }}
+                >
+                  <ChartNoAxesColumn />
+                </button>
+              )}
+
+              {!active && (
+                <MoreTools
+                  expanded={expandedTools}
+                  toggle={() => setExpandedTools(!expandedTools)}
+                />
+              )}
+            </>
+          )}
       </div>
       {answered && next && !guide && !awaiting(r, messages) && (
         <button className="vg-next" onClick={next}>
@@ -468,7 +509,13 @@ export function Conversation({
                   {quoted && (
                     <blockquote>{quoted.text.slice(0, 100)}</blockquote>
                   )}
-                  {m.recalled ? "Tin đã thu hồi" : m.text}
+                  {m.recalled ? (
+                    "Tin đã thu hồi"
+                  ) : stickerOf(m.text) ? (
+                    <Sticker text={m.text} />
+                  ) : (
+                    m.text
+                  )}
                   {!m.recalled && part && partText(part)}
                   {!m.recalled && <RichMessage h={h} t={t} m={m} />}
                   {part?.kind === "ask" && (
@@ -697,13 +744,24 @@ export function Conversation({
             hidden={!expandedTools}
             onClick={() => setExpandedTools(false)}
           >
-            <button
-              aria-label="Chọn ảnh"
-              title="Chọn ảnh"
-              onClick={box.pickPhoto}
-            >
-              <ImagePlus />
-            </button>
+            {card && (
+              <button
+                aria-label={"Chia sẻ " + card.id}
+                title={"Chia sẻ " + card.id}
+                onClick={() => share(true)}
+              >
+                <Share2 />
+              </button>
+            )}
+            {active && (
+              <button
+                aria-label="Chọn ảnh"
+                title="Chọn ảnh"
+                onClick={box.pickPhoto}
+              >
+                <ImagePlus />
+              </button>
+            )}
             <button
               aria-label="Chụp ảnh"
               title="Chụp ảnh"
@@ -730,9 +788,11 @@ export function Conversation({
             >
               <Paperclip />
             </button>
-            <button aria-label="Ghi âm" title="Ghi âm" onClick={box.record}>
-              <Mic />
-            </button>
+            {active && (
+              <button aria-label="Ghi âm" title="Ghi âm" onClick={box.record}>
+                <Mic />
+              </button>
+            )}
             <button
               aria-label="Nhắc tên"
               title="Nhắc tên"
@@ -754,42 +814,29 @@ export function Conversation({
           </div>
           {box.tray}
           {out && <strong className="vg-recipient">Trả lời {recipient}</strong>}
-          <div className="vh-row vh-entry">
-            <button
-              aria-label={expandedTools ? "Thu gọn công cụ" : "Thêm công cụ"}
-              title="Ảnh, tệp, ghi âm, nhắc tên và giao việc"
-              aria-expanded={expandedTools}
-              onClick={() => setExpandedTools(!expandedTools)}
-            >
-              {expandedTools ? <X /> : <Plus />}
-            </button>
-            <button
-              className="vq-ask"
-              title="Hỏi trợ lý AI"
-              aria-label="Hỏi trợ lý AI"
-              aria-pressed={!!guide}
-              onClick={() => (guide ? close() : assist())}
-            >
-              <Sparkles />
-            </button>
-            {!out && (
-              <button
-                aria-label="Bình chọn"
-                title="Bình chọn"
-                onClick={() => {
-                  close();
-                  show("poll");
-                }}
-              >
-                <ChartNoAxesColumn />
-              </button>
-            )}
-
+          <MessageBar
+            key={slot}
+            input={inputRef}
+            active={active}
+            disabled={
+              h.group.busy ||
+              box.loading ||
+              (active && !value.trim() && !box.list.length)
+            }
+            expanded={expandedTools}
+            toggle={() => setExpandedTools(!expandedTools)}
+            record={box.record}
+            photo={box.pickPhoto}
+            change={write}
+            sendLabel={out ? "Xem lại" : "Gửi nội bộ"}
+            send={(preset) => void send(false, preset)}
+          >
             <textarea
               ref={inputRef}
+              onFocus={() => setExpandedTools(false)}
               aria-label={out ? "Tin nhắn cùng khách" : "Tin nhắn nội bộ"}
               rows={1}
-              placeholder={out ? "Phản hồi…" : "Tin nhắn…"}
+              placeholder={out ? "Phản hồi…" : "Tin nhắn"}
               maxLength={project ? 1200 : 2000}
               value={value}
               onChange={(e) => {
@@ -811,28 +858,7 @@ export function Conversation({
                 }
               }}
             />
-            {card && (
-              <button
-                aria-label={"Chia sẻ " + card.id}
-                title={"Chia sẻ " + card.id}
-                onClick={() => share(true)}
-              >
-                <Share2 />
-              </button>
-            )}
-            <button
-              className="vh-primary"
-              title={out ? "Xem lại" : "Gửi nội bộ"}
-              disabled={
-                (!value.trim() && !box.list.length) ||
-                h.group.busy ||
-                box.loading
-              }
-              onClick={() => send()}
-            >
-              <Send /> {out ? "Xem lại" : <span>Gửi nội bộ</span>}
-            </button>
-          </div>
+          </MessageBar>
         </div>
       ) : (
         <p>Nhóm đã đóng hoặc hạn chế người gửi.</p>
