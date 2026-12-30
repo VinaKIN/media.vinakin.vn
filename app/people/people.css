@@ -3665,8 +3665,25 @@ iframe.pq-preview {
 .pp-shell .nm-list .pp-needs {border-radius:0;background:var(--pp-surface);margin:0;padding:5px 14px;border:0;border-left:3px solid #d78b16}
 .pp-shell .nm-table :is(td,th) {padding:10px 9px;font-size:13px}
 .pp-shell .nm-table th {font-size:12px;letter-spacing:.01em;color:var(--pp-muted)}
-.pp-shell .nm-table :is(.pp-pin,th:first-child:not(:has(input)),th:first-child:has(input)+th){min-width:90px;width:90px;max-width:90px}
-.pp-shell .nm-table :is(.pp-pin+td,th:first-child:not(:has(input))+th,th:first-child:has(input)+th+th){left:90px}
+.pp-shell .nm-table :is(.pp-pin,th:first-child:not(:has(input)),th:first-child:has(input)+th){min-width:196px;width:20%;max-width:270px}
+.pp-shell .vk-status {display:grid;justify-items:start;gap:3px}
+.pp-shell .vk-staff-actions,.pp-shell .vk-boss,.pp-shell .vk-portraits,.pp-shell .vk-sort {display:flex;align-items:center;gap:4px}
+.pp-shell .vk-staff-actions button{min-width:31px;min-height:36px;display:grid;place-items:center;border-radius:8px}
+.pp-shell .vk-staff-actions button:hover{background:var(--pp-surface)}
+.pp-shell .vk-staff-actions button[title^="Xóa"]{color:#c34847}
+.pp-shell .vk-boss{color:var(--pp-ink);background:none;border:none;cursor:pointer;font-size:13px;text-align:left;gap:7px;padding:0;min-width:125px}
+.pp-shell .vk-portraits .pp-avatar{width:32px;height:32px;min-width:32px;border:2px solid var(--pp-card);font-size:11px;overflow:hidden}
+.pp-shell .vk-portraits .pp-avatar+.pp-avatar{margin-left:-14px}
+.pp-shell .vk-boss:hover{color:var(--sky)}
+.pp-shell .vk-pick {display:grid;gap:8px}
+.pp-shell .vk-pick label{display:flex;align-items:center;gap:12px;border:1px solid var(--pp-stroke);border-radius:10px;padding:12px;cursor:pointer}
+.pp-shell .vk-pick label:has(:checked){background:var(--pp-surface);border-color:var(--sky)}
+.pp-shell .vk-pick input[type=checkbox]{width:18px;height:18px;min-height:0;flex:none;accent-color:#1061cb}
+.pp-shell .vk-alert{background:#b42435;color:white}
+.pp-shell .vk-gAvatar {overflow:hidden}
+.pp-shell .vk-gAvatar img{width:100%;height:100%;object-fit:cover}
+@media(max-width:700px){.pp-shell .vk-staff-actions button,.pp-shell button.vk-sort{min-width:40px;min-height:40px}}
+.pp-shell .nm-table :is(.pp-pin+td,th:first-child:not(:has(input))+th,th:first-child:has(input)+th+th){position:static;left:auto}
 .pp-shell .nm-table .nm-person .pp-user {display:block;text-align:left;max-width:182px;overflow:hidden;text-overflow:ellipsis;font-size:14px;color:var(--pp-ink)}
 .pp-shell .nm-table .nm-person .pp-user:hover,.pp-shell .nm-line button:hover {color:var(--sky)}
 .pp-shell .nm-person,.pp-shell .nm-actions,.pp-shell .nm-stack,.pp-shell .nm-links :is(a,button){display:flex;align-items:center;gap:10px;text-align:left;min-width:0}
@@ -3769,4 +3786,31 @@ iframe.pq-preview {
 .pp-shell .nm-list .pp-tools:empty{display:none}
 .pp-shell .nm-groups .nm-line>span:nth-child(2){display:none}
 .pp-shell .nm-groups .nm-line{gap:5px 10px}
+}
+
+@media(min-width:701px) {
+ .pp-shell .nm-table table {min-width:0;width:100%}
+ .pp-shell .nm-table :is(td,th):last-child {position:sticky;right:0;z-index:2;box-shadow:-1px 0 0 var(--pp-stroke);background:var(--pp-card)}
+ .pp-shell .nm-table th:last-child{z-index:4;background:var(--pp-surface)}
+ .pp-shell .nm-table td[data-field="Email cơ quan"]{max-width:176px;white-space:normal;overflow-wrap:anywhere}
+ .pp-shell .nm-table td[data-field="Nhóm"] button{max-width:140px;white-space:normal;text-align:left;font-size:11px}
+ .pp-shell .nm-table .vk-status{width:126px}
+ .pp-shell .nm-table .vk-status .pp-link{font-size:12px}
+ .pp-shell .nm-table .vk-staff-actions{display:grid;grid-template-columns:repeat(2,32px);gap:0}
+ .pp-shell .nm-table .vk-staff-actions button{min-height:32px}
+}
+@media(max-width:700px){
+ .pp-shell .nm-list:not(.nm-expanded)>.pp-tools>button.pp-link {display:flex;margin-left:auto;margin-right:8px;min-height:40px;align-items:center}
+ .pp-shell .nm-table table,.pp-shell .nm-table tbody,.pp-shell .nm-table tr{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+ .pp-shell .nm-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:12px 10px;gap:5px}
+ .pp-shell .nm-table tr td:first-child:has(input){display:none}
+ .pp-shell .nm-table tr td[data-field="Họ và tên"]{grid-row:1;grid-column:1;min-width:0;max-width:none;width:100%}
+ .pp-shell .nm-table tr td[data-field="Trạng thái"]{grid-row:1;grid-column:2}
+ .pp-shell .nm-table tr td[data-field="Nhóm"]{display:block;grid-row:2;grid-column:1;text-align:left;min-width:0;overflow:hidden}
+ .pp-shell .nm-table tr td:has(.vk-staff-actions){grid-row:2;grid-column:2;justify-self:end;width:auto;display:block}
+ .pp-shell .nm-table .vk-staff-actions{gap:0}
+ .pp-shell .nm-table .vk-status{justify-items:end;gap:0}
+ .pp-shell .nm-table .nm-person .pp-user{max-width:32vw;min-width:0}
+ .pp-shell .nm-table .nm-tags{max-width:100%;font-size:10px;white-space:normal;text-align:left;min-height:40px}
+ .pp-shell .nm-table .vk-status .pp-badge{font-size:11px;padding-inline:8px}
 }

@@ -34,6 +34,7 @@ export const metrics = [
   (p: Row) => !p.left && p.due !== undefined && p.due >= 0 && p.due <= 30,
   (p: Row) => !!p.missing.length,
 ];
+import {ReviewState,StaffDrawer,StaffActions,Supervisor,GroupLink,type StaffTool} from "./RosterTools";
 import {MemberName,MemberQuick} from "./Groups";
 import {circleList} from "../logic/groups";
 export const columns: Record<string, (p: Row) => string> = {
@@ -109,6 +110,7 @@ export function DirectoryList({ tab }: { tab: string }) {
     [selected, check] = useState<string[]>([]),
     [more, expand] = useState(false);
   const {d}=useDesk();
+  const [tool,showTool]=useState<StaffTool>();
   const teams=circleList(d).filter(g=>editor||g.members.includes(role));
   const people=new Map(rows.filter(r=>r.active).map(r=>[r.id,r.name]));
   const names=(p:Row)=>p.active?teams.filter(g=>g.members.includes(p.id)).map(g=>g.name):[];
@@ -116,9 +118,9 @@ export function DirectoryList({ tab }: { tab: string }) {
   const peers=(p:Row)=>(d.partners?.[p.id]||[]).filter(id=>id!==p.manager&&people.has(id)).map(id=>people.get(id));
   const fields:typeof columns=panel?columns:{...columns,"Quản lý":p=>[main(p),...peers(p)].join(", "),"Nhóm":p=>names(p).join(", ")};
   const defaults = Object.keys(fields),
-    key = "vk.people.columns." + tab + "." + role;
+    key = "vk.people.columns." + tab + "." + role + (panel?"":".six");
   const [cols, change] = useState(() =>
-    saved(key, !panel?[defaults[0],defaults[1],"Email cơ quan",defaults[2],"Quản lý","Nhóm",defaults[7]]:[
+    saved(key, !panel?[defaults[1],"Email cơ quan","Quản lý","Nhóm",defaults[7]]:[
       ...defaults.slice(0, 2),
       ...defaults.slice(
         panel === 1 ? 10 : panel === 2 ? 12 : panel === 3 ? 14 : 2,
@@ -127,7 +129,7 @@ export function DirectoryList({ tab }: { tab: string }) {
       ...(panel ? [defaults[2], defaults[5]] : []),
       defaults[6],
       defaults[7],
-    ],defaults),
+    ],panel?defaults:defaults.filter(k=>k!==defaults[0]&&k!==defaults[2])),
   );
   const [widths, width] = useState<Record<string, number>>({});
   const filter = (k: string) => params.get(k) ?? "";
@@ -139,6 +141,7 @@ export function DirectoryList({ tab }: { tab: string }) {
   const metric = Number(filter("metric")) || 0;
   const base = rows.filter(
     (p) =>
+      (panel||!d.rosterBin?.some(x=>x.id===p.id))&&
       (!filter("circle")||(p.active&&teams.some(g=>g.id===filter("circle")&&g.members.includes(p.id))))&&
       (!filter("org") || filter("org") === p.org) &&
       (!filter("contact") ||
@@ -293,6 +296,7 @@ export function DirectoryList({ tab }: { tab: string }) {
           ))}
         </div>
       )}
+      {!panel&&tool&&<StaffDrawer tool={tool} close={()=>showTool(undefined)}/>}
       {person&&<MemberQuick key={person.id} p={person} close={()=>peek("")}/>}
       <section className={"pp-box pp-list"+(!panel?" nm-list":"")+(more?" nm-expanded":"")}>
         <div className="pp-bar">
@@ -496,7 +500,7 @@ export function DirectoryList({ tab }: { tab: string }) {
               ),
           )}
           <span className="pp-grow" />
-          {!panel&&<button className="pp-link" onClick={()=>go({tab:"groups"})}>Quản lý nhóm</button>}
+          {!panel&&editor&&<button className="pp-link" onClick={()=>showTool({mode:"bin"})}>Thùng rác{d.rosterBin?.length?" · "+d.rosterBin.length:""}</button>}
           <div className="pp-bar">
             {!panel && (
               <button
@@ -527,7 +531,7 @@ export function DirectoryList({ tab }: { tab: string }) {
                 Cột
               </summary>
               <div className="pp-menu">
-                {defaults.slice(2).map((k) => (
+                {defaults.slice(2).filter(k=>panel||k!==defaults[2]).map((k) => (
                   <label key={k}>
                     <input
                       type="checkbox"
@@ -674,7 +678,7 @@ export function DirectoryList({ tab }: { tab: string }) {
                           order(k);
                         }}
                       >
-                        {!panel&&k==="Mã nhân viên"?"Mã NV":!panel&&k==="Đơn vị công tác"?"Đơn vị":k}{" "}
+                        {!panel&&k===defaults[7]?"Trạng thái xác minh":k}{" "}
                         {sort === k ? (
                           dir === 1 ? (
                             "↑"
@@ -747,17 +751,17 @@ export function DirectoryList({ tab }: { tab: string }) {
                         {k === defaults[1] ? (
                           panel?<Identity p={p} panel={panel}/>:<MemberName p={p} quick={()=>peek(p.id)}/>
                         ) : k==="Nhóm"?(
-                          <button className="nm-tags" onClick={e=>{e.stopPropagation();peek(p.id)}} title={names(p).join(", ")}>{names(p)[0]||"—"}{names(p).length>1&&<b> +{names(p).length-1}</b>}</button>
+                          <button className="nm-tags" onClick={e=>{e.stopPropagation();if(editor&&p.active)showTool({mode:"teams",person:p});else peek(p.id)}} title={names(p).join(", ")}>{names(p)[0]||"—"}{names(p).length>1&&<b> +{names(p).length-1}</b>}</button>
                         ) : k==="Quản lý"?(
-                          <span title={fields[k](p)}>{main(p)}{!!peers(p).length&&<small>+{peers(p).length} phối hợp</small>}</span>
+                          <Supervisor p={p} open={()=>peek(p.id)}/>
                         ) : k === defaults[7] ? (
-                          <Status p={p} />
+                          panel?<Status p={p}/>:<div className="vk-status"><ReviewState p={p}/><GroupLink p={p} show={showTool}/></div>
                         ) : (
                           columns[k](p)
                         )}
                       </td>
                     ))}
-                    {!panel&&<td><button className="pp-link" aria-label={"Chi tiết "+p.name} onClick={e=>{e.stopPropagation();peek(p.id)}}>•••</button></td>}
+                    {!panel&&<td><StaffActions p={p} show={showTool} peek={()=>peek(p.id)}/></td>}
                     {panel > 0 && editor && (
                       <td>
                         <button

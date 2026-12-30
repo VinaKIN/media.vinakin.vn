@@ -1,5 +1,11 @@
 # Nhân sự và Chấm công
 
+## Phân nhóm ngay trong danh sách · 30/12/2026
+
+- Vào `people.html?tab=list`. Trong cột Trạng thái xác minh, bấm trạng thái để mở giấy tờ hoặc chọn Xếp nhóm cho nhân viên đang làm. Bấm ảnh để mở thông tin, chọn quản lý phối hợp. Quản lý chính vẫn theo quyết định có ngày hiệu lực. Nhân sự thêm ảnh còn thiếu, chủ hồ sơ thay ảnh đại diện.
+- Chọn Sắp xếp nhóm để mở sáu nhóm mặc định và chỉnh nhiều thành viên. Nhóm tùy chỉnh và ủy quyền riêng được giữ lại. Chuyển trưởng nhóm trước khi rút người phụ trách. Nhóm không tự cấp quyền duyệt.
+- Xóa khỏi danh sách yêu cầu lý do. Khôi phục trong Thùng rác. Giữ hồ sơ gốc, lịch sử công, lương và hợp đồng. Trên trang xem thử, chỉ dùng dữ liệu giả định trong trình duyệt.
+
 ## Thành viên và nhóm làm việc · 30/12/2026
 
 - Mở `people.html?tab=list`. Bấm ảnh để xem nhanh và chọn quản lý phối hợp. Bấm tên để mở hồ sơ. Quản lý chính thay đổi bằng quyết định có ngày hiệu lực. Menu ảnh góc phải mở hồ sơ cá nhân, nhóm và liên kết cá nhân trong bản thử.

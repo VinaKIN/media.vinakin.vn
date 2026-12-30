@@ -358,7 +358,9 @@ export function dueNotices(
   );
 }
 import {updateGroups,type TeamChange} from "./groups";
+import {changeRoster,type RosterChange} from "./roster";
 export type Change =
+  | RosterChange
   | TeamChange
   | { kind: "readPhoto"; slot: string; index: number }
   | StandardAction
@@ -454,8 +456,10 @@ function mutate(
   b.directory = d;
   let action = "",
     details = "";
-  if (teamAction) {
-    [action,details]=updateGroups(d,role,id,c,b.staff.map(p=>at(p,d,today)));
+  if(c.kind==="sortTeams"||c.kind==="archiveProfile"||c.kind==="restoreProfile"){
+    [action,details]=changeRoster(d,id,c,b.staff.map(p=>at(p,d,today)),now);
+  } else if (teamAction) {
+    [action,details]=updateGroups(d,role,id,c,b.staff.filter(p=>!d.rosterBin?.some(x=>x.id===p.id)).map(p=>at(p,d,today)));
   } else if (c.kind === "undoUpdate") {
     const snap = d.undoUpdate;
     if (!snap || snap.revision !== rev || rev !== c.revision)

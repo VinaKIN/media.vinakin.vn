@@ -67,6 +67,7 @@ import { FieldManager } from "./Catalog";
 import { ImportPeople } from "./ImportPeople";
 import { PeopleLinks } from "./PeopleLinks";
 import { Groups } from "./Groups";
+import {withTeams} from "../logic/roster";
 import { memberSample } from "../logic/groups";
 const pages = [
   ["dashboard", "Dashboard", LayoutDashboard, "Tổng quan"],
@@ -219,12 +220,12 @@ function Workspace({
       try {
         const raw = localStorage.getItem(key);
         const date = dayAt(Date.now());
-        setBook(
+        setBook(withTeams(
           raw
             ? schema.parse(JSON.parse(raw))
             : demo
               ? presentation(date)
-              : memberSample(date),
+              : memberSample(date)),
         );
         flag(false);
         fail("");
@@ -551,6 +552,7 @@ function Workspace({
               <h1>{page[1]}</h1>
             </div>
             <div className="pp-bar">
+              {editor && !importing && tab==="list"&&<button className="ts-btn" onClick={()=>go({tab:"groups"})}>Sắp xếp nhóm</button>}
               {editor && !importing && !["proposals","notices","groups"].includes(tab) && (
                 <button className="ts-btn ts-main" onClick={() => open("new")}>
                   <Plus size={17} />

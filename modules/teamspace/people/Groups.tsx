@@ -84,7 +84,7 @@ export function Groups() {
   const [q, find] = useState(""),
     [kind, type] = useState(""),
     [current, select] = useState<string>("");
-  const people = scoped(book, "hr", today).filter((p) => p.active);
+  const people = scoped(book, "hr", today).filter((p) => p.active&&!d.rosterBin?.some(x=>x.id===p.id));
   const scope = groupScope(d, role, people);
   const me = editor
     ? people.find(
@@ -240,8 +240,8 @@ export function Groups() {
               aria-label={"Xem " + active.length + " thành viên " + g.name}
               onClick={() => select(g.id)}
             >
-              {active.slice(0, 3).map((p) => (
-                <i key={p.id}>{initials(p.name)}</i>
+              {active.slice(0, 4).map((p) => (
+                <i key={p.id} className="vk-gAvatar">{editor?<PersonImage token={photoOf(p,"avatar")?.file.key}>{initials(p.name)}</PersonImage>:initials(p.name)}</i>
               ))}
               <b>{active.length}</b>
             </button>
