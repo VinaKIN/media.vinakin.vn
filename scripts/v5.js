@@ -8,20 +8,25 @@
   function snapshot(){
     try{
       const s=JSON.parse(localStorage.getItem(key)||'null'),p=s?.account;
+      // An old admin snapshot must be rebuilt by the permissions page first.
+      if(p?.role==='admin'&&(!s.db?.operations||p.policyVersion!==1||
+          p.owner!==(s.db.operations.owner===p.id)||p.owner!==p.admin))return null;
       if(s?.schema===5&&s.actor===p.id&&p.active&&s.db.acPeople[p.id]&&!s.db.acPeople[p.id].locked&&
         p.items.length===p.features.length&&(!p.until||p.until>=today()))return s;
     }catch{}
     return null;
   }
   const saved=snapshot(),p=saved?.account;
+  const owner=!!p?.owner && p.role==='admin' && saved.db.operations.owner===p.id;
+  const technical=p?.role==='admin'&&!owner;
   const can=(i,op)=>!!p?.items[i]?.ops.includes(op);
   const read=i=>can(i,0)||can(i,1);
   const open=a=>p?.routes?.[a]?.native?.some(read)??p?.features.some(([app],i)=>app===a&&read(i)&&!p.routes?.[a]?.tabs?.some(t=>t.i===i));
   const apps={business:0,marketing:1,hr:4,payroll:5,chat:6,settings:7,workflow:8,people:9};
   const paths=['business.html#crm-customers','index.html','business.html#crm-products','business.html#crm-reports','hr.html','payroll.html','chat.html','settings.html','workflow.html','people.html'];
   const staff={AD:'VNK05',AP:'VNK05',GD:'VNK05',QL:'VNK02',NS:'VNK03',NV01:'VNK01',NV05:'NV000006',NV03:'NV000003',KT:'VNK04',KH:'NV000004',MK:'NV000002',QT:'NV000001'};
-  const id=p?.admin?'VNK05':staff[p?.id];
-  const role=p?.role,lead=p?.admin||role==='director',nativeRole=lead?'director':role==='manager'?'manager':'sale';
+  const id=technical?undefined:owner?'VNK05':staff[p?.id];
+  const role=p?.role,lead=owner||role==='director',nativeRole=lead?'director':role==='manager'?'manager':'sale';
   const salePage={
     'crm-customers':0,'crm-contacts':0,'crm-activities':0,'crm-deals':1,'crm-quotes':1,'crm-orders':2,
     'crm-products':4,'crm-product-categories':4,'crm-pricing-policy':4,'crm-reports':7,'crm-ai-center':1,
@@ -65,6 +70,9 @@
   const own=sales.find(s=>s.id===p.id);
   const crmSale=verified&&role==='sale'&&own?Object.freeze({id:p.id,team:p.team,sale:true,sales:[own]}):undefined;
   const mixed=()=>{
+    if(technical)return true;
+    // Keep direct conversations and attendance evidence out of the owner's normal view.
+    if(owner&&['chat.html','hr.html'].includes(file))return true;
     if(page.row==null)return file==='home.html'&&!lead;
     const r=p.items[page.row];
     if(!can(page.row,0)||!can(page.row,1)||p.features[page.row].slice(2).some(m=>!r.metrics.includes(m)))return true;
@@ -110,10 +118,18 @@
     return '<article><strong>'+html(feature[1])+'</strong><small>'+html(p.scopes[r.scope])+'</small>'+metrics+
       '<p>'+p.rights.map((s,k)=>can(i,k)?'<span>'+html(s)+'</span>':'<button data-ask="'+i+','+k+'">⊘ '+html(s)+'</button>').join('')+'</p></article>';
   }
+  const ownerLink='permissions.html?ops=report#3.6';
   function fallback(){
     let body='';
     if(!p)body='<h1>Chọn tài khoản mẫu</h1><p>Mở Thiết lập V5 trên cùng địa chỉ và trình duyệt để bắt đầu.</p>';
     else if(!permitted)body='<h1>Chưa được cấp quyền</h1><p>Không mở được chức năng này với tài khoản đang chọn.</p><button data-ask="'+page.row+','+(page.op??1)+'">Yêu cầu quyền truy cập</button>';
+    else if(owner&&['chat.html','hr.html'].includes(file)){
+      const attendance=file==='hr.html';
+      body='<h1>'+html(attendance?'Chấm công':'Kênh công việc')+'</h1><p>Quản trị vận hành · Toàn công ty · Dữ liệu mẫu</p>'+
+        '<p>'+html(attendance?'Mở từng mốc để đối soát có ghi lý do. Dùng tài khoản nghiệp vụ để chấm hoặc duyệt công.':'Báo cáo kênh chung. Hội thoại riêng và hộp thư cá nhân không thuộc phạm vi này.')+'</p>'+
+        '<div class="v5rows">'+rowText(page.row)+'</div><nav>'+
+        (attendance?link('permissions.html?ops=evidence#3.6','Đối soát mốc công'):'')+link(ownerLink,'Báo cáo toàn công ty')+'</nav><nav>'+routes()+'</nav>';
+    }
     else {
       const home=file==='home.html',a=home?null:p.features[page.row][0];
       body='<h1>'+html(home?'Ứng dụng của tôi':p.apps[a])+'</h1>'+
@@ -192,6 +208,7 @@
     if(b.hasAttribute('data-ask')||b.closest('#v5request,#v5scope,#v5dock'))return;
     if(lockedOps.has(b))return lockedOps.get(b);
     const s=attr(b);
+    if(owner&&/tin nhắn|trò chuyện|hộp thư|mở chat|chat nhanh|mở mail/i.test(s))return 3;
     if(/^(đóng|hủy|quay lại|tìm kiếm|thoát|bỏ qua|xem |mở rộng|thu gọn|bộ lọc|làm mới|về |trình bày)/i.test(s))return;
     if(/tải (tệp )?mẫu|tải file mẫu/i.test(s))return;
     if(/(xuất (ra |file |dữ liệu |bảng |danh sách|excel|công|báo cáo|csv|tệp)|tải (xuống|danh sách|báo cáo)|^xuất$|^in (báo|đơn|phiếu))/i.test(s))return 5;
@@ -239,6 +256,26 @@
     const b=e.target.closest(controls);
     if(!b)return;
     const op=opOf(b);
+    if(owner){
+      const url=b.getAttribute('href')||'';
+      if(/(?:^|[\/])mail\.html|^mailto:/i.test(url)||op!=null&&[2,3,4,6].includes(op)&&page.row!==12&&page.row!==13){
+        e.preventDefault();e.stopImmediatePropagation();
+        const info=document.getElementById('v5ownerNote')||document.createElement('div');
+        info.id='v5ownerNote';info.setAttribute('role','status');
+        info.textContent='Dùng tài khoản nghiệp vụ để thực hiện thao tác này.';
+        info.style.cssText='position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#102f56;color:white;padding:14px;border-radius:10px;z-index:2147483640';
+        document.body.append(info);setTimeout(()=>info.remove(),3300);return;
+      }
+      if(op===5&&page.row!=null&&can(page.row,5)){
+        try{
+          const current=snapshot();
+          if(!current||current.stamp!==saved.stamp||!current.account.owner)throw Error();
+          current.db.acLog.unshift({actor:p.id,at:Date.now(),clock:new Date().toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),text:'Yêu cầu xuất dữ liệu · '+p.features[page.row][1]});
+          current.stamp=Date.now()+'-'+Math.random();
+          localStorage.setItem(key,JSON.stringify(current));saved.stamp=current.stamp;
+        }catch{e.preventDefault();e.stopImmediatePropagation();location.reload();return}
+      }
+    }
     if(selector(b)||b.closest('[data-vhidden]')){e.preventDefault();e.stopImmediatePropagation();return}
     if(page.row!=null&&op!=null&&!can(page.row,op)){
       e.preventDefault();e.stopImmediatePropagation();ask(page.row,op);
@@ -248,6 +285,7 @@
   document.addEventListener('submit',e=>{
     if(!mount||page.row==null||e.target.closest('#v5request'))return;
     const op=e.submitter&&opOf(e.submitter);
+    if(owner&&![12,13].includes(page.row)&&op!==5){e.preventDefault();e.stopImmediatePropagation();return}
     if(op!=null&&!can(page.row,op)||op==null&&![2,3,4,6].some(j=>can(page.row,j))){
       e.preventDefault();e.stopImmediatePropagation();ask(page.row,op??3);
     }
@@ -262,11 +300,13 @@
   style.textContent+='#v5dock .v5ops{max-width:320px;padding:8px 10px;border-top:1px solid #d6e0f2}#v5dock .v5ops small{display:block;margin-bottom:6px}#v5dock .v5ops button,#v5dock .v5ops span{background:#edf3ff;color:#1b4a8c;border:0;display:inline-block;margin:2px;padding:6px 9px;border-radius:7px;font:500 13px/1.5 Segoe UI,Arial}#v5dock .v5ops button{cursor:pointer;color:#653607;background:#fff1d3}#v5dock .v5ops span{color:#04604f;background:#dff7ef}';
   if(!mount)style.textContent+='html body{background:#f6f9fe!important;display:block!important;height:auto!important;overflow:auto!important}body>:not(#v5scope,#v5request){display:none!important}';
   style.textContent+='#v5request[open]{position:fixed;inset:0;margin:auto;height:fit-content!important;min-height:0!important;width:min(430px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:22px;border:1px solid #cddff3;border-radius:16px}#v5request form{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;text-align:left}#v5request form>:not(button){grid-column:1/-1;margin:0}#v5request strong{font-size:21px}#v5request p{color:#395a7d;overflow-wrap:anywhere}#v5request p:empty{display:none}#v5request label{font-weight:600}#v5request input{margin-top:6px;font-weight:400}#v5request button{min-height:44px}#v5request button:focus-visible{outline:3px solid #fbbd4a;outline-offset:2px}';
+  // The shared messenger also mounts outside Chat. Do not show message previews in the operating account.
+  if(owner||technical)style.textContent+='.vh-dock .vh-float,.vh-dock .vh-thread,.vh-dock .vh-compose,.vh-dock .vq-composebar,[href^="mailto:"],[href$="mail.html"]{display:none!important}';
   document.head.append(style);
   addEventListener('DOMContentLoaded',()=>{
     if(!mount){fallback();return}
     const dock=document.createElement('details');dock.id='v5dock';
-    dock.innerHTML='<summary>V5 · '+html(p.id)+'</summary><nav>'+link(master,'Phân quyền · '+p.name)+link('home.html','Bàn Làm Việc')+routes()+'</nav>';
+    dock.innerHTML='<summary>'+html(owner?'Quản trị vận hành':'V5 · '+p.id)+'</summary><nav>'+(owner?link('permissions.html#3.6','Phân quyền phòng ban')+link(ownerLink,'Báo cáo toàn công ty'):'')+link(master,'Phân quyền · '+p.name)+link('home.html','Bàn Làm Việc')+routes()+'</nav>';
     if(page.row!=null){
       const i=page.row;
       const box=document.createElement('div');box.className='v5ops';

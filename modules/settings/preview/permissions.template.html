@@ -240,7 +240,7 @@ function go(s,i=0,remember=true){if(s!==6){areaQuery=areaNote='';blankArea=false
 data.push(["Khách hàng","Kinh doanh","khách hàng","Nhóm khách","Phụ trách"]);
 const sections=['Sơ đồ chức năng','Tổng quan hệ thống','Quản lý dữ liệu','Phân quyền','Kết nối và tích hợp','Doanh nghiệp và biểu mẫu','Địa bàn và phân công','Bảo mật và nhật ký'];
 const order=[0,1,2,7,3,4,5,6];
-const parts=[[],['Email và mạng xã hội','Chỉ số hệ thống','Việc chờ xử lý','Chất lượng dữ liệu','Nhật ký gần đây'],order.map(i=>data[i][0]),['Vai trò và cấp bậc','Ứng dụng','Quyền từng người','Phê duyệt quyền','Nhật ký quyền','Chỉ định quản trị','Số liệu được xem','Nhóm quyền','Quản trị hệ thống','Người dùng'],['Email doanh nghiệp','Mạng xã hội','Website và biểu mẫu','MISA và API','Lịch sử đồng bộ'],['Hồ sơ công ty','Hồ sơ thương hiệu','Logo và nhận diện','Chính sách','Chứng từ công ty','Biểu mẫu và mã số'],['Địa bàn theo miền','Đội và Sale phụ trách','Phối hợp liên miền'],['Đăng nhập và thiết bị','Nhật ký hoạt động','Sao lưu và khôi phục','Thùng rác','Thiết lập chung']];
+const parts=[[],['Email và mạng xã hội','Chỉ số hệ thống','Việc chờ xử lý','Chất lượng dữ liệu','Nhật ký gần đây'],order.map(i=>data[i][0]),['Vai trò và cấp bậc','Ứng dụng','Quyền từng người','Phê duyệt quyền','Nhật ký quyền','Quản trị vận hành','Số liệu được xem','Nhóm quyền','Quản trị hệ thống','Người dùng'],['Email doanh nghiệp','Mạng xã hội','Website và biểu mẫu','MISA và API','Lịch sử đồng bộ'],['Hồ sơ công ty','Hồ sơ thương hiệu','Logo và nhận diện','Chính sách','Chứng từ công ty','Biểu mẫu và mã số'],['Địa bàn theo miền','Đội và Sale phụ trách','Phối hợp liên miền'],['Đăng nhập và thiết bị','Nhật ký hoạt động','Sao lưu và khôi phục','Thùng rác','Thiết lập chung']];
 const intro=['','Kiểm tra tình trạng và mở đúng nơi xử lý.','Bảy danh mục dùng chung và một bảng tra cứu khách hàng từ CRM.','Quyền theo vai trò, chức năng và phạm vi phòng ban.','Quản lý từng nguồn dữ liệu và xử lý lỗi kết nối.','Quản lý hồ sơ, nhận diện và tài liệu theo công ty hoặc từng thương hiệu.','Quản lý đội và Sale theo miền, tỉnh và xã/phường. Giữ bước duyệt tại từng nghiệp vụ.','Đăng nhập, thiết bị, lịch sử thao tác, sao lưu và thùng rác.'];
 const tag=(s,cl='')=>'<span class="tag '+cl+'">'+esc(s)+'</span>';
 const branchCard=k=>'<article class="card unit">'+btn('<span class="num">0'+k+'</span>'+sections[k],'go:'+k+':0','cap')+parts[k].map((label,i)=>btn('<em>'+k+'.'+(i+1)+'</em>'+label+(k===7&&i===0?tag('Tài khoản'):k===2&&i===3?tag('CRM'):k===6&&i===0?tag('Bản đồ'):'')+'<i>›</i>','go:'+k+':'+(k===2?order[i]:i),'jump')).join('')+'</article>';
@@ -412,16 +412,16 @@ const acRows=[
 const acScopes=['Cá nhân / được giao','Đội phụ trách','Phòng phụ trách','Toàn công ty'];
 const acRoles={},acPeople={},acInbox=[],acLog=[],acAccess={},acExceptions={};
 const acHigh=['manager','finance','hr','director'];
-const acTitles={admin:'Admin',director:'Giám đốc',manager:'Quản lý kinh doanh',sale:'Sale',hr:'Nhân sự',finance:'Kế toán',stock:'Kho',buy:'Mua hàng',tech:'Kỹ thuật',marketing:'Marketing'};
+const acTitles={admin:'Quản trị kỹ thuật',director:'Giám đốc',manager:'Quản lý kinh doanh',sale:'Sale',hr:'Nhân sự',finance:'Kế toán',stock:'Kho',buy:'Mua hàng',tech:'Kỹ thuật',marketing:'Marketing'};
 const acStandard={8:'01',9:'01',11:'012',14:'01',15:'01'};
 function acSeed(base,scope,conf,extra={}){
  const items=acRows.map(([app,title,...metrics],idx)=>{
-  const ops=conf[idx]??(base==='admin'?'01':acStandard[idx]??'');
+  const ops=conf[idx]??(base==='admin'?'':acStandard[idx]??'');
   return {ops,scope:[8,9,11,14,15].includes(idx)&&!conf[idx]&&base!=='admin'?0:scope,metrics:ops?metrics.slice():[]};
  });
  acRoles[base]={id:base,name:acTitles[base],base,items,team:'',rev:0,...extra};
 }
-acSeed('admin',3,{13:'0123'});
+acSeed('admin',3,{12:'01',13:'01'});
 acSeed('director',3,{0:'0135',1:'0156',2:'0156',3:'01',4:'015',5:'01',6:'0156',7:'015',8:'015',9:'01',10:'0156',11:'012',12:'013',13:'016',14:'01236',15:'01'});
 acSeed('manager',1,{0:'012345',1:'012345',2:'0123456',4:'01',6:'01',14:'01236'});
 acSeed('sale',0,{0:'01234',1:'0123',2:'0123',4:'01',6:'01'});
@@ -452,15 +452,15 @@ const acRoster=[
 ];
 let acWho='NV01',acRole='sale',acTarget='NV01',acAccountTab=0,acSeq=0,acMessage='';
 const acMe=()=>acPeople[acWho],acBase=p=>acRoles[p.role].base,acIs=role=>acBase(acMe())===role;
-const acAdmin=()=>acIs('admin'),acDir=()=>acIs('director');
+const acAdmin=()=>isOwner(acMe()),acDir=()=>acIs('director');
 const acAlive=p=>p&&!p.locked;
 const acActive=d=>!!d&&!d.revoked&&(!d.end||d.end>=todayVN());
-const acMandate=()=>acActive(acAccess[acWho])?acAccess[acWho]:null;
+const acMandate=()=>{const m=acAccess[acWho];return acActive(m)&&m.team===acMe().team?m:null};
 const acCan=task=>acAdmin()||!!acMandate()?.tasks.includes(task);
 const acAppAllowed=idx=>acAdmin()||!!acMandate()?.apps.includes(idx);
 const acTeamOK=team=>acAdmin()||acMe().team===team;
 const acRoleVisible=r=>acAdmin()||acDir()||r.id===acMe().role||(acCan('role')&&r.base!=='admin'&&!acHigh.includes(r.base)&&(!r.team||r.team===acMe().team)&&r.items.some((i,k)=>i.ops&&acAppAllowed(acRows[k][0])));
-const acVisible=p=>p&&(acAdmin()||acDir()||p.id===acWho||((acIs('manager')||acCan('person')||vIds().some(a=>vLimit(acMe(),a)))&&acTeamOK(p.team)&&acBase(p)!=='admin'));
+const acVisible=p=>p&&(acAdmin()||acDir()||p.id===acWho||((acIs('manager')||acCan('person')||acCan('binding')||vIds().some(a=>vLimit(acMe(),a)))&&acTeamOK(p.team)&&acBase(p)!=='admin'));
 const acCanPerson=p=>acAlive(p)&&p.id!==acWho&&!['admin','director'].includes(acBase(p))&&acTeamOK(p.team)&&(acAdmin()||(!acHigh.includes(acBase(p))&&(acCan('person')||acIs('manager'))));
 const acCanRole=r=>r&&r.base!=='admin'&&(acAdmin()||acCan('role')&&r.team===acMe().team&&!acHigh.includes(r.base)&&!Object.values(acPeople).some(p=>p.role===r.id&&p.id===acWho));
 function acCheck(ok,msg='Thao tác ngoài phạm vi được giao.'){if(!ok)throw Error(msg)}
@@ -498,13 +498,14 @@ function acV4Effective(p){
 function acAppList(r){return acApps.map((a,i)=>i).filter(i=>r.items.some((x,j)=>x.ops&&acRows[j][0]===i))}
 const acName=id=>acPeople[id]?.name||id;
 const acOptions=(list,current)=>list.map(([id,t])=>'<option value="'+esc(id)+'" '+(id==current?'selected':'')+'>'+esc(t)+'</option>').join('');
-const acTasks={account:'Tạo tài khoản',role:'Tạo và sửa mẫu quyền của đội',person:'Đề nghị quyền riêng'};
-const acKinds={group:'Nhóm quyền',delegate:'Quản trị ứng dụng',member:'Phân quyền ứng dụng',root:'Quản trị hệ thống',binding:'Ứng dụng',zone:'Số liệu miền',role:'Mẫu quyền',person:'Quyền cá nhân',mandate:'Chỉ định',account:'Tài khoản'};
+const acTasks={account:'Tạo tài khoản',role:'Tạo và sửa mẫu quyền của đội',person:'Đề nghị quyền riêng',group:'Tạo nhóm quyền',binding:'Gán vai trò trong phòng'};
+const acKinds={owner:'Quản trị vận hành',department:'Phòng ban',group:'Nhóm quyền',delegate:'Quản trị ứng dụng',member:'Phân quyền ứng dụng',root:'Quản trị hệ thống',binding:'Ứng dụng',zone:'Số liệu miền',role:'Mẫu quyền',person:'Quyền cá nhân',mandate:'Chỉ định',account:'Tài khoản'};
 const acStages={manager:'Chờ quản lý',admin:'Chờ Admin trình',director:'Chờ Giám đốc',activate:'Chờ kích hoạt',done:'Đã áp dụng',denied:'Từ chối',closed:'Đã hủy'};
 const acPending=req=>!['done','denied','closed'].includes(req.stage);
 const acInScope=r=>acAdmin()||acDir()||r.author===acWho||r.boss===acWho||r.id===acWho;
 function acSubmit(req){
  acCheck(!acInbox.some(r=>acPending(r)&&r.type===req.type&&r.id===req.id),'Đã có đề nghị chờ xử lý cho hồ sơ này.');
+ if(!req.reviewed&&(opTypes.includes(req.type)||req.high))return opReview(req);
  const ref=acSeq+1;
  commitRequest(()=>{
   acSeq=ref;
@@ -520,15 +521,20 @@ function acDone(msg,account=false){
 }
 function acAllowedStage(r){
  if(!r||!acInScope(r)||!acPending(r)||!acAlive(acMe())||r.id===acWho)return false;
+ if(['role','group','department','member'].includes(r.type)&&opTargets(r).some(t=>t.id===acWho))return false;
  if(r.stage==='activate')return acAdmin()&&r.steps.some(x=>x.stage==='manager')&&(!r.high||r.steps.some(x=>x.stage==='director'));
  if(r.stage==='admin')return acAdmin();
  if(r.author===acWho||r.steps.some(x=>x.actor===acWho&&x.stage!=='admin'))return false;
  return r.stage==='director'?acDir():r.stage==='manager'&&r.boss===acWho;
 }
 function acValid(req){
- const maker=acPeople[req.author],cap=acAccess[req.author],elevated=acBase(maker)==='admin';
+ const maker=acPeople[req.author],cap=acAccess[req.author],elevated=isOwner(maker);
+ if(req.ownerRev!=null&&req.ownerRev!==operations.rev)return false;
+ if((req.protected||opHigh(req))&&!req.reviewed)return false;
+ if(opTypes.includes(req.type)&&!opCanPropose(req,maker))return false;
+ if(['department','owner'].includes(req.type))return true;
  if(!acAlive(maker))return false;if(['group','delegate','member','root'].includes(req.type))return vValidate(req,maker);
- if(!elevated&&!(req.type==='person'&&acBase(maker)==='manager')&&(!acActive(cap)||cap.rev!==req.mandateRev||!cap.tasks.includes(req.type)))return false;
+ if(!elevated&&req.type!=='binding'&&!(req.type==='person'&&acBase(maker)==='manager')&&(!acActive(cap)||cap.rev!==req.mandateRev||!cap.tasks.includes(req.type)))return false;
  if(req.type==='role')return (!req.tabChange||dTab(req.tabChange.i)?.rev===req.tabChange.rev&&dEnabled(req.tabChange.i))&&req.payload.items.length<=acRows.length&&(acRoles[req.id]?.rev??-1)===req.beforeRev&&!Object.values(acRoles).some(r=>r.id!==req.id&&slug(r.name)===slug(req.payload.name))&&(!req.source||acRoles[req.source].rev===req.sourceRev);
  if(req.type==='account')return !acPeople[req.id]&&acRoles[req.payload.role]?.rev===req.roleRev;
  const p=acPeople[req.id];
@@ -546,31 +552,31 @@ function acDecision(ref,stage,action,reason=''){
   acCheck(acAllowedStage(r),'Cần đúng người duyệt, khác người lập và người nhận quyền.');
   if(action==='deny'){acCheck(reason.trim(),'Cần lý do trả lại.');r.stage='denied';r.reason=reason}
   else{
-   acCheck(action==='yes'&&acValid(r),'Dữ liệu hoặc phạm vi chỉ định đã đổi. Hủy phiếu và lập lại.');if(r.type==='root')vVerify();
-   if(stage==='manager')r.stage=r.high?(acBase(acPeople[r.author])==='admin'?'director':'admin'):'activate';
+   acCheck(action==='yes'&&acValid(r),'Dữ liệu hoặc phạm vi chỉ định đã đổi. Hủy phiếu và lập lại.');if(r.protected||r.type==='root')vVerify();
+   if(stage==='manager')r.stage=r.high?(isOwner(acPeople[r.author])?'director':'admin'):'activate';
    else if(stage==='admin')r.stage='director';
    else if(stage==='director'&&r.type==='account')r.stage='activate';
    else{
-    const p=acPeople[r.id];vApply(r);
-    if(r.type==='account'){acPeople[r.id]=acPerson(r.id,r.payload.name,r.payload.role,r.payload.team,r.boss,r.payload.apps);acPeople[r.id].online=false;acPeople[r.id].device='';acPeople[r.id].first=firstState();acNote('Gửi thư mời mẫu · '+r.id);vDefaults(acPeople[r.id])}
-    if(r.type==='role'){
-     const next=structuredClone(r.payload);
-     while(next.items.length<acRows.length)next.items.push(dEmpty());
-     acRoles[r.id]=next;
-     // Chỉ đưa ứng dụng mới vào nhóm mặc định của cấp vừa được duyệt.
-     const group=vGroups[vDefault(next.base)];
-     if(group&&!group.parent){
-      for(const a of acAppList(next)){
-       if(a<builtNames.length||group.apps[a]||group.initialized?.includes(a))continue;
-       group.apps[a]='0123';(group.initialized??=[]).push(a);group.rev++;
-      }
-     }
-    }
-    if(r.type==='person'){acExceptions[r.id]=structuredClone(r.payload);p.rev++}
-    if(r.type==='binding'){p.role=r.payload.role;p.apps=r.payload.apps;p.rev++;if(acExceptions[p.id]?.mode==='extra')acExceptions[p.id]=acExceptions[p.id].fallback}
-    if(r.type==='zone'){acExtraByZone[r.id]=r.payload;p.rev++}
-    if(r.type==='mandate'){acAccess[r.id]=structuredClone(r.payload);p.rev++}
-    r.stage='done';
+    opApply(r);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
    }
   }
  }
@@ -593,7 +599,7 @@ const acSmall=(a,b)=>'<b>'+esc(a)+'</b><small>'+esc(b)+'</small>';
 function acSelect(list,key,id,label){return '<select id="'+id+'" aria-label="'+label+'">'+acOptions(list,key)+'</select>'}
 const acMine=()=>Object.values(acPeople).filter(acVisible);
 function acPersona(){
- const choices=Object.values(acPeople).filter(acAlive).map(p=>[p.id,p.name+' · '+p.id]);
+ const choices=Object.values(acPeople).filter(acAlive).map(p=>[p.id,(isTechnical(p)?opTitle(p):p.name)+' · '+p.id]);
  return '<label class="switch">Thử với '+acSelect(choices,acWho,'acWho','Thử với tài khoản mẫu')+'</label>';
 }
 function acLogView(){
@@ -601,9 +607,9 @@ function acLogView(){
  return acCard('Nhật ký trong phiên','Ghi thao tác bằng mã tài khoản mẫu.','',acTable(['Giờ','Người thực hiện','Hoạt động'],entries.map(e=>[esc(e.clock),esc(e.actor),esc(e.text)]),'Chưa có thao tác trong phiên này.'));
 }
 function acRolePage(){
- const list=Object.values(acRoles).filter(acRoleVisible);
- const actions=(acCan('role')?acTool('+ Tạo vai trò','acNewRole',true):'')+acTool('Xem quyền của tôi','acInspect:'+acWho);
- const intro='Chọn một vai trò để xem quyền từng chức năng. Mọi thay đổi cần Giám đốc duyệt.';
+ const list=opOrder('roles',Object.values(acRoles).filter(acRoleVisible));
+ const actions=(acAdmin()?acTool('Sắp xếp cấp quyền','opSort:roles'):'')+(acCan('role')?acTool('+ Tạo vai trò','acNewRole',true):'')+acTool('Xem quyền của tôi','acInspect:'+acWho);
+ const intro='Sắp xếp chỉ thay đổi thứ tự hiển thị. Chọn vai trò để xem quyền từng chức năng.';
  return acCard('Vai trò và cấp bậc',intro,actions,acTable(['Vai trò','Giới hạn theo cấp','Ứng dụng','Tài khoản','Thao tác'],list.map(r=>[
   btn(esc(r.name),'acMatrix:'+r.id,'name'),acSmall(acTitles[r.base],r.team?'Đội '+r.team:acScopes[Math.max(...r.items.map(x=>x.scope))]),acAppList(r).length,acMine().filter(p=>p.role===r.id).length,
   '<div class="rightbox">'+(acCanRole(r)?acTool('Sửa','acEditRole:'+r.id):'')+((acAdmin()||acCan('role')&&!acHigh.includes(r.base))&&r.base!=='admin'?acTool('Sao chép','acCopy:'+r.id):acTool('Xem','acMatrix:'+r.id))+'</div>'])));
@@ -616,7 +622,7 @@ function acMatrixView(){
  return acCard('Quyền theo ứng dụng','✓ Được phép · Dấu gạch ngang là chưa cấp. Chọn chức năng để xem chỉ số.',buttons,
  acTable(['Ứng dụng / Chức năng','Phạm vi',...SystemView.operationTitles],r.items.map((x,i)=>[
   btn(acSmall(acRows[i][1],acApps[acRows[i][0]]),'acRow:'+i,'name'),x.ops?acScopes[x.scope]:'—',...rights.map((right,j)=>x.ops.includes(j)?'<span class="tick" role="img" aria-label="Cho phép">✓</span>':'<span class="fade">—</span>')
- ]),'','rules'))+'<p class="note">'+(admin?'Admin xem tổng hợp và chi tiết toàn công ty ở mọi ứng dụng. Không tự duyệt đề nghị của mình.':'Mẫu là mức quyền chung. Quyền từng người áp dụng thêm giới hạn cá nhân và các ngoại lệ đã được duyệt.')+'</p>';
+ ]),'','rules'))+'<p class="note">'+(admin?'Chỉ Quản trị vận hành được xem và xuất dữ liệu toàn công ty. Quản trị kỹ thuật không xem dữ liệu nghiệp vụ.':'Mẫu là mức quyền chung. Quyền từng người áp dụng thêm giới hạn cá nhân và các ngoại lệ đã được duyệt.')+'</p>';
 }
 function acPersonal(){
  const people=acMine();
@@ -631,14 +637,14 @@ function acNumbers(){
  if(!acVisible(acPeople[acTarget]))acTarget=acWho;
  const p=acPeople[acTarget],items=acEffective(p),all=acRows.flatMap(x=>x.slice(2));dSamples(p);
  const tiles=items.flatMap((r,i)=>r.ops.includes(0)?r.metrics.map(m=>'<article class="card acTile"><span>'+esc(acApps[acRows[i][0]])+'</span><strong>'+(p.id===acWho||acAdmin()?esc(acSample[all.indexOf(m)]):'Được xem')+'</strong><b>'+esc(m)+'</b><small style="display:block;margin-top:7px">'+esc(acScopes[r.scope])+'</small></article>'):[]);
- return acBar('Số liệu được xem · '+esc(p.name),esc(acRoles[p.role].name)+' · '+esc(p.team)+' · '+tiles.length+' / '+all.length+' chỉ số minh họa',acSelect(acMine().map(x=>[x.id,x.name+' · '+x.id]),p.id,'acTarget','Xem quyền theo tài khoản')+(acCanPerson(p)?acTool('Điều chỉnh','acPerson:'+p.id,true):''))+
+ return acBar('Số liệu được xem · '+esc(p.name),esc(opTitle(p))+' · '+esc(p.team)+' · '+tiles.length+' / '+all.length+' chỉ số minh họa',acSelect(acMine().map(x=>[x.id,x.name+' · '+x.id]),p.id,'acTarget','Xem quyền theo tài khoản')+(acCanPerson(p)?acTool('Điều chỉnh','acPerson:'+p.id,true):''))+
  '<div class="note">Số liệu minh họa. Khi đối chiếu tài khoản khác, chỉ Admin thấy giá trị. Quyền chi tiết và xuất tệp được xét riêng.</div>'+acReadZone(p,items)+
  (tiles.length?'<div class="viewer">'+tiles.join('')+'</div>':acEmpty('Chưa có chỉ số tổng hợp được cấp.'))+
  acCard('Quyền thực tế trong bản thử','Sau khi áp dụng vai trò, ứng dụng và ngoại lệ.','',acTable(['Chức năng','Phạm vi','Thao tác'],items.flatMap((r,i)=>r.ops?[[esc(acRows[i][1]),acScopes[r.scope],[...r.ops].map(n=>rights[n]).join(' · ')]]:[])));
 }
 function acDelegation(){
  const candidates=acMine().filter(p=>acBase(p)!=='admin'&&(acAdmin()||acDir()||p.id===acWho));
- return acCard('Chỉ định người thực hiện','Mặc định không có quyền quản trị. Chỉ Admin lập chỉ định, Giám đốc duyệt.',acAdmin()?acTool('+ Chỉ định','acGrant',true):'',acTable(['Người được giao','Quyền được giao','Ứng dụng','Thời hạn','Thao tác'],candidates.filter(p=>acAccess[p.id]).map(p=>{
+ return opCenter()+acCard('Ủy quyền có thời hạn','Quản trị vận hành chỉ định theo phòng ban và ứng dụng. Giám đốc duyệt.',acAdmin()?acTool('+ Chỉ định','acGrant',true):'',acTable(['Người được giao','Quyền được giao','Ứng dụng','Thời hạn','Thao tác'],candidates.filter(p=>acAccess[p.id]).map(p=>{
  const d=acAccess[p.id];return [acSmall(p.name,p.team),d.tasks.map(t=>acTasks[t]).join('<br>'),d.apps.map(a=>acApps[a]).join('<br>'),tag(d.revoked?'Đã thu hồi':acActive(d)?viDay(d.end):'Hết hạn',acActive(d)?'':'draft'),acAdmin()?acTool('Sửa','acGrant:'+p.id)+(acActive(d)?acTool('Thu hồi','acRevoke:'+p.id):''):'—']
  }),'Chưa có chỉ định. Mặc định chỉ Admin tạo tài khoản và mẫu quyền.'))+
  '<p class="note">Chỉ định giới hạn trong đội và ứng dụng được chọn. Không tự cấp quyền cho mình, không chuyển quyền cho người khác. Trưởng phòng vẫn được đề nghị điều chỉnh nhân viên của đội mình.</p>';
@@ -653,11 +659,11 @@ function acRequestView(ref){
  const act={manager:'Xác nhận đúng đội',admin:'Trình Giám đốc',director:'Duyệt',activate:'Kích hoạt'}[r.stage];
  const can=acAllowedStage(r),cancel=acPending(r)&&(r.author===acWho||acAdmin());
  const next={manager:acName(r.boss),admin:'Admin',director:'Giám đốc',activate:'Admin'}[r.stage];
- const steps=r.type==='account'?['Tạo hồ sơ','Quản lý xác nhận',...(r.high?['Giám đốc duyệt']:[]),'Admin kích hoạt']:['Lập đề nghị','Giám đốc duyệt','Áp dụng'];
+ const steps=r.direct?['Xem tác động','Áp dụng trực tiếp']:r.type==='account'?['Tạo hồ sơ','Quản lý xác nhận',...(r.high?['Giám đốc duyệt']:[]),'Admin kích hoạt']:['Lập đề nghị','Giám đốc duyệt','Áp dụng'];
  modal('Phiếu #'+ref+' · '+esc(r.label),'<div class="access">'+tag(acStages[r.stage],r.stage==='done'?'':'draft')+'<div class="steps">'+steps.map((s,i)=>tag((i+1)+' · '+s)).join('')+'</div>'+item('Người lập',esc(acName(r.author)))+item('Lý do',esc(r.note))+
  r.diff.map(([n,b,a])=>'<div class="to"><strong>'+esc(n)+'</strong><span>Trước · '+esc(b||'Chưa có')+'</span><b>Sau · '+esc(a||'Không cấp')+'</b></div>').join('')+
  r.steps.map(s=>item(esc(acName(s.actor)),s.action==='yes'?({manager:'Đã xác nhận',admin:'Đã trình',director:'Đã duyệt',activate:'Đã kích hoạt'}[s.stage]):s.action==='deny'?'Đã từ chối':'Đã hủy')).join('')+
- (r.reason?item('Lý do từ chối',esc(r.reason)):'')+(next?'<p class="note">Bước tiếp theo · '+esc(next)+'</p>':'')+(can&&r.type==='root'?vChallenge():'')+(can?'<label class="desc">Lý do nếu từ chối<input style="width:100%" id="acReason" maxlength="180" placeholder="Nhập lý do khi cần trả lại"></label>':'')+'<p class="err" id="acErr" role="alert"></p></div>',
+ (r.reason?item('Lý do từ chối',esc(r.reason)):'')+(next?'<p class="note">Bước tiếp theo · '+esc(next)+'</p>':'')+(can&&(r.type==='root'||r.protected)?vChallenge():'')+(can?'<label class="desc">Lý do nếu từ chối<input style="width:100%" id="acReason" maxlength="180" placeholder="Nhập lý do khi cần trả lại"></label>':'')+'<p class="err" id="acErr" role="alert"></p></div>',
  acTool('Đóng','close')+(cancel?acTool('Hủy phiếu','acCancel:'+ref+':'+r.stage):'')+(can?acTool('Từ chối','acDeny:'+ref+':'+r.stage)+acTool(act,'acYes:'+ref+':'+r.stage,true):''));
 }
 
@@ -671,12 +677,13 @@ function acError(e){
  if($('drawer').open&&$('acErr'))$('acErr').textContent=msg;
  else{acMessage=msg;if($('drawer').open)$('drawer').close();render()}
 }
-function acForm(title,body,submit,action='Gửi Giám đốc duyệt'){
+function acForm(title,body,submit,action='Xem trước thay đổi'){
  const actor=acWho;
  modal(title,'<form class="access" id="acForm"><div>'+body+'<div class="fields">'+field('note','Lý do','',true,'text',true)+'</div><p class="err" id="acErr" role="alert"></p></div><div class="actions">'+acTool('Hủy','close')+'<button class="primary" type="submit">'+action+'</button></div></form>');
  const f=$('acForm');
  f.onsubmit=e=>{e.preventDefault();try{
   acCheck(actor===acWho&&acAlive(acMe())&&f.isConnected&&$('drawer').open);
+  $('acErr').textContent='';
   const fd=new FormData(f),v=Object.fromEntries([...fd].map(([k,x])=>[k,x.trim()]));
   acCheck(v.note,'Cần nhập lý do.');submit(v,fd);
  }catch(e){acError(e)}};
@@ -695,7 +702,7 @@ function acGrant(id='',revoke=false){
   const was=acAccess[p.id],apps=fd.getAll('apps').map(Number),tasks=fd.getAll('tasks');
   if(!revoke){acCheck(v.end>=todayVN()&&apps.length&&tasks.length,'Chọn quyền, ứng dụng và ngày hết hạn.');acCheck(apps.every(i=>acApps[i])&&tasks.every(k=>Object.hasOwn(acTasks,k)))}
   else acCheck(acActive(was));
-  const payload={...(revoke?was:{apps,tasks,end:v.end}),rev:(was?.rev||0)+1,revoked:revoke};
+  const payload={...(revoke?was:{apps,tasks,end:v.end,team:p.team}),rev:(was?.rev||0)+1,revoked:revoke};
   const desc=x=>acActive(x)?x.tasks.map(k=>acTasks[k]).join(', ')+' · '+x.apps.map(i=>acApps[i]).join(', ')+' · đến '+viDay(x.end):'Chưa chỉ định';
   acSubmit({type:'mandate',id:p.id,label:(revoke?'Thu hồi · ':'Giao quyền · ')+p.name,beforeRev:p.rev,payload,note:v.note,diff:[['Đội '+p.team,desc(was),revoke?'Thu hồi chỉ định':desc(payload)]]});
  });
@@ -726,12 +733,21 @@ function acPermissionEditor(mode,id=''){
   const diff=[],edited={},items=source.items.map((row,i)=>{
    const old=personal?current[i]:isEdit?row:null;
    if(!available(i))return isEdit?row:{ops:'',scope:0,metrics:[]};
-   const cap=personal&&!extra?row:acCeiling[source.base].items[i];
-   if(!cap.ops)return row;
+   const cap=opEditBound(personal&&!extra?row:acCeiling[source.base].items[i],i,p);
+   if(!cap.ops){
+    if(personal&&!reset&&acExplain(old)!==acExplain(row))edited[i]=old;
+    return personal||isEdit?row:dEmpty();
+   }
    const on=fd.has('app'+acRows[i][0]),ops=on?fd.getAll('op'+i).join(''):'';
    const metrics=ops.includes('0')?fd.getAll('mt'+i):[];
    const value=reset?row:{ops,metrics,scope:ops?+v['scope'+i]:0};
-   acCheck([...value.ops].every(j=>cap.ops.includes(j))&&value.metrics.every(m=>cap.metrics.includes(m))&&value.scope<=cap.scope,'Quyền vượt giới hạn cho phép.');
+   acCheck(reset||[...value.ops].every(j=>cap.ops.includes(j))&&value.metrics.every(m=>cap.metrics.includes(m))&&value.scope<=cap.scope,'Quyền vượt giới hạn cho phép.');
+   // Preserve settings masked by the department when changing another personal permission.
+   if(personal&&!reset&&opTeamCap(p,i)&&on&&value.ops){
+    value.ops=[...vAll].filter(x=>value.ops.includes(x)||!cap.ops.includes(x)&&old.ops.includes(x)).join('');
+    value.metrics=acRows[i].slice(2).filter(m=>value.metrics.includes(m)||!cap.metrics.includes(m)&&old.metrics.includes(m));
+    if(value.scope===cap.scope&&old.scope>cap.scope)value.scope=old.scope;
+   }
    acCheck(!value.ops||/[01]/.test(value.ops),'Chọn quyền xem trước khi cấp thao tác ở '+acRows[i][1]+'.');
    if(acExplain(old)!==acExplain(value))diff.push([acRows[i][1],acExplain(old),acExplain(value)]);
    if(personal&&acExplain(row)!==acExplain(value))edited[i]=value;
@@ -755,8 +771,9 @@ function acPermissionEditor(mode,id=''){
   if(fresh)source=templates.find(x=>x.id===f.elements.baseRole.value);
   const extra=personal&&f.elements.mode.value==='extra',reset=personal&&f.elements.mode.value==='reset';
   if(personal)$('acEnd').innerHTML=extra?acDate(oldEx?.end||''):'';
-  if(reset){$('acEditGrid').innerHTML='<p class="note">Gỡ điều chỉnh cá nhân sau khi Giám đốc duyệt.</p>';return}
-  const cap=personal&&!extra?source:acCeiling[source.base];
+  if(reset){$('acEditGrid').innerHTML='<p class="note">Gỡ điều chỉnh cá nhân sau khi xác nhận.</p>';return}
+  const raw=personal&&!extra?source:acCeiling[source.base];
+  const cap={items:raw.items.map((x,i)=>opEditBound(x,i,p))};
   const chooser='<label class="perm-filter">Lọc ứng dụng<select id="perm-filter"><option value="">Tất cả ứng dụng</option></select></label>';
   const blocks=acApps.map((app,a)=>{
    const rows=acRows.map((x,i)=>i).filter(i=>acRows[i][0]===a&&available(i)&&cap.items[i].ops);
@@ -785,17 +802,17 @@ function acPermissionEditor(mode,id=''){
 
 
 function acAssignApps(id){
- const p=acPeople[id];acCheck(acAdmin()&&acAlive(p)&&!['admin','director'].includes(acBase(p)));
- const roles=Object.values(acRoles).filter(r=>r.base===acBase(p)&&(!r.team||r.team===p.team));
+ const p=acPeople[id];acCheck((acAdmin()||opCanBindHere(p))&&acAlive(p)&&!['admin','director'].includes(acBase(p)));
+ const roles=Object.values(acRoles).filter(r=>(acAdmin()||r.team===p.team)&&r.base===acBase(p)&&(!r.team||r.team===p.team));
  const old=acRoles[p.role],prior=p.apps.filter(i=>acAppList(old).includes(i));
- const f=acForm('Gán vai trò và ứng dụng · '+p.name,'<p class="note">Cùng cấp '+esc(acTitles[old.base])+' · Đơn vị '+esc(p.team)+'. Chọn vai trò đã duyệt và ứng dụng được mở. Mọi thay đổi phải qua Giám đốc.</p><div class="fields">'+acField('Vai trò đã duyệt','template',roles.map(r=>[r.id,r.name]),p.role)+'</div><div id="acAppChoices"></div>',(v,fd)=>{
+ const f=acForm('Gán vai trò và ứng dụng · '+p.name,'<p class="note">Cùng cấp '+esc(acTitles[old.base])+' · Đơn vị '+esc(p.team)+'. Chọn vai trò đã duyệt và ứng dụng được mở. Xem tác động trước khi xác nhận.</p><div class="fields">'+acField('Vai trò đã duyệt','template',roles.map(r=>[r.id,r.name]),p.role)+'</div><div id="acAppChoices"></div>',(v,fd)=>{
   const r=roles.find(x=>x.id===v.template),apps=fd.getAll('apps').map(Number);
-  acCheck(acAdmin()&&r&&apps.length&&apps.every(i=>acAppList(r).includes(i)),'Cần chọn ứng dụng trong mẫu quyền.');
+  acCheck(r&&(acAdmin()||opCanBind(acMe(),p,r.id,apps))&&apps.length&&apps.every(i=>acAppList(r).includes(i)),'Cần chọn ứng dụng trong mẫu quyền.');
   acCheck(r.id!==old.id||prior.join()!==apps.join(),'Chưa có thay đổi.');
   const labels=a=>a.map(i=>acApps[i]).join(' · ');
   acSubmit({type:'binding',id,sourceRev:old.rev,beforeRev:p.rev,roleRev:r.rev,label:'Ứng dụng · '+p.name,note:v.note,payload:{role:r.id,apps},diff:[['Mẫu quyền',old.name,r.name],['Ứng dụng',labels(prior),labels(apps)],['Hiệu lực','Giữ giới hạn riêng','Rà lại ngoại lệ. Không tự cấp thêm quyền quản trị.']]});
  });
- const draw=()=>{$('acAppChoices').innerHTML=acAppPicks(acAppList(acRoles[f.elements.template.value]),prior)};
+ const draw=()=>{$('acAppChoices').innerHTML=acAppPicks(acAppList(acRoles[f.elements.template.value]).filter(acAppAllowed),prior)};
  f.elements.template.onchange=draw;draw();
 }
 const acExtraByZone={};
@@ -971,7 +988,7 @@ function acAccounts(){
  ])))+'<p class="note">Một máy chấm công đã đăng ký cho mỗi nhân viên. Quản lý trực tiếp duyệt đổi máy. Thiết bị trong bảng là dữ liệu mẫu.</p>';
  return header+acCard(acAccountTab===3?'Tài khoản đã khóa':'Danh sách tài khoản',acCan('account')?'Tạo tài khoản theo mã nhân viên và mẫu quyền đã duyệt.':'Tài khoản này chưa được chỉ định tạo người dùng.',acAdmin()?acTool('Chỉ định người tạo','go:3:5'):'',
  acTable(['Tài khoản','Vai trò','Đơn vị','Ứng dụng','Trạng thái','Thao tác'],people.filter(p=>acAccountTab!==3||p.locked).map(p=>[
-  acSmall(p.name,p.id),esc(acRoles[p.role].name),esc(p.team),acAppList({items:acEffective(p)}).length,p.locked?tag('Đã khóa','draft'):tag('Đã kích hoạt')+firstBadge(p),
+  acSmall(p.name,p.id),esc(opTitle(p)),esc(p.team),acAppList({items:acEffective(p)}).length,p.locked?tag('Đã khóa','draft'):tag('Đã kích hoạt')+firstBadge(p),
   '<div class="rightbox">'+acTool('Xem quyền','acInspect:'+p.id)+firstControls(p)+(acAdmin()&&!['admin','director'].includes(acBase(p))?acTool(p.locked?'Mở khóa':'Khóa','acLock:'+p.id):'')+'</div>'
  ]),'Chưa có tài khoản bị khóa.'));
 }
@@ -986,7 +1003,7 @@ function accessImpact(p,previewUnlock=false){
  });
  const related=acInbox.filter(r=>acInScope(r)&&acPending(r)&&
   ([r.author,r.id,r.boss].includes(p.id)||r.type==='member'&&r.payload.rows.some(x=>x.id===p.id)));
- return '<section class="sys-impact"><h3>'+esc(p.id)+' · '+esc(acRoles[p.role].name)+' · '+esc(p.team)+'</h3>'+
+ return '<section class="sys-impact"><h3>'+esc(p.id)+' · '+esc(opTitle(p))+' · '+esc(p.team)+'</h3>'+
  '<p>'+(p.locked?'Đã khóa':p.online?'Có phiên mở':'Không có phiên mở')+
  ' · '+(acBase(p)==='admin'?'Không dùng máy chấm công':p.device?'Đã đăng ký máy chấm công':'Chưa đăng ký máy chấm công')+'</p>'+
  '<details><summary>'+applications.size+' ứng dụng '+(previewUnlock?'có thể xem sau khi mở khóa':'có quyền xem')+'</summary>'+
@@ -996,7 +1013,7 @@ function accessImpact(p,previewUnlock=false){
 function accessSummary(id){permissionDetails(id,false)}
 function permissionTabs(){
  const path='3.'+(sub+1),group=SystemView.permissionSection(path);
- const menu=SystemView.permissionMenu.filter(x=>x.to!=='3.6'||acAdmin()||acDir()||acMandate()||x===group);
+ const menu=SystemView.permissionMenu.filter(x=>x.to!=='3.6'||acAdmin()||acDir()||isTechnical(acMe())||acMandate()||x===group);
  const index=to=>Number(to.slice(2))-1;
  const tabs=menu.map(x=>btn(x.label,'go:3:'+index(x.to),'',active(x===group))).join('');
  const other=menu.map(x=>'<option value="3:'+index(x.to)+'">'+esc(x.label)+'</option>').join('');
@@ -1011,11 +1028,13 @@ function permissionHint(){
  if(acIs('manager'))return 'Đề nghị điều chỉnh quyền cho nhân viên trong đội phụ trách.';
  if(acDir())return 'Xem quyền hiện tại và đối chiếu thay đổi trong Phê duyệt.';
  if(acMandate())return 'Chỉ thao tác trong phạm vi được chỉ định.';
- return 'Đang xem quyền cá nhân. Chọn Admin chính ở “Thử với” để thử quản lý quyền.';
+ return 'Đang xem quyền cá nhân. Chọn Quản trị vận hành ở “Thử với” để thử quản lý quyền.';
 }
 const canOpenPicker=()=>acCan('role')||acCan('person')||acCan('account')||acIs('manager')||vIds().some(a=>vLimit(acMe(),a));
 function permissionActions(){
  if(sub!==9)return '';
+ if(acAdmin())return acTool('Quản trị vận hành','go:3:5')+acTool('+ Thêm quyền','acAddPermission',true);
+ if(isTechnical(acMe()))return acTool('Quản trị','go:3:5');
  if(canOpenPicker())
   return acTool('+ Thêm quyền','acAddPermission',true);
  return acDir()?acTool('Xem phiếu duyệt','go:3:3'):acTool('Quyền của tôi','acSummary:'+acWho,true);
@@ -1023,11 +1042,11 @@ function permissionActions(){
 function permissionPicker(){
  acCheck(canOpenPicker());
  const list=acMine().filter(p=>acCanPerson(p)||vIds().some(a=>vEligible(acMe(),p,a)));
- const options=(acCan('role')?acTool('+ Tạo vai trò','acNewRole'):'')+
-  (acAdmin()?acTool('+ Tạo nhóm','vNew')+acTool('Liên kết nhân viên','dRegister'):'')+
+ const options=(acAdmin()?acTool('Phòng ban','opTeam'):'')+(acCan('role')?acTool('+ Tạo vai trò','acNewRole'):'')+
+  (acCan('group')?acTool('+ Tạo nhóm','vNew'):'')+(acAdmin()?acTool('Liên kết nhân viên','dRegister'):'')+
   (!list.length&&acCan('account')?acTool('Thêm người dùng','acCreate'):'');
  const picker=list.length?vGrid(['Nhân viên','Vai trò','Đơn vị',''],list.map(p=>[
-   vName(p,'acSummary:'+p.id),esc(acRoles[p.role].name),esc(p.team),acTool('Chọn','acSummary:'+p.id)
+   vName(p,'acSummary:'+p.id),esc(opTitle(p)),esc(p.team),acTool('Chọn','acSummary:'+p.id)
  ]),'Tìm tên hoặc mã nhân viên'):'';
  modal('Thêm quyền','<div class="access perm-choose"><h3>Chọn người dùng</h3><p class="sub">Gán vai trò, chỉnh quyền nhập dữ liệu hoặc giới hạn theo ứng dụng.</p>'+
   (options?'<div class="perm-actions">'+options+'</div>':'')+(picker||acEmpty('Chưa có tài khoản phù hợp để gán quyền trong phạm vi này.'))+'</div>');
@@ -1040,14 +1059,14 @@ function roleDetails(id){
 function permissionDetails(id,metrics){
  const p=acPeople[id];acCheck(acVisible(p));
  const team=acBase(p),edit=acCanPerson(p),items=acEffective(p);
- const bind=acAdmin()&&edit;
+ const bind=edit&&acAdmin()||opCanBindHere(p);
  const apps=vIds().filter(a=>vRows(a).some(i=>items[i].ops)||vEligible(acMe(),p,a));
  const nav=btn('Quyền sử dụng','acSummary:'+id,'tiny',active(!metrics))+btn('Số liệu được xem','acInspect:'+id,'tiny',active(metrics));
  const change=(bind?acTool('Gán vai trò và ứng dụng','acBind:'+id):'')+
   (edit?acTool('Quyền nhập liệu','acPerson:'+id,true):'')+
-  (bind&&team==='manager'?acTool('Số liệu miền','acZone:'+id):'')+
+  (acAdmin()&&bind&&team==='manager'?acTool('Số liệu miền','acZone:'+id):'')+
   (p.id===acWho&&!acAdmin()&&!acDir()?acTool('Yêu cầu quyền','acAskAccess'):'');
- const person=SystemView.directoryRows(acMine().map(x=>({...x,base:acBase(x),roleName:acRoles[x.role].name})),acWho,acAdmin()).find(x=>x.id===id);
+ const person=SystemView.directoryRows(acMine().map(x=>({...x,base:acBase(x),roleName:opTitle(x)})),acWho,acAdmin()).find(x=>x.id===id);
  const info=[person.job,person.email,person.phone].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join(' · ');
  dSamples(p);
  let offset=0;
@@ -1068,7 +1087,7 @@ function permissionDetails(id,metrics){
  }).join('');
  const zone=metrics?acReadZone(p,items):'';
  modal('Phân quyền · '+esc(p.name),'<div class="access perm-profile" data-user="'+esc(p.id)+'" data-metrics="'+Number(metrics)+'">'+accessImpact(p)+'<p class="sub perm-contact">'+info+'</p>'+
-  '<nav class="perm-sub" aria-label="Chi tiết quyền">'+nav+'</nav>'+zone+(sections||acEmpty(p.locked?'Tài khoản đang khóa.':'Chưa có dữ liệu được phép xem.'))+'</div>',change||acTool('Đóng','close'));
+  '<nav class="perm-sub" aria-label="Chi tiết quyền">'+nav+'</nav>'+opTeamHint(p)+zone+(sections||acEmpty(p.locked?'Tài khoản đang khóa.':'Chưa có dữ liệu được phép xem.'))+'</div>',change||acTool('Đóng','close'));
 }
 function askAccess(){
  acCheck(acAlive(acMe())&&!acAdmin());
@@ -1465,7 +1484,7 @@ function territory(){
 document.addEventListener('input',e=>{if(e.target.id==='areaSearch'){areaQuery=e.target.value;$('areaRows').innerHTML=listAreas()}});
 function mountSystem(){
  const me=acMe(),enabled=acEffective(me);
- const users=acMine().map(p=>({id:p.id,name:p.name,team:p.team,role:p.role,roleName:acRoles[p.role].name,base:acBase(p),online:!!p.online,locked:p.locked,edit:acCanPerson(p)}));
+ const users=acMine().map(p=>({id:p.id,name:p.name,team:p.team,role:p.role,roleName:opTitle(p),base:acBase(p),online:!!p.online,locked:p.locked,edit:acCanPerson(p)}));
  const apps=vAppIds().flatMap(a=>{
   const x=appStudio.apps[a];
   if(x.state!=='active')return [];
@@ -1485,7 +1504,7 @@ function mountSystem(){
   const a=acRows[x.i][0];return {key:'ask.'+x.key,title:acApps[a]+' · Yêu cầu quyền đang chờ',date:x.key,app:appStudio.apps[a].code,to:'3.4',kind:'Hệ thống'};
  }):[];
  SystemView.mount({path:section+'.'+((section===2?order.indexOf(sub):sub)+1),who:acWho,name:me.name,team:me.team,
-   role:acRoles[me.role].name,admin:acAdmin(),create:acCan('account'),users,apps,notices:[...alerts,...logs,...asks].sort((a,b)=>b.date-a.date),
+   role:opTitle(me),admin:acAdmin(),create:acCan('account'),users,apps,notices:[...alerts,...logs,...asks].sort((a,b)=>b.date-a.date),
    parts,ready:vReady});
 }
 function render(){
@@ -1626,9 +1645,10 @@ function readRoute(){
 }
 
 /* Phân quyền dùng chung cho bộ trang thử V5 */
+/* OPERATIONS */
 const vKey='vinakin.preview.v5',vAskKey=vKey+'.asks';
 const vGroups={},vBind={},vDelegates={};
-const vTables={acRoles,acPeople,acInbox,acLog,acAccess,acExceptions,acExtraByZone,vGroups,vBind,vDelegates};
+const vTables={operations,acRoles,acPeople,acInbox,acLog,acAccess,acExceptions,acExtraByZone,vGroups,vBind,vDelegates};
 const vIds=()=>acApps.map((_,i)=>i),vRows=a=>acRows.map((_,i)=>i).filter(i=>acRows[i][0]===a);
 const vAll='0123456',vMask=(ops,cap)=>[...ops].filter(x=>cap.includes(x)).join('');
 const vRowsOps=(r,a)=>rights.map((_,i)=>''+i).filter(t=>vRows(a).some(i=>r.items[i].ops.includes(t))).join('');
@@ -1662,17 +1682,17 @@ function vCeil(id,a){
 function acEffective(p){
  return acV4Effective(p).map((row,i)=>{
   const a=acRows[i][0],b=vBind[p.id]?.[a];
-  if(!dEnabled(i))return dEmpty();
-  if(!b||acBase(p)==='admin')return row;
+  if(!dEnabled(i)||isTechnical(p))return opAccess(p,i,row);
+  if(!b)return opAccess(p,i,row);
   const mask=acActive(b)&&vGroups[b.group]?.base===acBase(p)?vMask(b.ops,vCeil(b.group,a)):'';
   const ops=vMask(row.ops,mask);
-  return {ops,scope:row.scope,metrics:ops.includes('0')?row.metrics:[]};
+  return opAccess(p,i,{...row,ops});
  });
 }
 const vHas=(p,a)=>vRows(a).some(i=>/[01]/.test(acEffective(p)[i].ops));
-const vAdmin=p=>acAlive(p)&&acBase(p)==='admin';
-const vAdmins=()=>Object.values(acPeople).filter(vAdmin);
-const vMand=(p,a)=>vDelegates[p.id]?.[a];
+const vAdmin=isOwner;
+const vAdmins=()=>Object.values(acPeople).filter(p=>isTechnical(p)&&acAlive(p));
+const vMand=(p,a)=>{const d=acAccess[p.id];return acActive(d)&&d.team===p.team&&d.apps.includes(a)&&d.tasks.includes('group')?{...d,ops:vAll}:vDelegates[p.id]?.[a]};
 function vLimit(p,a){
  if(!acAlive(p))return '';
  if(vAdmin(p))return vAll;
@@ -1684,7 +1704,7 @@ function vEligible(actor,p,a){
   (vAdmin(actor)||actor.team===p.team&&!acHigh.includes(acBase(p)))&&!!vRowsOps(acRoles[p.role],a);
 }
 function vAllowed(g,a,p){
- return g&&g.base===acBase(p)&&/[01]/.test(vMask(vRowsOps(acRoles[p.role],a),vCeil(g.id,a)));
+ return g&&(!g.team||g.team===p.team)&&g.base===acBase(p)&&/[01]/.test(vMask(vRowsOps(acRoles[p.role],a),vCeil(g.id,a)));
 }
 function vUnique(g){
  return g.name.trim()&&!Object.values(vGroups).some(x=>x.id!==g.id&&slug(x.name)===slug(g.name));
@@ -1718,11 +1738,11 @@ function vStateRev({id,type,payload:d,author}){
 function vValidate(req,maker){
  const {type,id,payload:d}=req,p=acPeople[id];
  if(req.version!==vStateRev(req))return false;
- if(type==='group')return vAdmin(maker)&&vValidGroup(d);
+ if(type==='group')return (vAdmin(maker)||opCanPropose(req,maker))&&vValidGroup(d);
  if(type==='delegate')return vAdmin(maker)&&acAlive(p)&&p.id!==maker.id&&!['admin','director'].includes(acBase(p))&&
   (d.revoked||d.end>=todayVN()&&d.ops&&d.ops===vMask(d.ops,vRowsOps({items:acEffective(p)},d.app))&&vHas(p,d.app));
- if(type==='root')return vAdmin(maker)&&d.challenge&&id!==maker.id&&acAlive(p)&&(d.remove?
-  vAdmin(p)&&vAdmins().length>1:!['admin','director'].includes(acBase(p))&&!vAdmins().some(x=>x.source===id));
+ if(type==='root')return vAdmin(maker)&&!isOwner(p)&&!isBackup(p)&&d.challenge&&id!==maker.id&&acAlive(p)&&(d.remove?
+  isTechnical(p)&&vAdmins().length>1:!['admin','director'].includes(acBase(p))&&!vAdmins().some(x=>x.source===id));
  if(type==='member')return d.rows.length>0&&d.rows.every(x=>{
   const person=acPeople[x.id],a=d.app,lim=vLimit(maker,a);
   if(!vEligible(maker,person,a))return false;
@@ -1757,7 +1777,7 @@ function vApply(r){
  }
 }
 function vSend(type,id,label,note,payload,diff){
- const req={type,id,label,note,payload,diff,author:acWho};req.version=vStateRev(req);
+ const req={type,id,label,note,payload,diff,author:acWho,mandateRev:acMandate()?.rev};req.version=vStateRev(req);
  acCheck(vValidate(req,acMe()),'Kiểm tra quyền, cấp bậc, thời hạn và người được chọn.');
  acSubmit(req);
 }
@@ -1771,11 +1791,12 @@ function vRead(){
   for(const id of ['MH','KTN'])if(!Object.hasOwn(data.db.acPeople,id))data.db.acPeople[id]=acPeople[id];
   for(const [name,obj] of Object.entries(vTables)){
    const src=data.db[name];
+   if(name==='operations'&&!src)continue;
    if(Array.isArray(obj))obj.splice(0,obj.length,...src);
    else{for(const k of Object.keys(obj))delete obj[k];Object.assign(obj,src)}
   }
    dLoad(data.db.appStudio);
-  acWho=data.actor;acTarget=acWho;acRole=acMe().role;acSeq=data.seq;vStamp=data.stamp;
+  opMigrate();acWho=data.actor;acTarget=acWho;acRole=acMe().role;acSeq=data.seq;vStamp=data.stamp;
  }
  vReady=true;
 }
@@ -1786,7 +1807,7 @@ function vWrite(){
   if((old?.stamp||'')!==vStamp){location.reload();return}
   const p=acMe(),items=acEffective(p);dSamples(p);
   const stamp=Date.now()+'-'+Math.random();
-  const account={id:p.id,name:p.name,team:p.team,role:acBase(p),items,active:acAlive(p),admin:acAdmin(),
+  const account={id:p.id,name:p.name,team:p.team,role:acBase(p),items,active:acAlive(p),admin:acAdmin(),policyVersion:1,owner:acAdmin(),technical:isTechnical(p),
    crmSales:acIs('manager')||acIs('sale')?Object.values(acPeople)
     .filter(s=>acAlive(s)&&acBase(s)==='sale'&&s.team===p.team&&(acIs('manager')||s.id===p.id)&&acEffective(s)[0]?.ops.includes('1'))
     .map(s=>s.id):[],
@@ -1864,7 +1885,7 @@ const vAppIds=()=>vIds().filter(a=>acAdmin()||vHas(acMe(),a)).sort((a,b)=>appStu
 const vUsers=a=>acMine().filter(p=>vHas(p,a)||p.locked&&acBase(p)!=='admin'&&vHas({...p,locked:false},a));
 const vLinked=(p,a)=>vBind[p.id]?.[a]?.group;
 const vMembers=id=>acMine().filter(p=>Object.keys(vGroups[id].apps).some(a=>vLinked(p,a)===id&&vHas(p,+a)));
-const vGroupsFor=()=>Object.values(vGroups).filter(g=>acAdmin()||acDir()||acMine().some(p=>Object.keys(g.apps).some(a=>vLinked(p,a)===g.id&&vHas(p,+a)))||vIds().some(a=>vLimit(acMe(),a)&&vCeil(g.id,a)));
+const vGroupsFor=()=>opOrder('groups',Object.values(vGroups)).filter(g=>!g.team||acAdmin()||acDir()||acTeamOK(g.team)).filter(g=>acAdmin()||acDir()||acMine().some(p=>Object.keys(g.apps).some(a=>vLinked(p,a)===g.id&&vHas(p,+a)))||vIds().some(a=>vLimit(acMe(),a)&&vCeil(g.id,a)));
 function vApps(){
  const ids=vAppIds();
  const nav=vLink('home.html','Mở HOME')+acTool('Bảng quyền','vMatrix')+(acAdmin()?acTool('+ Thêm ứng dụng','dApp',true):'');
@@ -1887,7 +1908,7 @@ function vApp(a,t=0){
  const people=t===2?managers:users;
  const content=t===1?vGroupList(groups,a):vGrid(['Người dùng','Vai trò · Nhóm quyền','Phạm vi dữ liệu','Trạng thái','Thao tác'],people.map(p=>{
   const g=vGroups[vLinked(p,a)],d=vMand(p,a),r=acEffective(p),scope=[...new Set(vRows(a).filter(i=>r[i].ops).map(i=>acScopes[r[i].scope]))];
-  return [vName(p,p.locked?'':'vReview:'+a+':'+p.id),acSmall(acRoles[p.role].name,t===2?(vAdmin(p)?'Quản trị hệ thống':vOpsLabel(d.ops)):g?.name||'Theo vai trò'),scope.join(' · ')||'—',p.locked?tag('Đã khóa','draft'):tag(t===2&&d?'Đến '+viDay(d.end):'Hoạt động'),
+  return [vName(p,p.locked?'':'vReview:'+a+':'+p.id),acSmall(opTitle(p),t===2?(vAdmin(p)?'Quản trị vận hành':vOpsLabel(d.ops)):g?.name||'Theo vai trò'),scope.join(' · ')||'—',p.locked?tag('Đã khóa','draft'):tag(t===2&&d?'Đến '+viDay(d.end):'Hoạt động'),
   '<div class="vbuttons">'+(p.locked?'—':t===2&&d&&acAdmin()?acTool('Thu hồi','vUndelegate:'+a+':'+p.id):t===0&&vEligible(acMe(),p,a)?acTool('Điều chỉnh','vAdd:'+a+':'+p.id)+acTool('Gỡ','vRemove:'+a+':'+p.id):acTool('Xem','vReview:'+a+':'+p.id))+'</div>'];
  }),'Tìm tên, mã hoặc vai trò',[...(t===2?[]:[['Trạng thái tài khoản',['Hoạt động','Đã khóa']]]),['Tất cả đơn vị',[...new Set(people.map(p=>p.team))]]]);
  modal(vBrand(a,false),'<div class="access vwide"><div class="vhead"><div><b>Quyền sử dụng ứng dụng</b><small>'+esc(acName(acWho))+' · '+(manage?'Toàn công ty':esc(acMe().team))+'</small></div>'+'<div class="vbuttons">'+appLinks+'</div>'+'</div>'+
@@ -1898,7 +1919,7 @@ function vApp(a,t=0){
 function vReview(a,id){
  const p=acPeople[id];acCheck(acVisible(p)&&vHas(p,a)&&vAppIds().includes(a));
  const b=vBind[id]?.[a],rows=acEffective(p);
- modal('Quyền đang áp dụng','<div class="access vwide">'+vName(p)+'<div class="steps">'+[acRoles[p.role].name,...vChain(b?.group).reverse().map(g=>g.name),...(acOverride(p)?['Quyền riêng']:[])].map(s=>tag(esc(s))).join('')+'</div>'+
+ modal('Quyền đang áp dụng','<div class="access vwide">'+vName(p)+'<div class="steps">'+[opTitle(p),...vChain(b?.group).reverse().map(g=>g.name),...(acOverride(p)?['Quyền riêng']:[])].map(s=>tag(esc(s))).join('')+'</div>'+
  acTable(['Chức năng','Quyền thực tế','Phạm vi','Chỉ số'],vRows(a).map(i=>[esc(acRows[i][1]),vOpsLabel(rows[i].ops),rows[i].ops?acScopes[rows[i].scope]:'—',esc(rows[i].metrics.join(', ')||'—')]))+
  (b?.end?item('Hết hạn',viDay(b.end)):'')+'</div>',acTool('‹ '+acApps[a],'vApp:'+a)+(vEligible(acMe(),p,a)?acTool('Điều chỉnh','vAdd:'+a+':'+id,true):''));
 }
@@ -1908,7 +1929,7 @@ function vGroupList(groups,a){
  acTool('Phân quyền ›','vGroup:'+g.id)]),'Tìm nhóm quyền hoặc cấp bậc');
 }
 function vGroupPage(){
- return acCard('Nhóm quyền','Nhóm con kế thừa trong giới hạn của nhóm cha. Mỗi ứng dụng dùng một nhóm của vai trò đang hoạt động.',acAdmin()?acTool('+ Thêm nhóm','vNew',true):'',vGroupList(vGroupsFor()));
+ return acCard('Nhóm quyền','Nhóm con kế thừa trong giới hạn của nhóm cha. Kéo thả chỉ đổi thứ tự hiển thị.',(acAdmin()?acTool('Sắp xếp nhóm','opSort:groups'):'')+(acCan('group')?acTool('+ Thêm nhóm','vNew',true):''),vGroupList(vGroupsFor()));
 }
 function vGroup(id,t=0){
  const g=vGroups[id];acCheck(vGroupsFor().includes(g));
@@ -1916,7 +1937,7 @@ function vGroup(id,t=0){
  const add=apps.filter(a=>vLimit(acMe(),a));
  const tools=acAdmin()?acTool('Sao chép','vCopy:'+id)+acTool('Sửa nhóm','vEdit:'+id):'';
  const head='<div class="vhead"><div>'+acSmall(acTitles[g.base]+' · Cấp '+g.level,vChain(id).reverse().map(x=>x.name).join(' → '))+'</div><div class="vbuttons">'+tools+'</div></div>';
- const body=t?vGrid(['Người dùng','Vai trò','Ứng dụng được gán'],users.map(p=>[vName(p),esc(acRoles[p.role].name),apps.filter(a=>vLinked(p,a)===id&&vHas(p,a)).map(a=>acTool(acApps[a],'vReview:'+a+':'+p.id)).join(' ')]),'Tìm người dùng'):
+ const body=t?vGrid(['Người dùng','Vai trò','Ứng dụng được gán'],users.map(p=>[vName(p),esc(opTitle(p)),apps.filter(a=>vLinked(p,a)===id&&vHas(p,a)).map(a=>acTool(acApps[a],'vReview:'+a+':'+p.id)).join(' ')]),'Tìm người dùng'):
  vGrid(['Ứng dụng','Giới hạn quyền của nhóm','Thao tác'],apps.map(a=>[vBrand(a),vOpsLabel(vCeil(id,a)),vLimit(acMe(),a)?acTool('+ Thêm người','vBind:'+a+':'+id):'—']),'Tìm ứng dụng');
  modal(esc(g.name),'<div class="access vwide">'+head+vTabs(['Ứng dụng · '+apps.length,'Người dùng · '+users.length],t,'vGroup:'+id)+acCard(t?'Thành viên':'Ứng dụng','',t&&add.length?acTool('+ Thêm người dùng','vChoose:'+id,true):!t&&acAdmin()?acTool('+ Thêm ứng dụng','vEdit:'+id,true):'',body)+'</div>',acTool('Đóng','close'));
 }
@@ -1926,9 +1947,9 @@ function vOps(name,cap,picked){
  return '<div class="checkline">'+SystemView.operationTitles.map((title,i)=>acPick(name,i,title,cap.includes(i)&&picked.includes(i),!cap.includes(i))).join('')+'</div>';
 }
 function vEdit(id,copy=false,app){
- acCheck(acAdmin());
+ acCheck(acAdmin()||!id&&acCan('group'));
  const src=vGroups[id],edit=src&&!copy;
- const roles=Object.keys(acCeiling).filter(r=>!['admin','director'].includes(r)&&(app==null||vRowsOps(acCeiling[r],app)));
+ const roles=Object.keys(acCeiling).filter(r=>!['admin','director'].includes(r)&&(acAdmin()||!acHigh.includes(r))&&(app==null||vRowsOps(acCeiling[r],app)));
  const base=src?.base||(roles.includes('sale')?'sale':roles[0]);
  const f=acForm(edit?'Chỉnh sửa nhóm quyền':copy?'Sao chép nhóm quyền':'Thêm nhóm quyền',
   '<div class="vwide"><div class="fields">'+field('gname','Tên nhóm',copy?'Bản sao · '+src.name:src?.name||'',true)+
@@ -1937,7 +1958,7 @@ function vEdit(id,copy=false,app){
   '<p class="note">Số cấp càng lớn, nhóm càng sâu. Bỏ chọn toàn bộ quyền của một ứng dụng để gỡ ứng dụng khỏi nhóm.</p><div id="vCaps"></div></div>',
   (v,fd)=>{
    const apps={};for(const a of vIds()){const s=fd.getAll('op'+a).join('');if(s)apps[a]=s}
-   const g={id:edit?id:'G'+(acSeq+1),base:v.base,name:v.gname,level:+v.level,parent:v.parent,rev:edit?src.rev+1:1,apps};
+   const g={id:edit?id:'G'+(acSeq+1),team:acAdmin()?(edit?src.team:''):acMe().team,base:v.base,name:v.gname,level:+v.level,parent:v.parent,rev:edit?src.rev+1:1,apps};
    acCheck(vUnique(g),'Tên nhóm đã tồn tại hoặc để trống.');
    acCheck(vValidGroup(g),'Kiểm tra cấp cha, cấp con và giới hạn của vai trò.');
    const affected=edit?acMine().filter(p=>Object.values(vBind[p.id]||{}).some(b=>vChain(b.group).includes(id))):[];
@@ -1951,8 +1972,8 @@ function vEdit(id,copy=false,app){
   if(reset)el.parent.innerHTML=acOptions([['','Không có nhóm cha'],...Object.values(vGroups).filter(g=>g.base===base&&(!edit||!vChain(g.id).some(x=>x.id===id))).map(g=>[g.id,g.name+' · Cấp '+g.level])],src?.parent||'');
   const parent=el.parent.value;
   if(!reset)el.level.value=parent?vGroups[parent].level+1:1;
-  $('vCaps').innerHTML=acAppList(acCeiling[base]).map(a=>{
-   const cap=vMask(vRowsOps(acCeiling[base],a),parent?vCeil(parent,a):vAll);
+  $('vCaps').innerHTML=acAppList(acCeiling[base]).filter(a=>acAdmin()||vLimit(acMe(),a)).map(a=>{
+   const cap=vMask(vRowsOps(acCeiling[base],a),vMask(parent?vCeil(parent,a):vAll,vLimit(acMe(),a)));
    const current=src?.apps[a]??(!src&&(parent||a===app)?cap:'');
    return '<section class="vlevels">'+vBrand(a,false)+vOps('op'+a,cap,current)+'</section>';
   }).join('');
@@ -1960,7 +1981,7 @@ function vEdit(id,copy=false,app){
  el.base.onchange=()=>paint(true);el.parent.onchange=()=>paint(false);paint(true);
 }
 function vPeopleGrid(list,id=''){
- return vGrid(['Chọn','Họ và tên','Đơn vị','Vai trò'],list.map(p=>[vCheck(p.id,p.id===id),vName(p),esc(p.team),esc(acRoles[p.role].name)]),'Tìm theo tên, mã, vị trí',[['Tất cả đơn vị',[...new Set(list.map(p=>p.team))]]]);
+ return vGrid(['Chọn','Họ và tên','Đơn vị','Vai trò'],list.map(p=>[vCheck(p.id,p.id===id),vName(p),esc(p.team),esc(opTitle(p))]),'Tìm theo tên, mã, vị trí',[['Tất cả đơn vị',[...new Set(list.map(p=>p.team))]]]);
 }
 function vAdd(a,id='',fixed=''){
  const limit=vLimit(acMe(),a);acCheck(limit);
@@ -2024,9 +2045,9 @@ function vDelegate(a,id){
  form.elements.person.onchange=sync;sync();
 }
 function vRootPage(){
- if(!acAdmin()&&!acDir())return acEmpty('Chỉ Admin và Giám đốc xem danh sách quản trị hệ thống.');
- return acCard('Quản trị hệ thống','Tài khoản Admin riêng được xem toàn bộ số liệu. Mọi thay đổi cấp này cần xác thực hai bước mẫu và Giám đốc duyệt.',acAdmin()?acTool('+ Thêm quản trị hệ thống','vRoot',true):'',
- vGrid(['Họ và tên','Tài khoản nguồn','Quyền xem','Trạng thái','Thao tác'],vAdmins().map(p=>[vName(p),esc(p.source||'Admin ban đầu'),'Toàn công ty',tag('Đang hoạt động'),acAdmin()&&p.id!==acWho&&vAdmins().length>1?acTool('Thu hồi','vRoot:'+p.id):'Được bảo vệ']),'Tìm quản trị hệ thống'));
+ if(!acAdmin()&&!acDir())return acEmpty('Chỉ Quản trị vận hành và Giám đốc xem danh sách quản trị hệ thống.');
+ return acCard('Quản trị hệ thống','Một người giữ quyền vận hành. Các tài khoản kỹ thuật không xem dữ liệu kinh doanh hay lương.',acAdmin()?acTool('+ Thêm quản trị hệ thống','vRoot',true):'',
+ vGrid(['Họ và tên','Tài khoản nguồn','Quyền xem','Trạng thái','Thao tác'],vAdmins().map(p=>[vName(p),esc(p.source||'Admin ban đầu'),esc(opTitle(p)),tag('Đang hoạt động'),acAdmin()&&!isBackup(p)&&p.id!==acWho&&vAdmins().length>1?acTool('Thu hồi','vRoot:'+p.id):'Được bảo vệ']),'Tìm quản trị hệ thống'));
 }
 function vChallenge(){
  const code=String(Math.floor(Math.random()*900000)+100000);
@@ -2039,11 +2060,10 @@ function vRoot(id){
  acCheck(acAdmin());
  const choices=acMine().filter(p=>acAlive(p)&&!['admin','director'].includes(acBase(p))&&!vAdmins().some(x=>x.source===p.id));
  const body=id?vName(acPeople[id]):vPeopleGrid(choices);
- const f=acForm(id?'Thu hồi quản trị hệ thống':'Thêm người quản trị hệ thống','<div class="vwide"><p class="note">Mỗi phiếu xử lý một người. Tài khoản nghiệp vụ vẫn giữ vai trò cũ. Không thể thu hồi Admin cuối cùng.</p>'+body+vChallenge()+'</div>',(v,fd)=>{
-  vVerify();
+ const f=acForm(id?'Thu hồi quản trị hệ thống':'Thêm người quản trị hệ thống','<div class="vwide"><p class="note">Mỗi phiếu xử lý một người. Tài khoản nghiệp vụ vẫn giữ vai trò cũ. Không thể thu hồi Admin cuối cùng.</p>'+body+'</div>',(v,fd)=>{
   const target=id||v.who;
   acCheck(id||fd.getAll('who').length===1,'Chọn một người nhận quyền.');
-  vSend('root',target,(id?'Thu hồi':'Cấp')+' Admin · '+acName(target),v.note,{remove:!!id,challenge:true},[['Tài khoản',id?'Admin':'Tài khoản nghiệp vụ',id?'Ngừng quyền Admin':'Tạo tài khoản Admin tách riêng, xem toàn hệ thống'],['Xác thực','Người lập','Đã xác thực mẫu']]);
+  vSend('root',target,(id?'Thu hồi':'Cấp')+' Admin · '+acName(target),v.note,{remove:!!id,challenge:true},[['Tài khoản',id?'Admin':'Tài khoản nghiệp vụ',id?'Ngừng quyền Admin':'Tạo tài khoản kỹ thuật riêng, không xem nghiệp vụ'],['Xác thực','Người lập','Đã xác thực mẫu']]);
  });
  f.querySelectorAll('[name=who]').forEach(el=>el.type='radio');
 }
@@ -2109,7 +2129,9 @@ document.addEventListener('click',e=>{
  }catch(error){acError(error)}
 });
 function vGuard(){
- if(!section||section===3||section===7&&sub<=1)return false;
+ if(section===3||section===7&&sub<=1)return false;
+ if(isTechnical(acMe())&&!acAdmin())return true;
+ if(!section)return false;
  const row=acEffective(acMe())[12];
  return !row.ops.includes('1')||row.scope<3;
 }
@@ -2131,7 +2153,7 @@ document.addEventListener('click',e=>{
 const appStudio={apps:[],tabs:[],staff:[],data:{},history:[]};
 const builtNames=acApps.slice(),builtCount=acRows.length,rosterCount=acRoster.length,sampleCount=acSample.length;
 const builtCodes=['CRM','MARKETING','KHO','CONG-NO','CHAM-CONG','LUONG','CHAT','THIET-LAP','WORKFLOW','NHAN-SU'];
-const dAdmin=()=>CatalogRules.assertAdmin(!!acAlive(acMe()),acBase(acMe()));
+const dAdmin=()=>CatalogRules.assertAdmin(acAdmin(),acBase(acMe()));
 const dTab=i=>appStudio.tabs[i-builtCount];
 const dEnabled=i=>{
  const a=acRows[i]?.[0];if(a==null)return false;
@@ -2409,7 +2431,7 @@ function startPreview(){
    acWho=SystemView.verifyChoice(wanted,candidate,candidate&&acBase(candidate));
    acTarget=acWho;acRole=acMe().role;
   }
-  if(!vStamp||previous?.id!==acWho||!previous?.routes||previous?.until&&previous.until<todayVN()){
+  if(previous?.policyVersion!==1||!vStamp||previous?.id!==acWho||!previous?.routes||previous?.until&&previous.until<todayVN()){
    if(!vWrite())throw Error();
   }else{
    const current=SystemView.fromAccount(acWho,acBase(acMe()));
@@ -2419,7 +2441,7 @@ function startPreview(){
   stopPreview('Không thể xác minh tài khoản mẫu. Tài khoản có thể chưa ghép, đã khóa hoặc đã đổi quyền.');return;
  }
  window.addEventListener('hashchange',readRoute);
- readRoute();
+ readRoute();opOpenReport();
  const studio=new URLSearchParams(location.search).get('studio');
  if(acAdmin()&&studio&&location.hash==='#3.2'){
    const index=['business','marketing','stock','finance','hr','payroll','chat','settings','workflow','people'].indexOf(studio);

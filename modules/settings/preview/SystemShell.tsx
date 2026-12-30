@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { ApplicationPicker, LauncherButton } from "../../../components/crm/ApplicationPicker";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
+export * as operationPolicy from "../logic/operations-preview";
 export {chosen, remember, fromAccount, verifyChoice} from "../logic/preview-identity";
 export {companySnapshot, companyFields, commitCompany} from "../logic/company-preview";
 import {

@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { buildSync } from "esbuild";
+import { sample } from "../modules/hr/logic/sample";
 import { launcherCss } from "./launcher-style";
 
 // Keep the permission simulator scoped to /v5/. Normal entry points never load its
@@ -40,6 +41,14 @@ export function writeV5(file: string, html: string) {
     define: { "process.env.NODE_ENV": '"production"' },
   }).outputFiles[0].text;
   const settings = source
+    // The permissions template consumes these handlers in one classic script.
+    .replace("/* OPERATIONS */", () => read("modules/settings/preview/operations.js").replace(/^export (?=function op)/gm, ""))
+    .replace("/* PROOF_SAMPLE */[]", () => JSON.stringify(
+      sample("2026-12-18").punches.filter(p => p.day === "2026-12-18").map(
+        ({id,employee,day,time,kind,site,photo,distance,accuracy,issues}) =>
+          ({id,employee,day,time,kind,site,photo,distance,accuracy,issues})
+      )
+    ))
     .replace("/* INSERT_CATALOG_RULES */", () => rules.replace(/<\/script/gi, "<\\/script"))
     .replace("/* SYSTEM_VIEW */", () => view.replace(/<\/script/gi, "<\\/script"))
     .replace("/* SYSTEM_CSS */", () => [read("modules/settings/preview/system.css"), read("modules/settings/preview/system-motion.css"), launcherCss()].join("\n"));
