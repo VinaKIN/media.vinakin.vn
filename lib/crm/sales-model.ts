@@ -133,6 +133,7 @@ const receipt = z.object({
   date,
   amount: money.positive(),
   proof: text.min(1).optional(),
+  proofTotal: money.positive().optional(),
   void: text.optional(),
 });
 const schedule = z.object({ date, amount: money.positive() });
@@ -160,6 +161,7 @@ const claim = z.object({
   amount: money.positive(),
   by: actor,
   proof: text.min(1),
+  proofTotal: money.positive().optional(),
   state: z.enum(["Chờ Kế toán", "Đã xác nhận", "Trả lại"]),
   reason: text.optional(),
 });
@@ -335,6 +337,7 @@ export const entity = z.strictObject({
       reason: text.min(1),
       current: money,
       projected: money,
+      orderTotal: money.optional(),
       overdue: money,
       limit: money.optional(),
     })
@@ -396,6 +399,9 @@ export const entity = z.strictObject({
   payments: z.array(receipt).optional(),
   claims: z.array(claim).optional(),
   schedule: z.array(schedule).optional(),
+  scheduleOffsets: z.array(z.object({
+    index: money, paidBefore: money, returnedBefore: money,
+  })).optional(),
   shipments: z
     .array(
       z.object({

@@ -11,6 +11,7 @@ import {
 } from "../../lib/crm/sales-calc";
 import {
   askingRelease,
+  recheckRelease,
   released,
   cancelPending,
 } from "../../lib/crm/sales-links";
@@ -38,9 +39,11 @@ export function Accounting({ ctx }: { ctx: Context }) {
   const tickets = list(db, "stockout").filter((t) =>
     ["Chờ xử lý", "Đã chuẩn bị"].includes(t.status),
   );
+  const held = orders.filter(o => !cancelPending(o) &&
+    (recheckRelease(db, o, day) || (askingRelease(o) && o.release?.reason)));
   const ready = orders.filter(
     (o) =>
-      released(o) &&
+      released(o) && !held.includes(o) &&
       !cancelPending(o) &&
       ["Đã xác nhận", "Đang giao", "Giao một phần"].includes(o.status),
   );
@@ -97,7 +100,9 @@ export function Accounting({ ctx }: { ctx: Context }) {
                   <p>
                     {db[o.customer ?? ""]?.name} · {vi(c.date)}
                   </p>
-                  <p>Chứng từ mẫu · {c.proof}</p>
+                  <p>Chứng từ mẫu · {c.proof}
+                    {c.proofTotal && c.proofTotal > c.amount ? " · Tổng chứng từ " + cash(c.proofTotal) : ""}
+                  </p>
                   {role === "finance" && (
                     <div className="op-line">
                       <button
@@ -224,6 +229,7 @@ export function Accounting({ ctx }: { ctx: Context }) {
       {role === "warehouse" && (
         <article>
           <h2>Đã duyệt xuất · {ready.length} đơn</h2>
+          {held.map(o => <p key={o.id}>{o.id} · Giữ hàng, chờ kiểm tra công nợ và duyệt xuất lại.</p>)}
           {!ready.length && <p>Chưa có đơn chờ giao.</p>}
           {ready.map((o) => {
             const requests = tickets.filter((t) => t.order === o.id);

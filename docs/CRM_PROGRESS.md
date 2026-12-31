@@ -60,3 +60,11 @@ Ngày 23/12/2026 · Nhánh `feature/crm-m8-links` từ `c108b6c`. Xem [bảng l�
 - Sale báo thu. Kế toán kiểm tra chứng từ, xác nhận thu và duyệt xuất. Kho thực hiện giao hàng. Kiểm tra từ chối khi nhập lại cùng chứng từ trên cùng đơn. Giám đốc không mặc định thay các vai trò này.
 - Đối chiếu bằng `tests/kd-handoff.test.ts` và `tests/kd-audit.test.ts`. Giữ nguyên số liệu đầu kỳ, đánh dấu đơn ghi doanh số trước khi giao đủ. Ngưỡng duyệt của dữ liệu mẫu không dùng cho nghiệp vụ thật.
 - Hai đồng hồ mẫu được ghi rõ ở bảng bàn giao. Chưa có khóa sự kiện chung cho các bộ dữ liệu web cũ. Không ghép hồ sơ chỉ dựa trên số thứ tự. Bộ thử không gửi ra ngoài, không thay thế phân quyền phía máy chủ.
+
+### Kiểm tra lại thu tiền, xuất kho và bàn giao Marketing · 31/12/2026
+
+- Đơn hàng → Thu & hoàn tiền → Báo đã thu. Khi một chứng từ trả nhiều đơn cùng khách, nhập tổng tiền chứng từ và số tiền phân bổ cho từng đơn. Ví dụ 500.000 đ chia 200.000 đ và 300.000 đ. Cả khoản chờ và khoản đã xác nhận đều giữ phần phân bổ. Kế toán kiểm tra lại khi ghi nhận. Phiếu cũ thiếu tổng tiền được coi là đã phân bổ đủ. Đối chiếu thủ công các trường hợp trùng đã ghi trước bản sửa.
+- Nếu đảo khoản thu làm vượt hạn mức hoặc phát sinh nợ quá hạn chưa có ngoại lệ hợp lệ, đơn đang chờ giao vẫn giữ hàng. Kiểm tra lại ngoại lệ ở đơn hàng, sau đó Kế toán duyệt xuất lại. Kiểm tra cả giao trực tiếp và theo phiếu.
+- Lập lịch thu chỉ dùng phần dư nợ chưa có lịch. Các lịch cũ giữ nguyên cách tính. Trên ĐH-1205, hẹn thêm 100 triệu ngày 19/12 thì ngày 20/12 còn 120 triệu. Tải lại để đối chiếu.
+- Khi nhận một phiếu Marketing V10, kiểm tra tổ chức, công trình, phường xã và sản phẩm quan tâm. Tên người liên hệ và tên tổ chức lưu riêng. Không ghi đè khách cũ. Trả phiếu ở thẻ khác rồi thử chuyển khách. Chỉ tiếp tục sau khi nhận lại đúng người. Trường hợp đã chuyển mà nguồn không còn khớp cần đối chiếu, không tự xóa khách.
+- Bộ thử dùng kho trình duyệt trên cùng nguồn trang. Không đồng bộ thiết bị hoặc ghi vào hệ thống thật. Dữ liệu đã mất trong lần nhập cũ cần đối chiếu phiếu gốc. Chạy `node_modules/.bin/tsx --test tests/kd-followup.test.ts`. Sau khi sinh trang tĩnh, chạy `node --test tests/browser/kd-followup.test.mjs` với Chrome và Playwright Core như bộ kiểm thử Marketing.

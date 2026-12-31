@@ -31,10 +31,10 @@ import {
   plus,
   quantity,
   reprice,
-  sum,
   total,
   totals,
-  netTotal,
+  availableToPlan,
+  returned,
   resolveCustomer,
 } from "./sales-calc";
 import { after, afterKinds, attached, handoffTargets } from "./sales-after";
@@ -43,8 +43,9 @@ import { closingFor } from "./dealers";
 import { checkIntake } from "./web-view";
 import { reps } from "./presentation";
 import {
-  accountant, canSell, cancelPending, cancelTurn, hasReceipt,
+  accountant, canSell, cancelPending, cancelTurn, receiptTotal,
   askingRelease,
+  recheckRelease,
   released,
   activeOrder,
   claimed,
@@ -369,6 +370,8 @@ export type Action =
   | "purge";
 export type Command = {
   marketingIntake?: boolean;
+  marketingTicket?: Pick<import("../../shared/shell/marketing-data").Handoff, "id" | "stage" | "owner">;
+  proofTotal?: number;
   reviewedVersion?: number;
   bankRequest?: { proposedBy: "finance"; fromVersion: number; target: string; id: number };
   conversion?: Conversion;
@@ -433,6 +436,7 @@ function shipLine(
   day: string,
 ) {
   ensure(!cancelPending(r), "Đơn đang chờ duyệt hủy.");
+  ensure(!recheckRelease(db, r, day), "Cần kiểm tra hạn mức và duyệt xuất lại trước khi giao.");
   const line = r.lines?.[index];
   ensure(
     !confirmed(r) || released(r),
@@ -1136,6 +1140,13 @@ function applyCommand(
   } else if (afterKinds.includes(kind) || a === "merge" || a === "convert") {
     if (a === "save" && !before)
       ensure(!codes.has(c.id.toUpperCase()), "Mã đã tồn tại.");
+    if (a === "convert" && before?.kind === "lead" && before.id.startsWith("MKT-V10-")) {
+      const ticket = c.marketingTicket;
+      ensure(ticket && "MKT-V10-" + ticket.id === before.id &&
+        before.external === before.id && ticket.owner === before.rep &&
+        (ticket.stage === 5 || ticket.stage === 6),
+        "Chờ bổ sung hoặc nhận lại phiếu Marketing đúng người trước khi chuyển.");
+    }
     if (c.marketingIntake)
       ensure(!before && a === "save" && kind === "lead" && c.id === data.external && /^MKT-V10-(TN|NK)-\d+$/.test(c.id), "Phiếu đã được tiếp nhận hoặc không hợp lệ.");
     if (a === "save" && kind === "lead" && !before && data.external?.startsWith("MKT-V10-")) {
@@ -1633,7 +1644,7 @@ function applyCommand(
   } else if (a === "approveCredit") {
     must("order");
     ensure(
-      ["Nháp", "Đã duyệt", "Chờ duyệt"].includes(r.status) || askingRelease(r),
+      ["Nháp", "Đã duyệt", "Chờ duyệt"].includes(r.status) || askingRelease(r) || recheckRelease(db, r, day),
       "Đơn đã đóng hoặc chưa sẵn sàng.",
     );
     ensure(
@@ -1648,7 +1659,10 @@ function applyCommand(
     );
     ensure(limit !== undefined, "Cần Kế toán đặt hạn mức trước.");
     ensure(pending, "Không cần duyệt ngoại lệ hoặc đã duyệt.");
+    if (recheckRelease(db, r, day))
+      r.release = { state: "Chờ duyệt xuất", date: day, by: role };
     r.creditApproval = {
+      orderTotal: total(r),
       by: role,
       at: now,
       reason,
@@ -1800,13 +1814,14 @@ function applyCommand(
   } else if (a === "dispatch") {
     must("order");
     ensure(r.status === "Đã xác nhận", "Đơn chưa sẵn sàng bàn giao.");
+    ensure(!recheckRelease(db, r, day), "Cần kiểm tra hạn mức và duyệt xuất lại.");
     ensure(released(r), "Cần Kế toán duyệt xuất kho trước khi giao.");
     ensure(actor === "warehouse", "Chỉ Kho được bàn giao.");
     r.status = "Đang giao";
   } else if (a === "askRelease") {
     must("order");
     ensure(
-      r.status === "Đã xác nhận" && !askingRelease(r) && !released(r),
+      confirmed(r) && r.status !== "Đã giao" && !askingRelease(r) && !released(r),
       "Đơn chưa xác nhận, đang chờ hoặc đã được duyệt xuất.",
     );
     ensure(canSell(role), "Kinh doanh đề nghị, Kế toán duyệt xuất kho.");
@@ -1838,9 +1853,12 @@ function applyCommand(
         c.qty &&
         c.qty > 0 &&
         c.date &&
-        c.qty + sum(r.schedule ?? [], (p) => p.amount) <= netTotal(r),
-      "Kiểm tra lịch thu và số tiền.",
+        Number.isSafeInteger(c.qty) && c.qty <= availableToPlan(r),
+      "Số tiền lập lịch thu vượt phần còn nợ chưa có lịch.",
     );
+    r.scheduleOffsets = [...(r.scheduleOffsets ?? []), {
+      index: r.schedule?.length ?? 0, paidBefore: paid(r), returnedBefore: returned(r),
+    }];
     r.schedule = [...(r.schedule ?? []), { date: c.date, amount: c.qty }];
   } else if (a === "receive") {
     must("order");
@@ -1855,10 +1873,10 @@ function applyCommand(
     );
     const date = c.date || day;
     ensure(reason, "Nhập chứng từ, ví dụ mã giao dịch hoặc số phiếu thu.");
-    ensure(!hasReceipt(r, reason), "Chứng từ đã báo thu hoặc đã xác nhận trên đơn này.");
+    const proofTotal = receiptTotal(all, r, reason, c.qty, c.proofTotal);
     r.claims = [
         ...(r.claims ?? []),
-        { date, amount: c.qty, by: role, proof: reason, state: "Chờ Kế toán" },
+        { date, amount: c.qty, by: role, proof: reason, proofTotal, state: "Chờ Kế toán" },
     ];
   } else if (a === "clearReceipt" || a === "returnReceipt") {
     must("order");
@@ -1871,11 +1889,12 @@ function applyCommand(
       claim.reason = reason;
     } else {
       ensure(claim.amount <= debt(r), "Số thu vượt số còn lại.");
-      ensure(confirmed(r) && !hasReceipt(r, claim.proof, c.index), "Chứng từ trùng. Kiểm tra các khoản chờ trước khi xác nhận.");
+      ensure(confirmed(r), "Đơn chưa xác nhận.");
+      const proofTotal = receiptTotal(all, r, claim.proof, claim.amount, claim.proofTotal ?? claim.amount, c.index);
       claim.state = "Đã xác nhận";
       r.payments = [
         ...(r.payments ?? []),
-        { date: claim.date, amount: claim.amount, proof: claim.proof },
+        { date: claim.date, amount: claim.amount, proof: claim.proof, proofTotal },
       ];
     }
   } else if (a === "void") {
@@ -2013,6 +2032,20 @@ function applyCommand(
     r.companyVersion = printVersion;
   }
   put(r);
+  // Persist a hold in the same revision as the change in exposure. Also
+  // recheck at dispatch/issue for older saves and newly overdue instalments.
+  if (kind === "customer" || kind === "order" || kind === "refund" || kind === "return") {
+    const customer = kind === "customer" ? r.id : r.customer;
+    if (customer) for (const o of list(db, "order")) {
+      if (o.release?.state !== "Đã duyệt xuất" || !o.customer ||
+          resolveCustomer(db, o.customer) !== resolveCustomer(db, customer) ||
+          !recheckRelease(db, o, day)) continue;
+      put({ ...o, release: {
+        state: "Chờ duyệt xuất", by: o.creator ?? "sale", date: day,
+        reason: "Công nợ thay đổi. Kiểm tra lại trước khi xuất.",
+      } });
+    }
+  }
   if (stage) {
     // Chỉ nhập phần thay đổi khi toàn bộ lệnh đã thành công. Nếu lệnh lỗi,
     // viewOf đã bỏ bản xem tạm nên lần kế tiếp dựng lại từ dòng hợp lệ.

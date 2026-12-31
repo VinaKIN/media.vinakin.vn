@@ -47,6 +47,7 @@ import {
   canSell,
   claimed,
   askingRelease,
+  recheckRelease,
   creditStatus,
   released,
   historicalOrder,
@@ -68,6 +69,7 @@ import {
   dues,
   overpaid,
   returned,
+  availableToPlan,
   saleEntries,
   saleValue,
 } from "../../lib/crm/sales-calc";
@@ -93,6 +95,7 @@ function Detail({ row: r }: { row: Row }) {
   const seller = canSell(m.role),
     pending = cancelPending(r),
     waiting = claimed(r),
+    hold = recheckRelease(m.db, r, m.today),
     canCollect = seller && active && !pending && debt(r) > claimed(r),
     credit = creditStatus(m.db, r, m.today);
   const stopped = !active && r.status !== "Đã hủy" && stoppedSku(m.db, r.lines);
@@ -127,7 +130,8 @@ function Detail({ row: r }: { row: Row }) {
         }
       />
     );
-  if (canCollect && (p.op === "receive" || p.op === "plan")) {
+  const canPlan = canCollect && availableToPlan(r) > 0;
+  if ((canCollect && p.op === "receive") || (canPlan && p.op === "plan")) {
     const action = p.op;
     return (
       <Dialog
@@ -143,6 +147,7 @@ function Detail({ row: r }: { row: Row }) {
               qty: Number(read(f, "qty")),
               date: read(f, "date") || m.today,
               reason: read(f, "proof"),
+              proofTotal: read(f, "proofTotal") ? Number(read(f, "proofTotal")) : undefined,
             })
           )
             m.set({ op: "" }, true);
@@ -150,6 +155,7 @@ function Detail({ row: r }: { row: Row }) {
       >
         <>
           <p>Còn phải thu {cash(debt(r))}</p>
+          {action === "plan" && <p>Chưa có lịch thu · {cash(availableToPlan(r))}</p>}
           <Field
             name="date"
             label="Ngày thu"
@@ -164,6 +170,9 @@ function Detail({ row: r }: { row: Row }) {
                 label="Chứng từ (mã giao dịch, số phiếu thu)"
                 required
               />
+              <Field name="proofTotal" type="number" step={1} min={1}
+                label="Tổng tiền chứng từ (đ, nếu chia nhiều đơn)" />
+              <p>Chỉ chia cho các đơn của cùng khách. Để trống nếu thu cho một đơn.</p>
               <p>Công nợ chỉ giảm khi Kế toán xác nhận tiền đã vào.</p>
             </>
           )}
@@ -171,7 +180,8 @@ function Detail({ row: r }: { row: Row }) {
         <Field
           name="qty"
           type="number"
-          label="Số tiền (đ)"
+          label={action === "plan" ? "Số tiền (đ)" : "Số tiền (đ) phân bổ cho đơn này"}
+          max={action === "plan" ? availableToPlan(r) : debt(r) - waiting}
           step={1}
           min={1}
           required
@@ -346,14 +356,14 @@ function Detail({ row: r }: { row: Row }) {
               </span>
             </div>
           ))}
-          {!released(r) && (
+          {(!released(r) || hold) && (
             <section className="sx-stack sx-box">
               <b>
-                Xuất kho · {r.release?.state ?? "Chưa đề nghị"}
+                Xuất kho · {hold ? "Kiểm tra lại công nợ trước khi giao" : r.release?.state ?? "Chưa đề nghị"}
                 {r.release?.reason ? " · " + r.release.reason : ""}
               </b>
-              {askingRelease(r) && <Credit row={r} />}
-              {seller && !transferred && !askingRelease(r) && !pending && (
+              {(askingRelease(r) || hold) && <Credit row={r} />}
+              {seller && !transferred && !hold && !askingRelease(r) && !pending && (
                 <button type="button" onClick={() => run("askRelease")}>
                   Đề nghị xuất kho
                 </button>
@@ -363,7 +373,7 @@ function Detail({ row: r }: { row: Row }) {
               )}
             </section>
           )}
-          {released(r) && r.status !== "Đã giao" && (
+          {!hold && released(r) && r.status !== "Đã giao" && (
             <p>Kho thực hiện giao hàng tại Kế toán và kho.</p>
           )}
           {deliveries(r).map((s, i) => (
@@ -404,7 +414,7 @@ function Detail({ row: r }: { row: Row }) {
           )}
           {canCollect && (
             <div className="sx-line">
-              {button("Lập lịch thu", "plan")}
+              {canPlan && button("Lập lịch thu", "plan")}
               {button("Báo đã thu", "receive")}
             </div>
           )}

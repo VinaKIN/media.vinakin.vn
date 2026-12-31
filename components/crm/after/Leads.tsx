@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { acceptedHandoffs, currentHandoff } from "../../../shared/shell/marketing-data";
 import { useSales } from "../useSales";
 import { ImportButton } from "../ImportButton";
 import {
@@ -266,6 +267,35 @@ function PasteLeads() {
     </Dialog>
   );
 }
+const waitingForMarketing = "Chờ bổ sung hoặc nhận lại phiếu Marketing đúng người trước khi chuyển.";
+function useMarketingChecks(role: string, enabled: boolean, view: string) {
+  const [checked, set] = useState<{role:string; owners?:Map<string,string>}>();
+  useEffect(() => {
+    if (!enabled) return;
+    let seq = 0;
+    const refresh = async () => {
+      const request = ++seq;
+      try {
+        const tickets = await acceptedHandoffs(role);
+        const owners = new Map(tickets.map(t => ["MKT-V10-" + t.id, t.owner]));
+        if (request === seq) set({role, owners});
+      } catch {
+        if (request === seq) set({role});
+      }
+    };
+    void refresh();
+    window.addEventListener("focus", refresh);
+    return () => { ++seq; window.removeEventListener("focus", refresh); };
+  }, [enabled, role, view]);
+  return (row: Row) => {
+    if (!row.active || !row.id.startsWith("MKT-V10-")) return "";
+    if (checked?.role !== role) return "Đang kiểm tra phiếu Marketing…";
+    if (!checked.owners) return "Chưa đọc được phiếu Marketing.";
+    if (row.rep && checked.owners.get(row.id) === row.rep) return "";
+    return row.status === "Đã chuyển" ? "Đã chuyển · Đối chiếu Marketing" : "Chờ bổ sung từ Marketing";
+  };
+}
+
 function Convert({ row, close }: { row: Row; close: () => void }) {
   const m = useSales();
   const alike = (c: Row) =>
@@ -281,12 +311,27 @@ function Convert({ row, close }: { row: Row; close: () => void }) {
       title={"Chuyển " + row.id + " thành khách"}
       save="Chuyển"
       onClose={close}
-      onSave={(f) => {
+      onSave={async (f) => {
+        let marketingTicket;
+        if (row.id.startsWith("MKT-V10-")) {
+          try {
+            marketingTicket = await currentHandoff(row.id, m.role);
+          } catch {
+            m.warn("Chưa đọc được phiếu Marketing. Chưa chuyển hồ sơ.");
+            return;
+          }
+          if (!marketingTicket || marketingTicket.owner !== row.rep) {
+            m.warn(waitingForMarketing);
+            close();
+            return;
+          }
+        }
         if (
           m.run(
             {
               id: row.id,
               action: "convert",
+              marketingTicket,
               data: {
                 // Empty means a new customer, even when the lead was linked before.
                 customer,
@@ -349,17 +394,17 @@ function Convert({ row, close }: { row: Row; close: () => void }) {
     </Dialog>
   );
 }
-function LeadDetail({ row: r }: { row: Row }) {
+function LeadDetail({ row: r, blocked }: { row: Row; blocked: string }) {
   const m = useSales(),
     section = m.params.section || "Thông tin",
     [converting, convert] = useState(false),
     [assigning, assign] = useState(false),
     own = useExtraFacts(r),
     turned = r.status === "Đã chuyển";
-  const ready = nextSteps(r, m.role).some((s) => s.action === "convert");
+  const ready = !blocked && nextSteps(r, m.role).some((s) => s.action === "convert");
   return (
     <RecordDialog
-      row={r}
+      row={blocked ? { ...r, status: blocked } : r}
       title={r.id + " · " + r.name}
       bar={
         !turned &&
@@ -407,6 +452,7 @@ function LeadDetail({ row: r }: { row: Row }) {
         <Timeline id={r.id} />
       ) : (
         <>
+          {blocked && <p role="status" className="gold">{blocked}</p>}
           {turned ? (
             <div className="sx-line">
               {(
@@ -436,7 +482,7 @@ function LeadDetail({ row: r }: { row: Row }) {
               <WebBrief row={r} />
               <h3>Chuyển trạng thái</h3>
               <div className="sx-line">
-                <StepButtons row={r} skip={["convert"]} />
+                {!blocked && <StepButtons row={r} skip={["convert"]} />}
               </div>
               {!r.rep && (
                 <p className="gold">
@@ -447,12 +493,15 @@ function LeadDetail({ row: r }: { row: Row }) {
           )}
           <Facts
             items={[
-              ["Trạng thái", r.status],
+              ["Trạng thái", blocked || r.status],
               ["Nhu cầu", r.note],
               ["Điện thoại", r.phone],
               ["Zalo", r.zalo],
               ["Email", r.email],
               ["Tổ chức", r.org],
+              ["Công trình", r.place],
+              ["Phường/xã", r.ward],
+              ["Sản phẩm quan tâm", r.interest],
               ["Xưng hô", r.salute],
               ["Chức danh", r.position || r.job],
               ["Mã số thuế", r.taxId],
@@ -530,8 +579,9 @@ export function Leads() {
     r = m.db[p.view],
     rows = m.rows("lead").reverse(),
     [assigning, assign] = useState<Row[]>();
+  const check = useMarketingChecks(m.role, rows.some(row => row.id.startsWith("MKT-V10-")), p.view);
   const owner: Column = ["Phụ trách", (x) => x.rep || "Chưa giao"],
-    state: Column = ["Trạng thái", (x) => x.status],
+    state: Column = ["Trạng thái", (x) => check(x) || x.status],
     source: Column = ["Nguồn", (x) => x.source || "—"],
     city: Column = ["Tỉnh/thành", (x) => x.city || "—"];
   // Worked out once for the list: every filter and search reads them again.
@@ -555,7 +605,7 @@ export function Leads() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [db, now],
   );
-  const channel: Column = ["Kênh", (x) => (x.web ? "Từ web" : "Nhập tay")],
+  const channel: Column = ["Kênh", (x) => (x.web ? "Từ web" : x.id.startsWith("MKT-V10-") ? "Marketing" : "Nhập tay")],
     form: Column = ["Biểu mẫu", (x) => (x.web ? formNames[x.web.form] : "—")],
     party: Column = ["Đối tượng", (x) => partyNames[x.web?.party ?? ""] ?? "—"],
     answer: Column = ["Phản hồi", (x) => labels.get(x.id)?.state ?? "—"];
@@ -603,7 +653,7 @@ export function Leads() {
           answer,
         ]}
         metrics={leadStates.slice(0, 4).map(metric)}
-        before={<><CustomerListTabs current={leadTab} /><p>Tổng {rows.length} tiềm năng · Không phù hợp {rows.filter(x => x.status === "Không phù hợp").length} (ngoài bốn nhóm trên)</p></>}
+        before={<><CustomerListTabs current={leadTab} /><p className="sx-line">Tổng {rows.length} tiềm năng · Không phù hợp {rows.filter(x => x.status === "Không phù hợp").length} (ngoài bốn nhóm trên)</p></>}
         tools={
           <>
             <ImportButton kind="lead" />
@@ -642,7 +692,7 @@ export function Leads() {
         p.edit && r.status !== "Đã chuyển" ? (
           <LeadForm row={r} />
         ) : (
-          <LeadDetail row={r} />
+          <LeadDetail row={r} blocked={check(r)} />
         )
       ) : p.view ? (
         <Missing />

@@ -21,7 +21,7 @@ import {
   sum,
   warrantyEnd,
 } from "./sales-calc";
-import { released } from "./sales-links";
+import { released, recheckRelease } from "./sales-links";
 import { reps } from "./presentation";
 import type { Command } from "./sales-store";
 import { hasConsent } from "../web/rules";
@@ -161,7 +161,7 @@ const fields: Partial<Record<Kind, string>> = {
   care: "name customer order group priority note rep",
   stockout: "order items note",
   purchase: "order parts note",
-  lead: "name phone zalo email org job source note city rep external salute position taxId party campaign building system size budget timing extra",
+  lead: "name phone zalo email org place ward interest job source note city rep external salute position taxId party campaign building system size budget timing extra",
   note: "target note pinned group docType docVersion link",
 };
 
@@ -295,6 +295,7 @@ export function after(x: AfterContext) {
   }
   function checkStockout(o: Row) {
     ensure(o.cancelRequest?.state !== "Chờ duyệt", "Đơn đang chờ duyệt hủy.");
+    ensure(!recheckRelease(db, o, day), "Cần kiểm tra hạn mức và duyệt xuất lại.");
     ensure(released(o), "Cần Kế toán duyệt xuất kho trước khi yêu cầu kho.");
     const held = peers(["Chờ xử lý", "Đã chuẩn bị"]);
     for (const i of items()) {
@@ -552,6 +553,9 @@ export function after(x: AfterContext) {
     lead();
     if (a === "prepare") {
       state("Chờ xử lý");
+      const o = order();
+      ensure(!o.cancelRequest || o.cancelRequest.state !== "Chờ duyệt", "Đơn đang chờ duyệt hủy.");
+      ensure(released(o) && !recheckRelease(db, o, day), "Cần Kế toán duyệt xuất kho.");
       r.status = "Đã chuẩn bị";
     } else {
       state("Đã chuẩn bị");
@@ -649,6 +653,7 @@ export function after(x: AfterContext) {
         group: data.group || leadGroup(r),
         campaign: r.campaign || r.web?.campaign,
         interest: r.interest || r.web?.topic,
+        ward: r.ward,
         city: r.city,
         phone: r.phone,
         email: r.email,
@@ -705,7 +710,7 @@ export function after(x: AfterContext) {
     put({
       kind: "deal",
       id: deal,
-      name: r.web?.project || client.name,
+      name: r.web?.project || r.place || client.name,
       customer: client.id,
       rep: client.rep,
       site,
@@ -717,7 +722,9 @@ export function after(x: AfterContext) {
       creator: role,
       source: r.source,
       campaign: r.campaign || r.web?.campaign,
-      place: site ? db[site]?.name : r.web?.project,
+      place: site ? db[site]?.name : r.web?.project || r.place,
+      interest: r.interest,
+      ward: r.ward,
       note: r.note,
     });
     for (const work of list(db, "activity"))

@@ -1,10 +1,7 @@
 import { previewB } from "../../scripts/marketing-v10/flag";
 import { MarketingRecords } from "../../shared/shell/MarketingRecords";
 import {
-  handoffs,
-  readRoom,
-  sharedSeat,
-  viewKey,
+  currentHandoff,
   type Handoff,
 } from "../../shared/shell/marketing-data";
 import { useSales } from "./useSales";
@@ -16,15 +13,16 @@ export function SalesHandoffs({ calls }: { calls: boolean }) {
   const key = (r: Handoff) => "MKT-V10-" + r.id;
   async function receive(row: Handoff) {
     try {
-      const room = await readRoom("v10");
-      const seat = sessionStorage.getItem(viewKey + "." + m.role);
-      const r = handoffs(room, m.role).find((x) => x.id === row.id);
+      const r = await currentHandoff(key(row), m.role);
       if (
         !r ||
         m.role !== "sale" ||
-        sessionStorage.getItem("vk.group.position") !== "sale" ||
-        (seat && seat !== sharedSeat(m.role)) ||
-        r.stage < 5 ||
+        r.project !== row.project ||
+        r.company !== row.company ||
+        r.ward !== row.ward ||
+        r.region !== row.region ||
+        r.source !== row.source ||
+        r.brand !== row.brand ||
         r.email !== row.email ||
         r.phone !== row.phone ||
         r.name !== row.name ||
@@ -46,6 +44,10 @@ export function SalesHandoffs({ calls }: { calls: boolean }) {
             phone: r.phone,
             email: r.email,
             city: r.region,
+            org: r.company,
+            place: r.project,
+            ward: r.ward,
+            interest: r.interest,
             external: id,
             note: [r.brand, r.interest, "Phiếu Marketing " + r.id]
               .filter(Boolean)

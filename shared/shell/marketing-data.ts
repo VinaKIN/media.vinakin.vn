@@ -43,10 +43,15 @@ const row = z.object({
   interest: z.string().max(500).optional(),
   intake: z
     .object({
+      company: z.string().max(240).optional(),
       phone: z.string().max(80).optional(),
       email: z.string().max(240).optional(),
     })
     .optional(),
+  place: z.object({
+    ward: z.string().max(240).optional(),
+    project: z.string().max(240).optional(),
+  }).optional(),
   due: z.number(),
   callAt: z.number().optional(),
   referral: z
@@ -99,6 +104,9 @@ export function handoffs(raw: unknown, role: string, wall = Date.now()) {
         interest: r.interest,
         owner: r.owner,
         stage: r.stage,
+        company: r.intake?.company,
+        project: r.place?.project,
+        ward: r.place?.ward,
         phone: r.intake?.phone,
         email: r.intake?.email,
       },
@@ -115,6 +123,18 @@ export function overview(raw: unknown, role: string, wall = Date.now()) {
   }));
 }
 export type Handoff = ReturnType<typeof handoffs>[number];
+// Only the assigned seat can use an accepted ticket. Never persist the room
+// or copy the rest of its contacts into the sales store.
+export async function acceptedHandoffs(role: string) {
+  const room = await readRoom("v10");
+  const seat = sessionStorage.getItem(viewKey + "." + role);
+  if (sessionStorage.getItem("vk.group.position") !== role ||
+      (seat && seat !== sharedSeat(role))) return [];
+  return handoffs(room, role).filter(r => r.stage >= 5);
+}
+export async function currentHandoff(id: string, role: string) {
+  return (await acceptedHandoffs(role)).find(r => "MKT-V10-" + r.id === id);
+}
 export function matchesHandoff(r: Handoff, term: string) {
   const norm = (s: string) =>
     s
@@ -127,7 +147,7 @@ export function matchesHandoff(r: Handoff, term: string) {
     s.replace(/\D/g, "").replace(/^84(?=\d{9}$)/, "0");
   return (
     norm(
-      [r.id, r.name, r.brand, r.email, r.source, r.interest].join(" "),
+      [r.id, r.name, r.brand, r.email, r.source, r.interest, r.company, r.ward, r.project].join(" "),
     ).includes(norm(term)) ||
     (/^[+\d .()-]+$/.test(term) &&
       number(term).length > 0 &&

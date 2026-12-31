@@ -15,6 +15,7 @@ import { approvedReturns, invoiceable, leadStates } from "./sales-after";
 import {
   accountant, cancelTurn, cancelPending,
   askingRelease,
+  recheckRelease,
   released,
   creditReviewer,
   creditStatus,
@@ -222,7 +223,7 @@ export function turnOf(r: Row, role: Role): "approve" | "record" | undefined {
 // Orders waiting for this role to accept debt over the limit or overdue.
 export const creditTurn = (db: DB, r: Row, role: Role, today: string) =>
   r.kind === "order" &&
-  (["Nháp", "Đã duyệt", "Chờ duyệt"].includes(r.status) || askingRelease(r)) &&
+  (["Nháp", "Đã duyệt", "Chờ duyệt"].includes(r.status) || askingRelease(r) || recheckRelease(db, r, today)) &&
   !cancelPending(r) && db[r.customer!]?.credit !== undefined &&
   r.creator !== role &&
   creditReviewer(db, r, today) === role &&

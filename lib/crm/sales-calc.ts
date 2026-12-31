@@ -163,28 +163,45 @@ export const productSales = (r: Row, codes: string[], from = "", to = "9999") =>
   sum(saleLines(r, from, to), (e) =>
     codes.includes(r.lines![e.index].sku) ? e.amount : 0,
   );
-export function dues(r: Row) {
-  let remaining = paid(r);
-  const amount = total(r),
-    plan = [...(r.schedule ?? [])],
-    other = amount - sum(plan, (p) => p.amount);
-  if (other > 0) plan.push({ date: r.due ?? r.date, amount: other });
-  if (!confirmed(r)) return [];
-  plan.sort((a, b) => a.date.localeCompare(b.date));
-  // A return reduces the latest instalments first, so overdue debt is not hidden.
-  let back = returned(r);
-  for (let i = plan.length - 1; i >= 0; i--) {
-    const cut = Math.min(plan[i].amount, back);
-    back -= cut;
-    plan[i] = { ...plan[i], amount: plan[i].amount - cut };
+// Older schedules allocated the gross order. New promises split only the
+// previously unscheduled balance. Replaying the cut-offs also handles a void.
+function instalments(r: Row) {
+  const offsets = new Map(r.scheduleOffsets?.map(p => [p.index, p]));
+  const schedule = (r.schedule ?? []).map((p, i) => ({ ...p, ...offsets.get(i) }));
+  const legacy = schedule.filter(p => p.paidBefore === undefined);
+  const rest = { date: r.due ?? r.date, amount: total(r) - sum(legacy, p => p.amount) };
+  const plan = [...legacy.map(p => ({ date: p.date, amount: p.amount })), rest];
+  const received = paid(r), back = returned(r);
+  let applied = 0, credited = 0;
+  function settle(paidTo: number, returnedTo: number) {
+    plan.sort((a, b) => a.date.localeCompare(b.date));
+    // Returns reduce the latest unpaid instalments first.
+    for (let i = plan.length - 1; i >= 0 && credited < returnedTo; i--) {
+      const cut = Math.min(plan[i].amount, returnedTo - credited);
+      plan[i].amount -= cut;
+      credited += cut;
+    }
+    for (const p of plan) {
+      if (applied >= paidTo) break;
+      const used = Math.min(p.amount, paidTo - applied);
+      p.amount -= used;
+      applied += used;
+    }
   }
-  return plan
-    .map((p) => {
-      const used = Math.min(p.amount, remaining);
-      remaining -= used;
-      return { ...p, amount: p.amount - used };
-    })
-    .filter((p) => p.amount > 0);
+  for (const p of schedule) {
+    if (p.paidBefore === undefined) continue;
+    settle(Math.min(received, p.paidBefore), Math.min(back, p.returnedBefore ?? 0));
+    const amount = Math.min(p.amount, rest.amount);
+    rest.amount -= amount;
+    plan.splice(plan.indexOf(rest), 0, { date: p.date, amount });
+  }
+  settle(received, back);
+  return { available: rest.amount, due: plan.filter(p => p.amount > 0) };
+}
+export const availableToPlan = (r: Row) =>
+  confirmed(r) ? instalments(r).available : 0;
+export function dues(r: Row) {
+  return confirmed(r) ? instalments(r).due : [];
 }
 export function ages(orders: Row[], today: string) {
   const buckets = [0, 0, 0, 0, 0];

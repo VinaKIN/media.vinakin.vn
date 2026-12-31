@@ -45,18 +45,43 @@ export const cancelTurn = (r: Row, role: Role) =>
   cancelPending(r) &&
   role === (r.cancelRequest?.by === "manager" ? "director" : "manager");
 
-// A receipt reference is compared only within the same order. Older claims
-// may have been settled before payments kept the original reference.
-export function hasReceipt(r: Row, proof: string, except?: number) {
-  const key = (s: string) =>
-    s.normalize("NFKC").replace(/\s+/g, "").toUpperCase();
-  const ref = key(proof);
-  return (
-    r.payments?.some((p) => p.proof && key(p.proof) === ref) ||
-    r.claims?.some(
-      (c, i) => i !== except && c.state !== "Trả lại" && key(c.proof) === ref,
-    )
-  );
+const proofKey = (s: string) => s.normalize("NFKC").replace(/\s+/g, "").toUpperCase();
+
+// Pending amounts reserve part of one voucher. Settled claims are represented
+// by their payment, except in old saves where payments had no reference.
+export function receiptTotal(
+  db: DB, order: Row, proof: string, amount: number, declared?: number, except?: number,
+) {
+  const key = proofKey(proof);
+  let total = declared, allocated = 0;
+  const reject = () => {
+    throw Error("Chứng từ trùng hoặc vượt tổng tiền. Kiểm tra mã, khách hàng và số đã phân bổ.");
+  };
+  if (!key || !Number.isSafeInteger(amount) || amount <= 0) reject();
+  for (const other of Object.values(db)) {
+    if (other.kind !== "order") continue;
+    function reserve(part: { amount: number; proofTotal?: number }) {
+      if (other.id === order.id || !order.customer || !other.customer ||
+        resolveCustomer(db, other.customer) !== resolveCustomer(db, order.customer)) reject();
+      const cap = part.proofTotal ?? part.amount;
+      if (total !== undefined && total !== cap) reject();
+      total = cap;
+      allocated += part.amount;
+    }
+    const payments = other.payments?.filter(p => p.proof && proofKey(p.proof) === key) ?? [];
+    for (const payment of payments) {
+      if (payment.void) reject();
+      reserve(payment);
+    }
+    other.claims?.forEach((claim, i) => {
+      if ((other.id === order.id && i === except) || claim.state === "Trả lại" ||
+          proofKey(claim.proof) !== key) return;
+      if (claim.state === "Chờ Kế toán" || !payments.length) reserve(claim);
+    });
+  }
+  total ??= amount;
+  if (!Number.isSafeInteger(total) || amount > total - allocated) reject();
+  return total;
 }
 export const waitingClaims = (r: Row) =>
   (r.claims ?? []).filter((x) => x.state === "Chờ Kế toán");
@@ -170,13 +195,20 @@ export function creditStatus(db: DB, r: Row, today: string) {
     a.current >= snapshot.current &&
     a.overdue >= snapshot.overdue &&
     a.limit === snapshot.limit &&
-    a.projected - a.current === total(r);
+    (a.orderTotal ?? a.projected - a.current) === total(r) &&
+    (!confirmed(r) || debt(r) <= a.projected - a.current);
   return { ...snapshot, approved, pending: snapshot.required && !approved };
 }
 
 // Orders already on their way were let out before this step existed.
 export const released = (r: Row) =>
   r.release?.state === "Đã duyệt xuất" ||
-  ["Đang giao", "Giao một phần", "Đã giao"].includes(r.status);
+  (!r.release && ["Đang giao", "Giao một phần", "Đã giao"].includes(r.status));
 export const askingRelease = (r: Row) =>
-  r.status === "Đã xác nhận" && r.release?.state === "Chờ duyệt xuất";
+  confirmed(r) && r.status !== "Đã giao" && r.release?.state === "Chờ duyệt xuất";
+
+export function recheckRelease(db: DB, r: Row, day: string) {
+  if (!confirmed(r) || r.status === "Đã giao" || !released(r)) return false;
+  const credit = creditStatus(db, r, day);
+  return credit.missingLimit || credit.pending;
+}

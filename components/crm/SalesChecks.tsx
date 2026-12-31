@@ -1,6 +1,7 @@
 import { cash, debt, num, total } from "../../lib/crm/sales-calc";
 import {
   askingRelease,
+  recheckRelease,
   creditReviewer,
   creditStatus,
   customerWork,
@@ -124,9 +125,10 @@ export function Credit({ row }: { row: Row }) {
   const m = useSales(),
     a = row.creditApproval,
     reviewer = creditReviewer(m.db, row, m.today);
+  const review = askingRelease(row) || recheckRelease(m.db, row, m.today);
   const open =
     ["Nháp", "Chờ duyệt", "Đã duyệt", "Trả lại"].includes(row.status) ||
-    askingRelease(row);
+    review;
   const pending =
     open &&
     m.db[row.customer!]?.credit !== undefined &&
@@ -136,7 +138,7 @@ export function Credit({ row }: { row: Row }) {
       {open && (
         <Exposure
           customer={row.customer!}
-          amount={askingRelease(row) ? debt(row) : total(row)}
+          amount={review ? debt(row) : total(row)}
           approved={!pending}
           self={row.id}
         />
