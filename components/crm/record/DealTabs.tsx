@@ -186,7 +186,7 @@ export function DealPapers({ row: r }: { row: Row }) {
           </button>
         ))}
       </div>
-      {r.rep && r.status === "Đang mở" && !buying && (
+      {m.role !== "director" && r.rep && r.status === "Đang mở" && !buying && (
         <a
           className="sx-link"
           href={m.href("crm-quotes", { view: "new", from: r.id })}

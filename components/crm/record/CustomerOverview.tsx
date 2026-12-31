@@ -506,7 +506,7 @@ export function CustomerOverview({ r }: { r: Row }) {
           <div className="sx-line">
             {recordsOf(m.db, r, "deal").length > 0 &&
               create("crm-deals", "Tạo cơ hội")}
-            {create("crm-quotes", "Lập báo giá")}
+            {m.role !== "director" && create("crm-quotes", "Lập báo giá")}
             {create("crm-activities", "Tạo việc")}
           </div>
         )}

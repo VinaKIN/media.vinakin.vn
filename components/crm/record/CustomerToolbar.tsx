@@ -44,7 +44,6 @@ type Panel =
   | "share"
   | "chat"
   | "personal"
-  | "orders"
   | "position";
 type Props = {
   row: Row;
@@ -210,9 +209,9 @@ export function CustomerToolbar({
                   Sinh đơn hàng
                 </a>
               ) : (
-                <button type="button" onClick={() => set("orders")}>
-                  <ShoppingCart />
-                  Sinh đơn hàng
+                <button type="button" onClick={() => m.set({ section: "Bán hàng", part: "" })}>
+                  <Files />
+                  Xem giao dịch
                 </button>
               )}
               <Dropdown title="Lựa chọn bán hàng" icon={<ChevronDown />}>
@@ -351,24 +350,6 @@ export function CustomerToolbar({
       {panel === "stats" && (
         <Dialog wide title={"Thống kê nhanh · " + row.name} onClose={close}>
           <QuickStats f={figuresOf(m.db, row, m.today)} close={close} />
-        </Dialog>
-      )}
-      {panel === "orders" && (
-        <Dialog title="Sinh đơn hàng" onClose={close}>
-          <p>
-            {row.active
-              ? "Giám đốc xem và duyệt đơn. Sale hoặc QLKD phụ trách lập đơn cho khách."
-              : "Khách hàng đang ngừng theo dõi. Cần mở lại hồ sơ trước khi lập đơn."}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              close();
-              m.set({ section: "Bán hàng", part: "" });
-            }}
-          >
-            Xem giao dịch của khách
-          </button>
         </Dialog>
       )}
       {panel === "review" && <Review row={row} close={close} />}

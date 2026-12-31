@@ -90,7 +90,7 @@ export function Exposure({
         items={[
           ["Nợ hiện tại", cash(x.current)],
           ["Nợ sau đơn", cash(x.projected)],
-          ["Hạn mức", x.limit === undefined ? "Không giới hạn" : cash(x.limit)],
+          ["Hạn mức", x.limit === undefined ? "Chưa thiết lập" : cash(x.limit)],
           ...(over > 0
             ? [["Vượt hạn mức", num(over) + "%"] as [string, string]]
             : []),
@@ -100,7 +100,18 @@ export function Exposure({
             : []),
         ]}
       />
-      {x.required && !approved && (
+      {x.required && (
+        <small>
+          Áp dụng ngưỡng duyệt theo cấu hình đang hiệu lực của dữ liệu giả định.
+        </small>
+      )}
+      {x.missingLimit && (
+        <p className="red">
+          Chưa có hạn mức bán chịu. Có thể lưu nháp. Cần Kế toán đặt hạn mức
+          trước khi xác nhận.
+        </p>
+      )}
+      {!x.missingLimit && x.required && !approved && (
         <p className="red">
           Vượt hạn mức hoặc có nợ quá hạn. Có thể lưu nháp. Cần{" "}
           {titles[x.level]} duyệt ngoại lệ trước khi xác nhận đơn.
@@ -116,7 +127,10 @@ export function Credit({ row }: { row: Row }) {
   const open =
     ["Nháp", "Chờ duyệt", "Đã duyệt", "Trả lại"].includes(row.status) ||
     askingRelease(row);
-  const pending = open && creditStatus(m.db, row, m.today).pending;
+  const pending =
+    open &&
+    m.db[row.customer!]?.credit !== undefined &&
+    creditStatus(m.db, row, m.today).pending;
   return (
     <>
       {open && (
@@ -138,7 +152,7 @@ export function Credit({ row }: { row: Row }) {
           <p>{a.reason}</p>
           <p>
             Khi duyệt · Nợ {cash(a.current)} · Sau đơn {cash(a.projected)} · Hạn
-            mức {a.limit === undefined ? "Không giới hạn" : cash(a.limit)} · Quá
+            mức {a.limit === undefined ? "Chưa thiết lập" : cash(a.limit)} · Quá
             hạn {cash(a.overdue)}
           </p>
         </section>

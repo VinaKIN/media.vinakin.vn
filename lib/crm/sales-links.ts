@@ -38,8 +38,26 @@ export function stoppedSku(db: DB, lines: Line[] = []) {
   }
 }
 
-// Accounting has no role of its own here yet; the director stands in (Q62).
-export const accountant: Role = "director";
+export const accountant = "finance";
+export const canSell = (role: Role) => role === "sale" || role === "manager";
+export const cancelPending = (r: Row) => r.cancelRequest?.state === "Chờ duyệt";
+export const cancelTurn = (r: Row, role: Role) =>
+  cancelPending(r) &&
+  role === (r.cancelRequest?.by === "manager" ? "director" : "manager");
+
+// A receipt reference is compared only within the same order. Older claims
+// may have been settled before payments kept the original reference.
+export function hasReceipt(r: Row, proof: string, except?: number) {
+  const key = (s: string) =>
+    s.normalize("NFKC").replace(/\s+/g, "").toUpperCase();
+  const ref = key(proof);
+  return (
+    r.payments?.some((p) => p.proof && key(p.proof) === ref) ||
+    r.claims?.some(
+      (c, i) => i !== except && c.state !== "Trả lại" && key(c.proof) === ref,
+    )
+  );
+}
 export const waitingClaims = (r: Row) =>
   (r.claims ?? []).filter((x) => x.state === "Chờ Kế toán");
 export const claimed = (r: Row) => sum(waitingClaims(r), (x) => x.amount);
@@ -124,6 +142,7 @@ export function exposure(
     current,
     projected,
     limit,
+    missingLimit: limit === undefined && amount > 0,
     overdue,
     oldest,
     level: (beyond ? "director" : "manager") as "director" | "manager",

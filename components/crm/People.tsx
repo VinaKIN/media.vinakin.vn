@@ -308,7 +308,7 @@ function Profile({ r }: { r: Row }) {
             </a>
           )}
           {dealerLink}
-          {person && r.active && company?.active && (
+          {m.role !== "director" && person && r.active && company?.active && (
             <a
               className="customer-button primary"
               href={m.href("crm-quotes", { view: "new", from: r.id })}
@@ -421,7 +421,7 @@ function Profile({ r }: { r: Row }) {
           action={
             <>
               {needsActivity(m.db, r, m.today) && (
-                <strong className="gold">Chưa có việc sắp tới</strong>
+                <strong className="gold">Chưa có việc sắp tới · Ngày hẹn dự kiến chưa tạo lịch chăm sóc</strong>
               )}
               {!r.rep ? (
                 <button
@@ -433,7 +433,7 @@ function Profile({ r }: { r: Row }) {
                   Nhận cơ hội
                 </button>
               ) : (
-                nextStatus && view("crm-quotes", "Lập báo giá")
+                m.role !== "director" && nextStatus && view("crm-quotes", "Lập báo giá")
               )}
             </>
           }

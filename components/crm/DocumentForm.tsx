@@ -319,7 +319,8 @@ function DocumentBody({ order = false, r }: { order?: boolean; r?: Row }) {
                   deadline: undefined,
                   extra: undefined,
                 }
-              : same
+              : same?.kind === "deal" && !same.place && same.site && m.db[same.site]?.kind === "site"
+                ? { ...same, place: m.db[same.site].name } : same
           }
           slots={{
             customer: () => (
@@ -603,6 +604,7 @@ function DocumentBody({ order = false, r }: { order?: boolean; r?: Row }) {
       </div>
       {selected && <Exposure customer={selected.id} amount={sums.amount} />}
       <Amounts lines={lines} discount={discount} />
+      {sums.rate > 0 && m.db.settings.limits?.director == null && <p className="gold" role="status">Chưa thiết lập ngưỡng duyệt chiết khấu cấp Giám đốc. Kiểm tra cấu hình trước khi trình.</p>}
       <p>
         Chiết khấu so với giá chuẩn {num(sums.rate)}% ·{" "}
         <b>

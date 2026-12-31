@@ -527,6 +527,7 @@ function useModel({ role, slug, portable, initial }: Props) {
   }
   return {
     role,
+    missingTeam: role === "manager" && !viewer?.team,
     teamOptions,
     sellerRep: seller && repFor(seller),
     portable,
@@ -634,6 +635,7 @@ export function SalesNotices() {
   const m = useSales();
   return (
     <>
+      {m.missingTeam && <p role="status" className="panel gold">Chưa có nhóm kinh doanh được xác minh. Liên hệ quản trị để gán nhóm trước khi xem hồ sơ.</p>}
       {m.invalid && (
         <p className="panel red" role="alert">
           Không đọc được dữ liệu. Đã khóa ghi để bảo vệ bản lưu. Hãy kiểm tra bộ

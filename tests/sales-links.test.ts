@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { SalesProvider } from "../components/crm/useSales";
+import { Orders } from "../components/crm/Orders";
+import { Quotes } from "../components/crm/Quotes";
 import Catalog from "../components/crm/Catalog";
 import { demoNow } from "../lib/group/demo";
 import {
@@ -19,7 +22,6 @@ import {
   empty,
   list,
   type DB,
-  type Role,
   type Row,
 } from "../lib/crm/sales-model";
 import { seed } from "../lib/crm/sales-seed";
@@ -97,14 +99,14 @@ test("T4 bổ sung: đơn thiếu tồn vẫn giữ đúng tồn thực sau khi 
   s.go(order, "confirm", "sale");
   // Q60: asked for by sales, agreed by accounting.
   s.go(order, "askRelease", "sale");
-  s.go(order, "release", "director");
+  s.go(order, "release", "finance");
   const stock = inventory(s.read())("SP-04", "Hà Nội");
   assert.equal(stock.held, stock.actual);
   assert.equal(stock.available, 0);
   assert.equal(stock.shortage, qty - stock.orders[order]);
   assert.throws(
     () =>
-      s.go(order, "ship", "sale", { qty: stock.orders[order] + 1, index: 0 }),
+      s.go(order, "ship", "warehouse", { qty: stock.orders[order] + 1, index: 0 }),
     /Thiếu tồn/,
   );
 });
@@ -174,7 +176,7 @@ function session(initial: DB = base) {
     go(
       id: string,
       action: Command["action"],
-      role: Role = "manager",
+      role: Parameters<typeof execute>[2] = "manager",
       extra: Partial<Command> = {},
     ) {
       delta = execute(initial, delta, role, { id, action, ...extra }, demoNow);
@@ -209,7 +211,9 @@ test("01 huỷ đơn mở lại bước 8 trong cùng lần ghi, có thể đặ
   const before = s.delta().revision,
     snapshot = s.read();
   s.go(order, "cancel", "sale", { reason });
-  assert.equal(s.delta().revision, before + 1);
+  assert.equal(s.read()[deal].status, "Thắng");
+  s.go(order, "approveCancel", "manager");
+  assert.equal(s.delta().revision, before + 2);
   const d = s.read()[deal];
   assert.deepEqual([d.step, d.status, d.reason], [8, "Đang mở", reason]);
   assert.equal(s.read()[quote].status, "Đồng ý");
@@ -224,6 +228,7 @@ test("01 huỷ đơn mở lại bước 8 trong cùng lần ghi, có thể đặ
   assert.throws(() => s.go("DH-Y", "confirm", "sale"));
   const two = session({ ...snapshot, Y: { ...snapshot[order], id: "Y" } });
   two.go(order, "cancel", "sale", { reason });
+  two.go(order, "approveCancel", "manager");
   assert.equal(two.read()[deal].status, "Thắng");
 });
 
@@ -307,7 +312,7 @@ test("04b phải xác nhận ngừng bán riêng khi còn đơn, giao đơn cũ 
   );
   s.go("SP-04", "toggle", "manager", { reason, confirmStop: true });
   assert.equal(s.read()["SP-04"].active, false);
-  s.go("ĐH-1208", "ship", "manager", { index: 0, qty: 1 });
+  s.go("ĐH-1208", "ship", "warehouse", { index: 0, qty: 1 });
   assert.equal(s.read()["ĐH-1208"].lines![0].delivered, 1);
 });
 test("05 đóng thua khóa cả bản đã gửi và bản chờ, mở lại cần phiên bản mới", () => {
@@ -442,17 +447,24 @@ test("03b chỉ cấp trên hợp lệ có lý do được duyệt; thay đổi 
     assert.equal(s.read()[order].status, "Đã xác nhận");
   }
 });
-test("03c hạn mức bằng đúng đơn và để trống đều được xác nhận khi không quá hạn", () => {
+test("03c hạn mức bằng đúng đơn được xác nhận, chưa đặt chỉ lưu nháp", () => {
   for (const credit of [undefined, 2_160_000]) {
     const s = session({ ...base, [customer]: { ...base[customer], credit } });
     s.go(order, "save", "sale", { data: fields });
     assert.equal(total(s.read()[order]), 2_160_000);
-    s.go(order, "confirm", "sale");
+    if (credit === undefined) assert.throws(() => s.go(order, "confirm", "sale"), /hạn mức/);
+    else s.go(order, "confirm", "sale");
   }
 });
 test("03d báo giá và đơn đều có đủ bốn số trước khi lưu", () => {
   for (const slug of ["crm-quotes", "crm-orders"] as const) {
-    const html = page(slug, { view: "new", from: "KH-104" });
+    const initial = { view: "new", from: "KH-101" };
+    assert.match(page(slug, initial), /Chỉ Sale hoặc QLKD/);
+    const props: Parameters<typeof SalesProvider>[0] = {
+      slug, role: "sale", portable: false, initial,
+      children: createElement(slug === "crm-orders" ? Orders : Quotes),
+    };
+    const html = renderToStaticMarkup(createElement(SalesProvider, props));
     for (const name of ["Nợ hiện tại", "Nợ sau đơn", "Hạn mức", "Nợ quá hạn"])
       assert.ok(html.includes(name), slug + " " + name);
   }

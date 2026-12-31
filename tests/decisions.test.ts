@@ -21,7 +21,6 @@ import {
   salesBrands,
   stockRooms,
   type DB,
-  type Role,
   type Row,
 } from "../lib/crm/sales-model";
 import { seed } from "../lib/crm/sales-seed";
@@ -38,7 +37,7 @@ function session(initial: DB = base) {
   let delta = empty();
   return {
     go(
-      role: Role,
+      role: Parameters<typeof execute>[2],
       action: Command["action"],
       extra: Partial<Command> = {},
       target = id,
@@ -94,30 +93,27 @@ test("Q60: stock leaves only after the seller asks and accounting agrees", () =>
     ["dispatch", {}],
     ["ship", { index: 0, qty: 1 }],
   ] as const)
-    assert.throws(() => s.go("sale", action, extra), /Kế toán duyệt xuất/);
-  assert.throws(() => s.go("director", "release"));
+    assert.throws(() => s.go("warehouse", action, extra), /Kế toán duyệt xuất/);
+  assert.throws(() => s.go("finance", "release"));
   assert.throws(() => s.go("director", "askRelease"));
   s.go("sale", "askRelease");
   assert.throws(() => s.go("sale", "askRelease"));
   for (const role of ["sale", "manager"] as const)
     assert.throws(() => s.go(role, "release"), /Kế toán/);
-  assert.ok(releaseTurn(s.read(), s.read()[id], "director", today));
-  assert.ok(myTurn(s.read(), "director", today).some((r) => r.id === id));
+  assert.ok(releaseTurn(s.read(), s.read()[id], "finance", today));
+  assert.ok(myTurn(s.read(), "finance", today).some((r) => r.id === id));
   assert.ok(!myTurn(s.read(), "manager", today).some((r) => r.id === id));
-  assert.match(
-    notices(s.read(), "director", today).find((n) => n.record.id === id)!.title,
-    /Duyệt xuất kho/,
-  );
-  assert.throws(() => s.go("director", "holdRelease"));
-  s.go("director", "holdRelease", { reason: "Chưa rõ địa chỉ" });
+  assert.ok(!notices(s.read(), "director", today).some(n => n.record.id === id && /Duyệt xuất kho/.test(n.title)));
+  assert.throws(() => s.go("finance", "holdRelease"));
+  s.go("finance", "holdRelease", { reason: "Chưa rõ địa chỉ" });
   assert.ok(!released(s.read()[id]));
   s.go("sale", "askRelease");
-  s.go("director", "release");
-  assert.throws(() => s.go("director", "release"));
+  s.go("finance", "release");
+  assert.throws(() => s.go("finance", "release"));
   assert.equal(inventory(s.read())("SP-04").actual, held);
-  s.go("sale", "dispatch");
-  s.go("sale", "ship", { index: 0, qty: 1 });
-  s.go("sale", "ship", { index: 0, qty: 1 });
+  s.go("warehouse", "dispatch");
+  s.go("warehouse", "ship", { index: 0, qty: 1 });
+  s.go("warehouse", "ship", { index: 0, qty: 1 });
   assert.equal(s.read()[id].status, "Đã giao");
   assert.ok(loadChanges(JSON.stringify(s.delta())));
 });
@@ -127,11 +123,11 @@ test("Q60, Q61: debt that got worse after confirming stops the release", () => {
     late = owed(-1);
   s.go("sale", "askRelease");
   const x = session({ ...s.read(), [late.id]: late });
-  assert.throws(() => x.go("director", "release"), /ngoại lệ/);
+  assert.throws(() => x.go("finance", "release"), /ngoại lệ/);
   assert.ok(creditTurn(x.read(), x.read()[id], "manager", today));
-  assert.ok(!releaseTurn(x.read(), x.read()[id], "director", today));
+  assert.ok(!releaseTurn(x.read(), x.read()[id], "finance", today));
   x.go("manager", "approveCredit", { reason: "Khách hẹn trả" });
-  x.go("director", "release");
+  x.go("finance", "release");
   assert.ok(released(x.read()[id]));
 });
 
@@ -184,8 +180,8 @@ test("Q61: only the director sets the thresholds", () => {
 test("Q30: sales are booked once, and only when everything is delivered", () => {
   const s = confirmed();
   s.go("sale", "askRelease");
-  s.go("director", "release");
-  s.go("sale", "ship", { index: 0, qty: 1 });
+  s.go("finance", "release");
+  s.go("warehouse", "ship", { index: 0, qty: 1 });
   assert.equal(s.read()[id].status, "Giao một phần");
   assert.throws(() => s.go("sale", "request"), /giao đủ/);
   const early = session({
@@ -194,7 +190,7 @@ test("Q30: sales are booked once, and only when everything is delivered", () => 
   });
   assert.throws(() => early.go("manager", "record"), /giao đủ/);
   assert.ok(!myTurn(early.read(), "manager", today).some((r) => r.id === id));
-  s.go("sale", "ship", { index: 0, qty: 1 });
+  s.go("warehouse", "ship", { index: 0, qty: 1 });
   s.go("sale", "request");
   s.go("manager", "record");
   assert.equal(s.read()[id].recorded, today);

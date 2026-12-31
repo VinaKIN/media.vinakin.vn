@@ -57,14 +57,14 @@ export function CustomerMarketing({ r }: { r: Row }) {
       <h3>Nguồn và chiến dịch</h3>
       <Facts
         items={[
-          ["Nguồn khách", r.source],
+          ["Nguồn hồ sơ khách", r.source],
           ["Kênh liên hệ", r.channel],
           ["Sản phẩm quan tâm", r.interest || r.brands?.join(", ")],
-          ["Chiến dịch", r.campaign],
+          ["Chiến dịch của hồ sơ", r.campaign],
         ]}
       />
       <MiniTable
-        title="Khách tiềm năng liên kết"
+        title="Nguồn và chiến dịch theo từng nhu cầu"
         head={[
           "Hồ sơ",
           "Nguồn",
@@ -382,10 +382,11 @@ export function CustomerSales({ r }: { r: Row }) {
   );
   return (
     <>
+      <p>{customerCounts(m, r)["Bán hàng"]} hồ sơ bán hàng · {orders.length} đơn, {quotes.length} báo giá, {deals.length} cơ hội, {returns.length} trả hàng, {invoices.length} đề nghị hóa đơn.</p>
       <Tabs names={names} param="part" counts={counts} />
       {part === "Đơn hàng" && (
         <>
-          {add("crm-orders", "Tạo đơn")}
+          {m.role !== "director" && add("crm-orders", "Tạo đơn")}
           <MiniTable
             title="Đơn hàng"
             head={[
@@ -434,7 +435,7 @@ export function CustomerSales({ r }: { r: Row }) {
       )}
       {part === "Báo giá" && (
         <>
-          {add("crm-quotes", "Lập báo giá")}
+          {m.role !== "director" && add("crm-quotes", "Lập báo giá")}
           <MiniTable
             title="Báo giá"
             head={["Mã", "Ngày", "#Giá trị", "Hiệu lực", "Trạng thái"]}

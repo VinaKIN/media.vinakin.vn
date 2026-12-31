@@ -50,3 +50,13 @@ Ngày 23/12/2026 · Nhánh `feature/crm-m8-links` từ `c108b6c`. Xem [bảng l�
 - [x] Lint, typecheck, tạo tĩnh hai lần và biên dịch Next.js riêng đạt.
 - [x] Bổ sung theo quyết định chủ dự án. Kiểm thử tại `dd7a42d` có 5 ca thất bại và 1 đối chứng đạt trước sửa, sau sửa đạt 6/6. Cho Sale nhận khách lập lịch và ghi thu, giữ người tính doanh số. Chặn đơn mới và xác nhận nháp với mã ngừng bán, vẫn giao đơn đã xác nhận.
 - [ ] Toàn bộ test và build. 82/83 đạt. T4 cũ xác nhận 1.080.000.000 đ khi hạn mức là 500.000.000 đ, thiếu bước QLKD duyệt ngoại lệ. Chủ dự án chốt giữ nguyên test và dữ liệu, báo xung đột. Quy tắc ghi doanh số M8 giữ nguyên.
+
+## KD-QA31 · Kiểm tra liên thông bản thử ngày 31/12/2026
+
+- Dùng cùng một hồ sơ trình duyệt trên cùng tên miền. Tạo nhu cầu ở Marketing, kiểm tra tỉnh thành và người nhận. Nếu thông tin liên hệ trỏ tới nhiều khách hoặc chưa có người phụ trách tương ứng, giữ phiếu để đối chiếu. Không tự gộp.
+- Mở Khách hàng → Tiềm năng → Nhu cầu đã bàn giao. Tìm bằng email, điện thoại hoặc mã. Mở phiếu, nhận việc đúng vai trò, trở lại Kinh doanh và chọn Tiếp nhận vào Kinh doanh. Mã có tiền tố MKT-V10 phân biệt với tiềm năng nhập trực tiếp. Bấm lại mở hồ sơ đã nhận. Kiểm tra cuộc hẹn ở Hoạt động → Lịch gọi lại.
+- Luồng MKT trên thanh tiến trình thể hiện các bước. Thẻ Marketing trong hồ sơ thể hiện nguồn và chiến dịch. Số cạnh Bán hàng gồm nhiều loại hồ sơ. Mở thẻ để kiểm tra từng số.
+- Đơn chưa có hạn mức bán chịu lưu được nháp. Trước khi xác nhận cần Kế toán đặt hạn mức. Sale đề nghị hủy đơn đã xác nhận, người duyệt kiểm tra lý do. Trong khi chờ, tiếp tục giữ hàng và khóa xuất. Khi duyệt hủy, kiểm tra lại cơ hội nếu không còn đơn hiệu lực.
+- Sale báo thu. Kế toán kiểm tra chứng từ, xác nhận thu và duyệt xuất. Kho thực hiện giao hàng. Kiểm tra từ chối khi nhập lại cùng chứng từ trên cùng đơn. Giám đốc không mặc định thay các vai trò này.
+- Đối chiếu bằng `tests/kd-handoff.test.ts` và `tests/kd-audit.test.ts`. Giữ nguyên số liệu đầu kỳ, đánh dấu đơn ghi doanh số trước khi giao đủ. Ngưỡng duyệt của dữ liệu mẫu không dùng cho nghiệp vụ thật.
+- Hai đồng hồ mẫu được ghi rõ ở bảng bàn giao. Chưa có khóa sự kiện chung cho các bộ dữ liệu web cũ. Không ghép hồ sơ chỉ dựa trên số thứ tự. Bộ thử không gửi ra ngoài, không thay thế phân quyền phía máy chủ.

@@ -192,10 +192,10 @@ export function StockLookup({
                   <a href={m.href("crm-products", { view: p.id })}>
                     Xem hàng hóa
                   </a>
-                  <a href={m.href("crm-quotes", { view: "new", sku: p.id })}>
+                  {m.role !== "director" && <a href={m.href("crm-quotes", { view: "new", sku: p.id })}>
                     Lập báo giá
-                  </a>
-                  {drafts.length > 0 && (
+                  </a>}
+                  {m.role !== "director" && drafts.length > 0 && (
                     <button
                       type="button"
                       aria-expanded={open === "draft" + p.id}

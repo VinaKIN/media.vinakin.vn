@@ -688,6 +688,6 @@ export function releaseCheck(db: DB, row: Row, day: string) {
     shortage,
     pending,
     reviewer,
-    blocked: shortage || pending || state.limit === undefined,
+    blocked: shortage || pending || state.missingLimit || row.cancelRequest?.state === "Chờ duyệt",
   };
 }

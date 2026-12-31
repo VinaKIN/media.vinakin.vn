@@ -259,6 +259,8 @@ test("H2: two orders never hold more than the lot, and a new date reaches both",
   assert.ok(told.every((a) => a.rep === "Hoàng Anh"));
   // Cancelling the first order gives its part to the second.
   s.go("manager", { id: "DH-901", action: "cancel", reason: "Khách đổi ý" });
+  assert.throws(() => s.go("manager", { id: "DH-901", action: "approveCancel" }));
+  s.go("director", { id: "DH-901", action: "approveCancel" });
   assert.deepEqual(
     way().holds.map((h) => [h.order, h.qty]),
     [["DH-902", 100]],

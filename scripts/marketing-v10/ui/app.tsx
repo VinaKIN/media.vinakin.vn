@@ -231,7 +231,10 @@ function App() {
     [present, show] = useState(false);
   const [reason, filterAlerts] = useState("");
   const [salesOnly, limitSales] = useState(false);
-  const [selected, pick] = useState<Lead | null>(null),
+  const [selected, pick] = useState<Pick<Lead, "id"> | null>(() => {
+    const id = new URLSearchParams(location.search).get("ticket");
+    return !previewB && id && /^(NK|TN)-\d+$/.test(id) && location.hash === "#sales" ? {id} : null;
+  }),
     [q, query] = useState(""),
     [label, title] = useState(""),
     [focus, setFocus] = useState<Criteria>({}),
@@ -284,6 +287,7 @@ function App() {
         office,
         prefix,
         product,
+        region,
         proof,
         opt,
       }) => ({
@@ -299,6 +303,7 @@ function App() {
         office,
         prefix,
         product,
+        region,
         proof,
         opt,
       }),
@@ -1312,7 +1317,7 @@ function App() {
                   onClick={() => navigate("CRM Kinh doanh", { query: lead.id })}
                 >
                   <BriefcaseBusiness />
-                  Xem bên Kinh doanh <ArrowRight className="push" />
+                  Xem phiếu bàn giao <ArrowRight className="push" />
                 </button>
               )}
             </Drawer>

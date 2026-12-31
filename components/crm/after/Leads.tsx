@@ -37,7 +37,7 @@ import { Drafted, FormError } from "../../../shared/ui/form";
 import { phoneKey } from "../../../shared/data/logic/twins";
 import { scoreOf, scoringOf, signed } from "../../../modules/settings/public";
 import { checkPerson } from "../record/PersonForms";
-import { leadStates } from "../../../lib/crm/sales-after";
+import { leadGroup, leadStates } from "../../../lib/crm/sales-after";
 import {
   leadColumns,
   leadTab,
@@ -274,9 +274,8 @@ function Convert({ row, close }: { row: Row; close: () => void }) {
     .rows("customer")
     .filter((c) => c.active && !c.mergedInto)
     .sort((a, b) => Number(alike(b)) - Number(alike(a)));
-  const [customer, pick] = useState(
-    row.customer ?? clients.find(alike)?.id ?? "",
-  );
+  const matches = clients.filter(alike);
+  const [customer, pick] = useState(row.customer ?? (matches.length === 1 ? matches[0].id : ""));
   return (
     <Dialog
       title={"Chuyển " + row.id + " thành khách"}
@@ -317,12 +316,13 @@ function Convert({ row, close }: { row: Row; close: () => void }) {
           ),
         ]}
       />
+      {matches.length > 1 && <p className="red">Có nhiều hồ sơ tương tự. Kiểm tra số điện thoại và email trước khi chọn khách.</p>}
       {!customer && (
         <Field
           name="group"
           label="Nhóm khách"
           options={buyers}
-          value="Doanh nghiệp"
+          value={leadGroup(row) ?? ""}
           required
         />
       )}
@@ -603,7 +603,7 @@ export function Leads() {
           answer,
         ]}
         metrics={leadStates.slice(0, 4).map(metric)}
-        before={<CustomerListTabs current={leadTab} />}
+        before={<><CustomerListTabs current={leadTab} /><p>Tổng {rows.length} tiềm năng · Không phù hợp {rows.filter(x => x.status === "Không phù hợp").length} (ngoài bốn nhóm trên)</p></>}
         tools={
           <>
             <ImportButton kind="lead" />

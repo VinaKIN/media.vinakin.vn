@@ -95,6 +95,7 @@ export function notices(
         ? docLabels[r.kind]
         : r.kind === "quote"
           ? "Báo giá"
+          : r.cancelRequest?.state === "Chờ duyệt" ? "Duyệt hủy đơn"
           : turnOf(r, role) === "record"
             ? "Ghi doanh số"
             : turnOf(r, role)
@@ -109,7 +110,7 @@ export function notices(
       r.name,
       isDoc(r.kind)
         ? ""
-        : String(r.approved?.length ?? 0) +
+        : String(r.cancelRequest?.version ?? r.approved?.length ?? 0) +
             // A later report on the same order is news again.
             (claimTurn(r, role) ? "-" + r.claims!.length : ""),
     );

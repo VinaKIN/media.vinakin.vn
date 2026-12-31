@@ -315,6 +315,8 @@ test("Hủy đơn xác nhận cuối cùng vẫn mở lại cơ hội khi còn n
   s.convert({ key: "more-orders", additional: true });
   s.run("ĐH-1211", "confirm");
   s.run("ĐH-1211", "cancel", { reason: "Khách điều chỉnh đợt giao" });
+  assert.equal(s.db()[deal.id].step, 10);
+  s.run("ĐH-1211", "approveCancel", {}, "manager");
   assert.equal(s.db()[deal.id].step, 8);
   assert.equal(s.db()[deal.id].status, "Đang mở");
   assert.equal(s.db()["ĐH-1212"].status, "Nháp");

@@ -648,7 +648,7 @@ export function EntryList({
                   ))}
                   <td>
                     {goods ? (
-                      <a
+                      m.role !== "director" && <a
                         className="sx-link"
                         href={m.href("crm-quotes", { view: "new", sku: e.id })}
                       >
@@ -880,7 +880,7 @@ function QuickView({
       ))}
       <div className="sx-line">
         {goods ? (
-          <a
+          m.role !== "director" && <a
             className="sx-link"
             href={m.href("crm-quotes", { view: "new", sku: row.id })}
           >

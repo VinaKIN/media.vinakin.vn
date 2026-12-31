@@ -163,6 +163,8 @@ function Entry({
   );
 }
 
+import { MarketingRecords } from "../../shared/shell/MarketingRecords";
+
 function SearchPanel() {
   const m = useSales();
   const [q, type] = useState("");
@@ -248,12 +250,13 @@ function SearchPanel() {
           </div>
         ))}
       </div>
+      {m.portable && q.trim() && <MarketingRecords role={m.role} mode="search" query={q.trim()} />}
       <p className="qb-hint" role="status">
         {!q.trim()
           ? "Tìm khách hàng, tiềm năng, liên hệ, cơ hội, báo giá, đơn hàng, phiếu sau bán, hàng hóa và hoạt động. Gõ không dấu cũng được."
           : found.length
             ? "Phím ↑ ↓ để chọn, Enter để mở."
-            : "Không có kết quả cho “" +
+            : "Không có hồ sơ Kinh doanh cho “" +
               q.trim() +
               "”." +
               (m.role === "sale" ? " Sale chỉ tìm được hồ sơ của mình." : "")}
@@ -372,7 +375,7 @@ function CreatePanel() {
         title="Cơ hội"
         href={m.href("crm-deals", { view: "new" })}
       />
-      <Entry
+      {m.role !== "director" && <><Entry
         icon={FileText}
         title="Báo giá"
         href={m.href("crm-quotes", { view: "new" })}
@@ -382,6 +385,7 @@ function CreatePanel() {
         title="Đơn hàng"
         href={m.href("crm-orders", { view: "new" })}
       />
+      </>}
       {Object.entries(taskIcons).map(([type, icon]) => (
         <Entry
           key={type}
@@ -400,7 +404,7 @@ function HelpPanel({ presentable }: { presentable: boolean }) {
     <>
       <Title id="vk-help">Trợ giúp</Title>
       <p className="qb-group">Làm nhanh</p>
-      <Entry
+      {m.role !== "director" && <><Entry
         icon={FileText}
         title="Lập báo giá cho khách"
         info="Chọn khách, thêm mã hàng, trình duyệt nếu vượt ngưỡng."
@@ -411,7 +415,7 @@ function HelpPanel({ presentable }: { presentable: boolean }) {
         title="Chuyển báo giá thành đơn"
         info="Mở báo giá khách đã đồng ý rồi bấm Tạo đơn hàng."
         href={m.href("crm-quotes")}
-      />
+      /></>}
       <Entry
         icon={Building2}
         title="Nhập khách từ Excel"

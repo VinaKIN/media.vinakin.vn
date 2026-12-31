@@ -13,7 +13,7 @@ import {
 } from "./sales-calc";
 import { approvedReturns, invoiceable, leadStates } from "./sales-after";
 import {
-  accountant,
+  accountant, cancelTurn, cancelPending,
   askingRelease,
   released,
   creditReviewer,
@@ -65,7 +65,7 @@ export type Step = {
 const reject: Step = { action: "reject", label: "Từ chối", ask: "reason" };
 export const canCreate = (kind: DocKind, role: Role) =>
   role !== "dealer" &&
-  !(role === "director" && ["return", "refund"].includes(kind));
+  !(role === "director" && ["return", "refund", "stockout"].includes(kind));
 export const canEdit = (r: Row, role: Role) =>
   isDoc(r.kind) &&
   canCreate(r.kind, role) &&
@@ -151,18 +151,8 @@ export function nextSteps(r: Row, role: Role): Step[] {
     });
     cancellable = ["Nháp", "Chờ xử lý", "Trả lại"];
   } else if (r.kind === "stockout") {
-    add(leader && s === "Chờ xử lý", {
-      action: "prepare",
-      label: "Đã chuẩn bị",
-      primary: true,
-    });
-    add(leader && s === "Đã chuẩn bị", {
-      action: "issue",
-      label: "Xác nhận đã xuất",
-      primary: true,
-    });
     add(leader && ["Chờ xử lý", "Đã chuẩn bị"].includes(s), reject);
-    cancellable = ["Chờ xử lý"];
+    cancellable = role === "director" ? [] : ["Chờ xử lý"];
   } else if (r.kind === "purchase") {
     add(approver, approve, reject);
     add(leader && s === "Đã duyệt", {
@@ -213,6 +203,7 @@ export function turnOf(r: Row, role: Role): "approve" | "record" | undefined {
     return nextSteps(r, role).some((s) => s.action === "approve")
       ? "approve"
       : undefined;
+  if (cancelTurn(r, role)) return "approve";
   if (r.creator === role) return undefined;
   if (
     r.status === "Chờ duyệt" &&
@@ -232,27 +223,29 @@ export function turnOf(r: Row, role: Role): "approve" | "record" | undefined {
 export const creditTurn = (db: DB, r: Row, role: Role, today: string) =>
   r.kind === "order" &&
   (["Nháp", "Đã duyệt", "Chờ duyệt"].includes(r.status) || askingRelease(r)) &&
+  !cancelPending(r) && db[r.customer!]?.credit !== undefined &&
   r.creator !== role &&
   creditReviewer(db, r, today) === role &&
   creditStatus(db, r, today).pending;
 // Money reported by sellers that accounting still has to agree to.
-export const claimTurn = (r: Row, role: Role) =>
+export const claimTurn = (r: Row, role: Role | "finance") =>
   r.kind === "order" && role === accountant && waitingClaims(r).length > 0;
 // Orders whose goods wait for accounting; debt that needs a decision goes first.
-export const releaseTurn = (db: DB, r: Row, role: Role, today: string) =>
+export const releaseTurn = (db: DB, r: Row, role: Role | "finance", today: string) =>
   r.kind === "order" &&
   role === accountant &&
-  askingRelease(r) &&
+  askingRelease(r) && !cancelPending(r) &&
+  !creditStatus(db, r, today).missingLimit &&
   !creditStatus(db, r, today).pending;
 // Everything waiting for this role; the bell and the workspace count the same.
-export const myTurn = (db: DB, role: Role, today?: string) =>
+export const myTurn = (db: DB, role: Role | "finance", today?: string) =>
   (["quote", "order", ...docKinds] as Kind[]).flatMap((kind) =>
     list(db, kind).filter(
       (r) =>
-        turnOf(r, role) ||
+        (role !== accountant && turnOf(r, role)) ||
         claimTurn(r, role) ||
         (today &&
-          (creditTurn(db, r, role, today) || releaseTurn(db, r, role, today))),
+          ((role !== accountant && creditTurn(db, r, role, today)) || releaseTurn(db, r, role, today))),
     ),
   );
 // Who the document is waiting for, in words.

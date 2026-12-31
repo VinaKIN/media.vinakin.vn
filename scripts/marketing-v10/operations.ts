@@ -89,8 +89,13 @@ export const wards: Record<string, Record<string, string>> = {
   "Hồ Chí Minh": { "Bến Thành": owners[1] },
 };
 export const province = [0, 2, 0, 3, 2, 1];
+export function provinceName(name: string) {
+  const key = norm(name).replace(/^(tinh|thanh pho|tp) /, "");
+  if (["hcm", "tphcm", "ho chi minh"].includes(key)) return "Hồ Chí Minh";
+  return regions.find(x => norm(x) === key) ?? name.trim();
+}
 export function routeLead(p: Place, existing = "") {
-  const region = regions.find((x) => norm(x) === norm(p.region)) ?? "";
+  const region = provinceName(p.region);
   const district = Object.entries(wards[region] ?? {}).find(
     ([x]) => norm(x) === norm(p.ward),
   )?.[1];
@@ -104,7 +109,7 @@ export function routeLead(p: Place, existing = "") {
         ? "Theo xã/phường"
         : local
           ? "Theo tỉnh/thành"
-          : "Chờ bổ sung địa bàn",
+          : region ? "Chưa có tuyến, chờ phân công" : "Chờ bổ sung địa bàn",
   };
 }
 export const entry = z
@@ -113,6 +118,7 @@ export const entry = z
     last: field.optional(),
     company: field.optional(),
     office: field.optional(),
+    region: field.optional(),
     prefix: field.optional(),
     job: field.optional(),
     product: field.optional(),
@@ -375,7 +381,8 @@ const routingKey = (r: Pick<Lead, "brand" | "interest">, p: Place) =>
   JSON.stringify(
     [r.brand, r.interest, p.project, p.kind, p.region, p.ward].map(norm),
   );
-export function dispatch(s: Review, u: Seat, c: Command, now: number) {
+export function dispatch(s: Review, u: Seat, c: Command, now: number,
+  resolveOwner?: import("../../lib/crm/marketing-owner").ResolveOwner) {
   if(c.op==="audience"||c.op==="capture"||c.op==="life"||c.op==="nurture"||c.op==="reconcile"||c.op==="resolveArea")return actLife(s,u,c,now);
   if (c.op === "email") return handleEmail(s, u, c.action, now, routeLead);
   if (u === "Huy") throw Error("FORBIDDEN");
@@ -506,8 +513,11 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number) {
   if (!manager(u)) throw Error("FORBIDDEN");
   if (!("place" in c)) throw Error("INVALID");
   const place = c.place;
-  function placeTicket(t: Ticket, keep: string, send: boolean) {
-    const m = routeLead(place, keep);
+  function placeTicket(t: Ticket, keep: string, send: boolean, place: Place) {
+    const previous = send && t.intake ? resolveOwner?.(t.intake) : undefined;
+    const conflict = previous === null || (!!previous && (!owners.includes(previous) || (!!keep && previous !== keep)));
+    const m = conflict ? { owner: "", nearby: "", basis: "Chờ đối chiếu khách cũ và người phụ trách" }
+      : routeLead(place, previous || keep);
     t.place = place;
     t.region = place.region || "Chưa có địa bàn";
     t.nearby = m.nearby;
@@ -525,7 +535,7 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number) {
         hand
           ? "Giao " + t.owner + " · " + m.basis
           : send
-            ? "Chờ xác định địa bàn"
+            ? m.basis
             : "Lưu tại Marketing",
       ),
     );
@@ -558,7 +568,7 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number) {
     if (original.rework && !c.supplement) throw Error("MISSING");
     if (c.supplement)
       original.history.push(history("Bổ sung · " + c.supplement));
-    placeTicket(original, original.rework?.from ?? knownOwner(original), true);
+    placeTicket(original, original.rework?.from ?? knownOwner(original), true, place);
     delete original.rework;
     return;
   }
@@ -621,7 +631,8 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number) {
       late: false,
       history: [history(original ? "Nhu cầu mới" : "Tiếp nhận")],
     };
-    placeTicket(t, known ?? "", c.op === "need" || c.queue);
+    const address = c.op === "add" && e.region ? { ...place, region: provinceName(e.region), ward: "" } : place;
+    placeTicket(t, known ?? "", c.op === "need" || c.queue, address);
     return t;
   });
   if (original && s.marketing.attribution[original.id])

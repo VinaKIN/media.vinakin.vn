@@ -38,6 +38,15 @@ const row = z.object({
   brand: z.string().max(240),
   stage: z.int().min(0).max(6),
   owner: z.string().max(100),
+  region: z.string().max(240).optional(),
+  source: z.string().max(240).optional(),
+  interest: z.string().max(500).optional(),
+  intake: z
+    .object({
+      phone: z.string().max(80).optional(),
+      email: z.string().max(240).optional(),
+    })
+    .optional(),
   due: z.number(),
   callAt: z.number().optional(),
   referral: z
@@ -62,7 +71,7 @@ export function sharedSeat(role: string) {
       ? "Hoàng Anh"
       : null;
 }
-export function overview(raw: unknown, role: string, wall = Date.now()) {
+export function handoffs(raw: unknown, role: string, wall = Date.now()) {
   const seat = sharedSeat(role);
   const room = saved.safeParse(raw);
   if (!seat || !room.success) return [];
@@ -78,6 +87,50 @@ export function overview(raw: unknown, role: string, wall = Date.now()) {
         r.referral.accepted === undefined &&
         now >= r.referral.sentAt + 86400000) ||
       (r.callAt !== undefined ? r.callAt < now : r.stage < 6 && r.due < now);
-    return [{ id: r.id, name: r.name, brand: r.brand, late }];
+    return [
+      {
+        id: r.id,
+        name: r.name,
+        brand: r.brand,
+        late,
+        callAt: r.callAt,
+        region: r.region,
+        source: r.source,
+        interest: r.interest,
+        owner: r.owner,
+        stage: r.stage,
+        phone: r.intake?.phone,
+        email: r.intake?.email,
+      },
+    ];
   });
+}
+
+export function overview(raw: unknown, role: string, wall = Date.now()) {
+  return handoffs(raw, role, wall).map(({ id, name, brand, late }) => ({
+    id,
+    name,
+    brand,
+    late,
+  }));
+}
+export type Handoff = ReturnType<typeof handoffs>[number];
+export function matchesHandoff(r: Handoff, term: string) {
+  const norm = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replaceAll("đ", "d")
+      .trim();
+  const number = (s: string) =>
+    s.replace(/\D/g, "").replace(/^84(?=\d{9}$)/, "0");
+  return (
+    norm(
+      [r.id, r.name, r.brand, r.email, r.source, r.interest].join(" "),
+    ).includes(norm(term)) ||
+    (/^[+\d .()-]+$/.test(term) &&
+      number(term).length > 0 &&
+      number(r.phone ?? "").includes(number(term)))
+  );
 }

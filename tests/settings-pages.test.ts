@@ -132,6 +132,8 @@ test("Giữ hàng: đơn xác nhận giữ hạn cũ khi đổi luật", () => {
       action: "save",
       data: { kind: "customer", credit: 1e12 },
     } as Command,
+  );
+  s.go("manager",
     {
       id: "DH901",
       action: "save",
@@ -147,7 +149,7 @@ test("Giữ hàng: đơn xác nhận giữ hạn cũ khi đổi luật", () => {
       },
     } as Command,
   );
-  s.go("director", { id: "DH901", action: "confirm" });
+  s.go("manager", { id: "DH901", action: "confirm" });
   if (s.db().DH901.status === "Chờ duyệt")
     s.go("manager", { id: "DH901", action: "approve" });
   const until = s.db().DH901.holdUntil;
@@ -225,7 +227,7 @@ test("Bảng quyền lấy từ mã, khớp luật đang chạy", () => {
   only("Danh mục, chia khách, chấm điểm", "director", "manager");
   only("Ngưỡng duyệt, mục tiêu, bước bán, mẫu in", "director");
   only("Xóa vĩnh viễn", "director");
-  only("Lập phiếu kho", "director", "manager");
+  only("Lập phiếu kho", "manager");
   assert.match(cell("Nhập từ Excel").sale, /Khách hàng/);
   assert.doesNotMatch(cell("Nhập từ Excel").sale, /Đơn hàng|Tồn/);
 });

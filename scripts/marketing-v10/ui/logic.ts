@@ -251,6 +251,7 @@ export const regions = [
   "Hải Phòng",
   "Quảng Ninh",
   "Bình Dương",
+  "Cần Thơ", "Huế", "Bắc Ninh",
 ];
 export type Lead = {
   callAt?: number;
@@ -357,7 +358,7 @@ export function toLead({ contact: l, queue }: Intake, i: number): Lead {
     interest: l.interest,
     owner: queue && crmReady(l) ? "Chờ phân công" : "Chưa phân công",
     day: 28,
-    region: "Chưa có địa bàn",
+    region: l.region || "Chưa có địa bàn",
     stage: queue && crmReady(l) ? 3 : 0,
     late: false,
     points: 0,

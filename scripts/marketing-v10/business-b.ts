@@ -15,7 +15,7 @@ async function exportBusinessB() {
             { filter: /[\\/]crm[\\/]after[\\/]Leads\.tsx$/ },
             ({ path }) => {
               const source = readFileSync(path, "utf8");
-              const anchor = "before={<CustomerListTabs current={leadTab} />}";
+              const anchor = "<CustomerListTabs current={leadTab} />";
               if (source.split(anchor).length !== 2)
                 throw Error("Cần kiểm tra liên kết danh sách tiềm năng");
               return {
@@ -28,7 +28,7 @@ async function exportBusinessB() {
                     )
                     .replace(
                       anchor,
-                      'before={<><CustomerListTabs current={leadTab} /><Handoff role={m.role} query={p.q ?? ""}/></>}',
+                      anchor + '<Handoff role={m.role} query={p.q ?? ""}/>',
                     ),
                 loader: "tsx",
               };

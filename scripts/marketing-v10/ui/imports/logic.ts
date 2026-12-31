@@ -54,6 +54,7 @@ export const fields = [
     "dong y nhan email marketing",
   ],
   ["proof", "Căn cứ đồng ý", "consent_ref", "ma xac nhan"],
+  ["region", "Tỉnh / thành", "region", "province", "tinh", "thanh pho", "tinh thanh pho", "dia ban", "city"],
 ] as const;
 export type Key = (typeof fields)[number][0];
 export type Mapping = (Key | "")[];
@@ -123,7 +124,8 @@ export function sample(n = 6, broken = false) {
     ]),
   ];
 }
-export type Lead = Record<Key, string> & {
+export type Lead = Record<Exclude<Key, "region">, string> & {
+  region?: string;
   segments?: string[];
 
   profile?: "Liên hệ" | "Lead";
@@ -160,7 +162,7 @@ export function inspectRows(
   const err = mappingError(m);
   if (err) throw Error(err);
   const used = new Set<string>();
-  const keys = (l: Lead) => [l.email, l.phone].filter(Boolean);
+  const keys = (l: Lead) => [l.email.trim().toLowerCase(), phoneKey(l.phone)].filter(Boolean);
   for (const l of existing) for (const k of keys(l)) used.add(k);
   const incoming: Lead[] = [];
   for (let i = 1; i < rows.length; i++) {

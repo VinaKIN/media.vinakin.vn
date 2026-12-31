@@ -249,7 +249,7 @@ test("Báo giá nhập từ tệp nhận thông tin chung ở dòng đầu, vẫ
     ["1", client, "SP-05", "3", ""],
   ]);
   assert.equal(item.status, "new", item.reason);
-  s.go("director", item.command!);
+  s.go("manager", item.command!);
   const row = s.db()[item.command!.id];
   assert.equal(row.status, "Nháp");
   assert.equal(row.inside, "Khách quen");

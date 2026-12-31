@@ -128,7 +128,7 @@ export function Header() {
         <h2>{title}</h2>
         <p>{messages[slug]}</p>
       </div>
-      {actions[slug] &&
+      {actions[slug] && !(m.role === "director" && ["crm-orders", "crm-quotes"].includes(slug)) &&
       (m.leader ||
         ![
           "crm-products",

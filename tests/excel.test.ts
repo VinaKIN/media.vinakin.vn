@@ -27,9 +27,9 @@ const now = demoNow,
   day = localDay(now);
 const ctx = {
   db: seedAll(now),
-  role: "director" as const,
+  role: "manager" as const,
   now,
-  actor: { id: "Giám đốc", leader: true },
+  actor: { id: "QLKD", leader: true },
   routes: [],
   mode: "upsert" as const,
 };
@@ -48,6 +48,10 @@ function apply(batch: Batch, base: DB = ctx.db) {
   const delta = batch.commands.reduce((prev, c) => execute(base, prev, ctx.role, c, now), empty());
   return { ...base, ...delta.rows };
 }
+test("Giám đốc không nhập chứng từ qua tệp", () => {
+  for (const kind of ["quote", "order", "movement"] as const)
+    assert.throws(() => plan([sample(kind)], { ...ctx, role: "director" }), /quyền/);
+});
 const linked = apply(plan(workbook(), ctx));
 const known = { ...ctx, db: linked };
 

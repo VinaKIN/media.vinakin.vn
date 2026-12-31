@@ -168,7 +168,7 @@ test("N5, N6: 1.000 dòng, đếm khớp, nhập 980, hoàn tác giữ khách đ
       execute(
         base,
         d,
-        "director",
+        "manager",
         {
           action: "save",
           id: "BG-90" + i,
@@ -227,7 +227,7 @@ test("N8: báo giá và đơn nhập vào là Nháp, giá theo chính sách, kh�
     ["2", "KH-102", "SP-99", "1", "1"],
   ];
   for (const kind of ["quote", "order"] as const) {
-    const { count, save, items } = run(kind, cols, rows);
+    const { count, save, items } = run(kind, cols, rows, {}, "manager");
     assert.deepEqual([count.new, count.error], [2, 1]);
     const db = { ...base, ...save().rows },
       made = db[items[0].command!.id];
@@ -249,7 +249,7 @@ test("tồn kho thành phiếu điều chỉnh; hoàn tác bằng phiếu đảo
   const { count, save } = run("stock", cols, [
     ["sp-05", "ha noi", String(now + 7)],
     ["SP-06", "Đà Nẵng", "3"],
-  ]);
+  ], {}, "manager");
   assert.deepEqual([count.update, count.error], [1, 1]);
   const next = save(),
     db = { ...base, ...next.rows };

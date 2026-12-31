@@ -233,7 +233,17 @@ function startReview(){
     if(match&&reviewSteps(+match[1]-1)[+match[2]-1])show(+match[1]-1,+match[2]-1,match[3]);
     else show(1,0);
   }
-  $('crm').addEventListener('load',()=>{ $('open').title='Mở riêng nội dung '+reviewSteps(current)[part][0] });
+  function syncOpen() {
+    const frame = $('crm');
+    try {
+      const url = new URL(frame.contentWindow.location.href);
+      if (url.origin === location.origin && ['https:', 'http:', 'file:'].includes(url.protocol)
+        && url.pathname === new URL(frame.src, location.href).pathname) $('open').href = url.href;
+    } catch { /* The browser can isolate local files. Keep the original link. */ }
+  }
+  $('crm').addEventListener('load',()=>{ syncOpen(); $('open').title='Mở riêng nội dung '+reviewSteps(current)[part][0] });
+  $('open').addEventListener('click',syncOpen);
+  $('open').addEventListener('pointerdown',syncOpen);
   const bar=document.createElement('div');
   bar.id='reviewFiles';
   bar.style.cssText='display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px;background:#f4f8ff;border-bottom:1px solid #dae5f4;font-size:14px;color:#124e9d';

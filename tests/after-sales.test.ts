@@ -24,7 +24,6 @@ import {
   entity,
   list,
   type DB,
-  type Role,
   type Row,
 } from "../lib/crm/sales-model";
 import { execute, scope, type Command } from "../lib/crm/sales-store";
@@ -67,7 +66,7 @@ function session(x: Partial<Row> = {}, extra: DB = {}) {
   return {
     read,
     all: () => list(read(), "order"),
-    go: (role: Role, cmd: Command, now = demoNow) => {
+    go: (role: Parameters<typeof execute>[2], cmd: Command, now = demoNow) => {
       delta = execute(base, delta, role, cmd, now);
     },
   };
@@ -311,15 +310,15 @@ test("K7: issuing a warehouse request takes stock once", () => {
   // Q60: accounting lets the goods out before the warehouse is asked.
   assert.throws(() => s.go("sale", ask), /Kế toán duyệt xuất/);
   s.go("sale", { id, action: "askRelease" });
-  s.go("director", { id, action: "release" });
+  s.go("finance", { id, action: "release" });
   s.go("sale", ask);
   assert.throws(() => s.go("sale", { id: "XK-101", action: "prepare" }));
-  s.go("manager", { id: "XK-101", action: "prepare" });
+  s.go("warehouse", { id: "XK-101", action: "prepare" });
   assert.equal(stock().actual, before);
-  s.go("manager", { id: "XK-101", action: "issue" });
+  s.go("warehouse", { id: "XK-101", action: "issue" });
   assert.equal(stock().actual, before - 3);
   assert.equal(s.read()[id].status, "Đã giao");
-  assert.throws(() => s.go("manager", { id: "XK-101", action: "issue" }));
+  assert.throws(() => s.go("warehouse", { id: "XK-101", action: "issue" }));
   assert.equal(stock().actual, before - 3);
 });
 

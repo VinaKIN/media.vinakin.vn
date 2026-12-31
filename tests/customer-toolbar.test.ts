@@ -24,7 +24,7 @@ test("Hồ sơ khách hàng có nhóm thao tác, menu và tab Marketing riêng",
   for (const name of [
     "Thống kê nhanh",
     "Sửa",
-    "Sinh đơn hàng",
+    "Xem giao dịch",
     "Bàn giao công việc",
     "Gửi phê duyệt",
     "Kiểm tra trùng và gộp",
@@ -38,6 +38,7 @@ test("Hồ sơ khách hàng có nhóm thao tác, menu và tab Marketing riêng",
     "Quay lại giao diện cũ",
   ])
     assert.ok(header.includes(name), name);
+  assert.ok(!header.includes("Sinh đơn hàng"));
   assert.ok(html.includes(">Marketing"));
   assert.ok(
     show("KH-108", { section: "Marketing" }).includes("Nguồn và chiến dịch"),

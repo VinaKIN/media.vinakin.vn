@@ -5,6 +5,8 @@ import {
   type Row,
   type DB,
   type Role,
+  type OrderActor,
+  roles,
   empty,
   entity,
   idFor,
@@ -41,7 +43,7 @@ import { closingFor } from "./dealers";
 import { checkIntake } from "./web-view";
 import { reps } from "./presentation";
 import {
-  accountant,
+  accountant, canSell, cancelPending, cancelTurn, hasReceipt,
   askingRelease,
   released,
   activeOrder,
@@ -323,6 +325,8 @@ export type Action =
   | "clearReceipt"
   | "returnReceipt"
   | "void"
+  | "approveCancel"
+  | "rejectCancel"
   | "cancel"
   | "request"
   | "record"
@@ -364,6 +368,7 @@ export type Action =
   | "restore"
   | "purge";
 export type Command = {
+  marketingIntake?: boolean;
   reviewedVersion?: number;
   bankRequest?: { proposedBy: "finance"; fromVersion: number; target: string; id: number };
   conversion?: Conversion;
@@ -427,6 +432,7 @@ function shipLine(
   qty: number | undefined,
   day: string,
 ) {
+  ensure(!cancelPending(r), "Đơn đang chờ duyệt hủy.");
   const line = r.lines?.[index];
   ensure(
     !confirmed(r) || released(r),
@@ -507,12 +513,12 @@ export function refuseTwin(db: DB, role: Role, row: Row, before?: Row) {
 export function execute(
   base: DB,
   delta: Changes,
-  role: Role,
+  actor: OrderActor,
   c: Command,
   now: string,
   viewer?: TeamViewer,
 ) {
-  return applyCommand(base, delta, role, c, now, false, viewer);
+  return applyCommand(base, delta, actor, c, now, false, viewer);
 }
 
 // Chỉ phiên nhập sở hữu bản sao này. Không sao chép toàn bộ nhật ký và
@@ -536,12 +542,17 @@ export function startImportCheck(base: DB, initial: Changes, role: Role, now: st
 function applyCommand(
   base: DB,
   delta: Changes,
-  role: Role,
+  actor: OrderActor,
   c: Command,
   now: string,
   stage: boolean,
   viewer?: TeamViewer,
 ) {
+  // The two back-office desks can only process existing documents. They
+  // share the unfiltered document reader, never a general command role.
+  const specialist = actor === accountant || actor === "warehouse";
+  ensure(specialist || roles.safeParse(actor).success, "Vai trò không hợp lệ.");
+  const role: Role = specialist ? "manager" : actor;
   ensure(role !== "dealer", "Đại lý chỉ sử dụng Cổng đại lý.");
   const view = viewOf(base, delta),
     { all, db, codes } = view,
@@ -564,6 +575,23 @@ function applyCommand(
     kind && (before || a === "save") && (!data.kind || kind === data.kind),
     "Không tìm thấy hồ sơ.",
   );
+  if (specialist) {
+    ensure(before && !c.data && !c.conversion && !c.quickSegment &&
+      (actor === accountant
+        ? kind === "order" && ["clearReceipt", "returnReceipt", "release", "holdRelease", "void"].includes(a)
+        : (kind === "order" && ["ship", "dispatch"].includes(a)) ||
+          (kind === "stockout" && ["issue", "prepare"].includes(a))),
+      "Thao tác ngoài nhiệm vụ được giao.");
+  }
+  if (role === "director") {
+    ensure(a !== "fromDeal" && !(["quote", "order", "stockout", "movement"].includes(kind) &&
+      ["save", "version", "confirm", "submit", "send", "agree", "decline", "askRelease", "receive", "plan", "cancel", "request"].includes(a)),
+      "Giám đốc chỉ xem và duyệt chứng từ kinh doanh.");
+  }
+  if (kind === "stockout" && (a === "issue" || a === "prepare"))
+    ensure(actor === "warehouse", "Chỉ Kho được chuẩn bị và xuất hàng.");
+  if (before && cancelPending(before))
+    ensure(a === "approveCancel" || a === "rejectCancel", "Đơn đang chờ duyệt hủy.");
   const seller = role === "sale" && viewer ? teamSale(viewer, viewer.id) : undefined;
   const allowed = role === "sale" && viewer ? scope(all, role, viewer) : undefined;
   const canUse = (row: Row) => allowed ? Object.hasOwn(allowed, row.id) : visible(row, role, db);
@@ -612,7 +640,7 @@ function applyCommand(
       id,
       action,
       at: now,
-      role,
+      role: actor,
       reason: "",
       before: auditView(old),
       after: auditView(value),
@@ -641,7 +669,7 @@ function applyCommand(
     } else
       output.log.push({
         at: now,
-        role,
+        role: actor,
         action: a,
         id: value.id,
         reason: reason || data.note || "",
@@ -965,7 +993,7 @@ function applyCommand(
       // thousand customers would not fit in the browser.
       output.log.push({
         at: now,
-        role,
+        role: actor,
         action: a,
         id: x.id,
         reason: "",
@@ -1108,6 +1136,19 @@ function applyCommand(
   } else if (afterKinds.includes(kind) || a === "merge" || a === "convert") {
     if (a === "save" && !before)
       ensure(!codes.has(c.id.toUpperCase()), "Mã đã tồn tại.");
+    if (c.marketingIntake)
+      ensure(!before && a === "save" && kind === "lead" && c.id === data.external && /^MKT-V10-(TN|NK)-\d+$/.test(c.id), "Phiếu đã được tiếp nhận hoặc không hợp lệ.");
+    if (a === "save" && kind === "lead" && !before && data.external?.startsWith("MKT-V10-")) {
+      ensure(!before && data.external === c.id && role === "sale" && !viewer, "Phiếu đã được tiếp nhận hoặc không thuộc phạm vi.");
+      const matches = findTwins(db,"customer",data,["phone","email"]);
+      ensure(matches.length < 2 && matches.every(x => x.row.active && canUse(x.row) && !x.row.team && !x.row.assignedSaleId),
+        "Cần quản lý đối chiếu thông tin liên hệ trước khi tiếp nhận.");
+    }
+    if (a === "save" && before?.kind === "lead" && before.id.startsWith("MKT-V10-")) {
+      ensure(!data.external || data.external === before.external, "Không thể đổi mã bàn giao.");
+      data.external = before.external;
+      c = { ...c, data };
+    }
     if (a === "save" && kind === "lead")
       refuseTwin(db, role, { ...r, ...data }, before);
     after({
@@ -1605,6 +1646,7 @@ function applyCommand(
       r,
       day,
     );
+    ensure(limit !== undefined, "Cần Kế toán đặt hạn mức trước.");
     ensure(pending, "Không cần duyệt ngoại lệ hoặc đã duyệt.");
     r.creditApproval = {
       by: role,
@@ -1653,6 +1695,7 @@ function applyCommand(
       );
     }
     const credit = creditStatus(db, r, day);
+    ensure(!credit.missingLimit, "Chưa có hạn mức bán chịu. Lưu nháp và đề nghị Kế toán đặt hạn mức.");
     r.status = "Đã xác nhận";
     r.reservation = output.revision;
     r.recognition = "Chưa đề nghị";
@@ -1713,9 +1756,9 @@ function applyCommand(
     r.status = "Đã hủy";
     r.reason = reason;
     r.handled = day;
-  } else if (a === "cancel") {
+  } else if (a === "cancel" || a === "approveCancel" || a === "rejectCancel") {
     must("order");
-    requireReason();
+    if (a !== "approveCancel") requireReason();
     ensure(
       r.status !== "Đã hủy" &&
         !r.recorded &&
@@ -1724,23 +1767,41 @@ function applyCommand(
       "Đơn đã giao, đã thu, đã ghi hoặc đã hủy.",
     );
     ensure(!claimed(r), "Đơn có khoản thu đang chờ Kế toán.");
-    r.status = "Đã hủy";
-    r.reason = reason;
-    if (
-      r.deal &&
-      confirmed(before!) &&
-      !list(db, "order").some(
-        (o) => o.id !== r.id && o.deal === r.deal && confirmed(o),
-      )
-    ) {
-      const d = own(r.deal, "deal");
-      if (d.status === "Thắng" && d.customer === r.customer)
-        put({ ...d, status: "Đang mở", step: 8, entered: day, reason });
+    ensure(!list(db, "stockout").some(x => x.order === r.id && ["Chờ xử lý", "Đã chuẩn bị"].includes(x.status)), "Cần thu hồi yêu cầu xuất kho trước khi hủy.");
+    if (a === "cancel" && confirmed(r)) {
+      ensure(role === "sale" || role === "manager", "Chỉ Kinh doanh được đề nghị hủy.");
+      ensure(r.status === "Đã xác nhận", "Đã chuyển Kho. Kiểm tra giao hàng hoặc lập phiếu trả.");
+      r.cancelRequest = { version: (r.cancelRequest?.version ?? 0) + 1,
+        at: now, by: role, state: "Chờ duyệt", reason };
+    } else {
+      if (a !== "cancel") {
+        ensure(r.cancelRequest && cancelTurn(r, role) &&
+          (role === "manager" || role === "director"), "Không có yêu cầu hủy thuộc quyền duyệt.");
+        r.cancelRequest = { ...r.cancelRequest, reviewedAt: now, reviewer: role,
+          state: a === "approveCancel" ? "Đã duyệt" : "Trả lại", response: reason };
+      }
+      if (a !== "rejectCancel") {
+        r.status = "Đã hủy";
+        r.reason = r.cancelRequest?.reason ?? reason;
+        r.release = undefined;
+        if (
+          r.deal &&
+          confirmed(before!) &&
+          !list(db, "order").some(
+            (o) => o.id !== r.id && o.deal === r.deal && confirmed(o),
+          )
+        ) {
+          const d = own(r.deal, "deal");
+          if (d.status === "Thắng" && d.customer === r.customer)
+            put({ ...d, status: "Đang mở", step: 8, entered: day, reason: r.reason });
+        }
+      }
     }
   } else if (a === "dispatch") {
     must("order");
     ensure(r.status === "Đã xác nhận", "Đơn chưa sẵn sàng bàn giao.");
     ensure(released(r), "Cần Kế toán duyệt xuất kho trước khi giao.");
+    ensure(actor === "warehouse", "Chỉ Kho được bàn giao.");
     r.status = "Đang giao";
   } else if (a === "askRelease") {
     must("order");
@@ -1748,24 +1809,27 @@ function applyCommand(
       r.status === "Đã xác nhận" && !askingRelease(r) && !released(r),
       "Đơn chưa xác nhận, đang chờ hoặc đã được duyệt xuất.",
     );
-    ensure(role !== accountant, "Kinh doanh đề nghị, Kế toán duyệt xuất kho.");
+    ensure(canSell(role), "Kinh doanh đề nghị, Kế toán duyệt xuất kho.");
     r.release = { state: "Chờ duyệt xuất", by: role, date: day };
   } else if (a === "release" || a === "holdRelease") {
     must("order");
-    ensure(role === accountant, "Cần Kế toán duyệt xuất kho.");
+    ensure(actor === accountant, "Cần Kế toán duyệt xuất kho.");
     ensure(askingRelease(r), "Đơn không chờ duyệt xuất.");
     if (a === "holdRelease") {
       requireReason();
-      r.release = { state: "Trả lại", by: role, date: day, reason };
+      r.release = { state: "Trả lại", by: actor, date: day, reason };
     } else {
+      const credit = creditStatus(db, r, day);
+      ensure(!credit.missingLimit, "Chưa có hạn mức bán chịu.");
       ensure(
-        !creditStatus(db, r, day).pending,
+        !credit.pending,
         "Vượt hạn mức hoặc nợ quá hạn. Cần duyệt ngoại lệ trước khi xuất kho.",
       );
-      r.release = { state: "Đã duyệt xuất", by: role, date: day };
+      r.release = { state: "Đã duyệt xuất", by: actor, date: day };
     }
   } else if (a === "ship") {
     must("order");
+    ensure(actor === "warehouse", "Chỉ Kho được giao sau khi Kế toán duyệt xuất.");
     shipLine(db, r, c.index ?? -1, c.qty, day);
   } else if (a === "plan") {
     must("order");
@@ -1780,10 +1844,9 @@ function applyCommand(
     r.schedule = [...(r.schedule ?? []), { date: c.date, amount: c.qty }];
   } else if (a === "receive") {
     must("order");
-    // Accounting books money directly; anyone else only reports it (Q62).
-    const books = role === accountant;
+    ensure(confirmed(r) && canSell(role), "Kinh doanh chỉ báo thu trên đơn đã xác nhận.");
     ensure(
-      c.qty && c.qty > 0 && c.qty <= debt(r) - (books ? 0 : claimed(r)),
+      c.qty && c.qty > 0 && c.qty <= debt(r) - claimed(r),
       "Số thu vượt số còn lại, tính cả khoản đang chờ Kế toán.",
     );
     ensure(
@@ -1791,18 +1854,16 @@ function applyCommand(
       "Ngày thu không hợp lệ.",
     );
     const date = c.date || day;
-    if (books) r.payments = [...(r.payments ?? []), { date, amount: c.qty }];
-    else {
-      ensure(reason, "Nhập chứng từ, ví dụ mã giao dịch hoặc số phiếu thu.");
-      r.claims = [
+    ensure(reason, "Nhập chứng từ, ví dụ mã giao dịch hoặc số phiếu thu.");
+    ensure(!hasReceipt(r, reason), "Chứng từ đã báo thu hoặc đã xác nhận trên đơn này.");
+    r.claims = [
         ...(r.claims ?? []),
         { date, amount: c.qty, by: role, proof: reason, state: "Chờ Kế toán" },
-      ];
-    }
+    ];
   } else if (a === "clearReceipt" || a === "returnReceipt") {
     must("order");
     const claim = r.claims?.[c.index ?? -1];
-    ensure(role === accountant, "Cần Kế toán xác nhận khoản thu.");
+    ensure(actor === accountant, "Cần Kế toán xác nhận khoản thu.");
     ensure(claim?.state === "Chờ Kế toán", "Khoản thu đã được xử lý.");
     if (a === "returnReceipt") {
       requireReason();
@@ -1810,17 +1871,18 @@ function applyCommand(
       claim.reason = reason;
     } else {
       ensure(claim.amount <= debt(r), "Số thu vượt số còn lại.");
+      ensure(confirmed(r) && !hasReceipt(r, claim.proof, c.index), "Chứng từ trùng. Kiểm tra các khoản chờ trước khi xác nhận.");
       claim.state = "Đã xác nhận";
       r.payments = [
         ...(r.payments ?? []),
-        { date: claim.date, amount: claim.amount },
+        { date: claim.date, amount: claim.amount, proof: claim.proof },
       ];
     }
   } else if (a === "void") {
     must("order");
     requireReason();
     const p = r.payments?.[c.index ?? -1];
-    ensure(leader && p && !p.void, "Không được hủy khoản thu.");
+    ensure(actor === accountant && p && !p.void, "Không được hủy khoản thu.");
     ensure(paid(r) >= p.amount, "Khoản thu này đã được hoàn cho khách.");
     p.void = reason;
   } else if (a === "request" || a === "record" || a === "return") {

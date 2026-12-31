@@ -30,7 +30,6 @@ import {
   list,
   salesKey,
   lineSchema,
-  type Role,
 } from "../lib/crm/sales-model";
 import {
   scope,
@@ -150,7 +149,7 @@ test("T1 T2 amounts, fractional allocation and minimum billable area", () => {
 function session() {
   let delta = empty();
   return {
-    go: (role: Role, cmd: Command) => {
+    go: (role: Parameters<typeof execute>[2], cmd: Command) => {
       delta = execute(db, delta, role, cmd, demoNow);
     },
     read: () => ({ ...db, ...delta.rows }),
@@ -248,9 +247,9 @@ test("T3, T4 and Q1: complete scenario from qualification to revenue recognition
   assert.deepEqual([stock().held, stock().available], [140, 170]);
   // Q60: asked for by sales, agreed by accounting.
   go("sale", { id: o, action: "askRelease" });
-  go("director", { id: o, action: "release" });
-  assert.throws(() => go("sale", { id: o, action: "ship", qty: 11, index: 0 }));
-  go("sale", { id: o, action: "ship", qty: 4, index: 0 });
+  go("finance", { id: o, action: "release" });
+  assert.throws(() => go("warehouse", { id: o, action: "ship", qty: 11, index: 0 }));
+  go("warehouse", { id: o, action: "ship", qty: 4, index: 0 });
   assert.deepEqual(
     [stock().actual, stock().held, stock().available],
     [306, 136, 170],
@@ -258,7 +257,7 @@ test("T3, T4 and Q1: complete scenario from qualification to revenue recognition
   // Q62: the seller reports the money, accounting confirms it.
   const report = { id: o, action: "receive" as const, reason: "CK-01" };
   go("sale", { ...report, qty: 10 * M });
-  go("director", { id: o, action: "clearReceipt", index: 0 });
+  go("finance", { id: o, action: "clearReceipt", index: 0 });
   assert.throws(() => go("sale", { ...report, qty: 19 * M }));
   const board = () => stats(list(read(), "order"), "2026-12", today, today);
   assert.deepEqual(
@@ -272,8 +271,8 @@ test("T3, T4 and Q1: complete scenario from qualification to revenue recognition
   );
   // Q30: booked only after everything is delivered.
   assert.throws(() => go("sale", { id: o, action: "request" }), /giao đủ/);
-  go("sale", { id: o, action: "ship", qty: 6, index: 0 });
-  go("sale", { id: o, action: "ship", qty: 10, index: 1 });
+  go("warehouse", { id: o, action: "ship", qty: 6, index: 0 });
+  go("warehouse", { id: o, action: "ship", qty: 10, index: 1 });
   go("sale", { id: o, action: "request" });
   go("manager", { id: o, action: "record" });
   assert.deepEqual(
@@ -346,6 +345,8 @@ test("T3–T5: standard price, policy precedence, approval separation and combo 
   go("sale", { id: o, action: "confirm" });
   assert.equal(inventory(read())("SP-05").held, 4);
   go("sale", { id: o, action: "cancel", reason: "Nhầm" });
+  assert.equal(inventory(read())("SP-05").held, 4);
+  go("manager", { id: o, action: "approveCancel" });
   assert.equal(inventory(read())("SP-05").held, 0);
   assert.equal(stats([read()[o], db["ĐH-1209"]], "2026", today, today).debt, 0);
 });
@@ -371,13 +372,13 @@ test("T4 shortage requires an ETA and never reserves more than physical stock", 
   go("sale", { id, action: "confirm" });
   // Q60: asked for by sales, agreed by accounting.
   go("sale", { id, action: "askRelease" });
-  go("director", { id, action: "release" });
+  go("finance", { id, action: "release" });
   const s = inventory(read())("SP-04", warehouse);
   assert.equal(s.held, s.actual);
   assert.equal(s.available, 0);
   assert.equal(s.shortage, 500 - s.orders[id]);
   assert.throws(
-    () => go("sale", { id, action: "ship", qty: s.orders[id] + 1, index: 0 }),
+    () => go("warehouse", { id, action: "ship", qty: s.orders[id] + 1, index: 0 }),
     /Thiếu tồn/,
   );
 });
@@ -498,17 +499,17 @@ test("T4 reserve by confirmation order and dispatch once", () => {
   const a = "ĐH-1211",
     b = "ĐH-1212";
   for (const id of [a, b]) go("sale", { action: "save", id, data });
-  assert.throws(() => go("sale", { action: "dispatch", id: b }));
+  assert.throws(() => go("warehouse", { action: "dispatch", id: b }));
   for (const id of [b, a]) go("sale", { action: "confirm", id });
   const stock = inventory(read())("SP-04", "Hà Nội");
   assert.equal(stock.orders[b], 100);
   assert.ok(stock.orders[a] < 100);
   // Q60: asked for by sales, agreed by accounting.
   go("sale", { action: "askRelease", id: b });
-  go("director", { action: "release", id: b });
-  go("sale", { action: "dispatch", id: b });
+  go("finance", { action: "release", id: b });
+  go("warehouse", { action: "dispatch", id: b });
   assert.equal(read()[b].status, "Đang giao");
-  assert.throws(() => go("sale", { action: "dispatch", id: b }));
+  assert.throws(() => go("warehouse", { action: "dispatch", id: b }));
 });
 test("Stock alerts distinguish 3 low from 2 out of stock", () => {
   const stock = inventory(db),

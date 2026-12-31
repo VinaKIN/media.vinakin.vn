@@ -195,7 +195,7 @@ function DirectoryMetrics({
         contacts
           ? { title: "Chức danh", value: distinct("role"), icon: Tags }
           : {
-              title: "Chưa giao",
+              title: "Chưa phân công",
               value: rows.filter((row) => !row.rep).length,
               icon: UserRoundMinus,
             },

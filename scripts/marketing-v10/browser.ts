@@ -13,6 +13,7 @@ import {
   type Snapshot,
 } from "./operations";
 import { advance } from "./suite";
+import { previewOwners } from "../../lib/crm/marketing-owner";
 import { change, start } from "./ui/logic";
 import { sharedSeat, viewKey } from "../../shared/shell/marketing-data";
 
@@ -49,7 +50,12 @@ export function transition(
     } else if (cmd.op === "round") {
       if (seat !== "Giám đốc") throw Error("FORBIDDEN");
       s.flow = start(s.flow.round + 1);
-    } else dispatch(s, seat, cmd, now);
+    } else {
+      const route = ["add", "need", "assign"].includes(cmd.op);
+      const owners = route && !previewB && typeof window !== "undefined" && !("vkV5" in window)
+        ? previewOwners() : undefined;
+      dispatch(s, seat, cmd, now, owners);
+    }
     if(cmd.op==="capture") (room.receipts??={})[key]={seat,command};
     room.last = { key, seat, command };
   } else if (!advance(s, now)) return false;

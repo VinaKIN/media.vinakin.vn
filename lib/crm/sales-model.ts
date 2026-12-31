@@ -132,6 +132,7 @@ const prices = z.object({
 const receipt = z.object({
   date,
   amount: money.positive(),
+  proof: text.min(1).optional(),
   void: text.optional(),
 });
 const schedule = z.object({ date, amount: money.positive() });
@@ -149,7 +150,7 @@ const creditTier = z.object({ over: pct.nullable(), late: money.nullable() });
 // Goods leave the warehouse once accounting agrees to the seller's request (Q60).
 const release = z.object({
   state: z.enum(["Chờ duyệt xuất", "Đã duyệt xuất", "Trả lại"]),
-  by: actor,
+  by: actor.or(z.literal("finance")),
   date,
   reason: text.optional(),
 });
@@ -379,6 +380,16 @@ export const entity = z.strictObject({
   response: date.optional(),
   limits: tier.optional(),
   creditTier: creditTier.optional(),
+  cancelRequest: z.object({
+    version: money.positive(),
+    by: z.enum(["sale", "manager"]),
+    at: moment,
+    reason: text.min(1),
+    state: z.enum(["Chờ duyệt", "Đã duyệt", "Trả lại"]),
+    reviewer: z.enum(["manager", "director"]).optional(),
+    reviewedAt: moment.optional(),
+    response: text.optional(),
+  }).optional(),
   release: release.optional(),
   approval: z.array(actor).optional(),
   approved: z.array(actor).optional(),
@@ -591,7 +602,7 @@ export type Row = z.infer<typeof entity>;
 export type DB = Record<string, Row>;
 export const logSchema = z.object({
   at: z.iso.datetime(),
-  role: roles,
+  role: roles.or(z.enum(["finance", "warehouse"])),
   action: text,
   id: text,
   reason: text,
@@ -599,6 +610,7 @@ export const logSchema = z.object({
   after: z.string(),
 });
 export type Log = z.infer<typeof logSchema>;
+export type OrderActor = Log["role"];
 export const changes = z.strictObject({
   rows: z.record(z.string(), entity),
   log: z.array(logSchema),

@@ -453,7 +453,7 @@ export function ChangeLog() {
               dateStyle: "short",
               timeStyle: "short",
             })}{" "}
-            · {titles[e.role]}
+            · {e.role === "finance" ? "Kế toán" : e.role === "warehouse" ? "Kho" : titles[e.role]}
             {e.reason ? " · " + e.reason.slice(0, 160) : ""}
           </small>
           {e.after !== "null" &&

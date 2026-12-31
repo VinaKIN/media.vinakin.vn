@@ -41,7 +41,7 @@ import { noContact } from "../../../lib/crm/web-view";
 const tracks = [
   ["sale", "Sale"],
   ["buyer", "Khách hàng"],
-  ["marketing", "Marketing"],
+  ["marketing", "Luồng MKT"],
 ] as const;
 type Track = (typeof tracks)[number][0];
 

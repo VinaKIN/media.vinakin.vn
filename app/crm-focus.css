@@ -1321,3 +1321,11 @@ html[data-theme="light"] .vj-profile {
     animation: none !important;
   }
 }
+
+@media screen and (max-width: 640px) {
+  .shell .rel-ribbon button, .shell .sx-report button, .shell .vj-profile .vj-tabs button,
+  .shell .jp-track button, .shell .jp-controls button, .shell .at-phases button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

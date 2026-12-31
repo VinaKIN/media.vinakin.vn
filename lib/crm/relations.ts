@@ -75,6 +75,8 @@ const channels = new Set([
   "Zalo",
   "Facebook",
   "Website",
+  "Web Gertio",
+  "Web Romadio",
   "Giới thiệu",
   "Google",
   "Hội chợ",

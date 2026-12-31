@@ -209,9 +209,9 @@ function Size({ row }: { row: Row }) {
       </div>
       {units.every((u) => u.every((n) => n > 0 && Number.isInteger(n))) && (
         <div className="sx-line">
-          <a className="sx-link" href={m.href("crm-quotes", values)}>
+          {m.role !== "director" && <a className="sx-link" href={m.href("crm-quotes", values)}>
             Lập báo giá
-          </a>
+          </a>}
           <a className="sx-link" href={m.href("crm-deals", values)}>
             Tạo cơ hội
           </a>
@@ -1112,7 +1112,7 @@ export function Rules() {
   const metrics: KPI[] = cat
     ? [
         ["Loại hàng", rows.length, () => true],
-        ["Mã hàng", products.length, (r) => !!codes(r).length],
+        ["Mã hàng", products.length, (r) => !!codes(r).length, "Thuộc " + rows.filter(r => codes(r).length).length + " loại hàng"],
         [
           "Có giao dịch",
           rows.filter((r) => sold(r).length).length,

@@ -14,7 +14,6 @@ import {
   type Command,
 } from "../../../lib/crm/sales-store";
 import { approvals } from "../../../lib/crm/sales-calc";
-import { accountant } from "../../../lib/crm/sales-links";
 import { serviceDays } from "../../../lib/crm/sales-after";
 import { reps } from "../../../lib/crm/presentation";
 import { titles } from "../../../lib/group/model";
@@ -92,7 +91,7 @@ export function powerTable(db: DB, now: string): Power[] {
   };
   const books = (name: string): Power => ({
     name,
-    cells: each((role) => (role === accountant ? "Có, thay Kế toán" : "Không")),
+    cells: each(() => "Không"),
   });
   return [
     seen("customer", "khách hàng, liên hệ"),

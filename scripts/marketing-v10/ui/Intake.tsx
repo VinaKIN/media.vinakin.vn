@@ -46,8 +46,13 @@ export function Create({ existing, finish, exit, extraSources = [] }: Props) {
   const [place, change] = useState(empty);
   const [show, review] = useState(false);
   const ready = crmReady(entry);
+  const close = () => {
+    const dirty = Object.entries(data).some(([k,v]) => k === "source" ? v !== "Website" : !!v.trim()) ||
+      !!(place.project || place.region || place.ward) || !queue;
+    if (!dirty || window.confirm("Bỏ thông tin đang nhập? Chọn Hủy để tiếp tục soạn.")) exit();
+  };
   return (
-    <Drawer title="Tạo Lead mới" close={exit}>
+    <Drawer title="Tạo Lead mới" close={close}>
       <p className="notice">
         Dùng dữ liệu giả. Cần loại hàng quan tâm và ít nhất một địa chỉ email
         hoặc số điện thoại.
@@ -111,10 +116,11 @@ export function Create({ existing, finish, exit, extraSources = [] }: Props) {
         {(show || data.email || data.phone) && entry.issues.length > 0 && (
           <p className="warning" role="alert">
             {entry.issues.join(" · ")}
+            {entry.duplicate && " · Tìm theo email hoặc số điện thoại trong danh sách Lead. Mở hồ sơ đã có và chọn Thêm nhu cầu nếu khách cần sản phẩm khác."}
           </p>
         )}
         <div className="actions">
-          <button type="button" className="btn" onClick={exit}>
+          <button type="button" className="btn" onClick={close}>
             Hủy
           </button>
           <button

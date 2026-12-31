@@ -597,7 +597,7 @@ export function Tabs({
                 )
           }
         >
-          {n}
+          {param === "section" && n === "Marketing" ? "Marketing · Nguồn" : n}
           {counts[n] !== undefined && (
             <span className="count">{counts[n]}</span>
           )}
@@ -628,7 +628,7 @@ export function Timeline({ id }: { id: string }) {
       {entries.map((e, i) => (
         <div key={i} className="sx-event">
           <b>
-            {titles[e.role]} · {eventNames[e.action] || e.action}
+            {e.role === "finance" ? "Kế toán" : e.role === "warehouse" ? "Kho" : titles[e.role]} · {eventNames[e.action] || e.action}
           </b>
           <small>
             {new Date(e.at).toLocaleString("vi-VN", {
@@ -925,6 +925,8 @@ export const eventNames: Record<string, string> = {
   merge: "Gộp khách",
   relabel: "Đổi tên, gộp danh mục",
   fromDeal: "Tạo từ cơ hội",
+  approveCancel: "Duyệt hủy đơn",
+  rejectCancel: "Trả lại đề nghị hủy",
   approveCredit: "Duyệt ngoại lệ công nợ",
   save: "Lưu hồ sơ",
   assign: "Phân công",

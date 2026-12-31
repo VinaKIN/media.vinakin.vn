@@ -21,7 +21,7 @@ export const names = {
 export type Source = keyof typeof names;
 export const kinds = Object.keys(names) as Source[];
 export const allow = (role: Role, k: Source) =>
-  role === "director" ||
+  (role === "director" && !["order", "quote", "movement"].includes(k)) ||
   role === "manager" ||
   (role === "sale" && ["customer", "contact", "lead", "route"].includes(k));
 export const targets: Record<Slug, Source> = {

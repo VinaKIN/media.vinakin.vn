@@ -3,39 +3,44 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { menu } from "./layout";
 import { useLayout } from "./appearance";
-import { overview, readRoom, sharedSeat, viewKey } from "./marketing-data";
+import {
+  handoffs,
+  matchesHandoff,
+  readRoom,
+  sharedSeat,
+  viewKey,
+  type Handoff,
+} from "./marketing-data";
 
 import { previewB } from "../../scripts/marketing-v10/flag";
-
 const marketingPage = previewB ? "marketing-pheu.html" : "marketing-v10.html";
-const normalize = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replaceAll("đ", "d")
-    .trim();
 
 export function MarketingRecords({
   role,
   mode,
   query = "",
+  action,
 }: {
   role: string;
-  mode: "alerts" | "sales" | "search";
+  mode: "alerts" | "sales" | "search" | "calls";
+  action?: (row: Handoff) => React.ReactNode;
   query?: string;
 }) {
   const layout = useLayout();
+  const [filter, type] = useState("");
   const enabled = !!sharedSeat(role) && !menu(layout, "marketing")?.hidden;
   const [state, set] = useState<{
     role: string;
-    rows: ReturnType<typeof overview>;
+    rows: Handoff[];
+    missing?: boolean;
     error?: boolean;
   }>();
   useEffect(() => {
     if (!enabled || "vkV5" in window) return;
     let stale = false;
+    let request = 0;
     async function sync() {
+      const id = ++request;
       try {
         const current =
           sessionStorage.getItem("vk.group.position") ?? "director";
@@ -45,9 +50,10 @@ export function MarketingRecords({
           return;
         }
         const room = await readRoom(previewB ? "funnel" : "v10");
-        if (!stale) set({ role, rows: overview(room, role) });
+        if (!stale && request === id)
+          set({ role, rows: handoffs(room, role), missing: room === null });
       } catch {
-        if (!stale) set({ role, rows: [], error: true });
+        if (!stale && request === id) set({ role, rows: [], error: true });
       }
     }
     void sync();
@@ -60,36 +66,54 @@ export function MarketingRecords({
   if (!enabled || state?.role !== role) return null;
   if (state.error)
     return <p role="status">Chưa đọc được bàn giao từ Marketing.</p>;
-  const term = normalize(query);
+  const term = mode === "search" ? query : filter;
   const list = state.rows.filter((row) =>
     mode === "alerts"
       ? row.late
-      : normalize(row.id + " " + row.name + " " + row.brand).includes(term),
+      : (mode !== "calls" || row.callAt !== undefined) &&
+        matchesHandoff(row, term),
   );
-  if (!list.length) return null;
+  if (
+    !list.length &&
+    (mode === "alerts" || mode === "search" || (mode === "calls" && !term))
+  )
+    return null;
   const label =
-    mode === "alerts"
-      ? "Marketing · Quá hạn theo dõi"
-      : "Marketing · Nhu cầu đã bàn giao";
-  const links = list.slice(0, 6).map((r) => (
-    <a
-      key={r.id}
-      className="vh-line"
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 8,
-        padding: "10px 4px",
-        color: "inherit",
-        overflowWrap: "anywhere",
-      }}
-      href={marketingPage + "?ticket=" + encodeURIComponent(r.id) + "#sales"}
-    >
-      {r.id} · {r.name} · {r.brand}
-      {r.late ? " · Quá hạn" : ""}
-      <ArrowUpRight size={16} />
-    </a>
+    mode === "calls"
+      ? "Marketing · Lịch gọi lại"
+      : mode === "alerts"
+        ? "Marketing · Quá hạn theo dõi"
+        : "Marketing · Nhu cầu đã bàn giao";
+  const links = (mode === "search" ? list.slice(0, 6) : list).map((r) => (
+    <div key={r.id} className="sx-line">
+      <a
+        className="vh-line"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+          padding: "10px 4px",
+          color: "inherit",
+          overflowWrap: "anywhere",
+        }}
+        href={
+          marketingPage + "?ticket=" + encodeURIComponent(r.id) + "#sales"
+        }
+      >
+        MKT · {r.id} · {r.name} · {r.brand}
+        {r.callAt !== undefined &&
+          " · Gọi lại " +
+            new Date(r.callAt).toLocaleString("vi-VN", {
+              timeZone: "Asia/Ho_Chi_Minh",
+              dateStyle: "short",
+              timeStyle: "short",
+            })}
+        {r.late ? " · Quá hạn" : ""}
+        <ArrowUpRight size={16} />
+      </a>
+      {action?.(r)}
+    </div>
   ));
   if (mode === "search")
     return (
@@ -112,7 +136,29 @@ export function MarketingRecords({
       <summary style={{ fontWeight: 600, cursor: "pointer" }}>
         {label} ({list.length})
       </summary>
-      {links}
+      <label>
+        Tìm phiếu Marketing
+        <input
+          type="search"
+          placeholder="Mã, tên, email, điện thoại"
+          value={filter}
+          onChange={(e) => type(e.target.value)}
+        />
+      </label>
+      <p>
+        Hạn theo đồng hồ Marketing từ 28/12/2026. CRM Kinh doanh chốt số ngày
+        18/12/2026.
+      </p>
+      {!list.length && (
+        <p role="status">
+          {state.missing
+            ? "Chưa khởi tạo dữ liệu Marketing trên trình duyệt này."
+            : term
+              ? "Không tìm thấy phiếu phù hợp."
+              : "Chưa có phiếu được bàn giao trong phạm vi của bạn."}
+        </p>
+      )}
+      <div style={{ maxHeight: 360, overflow: "auto" }}>{links}</div>
       <a
         style={{ display: "inline-flex", paddingBlock: 10, color: "inherit" }}
         href={marketingPage + "#sales"}

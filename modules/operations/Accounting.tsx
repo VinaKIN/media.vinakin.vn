@@ -4,11 +4,16 @@ import {
   debt,
   dues,
   inventory,
+  quantity,
   paid,
   sum,
   vi,
 } from "../../lib/crm/sales-calc";
-import { askingRelease } from "../../lib/crm/sales-links";
+import {
+  askingRelease,
+  released,
+  cancelPending,
+} from "../../lib/crm/sales-links";
 import { list, stockRooms } from "../../lib/crm/sales-model";
 import { norm } from "../../lib/crm/relations";
 import { releaseCheck, sampleTier } from "./logic/control";
@@ -29,7 +34,16 @@ export function Accounting({ ctx }: { ctx: Context }) {
     rev: number;
   }>();
   const orders = list(db, "order");
-  const pending = orders.filter(askingRelease);
+  const pending = orders.filter((o) => askingRelease(o) && !cancelPending(o));
+  const tickets = list(db, "stockout").filter((t) =>
+    ["Chờ xử lý", "Đã chuẩn bị"].includes(t.status),
+  );
+  const ready = orders.filter(
+    (o) =>
+      released(o) &&
+      !cancelPending(o) &&
+      ["Đã xác nhận", "Đang giao", "Giao một phần"].includes(o.status),
+  );
   const claims = orders.flatMap((o) =>
     (o.claims ?? [])
       .map((c, i) => ({ c, i, o }))
@@ -44,7 +58,8 @@ export function Accounting({ ctx }: { ctx: Context }) {
   const confirm = (cmd: Decision, label: string, amount: string) =>
     choose({ cmd, label, amount, rev: ctx.change.revision });
   const returns =
-    decision && ["returnReceipt", "holdRelease"].includes(decision.cmd.action);
+    decision &&
+    ["returnReceipt", "holdRelease", "void"].includes(decision.cmd.action);
   return (
     <>
       {role !== "warehouse" && (
@@ -206,6 +221,141 @@ export function Accounting({ ctx }: { ctx: Context }) {
           </div>
         </>
       )}
+      {role === "warehouse" && (
+        <article>
+          <h2>Đã duyệt xuất · {ready.length} đơn</h2>
+          {!ready.length && <p>Chưa có đơn chờ giao.</p>}
+          {ready.map((o) => {
+            const requests = tickets.filter((t) => t.order === o.id);
+            return (
+              <section key={o.id} className="op-box">
+                <strong>
+                  {o.id} · {o.warehouse} · {o.status}
+                </strong>
+                {requests.map((t) => (
+                  <div className="op-line" key={t.id}>
+                    <span>
+                      {t.id} ·{" "}
+                      {t.items
+                        ?.map((i) => o.lines?.[i.index]?.sku + " × " + i.qty)
+                        .join(", ")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        confirm(
+                          {
+                            id: t.id,
+                            action:
+                              t.status === "Chờ xử lý" ? "prepare" : "issue",
+                            reason: "",
+                          },
+                          t.status === "Chờ xử lý"
+                            ? "Chuẩn bị phiếu"
+                            : "Xác nhận xuất theo phiếu",
+                          o.id,
+                        )
+                      }
+                    >
+                      {t.status === "Chờ xử lý"
+                        ? "Chuẩn bị phiếu"
+                        : "Xuất theo phiếu"}
+                    </button>
+                  </div>
+                ))}
+                {!requests.length && o.status === "Đã xác nhận" && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      confirm(
+                        { id: o.id, action: "dispatch", reason: "" },
+                        "Bắt đầu giao",
+                        o.warehouse ?? "",
+                      )
+                    }
+                  >
+                    Bắt đầu giao
+                  </button>
+                )}
+                {!requests.length &&
+                  o.lines?.map((l, index) => {
+                    const rest = quantity(l) - l.delivered;
+                    if (rest <= 0) return null;
+                    return (
+                      <form
+                        className="op-line"
+                        key={index}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const qty = Number(
+                            new FormData(e.currentTarget).get("qty"),
+                          );
+                          confirm(
+                            {
+                              id: o.id,
+                              action: "ship",
+                              index,
+                              qty,
+                              reason: "",
+                            },
+                            "Xác nhận giao hàng",
+                            l.sku + " × " + qty,
+                          );
+                        }}
+                      >
+                        <label>
+                          {l.sku} · Còn {rest}
+                          <input
+                            name="qty"
+                            aria-label={"Số lượng giao " + l.sku}
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            max={rest}
+                            required
+                          />
+                        </label>
+                        <button className="op-primary">Lập phiếu giao</button>
+                      </form>
+                    );
+                  })}
+              </section>
+            );
+          })}
+        </article>
+      )}
+      {role === "finance" && (
+        <article>
+          <details>
+            <summary>Đối chiếu khoản đã thu</summary>
+            {orders.flatMap((o) =>
+              (o.payments ?? []).map((p, index) => (
+                <div key={o.id + ":" + index} className="op-line">
+                  <span>
+                    {o.id} · {vi(p.date)} · {p.proof} · {cash(p.amount)}
+                  </span>
+                  {p.void ? (
+                    <span>Đã hủy · {p.void}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        confirm(
+                          { id: o.id, action: "void", index, reason: "" },
+                          "Hủy khoản thu",
+                          cash(p.amount),
+                        )
+                      }
+                    >
+                      Hủy khoản thu
+                    </button>
+                  )}
+                </div>
+              )),
+            )}
+          </details>
+        </article>
+      )}
       {decision && (
         <div className="op-back">
           <article
@@ -229,8 +379,8 @@ export function Accounting({ ctx }: { ctx: Context }) {
                 const reason = String(
                   new FormData(e.currentTarget).get("reason") ?? "",
                 );
-                await commit({ ...decision.cmd, reason });
-                choose(undefined);
+                if (await commit({ ...decision.cmd, reason }))
+                  choose(undefined);
               }}
             >
               {returns && (

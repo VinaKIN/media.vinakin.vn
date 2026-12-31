@@ -75,6 +75,7 @@ export function PlaceFields({
             }
           >
             <option value="">Chưa xác định</option>
+            {p.region && !regions.includes(p.region) && <option>{p.region}</option>}
             {regions.map((r) => (
               <option key={r}>{r}</option>
             ))}

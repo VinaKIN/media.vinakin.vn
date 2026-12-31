@@ -45,6 +45,14 @@ export const afterKinds: Kind[] = [
   "note",
 ];
 export const careTypes = ["Tư vấn", "Khiếu nại", "Chăm sóc định kỳ"];
+export function leadGroup(r: Row) {
+  switch (r.web?.party) {
+    case "homeowner": return "Chủ đầu tư";
+    case "contractor": return "Nhà thầu";
+    case "dealer": return "Đại lý";
+    default: return r.job === "Chủ nhà" ? "Chủ đầu tư" : r.group;
+  }
+}
 export const leadStates = [
   "Mới",
   "Đang liên hệ",
@@ -286,6 +294,7 @@ export function after(x: AfterContext) {
       );
   }
   function checkStockout(o: Row) {
+    ensure(o.cancelRequest?.state !== "Chờ duyệt", "Đơn đang chờ duyệt hủy.");
     ensure(released(o), "Cần Kế toán duyệt xuất kho trước khi yêu cầu kho.");
     const held = peers(["Chờ xử lý", "Đã chuẩn bị"]);
     for (const i of items()) {
@@ -637,7 +646,9 @@ export function after(x: AfterContext) {
         status: "",
         date: day,
         active: true,
-        group: data.group || "Doanh nghiệp",
+        group: data.group || leadGroup(r),
+        campaign: r.campaign || r.web?.campaign,
+        interest: r.interest || r.web?.topic,
         city: r.city,
         phone: r.phone,
         email: r.email,
@@ -705,6 +716,8 @@ export function after(x: AfterContext) {
       active: true,
       creator: role,
       source: r.source,
+      campaign: r.campaign || r.web?.campaign,
+      place: site ? db[site]?.name : r.web?.project,
       note: r.note,
     });
     for (const work of list(db, "activity"))

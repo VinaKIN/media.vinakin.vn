@@ -255,7 +255,7 @@ export function RuleHistory({ keys }: { keys: SettingKey[] }) {
       {steps.slice(0, 30).map(({ e, lines }, i) => (
         <div key={i} className="sx-event">
           <b>
-            {titles[e.role]} · {when(e.at)}
+            {e.role === "finance" ? "Kế toán" : e.role === "warehouse" ? "Kho" : titles[e.role]} · {when(e.at)}
           </b>
           {lines.map((x) => (
             <small key={x}>{x}</small>

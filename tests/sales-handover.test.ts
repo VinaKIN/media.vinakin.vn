@@ -10,7 +10,7 @@ import {
   plus,
   stats,
 } from "../lib/crm/sales-calc";
-import { empty, list, type Role, type Row } from "../lib/crm/sales-model";
+import { empty, list, type Row } from "../lib/crm/sales-model";
 import { seed } from "../lib/crm/sales-seed";
 import { execute, scope, type Command } from "../lib/crm/sales-store";
 
@@ -37,7 +37,7 @@ const receive: Command = {
 const settle: Command = { id: order, action: "clearReceipt", index: 0 };
 function session() {
   let changes = empty();
-  const run = (command: Command, role: Role = "sale") => {
+  const run = (command: Command, role: Parameters<typeof execute>[2] = "sale") => {
     changes = execute(base, changes, role, command, demoNow);
   };
   const read = () => ({ ...base, ...changes.rows });
@@ -82,7 +82,7 @@ test("02g Ghi thu sau bàn giao giảm nợ, giữ nguyên người và số đ�
   s.run(assign, "manager");
   s.run(receive);
   assert.equal(debt(s.read()[order]), debt(base[order]));
-  s.run(settle, "director");
+  s.run(settle, "finance");
   const row = s.read()[order];
   assert.equal(debt(row), debt(base[order]) - 10_000_000);
   assert.equal(row.rep, base[order].rep);
@@ -180,7 +180,7 @@ test("04e Đơn xác nhận từ trước vẫn giao được khi ngừng bán t
   s.stop("SP-05");
   // Q60: asked for by sales, agreed by accounting.
   s.run({ id: draft, action: "askRelease" });
-  s.run({ id: draft, action: "release" }, "director");
-  s.run({ id: draft, action: "ship", index: 0, qty: 1 });
+  s.run({ id: draft, action: "release" }, "finance");
+  s.run({ id: draft, action: "ship", index: 0, qty: 1 }, "warehouse");
   assert.equal(s.read()[draft].status, "Đã giao");
 });

@@ -113,7 +113,7 @@ export function PrintBody({ r }: { r: Row }) {
 export function Approval({ r }: { r: Row }) {
   const m = useSales(),
     next = r.approval?.[r.approved?.length ?? 0];
-  if (r.status === "Nháp" && !r.quote)
+  if (m.role !== "director" && r.status === "Nháp" && !r.quote)
     return (
       <button
         type="button"
@@ -170,7 +170,7 @@ export function Quotes() {
         ? "Hết hiệu lực"
         : x.status;
   const stat = (s: string): KPI => [
-    s,
+    s === "Đã gửi" ? "Đã gửi còn hạn" : s,
     rows.filter((x) => state(x) === s).length,
     (x) => state(x) === s,
   ];
@@ -181,30 +181,37 @@ export function Quotes() {
   const closed = !!r?.deal && deal?.status !== "Đang mở";
   const actions = r && (
     <>
-      {["Nháp", "Trả lại"].includes(r.status) && (
-        <button type="button" onClick={() => m.set({ edit: "1" })}>
-          Sửa
-        </button>
-      )}
-      <button type="button" onClick={() => m.set({ view: "new", copy: r.id })}>
-        Nhân bản
-      </button>
-      {!linked &&
-        !closed &&
-        ["Đã gửi", "Đã duyệt", "Đồng ý", "Từ chối"].includes(r.status) && (
+      {m.role !== "director" && (
+        <>
+          {["Nháp", "Trả lại"].includes(r.status) && (
+            <button type="button" onClick={() => m.set({ edit: "1" })}>
+              Sửa
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => {
-              if (m.run({ action: "version", id: r.id }))
-                m.set({
-                  view: r.series + "~" + (versions.length + 1),
-                  edit: "1",
-                });
-            }}
+            onClick={() => m.set({ view: "new", copy: r.id })}
           >
-            Tạo phiên bản
+            Nhân bản
           </button>
-        )}
+          {!linked &&
+            !closed &&
+            ["Đã gửi", "Đã duyệt", "Đồng ý", "Từ chối"].includes(r.status) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (m.run({ action: "version", id: r.id }))
+                    m.set({
+                      view: r.series + "~" + (versions.length + 1),
+                      edit: "1",
+                    });
+                }}
+              >
+                Tạo phiên bản
+              </button>
+            )}
+        </>
+      )}
       <button type="button" onClick={() => m.set({ op: "print" })}>
         In báo giá
       </button>
@@ -224,8 +231,12 @@ export function Quotes() {
         ]}
         tools={
           <>
-            <ImportButton kind="quote" />
-            <NewButton label="Lập báo giá" />
+            {m.role !== "director" && (
+              <>
+                <ImportButton kind="quote" />
+                <NewButton label="Lập báo giá" />
+              </>
+            )}
           </>
         }
         cols={[
@@ -241,7 +252,9 @@ export function Quotes() {
           ["Nhân viên", (x) => x.rep],
         ]}
       />
-      {p.view === "new" || (p.edit && r) ? (
+      {m.role === "director" && (p.view === "new" || p.edit) ? (
+        <p role="alert">Chỉ Sale hoặc QLKD được lập, sửa báo giá.</p>
+      ) : p.view === "new" || (p.edit && r) ? (
         <DocumentForm r={r} />
       ) : r && p.op === "reject" ? (
         <Reason row={r} action="reject" title="Trả lại báo giá" />
@@ -286,7 +299,7 @@ export function Quotes() {
           ) : (
             <QuoteOverview r={r}>
               <Approval r={r} />
-              {state(r) === "Đã duyệt" && (
+              {m.role !== "director" && state(r) === "Đã duyệt" && (
                 <button
                   type="button"
                   onClick={() =>
@@ -299,7 +312,7 @@ export function Quotes() {
                   Đánh dấu đã gửi · Không gửi ra ngoài
                 </button>
               )}
-              {!closed && state(r) === "Đã gửi" && (
+              {m.role !== "director" && !closed && state(r) === "Đã gửi" && (
                 <div className="sx-line">
                   <button
                     type="button"
@@ -337,7 +350,8 @@ export function Quotes() {
                     Chuyển bước 8
                   </button>
                 )}
-              {state(r) === "Đồng ý" &&
+              {m.role !== "director" &&
+                state(r) === "Đồng ý" &&
                 !linked &&
                 !closed &&
                 r.until! >= m.today &&
