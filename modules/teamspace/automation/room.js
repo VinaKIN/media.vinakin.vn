@@ -28,10 +28,12 @@ import {
 const STORE = "vk.workflow.studio.preview.2",
   LAB = "vk.workflow.local.1";
 import { roomStyle } from "./skin";
-export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
+import { studioTheme } from "./studio-theme";
+import { flowSummary, inApplication, matchesState, windowSummary } from "./logic/overview";
+export function mountRoom(island, homeUrl, actor, onNotice, onGoals, showBoard) {
   const root=island.shadowRoot||island.attachShadow({mode:"open"});
   const style=document.createElement("style");
-  style.textContent=roomStyle;
+  style.textContent=roomStyle+studioTheme;
   const host=document.createElement("div");
   host.className="aw";
   root.replaceChildren(style,island.previousElementSibling.cloneNode(true),host);
@@ -263,8 +265,12 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
   }
   const pending = () =>
     runs.filter((r) => r.st === 1 && !r.fixed && inRange(r));
-  const title = (text, tools = "", hint = "Tự động hóa") =>
-    `<div class="heading"><div><div class="crumb">Workflow ${I("ChevronRight", 13)} ${hint}</div><h1>${text}</h1></div><div class="tools">${tools}</div></div>`;
+  const title = (text, tools = "", hint = "Tự động hóa") => {
+    const icon=nav.find(n=>n[0]===view)?.[2] || "Workflow";
+    return `<div class="heading"><div class="studio-title"><span class="studio-mark">${I(icon,22)}</span><div>
+      <div class="crumb">Workflow ${I("ChevronRight",13)} ${hint}</div><h1>${text}</h1></div></div>
+      <div class="tools">${tools}</div></div>`;
+  };
 
   const glyphOptions = [
     "Folder",
@@ -300,9 +306,10 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
     "Sơ đồ",
   ];
   const roleList = ["Quản trị hệ thống", "Quản trị ứng dụng", "Người dùng"];
+  const appCodes = ["CRM", "KHO", "TIME", "WF", "MKT", "WEBHOOK"];
   const allIntegrations = apps.map((n, i) => ({
     n,
-    code: ["CRM", "KHO", "TIME", "WF", "MKT", "WEBHOOK"][i],
+    code: appCodes[i],
     state: i < 5 ? "Nội bộ" : "Bản thử",
     desc: events[i].join(" • "),
     auth: i < 5 ? "Nội bộ" : "Webhook",
@@ -706,11 +713,14 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
   function main() {
     const goalsOpen = view === "goals";
     island.toggleAttribute("data-editing", view === "edit" || goalsOpen);
+    host.dataset.view = view;
     onGoals?.(goalsOpen);
     const route = new URL(location.href);
     if (!goalsOpen && route.searchParams.get("studio") === "goals") {
       for (const key of ["view","q","owner","year","level","page","type","start","end","f0","f1","f2","f3","f4","f5","f6","f7"]) route.searchParams.delete(key);
     }
+    if (view === "settings" && configTab===4) route.searchParams.set("section","layout");
+    else route.searchParams.delete("section");
     route.searchParams.set("studio", view === "edit" ? "flows" : view);
     if (filter) route.searchParams.set("state", filter);
     else route.searchParams.delete("state");
@@ -725,6 +735,7 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
     }
     window.history.replaceState(window.history.state, "", route);
     if (goalsOpen) {
+      showBoard?.(null,[]);
       $("main").style.padding = "0";
       $("main").innerHTML = '<slot name="goals"></slot>';
       onNotice(unread().length);
@@ -743,6 +754,8 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
         edit: builder,
       }[view]() +
       `<footer>${I("ShieldCheck", 16)} Dữ liệu mẫu · ${extra} · Lưu trên trình duyệt này. Không gửi tin hay gọi dịch vụ ngoài.</footer>`;
+    const container = $("overviewBoard");
+    showBoard?.(container,container ? studioPanels() : []);
     onNotice(unread().length);
   }
   function runId() {
@@ -847,44 +860,83 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
         .join("");
     return `<svg viewBox="-2 0 ${w + 20} ${h + (big ? 26 : 0)}" class="${big ? "chart" : ""}" role="img" aria-label="${big ? "Lượt chạy theo ngày" : "Xu hướng"}">${out}</svg>`;
   }
+  function applicationLinks() {
+    const items = apps.flatMap((name,i)=>{
+      if (source !== "" && i !== +source) return [];
+      const selected = flows.filter(f => def(f).app===i);
+      const samples = examples.filter(e => e[1]===i).length;
+      const active = selected.filter(f=>f.on).length;
+      const amount = runs.filter(r=>r.app===i && inRange(r)).length;
+      const record = integrations.findIndex(t => t.code === appCodes[i]);
+      return [`<tr>
+        <td><div class="row">${smApp(i)}<b>${name}</b></div></td>
+        <td>${B(active+" / "+selected.length+" luồng", "sourceFlows:"+i, "", "link")}</td>
+        <td>${B(amount+" lượt", "appRuns:"+i, "", "link")}</td>
+        <td>${B(samples+" mẫu", "sourceSamples:"+i, "", "link")}</td>
+        <td>${record<0 ? "—" : B("Kết nối", "int:"+record, "Cable", "link")}</td></tr>`];
+    });
+    return tbl(["Ứng dụng","Đang bật / Tổng","Lượt trong kỳ","Mẫu tự động","Chi tiết"],items.join(""));
+  }
+
+  function studioPanels() {
+    const {current, pending:issues, rank, span} = windowSummary(runs,days[0],days[1],source,apps.length);
+    const series=Array.from({length:span},(_,i)=>counts(current.filter(r=>r.d===days[1]-i)));
+    const availability=flowSummary(flows.filter(f=>inApplication(def(f),source)));
+    const selected = issues.length ? issues : current;
+    const empty = '<div class="studio-empty">'+I("Inbox",25)+'<p>Không có lượt chạy trong khoảng đã chọn.</p>'+B("Xem 7 ngày gần đây","scopeReset","RotateCcw","link")+"</div>";
+    const dateLabel=day(days[1])+" – "+day(days[0]);
+    return [
+      {id:"trend", title:"Lượt chạy theo ngày", width:4,
+        html:`<section class="box pad"><div class="split"><h2>Lượt chạy theo ngày</h2><small>${dateLabel}</small></div>
+          ${current.length ? '<div class="studio-chart">'+chart(series)+'</div><div class="legend">'+["Thành công", "Thất bại", "Dừng theo điều kiện"].map((x,i)=>'<span><i class="dot" style="background:'+color[i+1]+'"></i>'+x+'</span>').join("")+'</div>' : empty}</section>`},
+      {id:"sources",title:"Ứng dụng khởi tạo",width:2,
+        html:`<section class="box pad"><h2>Ứng dụng khởi tạo</h2><div class="appstats">${rank.map(({app:i,count:v,pending})=>B(
+          `<div class="split"><span>${apps[i]}</span><b>${v}</b></div><div class="bar"><i style="width:${100*v/current.length}%;background:${["#2465b7","#bb8436","#138474","#7c68bd","#477aa1","#37627d"][i]}"></i></div>`,
+          "appRuns:"+i,"","flat",'title="Mở lịch sử · '+pending+' lượt cần xử lý"')).join("") || empty}</div></section>`},
+      {id:"recent", title:"Lịch sử ưu tiên",width:6,
+        html:`<section class="box"><div class="split tablehead"><h2>${issues.length ? "Cần xử lý trước" : "Lượt gần nhất"}</h2>${B("Xem lịch sử","go:history","ArrowRight","link")}</div>${selected.length ? runRows(selected.slice(0,4)) : empty}</section>`},
+      {id:"links",title:"Liên kết ứng dụng",width:4,
+        html:`<section class="box"><div class="split tablehead"><h2>Liên kết ứng dụng</h2><small>${dateLabel}</small></div>${applicationLinks()}</section>`},
+      {id:"flows",title:"Tình trạng luồng",width:2,
+        html:`<section class="box pad"><h2>Tình trạng luồng</h2><div class="studio-list">${[
+          ["","Tất cả luồng",availability.total,"Workflow"],["on","Đang chạy",availability.on,"Play"],
+          ["off","Tạm dừng",availability.off,"Pause"],["draft","Có bản nháp",availability.draft,"Pencil"]
+        ].map(([mode,name,n,icon])=>B('<span class="grow">'+name+'</span><strong>'+n+'</strong>',"homeFlows:"+mode,icon,"quiet")).join("")}</div><small>Một luồng đang chạy có thể có bản nháp.</small></section>`},
+    ];
+  }
+
   function home() {
-    let total = runs.filter(inRange),
-      n = days[1] - days[0] + 1,
-      old = counts(
-        runs.filter((r) => r.d >= days[0] + n && r.d <= days[1] + n),
-      ),
-      now = counts(total),
-      series = Array.from({ length: n }, (_, i) =>
-        counts(total.filter((r) => r.d === days[1] - i)),
-      ),
-      bad = pending(),
-      rank = apps
-        .map((x, i) => [i, total.filter((r) => r.app === i).length])
-        .filter((a) => a[1])
-        .sort((a, b) => b[1] - a[1]);
-    return (
-      title("Tổng quan", rangeSelect() + add()) +
-      `<div class="stack">
-<div class="hero"><svg class="path" viewBox="0 0 440 140" fill="none" stroke="#85b8f2" stroke-width="1.5"><path d="M0 80h84q14 0 14-14V34q0-14 14-14h118q14 0 14 14v72q0 14 14 14h144M40 44h66q13 0 13 13v33q0 14 14 14h75q14 0 14-14V52q0-14 14-14h190"/><circle cx="98" cy="44" r="6" fill="#ffdc9c"/><circle cx="244" cy="91" r="6" fill="#ffdc9c"/><rect x="128" y="90" width="28" height="28" rx="8" fill="#335a8c"/><path d="m135 104 5 5 10-11" stroke="white"/></svg>${ic(bad.length ? "ShieldAlert" : "CircleCheck", "")}<div class="grow"><h2>${bad.length ? bad.length + " lượt chạy cần xử lý" : "Đã xử lý hết lỗi trong kỳ"}</h2><p>${bad.length ? esc(bad[0].ref + " · " + bad[0].name) + " và các bước liên quan." : "Các lượt lỗi gốc vẫn được lưu trong lịch sử."}</p></div>${B(bad.length ? "Xem lỗi cần xử lý" : "Xem lịch sử", "go:history:" + (bad.length ? "pending" : ""), "ArrowUpRight", "gold")}</div>
-<div class="cards">${now
-        .slice(0, 4)
-        .map((v, i) => {
-          let delta =
-            old[i] && days[1] + n < 14
-              ? Math.round(((v - old[i]) / old[i]) * 100)
-              : null;
-          return B(
-            `<div class="row">${ic(["Activity", "CircleCheck", "CircleAlert", "CirclePause"][i], ["blue", ...colors][i])}${["Tổng lượt chạy", "Thành công", "Thất bại", "Dừng có điều kiện"][i]}</div><div class="stat"><strong class="num">${v}</strong>${chart(series, i)}</div><small>${delta === null ? "—" : (delta > 0 ? "↑ " : delta < 0 ? "↓ " : "") + Math.abs(delta) + "%"} so với kỳ trước</small>`,
-            "go:history:" + (i ? i - 1 : ""),
-            "",
-            "metric box",
-          );
-        })
-        .join("")}</div>
-<div class="tools">${B("Đang chờ · " + now[4], "go:history:3", "Clock3", "link")}${B("Đã dừng · " + now[5], "go:history:4", "Pause", "link")}<div class="grow"></div>${B("Hồ sơ đặt hàng", "go:orders", "Boxes", "link")}</div><div class="cols"><div class="box pad"><div class="split"><h2>Lượt chạy theo ngày</h2><small>${day(days[1])} – ${day(days[0])}</small></div><div style="margin:12px 0 4px">${chart(series)}</div><div class="legend">${["Thành công", "Thất bại", "Dừng theo điều kiện"].map((x, i) => `<span><i class="dot" style="background:${color[i + 1]}"></i>${x}</span>`).join("")}</div></div>
-<div class="box pad"><h2>Ứng dụng khởi tạo</h2><div class="appstats">${rank.map(([i, v]) => B(`<div class="split" style="margin-bottom:5px"><span>${apps[i]}</span><b>${v}</b></div><div class="bar"><i style="width:${(v / total.length) * 100}%;background:${["#2666b9", "#4094cb", "#149d8a", "#8273d1", "#c08839", "#0e6782"][i]}"></i></div>`, "appRuns:" + i, "", "flat")).join("")}</div></div></div>
-<div class="box"><div class="split tablehead"><h2>${bad.length ? "Cần xử lý trước" : "Lượt gần nhất"}</h2>${B("Xem lịch sử", "go:history", "ArrowRight", "link")}</div>${runRows((bad.length ? bad : total).slice(0, 4))}</div></div>`
-    );
+    const {current, before, pending:bad, span, rate} = windowSummary(runs,days[0],days[1],source,apps.length);
+    const now=counts(current), old=counts(before);
+    const series=Array.from({length:span},(_,i)=>counts(current.filter(r=>r.d===days[1]-i)));
+    const picker=sel("source",[["","Tất cả ứng dụng"],...apps.map((name,i)=>[i,name])],source,"Nguồn khởi tạo");
+    return title("Tổng quan",picker+rangeSelect()+add()) +
+      `<div class="stack studio-home">
+        <div class="hero studio-hero">
+          <div class="studio-rate" style="--success:${rate??0}%" aria-label="Tỷ lệ thành công"><strong>${rate===null?"—":rate.toLocaleString("vi-VN")+"%"}</strong></div>
+          <div class="grow"><div class="studio-kicker">${source===""?"Hiệu suất tự động hóa":apps[+source]}</div>
+            <h2>${bad.length ? bad.length + " lượt chạy cần xử lý" : now[0] ? "Không còn lỗi cần xử lý" : "Chưa có lượt chạy"}</h2>
+            <p>${bad.length ? esc(bad[0].ref+" · "+bad[0].name) : "Từ "+day(days[1])+" đến "+day(days[0])} </p>
+          </div>
+          <svg aria-hidden="true" class="studio-lines" viewBox="0 0 342 96" fill="none">
+            <path d="M2 54H76Q94 54 94 36V31Q94 13 112 13H201Q219 13 219 31V44Q219 62 237 62H340 M6 82H151Q169 82 169 64V51Q169 33 187 33H314" stroke="currentColor" stroke-width="1.5"/>
+            <g fill="#ffdb94"><circle cx="94" cy="36" r="4"/><circle cx="169" cy="65" r="4"/><circle cx="271" cy="33" r="4"/></g>
+            <circle r="12" cx="219" cy="33" fill="#ffdc9e"/><path d="m213 33 4 4 8-9" stroke="#173956" stroke-width="2"/>
+          </svg>
+          <div class="studio-ratio"><b>${now[1]} / ${now[0]}</b><span>Lượt thành công</span></div>
+          ${B(bad.length?"Xem lỗi cần xử lý":"Xem lịch sử", "go:history:"+(bad.length?"pending":""), "ArrowUpRight","gold")}
+        </div>
+        <div class="cards">${now.slice(0,4).map((v,i)=>{
+          const delta = old[i] && days[1] + span < 14 ? Math.round((v-old[i])/old[i]*100) : null;
+          return B(`<div class="row">${ic(["Activity","CircleCheck","CircleAlert","CirclePause"][i],["blue",...colors][i])}${["Tổng lượt chạy","Thành công","Thất bại","Dừng có điều kiện"][i]}</div>
+            <div class="stat"><strong class="num">${v}</strong>${chart(series,i)}</div>
+            <small>${delta===null ? "Chưa đủ dữ liệu so sánh" : (delta>0?"↑ ":delta<0?"↓ ":"")+Math.abs(delta)+"% so với kỳ trước"}</small>`,
+            "go:history:"+(i?i-1:""),"","metric box");
+        }).join("")}</div>
+        <div class="tools studio-shortcuts">${B("Đang chờ · "+now[4],"go:history:3","Clock3","link")}${B("Đã dừng · "+now[5],"go:history:4","Pause","link")}
+        ${B("Hồ sơ đặt hàng","go:orders","Boxes","link")}</div>
+        <div id="overviewBoard"></div>
+      </div>`;
   }
   function errorText(r) {
     return r.legacy
@@ -922,24 +974,17 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
       )
       .join("")}</div></div>`;
   }
+  function historyMatches(state) {
+    return runs.filter(r=>inRange(r) && inApplication(r,source)
+      && (flowFilter==="" || +flowFilter===r.flow)
+      && matchesState(r,state)
+      && fold(r.name+" "+(r.legacy||"")+" "+r.ref+" "+(r.id+1001)).includes(fold(q)));
+  }
   function history() {
-    let a = runs.filter(
-        (r) =>
-          inRange(r) &&
-          (!source || +source === r.app) &&
-          (flowFilter === "" || +flowFilter === r.flow) &&
-          (filter === "" ||
-            (filter === "pending"
-              ? r.st === 1 && !r.fixed
-              : +filter === r.st)) &&
-          fold(
-            r.name + " " + (r.legacy || "") + " " + r.ref + " " + (r.id + 1001),
-          ).includes(fold(q)),
-      ),
-      foot = pager(a.length);
+    const a=historyMatches(filter), foot=pager(a.length);
     return (
-      title("Lịch sử chạy", rangeSelect()) +
-      `<div class="stack"><div class="split pack">${tab(["Chi tiết", "Tổng hợp"], summary, "summary")}<small>${a.length} lượt · ${day(days[1])} đến ${day(days[0])}</small></div><div class="box"><div class="tools tablehead">${find("q", "Tên luồng, mã phiếu, mã lượt…", q)}${sel("filter", [["", "Mọi trạng thái"], ["pending", "Cần xử lý"], ...states.map((x, i) => [i, x])], filter, "Lọc kết quả")}${sel("source", [["", "Mọi ứng dụng"], ...apps.map((x, i) => [i, x])], source, "Nguồn")}${B("Bỏ lọc", "go:history", "", "link")}</div>${flowFilter !== "" ? '<div class="tablehead">' + tag("Luồng · " + (flowFilter === "-1" ? "Đặt hàng" : def(by(flowFilter)).name), "blue") + "</div>" : ""}${
+      title("Lịch sử chạy", B("Tổng quan","backOverview","LayoutDashboard") + rangeSelect()) +
+      `<div class="stack">${runStates()}<div class="split pack">${tab(["Chi tiết", "Tổng hợp"], summary, "summary")}<small>${a.length} lượt · ${day(days[1])} đến ${day(days[0])}</small></div><div class="box"><div class="tools tablehead">${find("q", "Tên luồng, mã phiếu, mã lượt…", q)}${sel("filter", [["", "Mọi trạng thái"], ["pending", "Cần xử lý"], ...states.map((x, i) => [i, x])], filter, "Lọc kết quả")}${sel("source", [["", "Mọi ứng dụng"], ...apps.map((x, i) => [i, x])], source, "Nguồn")}${B("Bỏ lọc", "go:history", "", "link")}</div>${flowFilter !== "" ? '<div class="tablehead">' + tag("Luồng · " + (flowFilter === "-1" ? "Đặt hàng" : def(by(flowFilter)).name), "blue") + "</div>" : ""}${
         summary
           ? tbl(
               [
@@ -1014,13 +1059,13 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
         .join(", ") || "—",
     ][i];
   }
-  function rows() {
+  function rows(ignoreState = false) {
     return flows
       .filter((f) => {
         const d = def(f);
         return (
           (!folder || d.folder === folder) &&
-          (!filter ||
+          (ignoreState || !filter ||
             (filter === "draft"
               ? !!f.draft
               : filter === "on"
@@ -1042,6 +1087,37 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
           ) * (sortAsc ? 1 : -1),
       );
   }
+  function quickStates(list, current) {
+    return '<div class="studio-states" role="group" aria-label="Lọc nhanh">'+list.map(([id,label,n,tone]) =>
+      B('<i class="dot '+tone+'"></i>'+label+'<b>'+n+'</b>',"quickState:"+id,"","quiet",
+        'aria-pressed="'+(current===id)+'"')).join("")+'</div>';
+  }
+  function flowStates() {
+    const count = flowSummary(rows(true));
+    return quickStates([["","Tất cả",count.total,"blue"],["on","Đang chạy",count.on,"green"],
+      ["off","Tạm dừng",count.off,"orange"],["draft","Có bản nháp",count.draft,"purple"]],filter);
+  }
+  function runStates() {
+    const items = historyMatches("");
+    return quickStates([["","Tất cả",items.length,"blue"],
+      ["pending","Cần xử lý",items.filter(r=>matchesState(r,"pending")).length,"red"],
+      ["3","Đang chờ",items.filter(r=>r.st===3).length,"orange"],
+      ["0","Thành công",items.filter(r=>r.st===0).length,"green"]],filter);
+  }
+  function librarySources() {
+    const results=examples.map((_,i)=>fromTemplate(i)).filter(d=>fold(d.name+" "+events[d.app][d.ev]+" "+apps[d.app]).includes(fold(q)));
+    const stats=apps.map((app,i)=>[String(i),app,results.filter(d=>d.app===i).length,tints[i]]);
+    return quickStates([["","Tất cả",results.length,"blue"],...stats], source);
+  }
+  function sourceRecord(item) {
+    return appCodes.indexOf(item.code);
+  }
+  function layoutSettings() {
+    return `<div class="box pad split"><div><h2>Bố cục Tổng quan</h2>
+      <p class="muted">Chọn Bố cục để chỉnh bảng của bạn. ${manager?"Chọn Thiết lập → Sửa bố cục mặc định để đặt mẫu chung. ":""}Tùy chọn chỉ lưu trên trình duyệt này.</p>
+      </div>${B("Mở Tổng quan","go:home","ArrowUpRight","link")}</div><div id="overviewBoard"></div>`;
+  }
+
   function list() {
     const fs = rows(),
       foot = pager(fs.length),
@@ -1064,7 +1140,7 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
       : "";
     return (
       title("Thiết kế luồng", tools) +
-      `<div class="stack">${oldList()}<div class="rail">
+      `<div class="stack">${flowStates()}${oldList()}<div class="rail">
  <div class="folders box"><div class="cap">Thư mục</div>${["", ...folders].map((x, i) => B(esc(x || "Tất cả"), "folder:" + i, i ? glyphOptions[folderIcons[x] || 0] || "Folder" : "Layers", "sidebtn " + (x === folder ? "on" : ""))).join("")}${manager ? B("Thêm thư mục", "folderNew", "FolderPlus", "link") + (folder ? B("Sửa thư mục", "folderEdit", "Pencil", "link") : "") : ""}</div>
  <div class="box"><div class="tools tablehead">${find("q", "Tìm tên luồng…", q)}${sel(
    "filter",
@@ -1545,7 +1621,7 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
       );
     return (
       title("Thư viện mẫu", add()) +
-      `<div class="stack"><div class="box pad tools">${find("q", "Tìm theo nhu cầu hoặc ứng dụng…", q)}${sel("source", [["", "Tất cả ứng dụng"], ...apps.map((x, i) => [i, x])], source, "Ứng dụng")}${B("Bỏ lọc", "go:library", "", "link")}</div><details class="box"><summary class="pad" style="cursor:pointer"><b>Đặt hàng · ${templates.length} mẫu theo bước bàn giao</b></summary><div class="tiles pad">${
+      `<div class="stack">${librarySources()}<div class="box pad tools">${find("q", "Tìm theo nhu cầu hoặc ứng dụng…", q)}${sel("source", [["", "Tất cả ứng dụng"], ...apps.map((x, i) => [i, x])], source, "Ứng dụng")}${B("Bỏ lọc", "go:library", "", "link")}</div><details class="box"><summary class="pad" style="cursor:pointer"><b>Đặt hàng · ${templates.length} mẫu theo bước bàn giao</b></summary><div class="tiles pad">${
         templates
           .map((t, i) => [t, i])
           .filter(
@@ -1859,17 +1935,17 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
             "Sơ đồ hiện tại",
           ),
       ) +
-      `<div class="board box"><div class="canvas"><strong>${esc(diagramName)}</strong><div class="tree">${diagram
+      `<div class="studio-map-info">${I("Network",18)}<strong>${diagram.length} luồng</strong><span>${diagram.filter(id=>by(id)?.on).length} đang bật</span><span>${new Set(diagram.map(id=>def(by(id)).app)).size} ứng dụng</span></div><div class="board box"><div class="canvas"><strong>${esc(diagramName)}</strong><div class="tree">${diagram
         .map((id, j) => {
           let d = def(by(id));
           return (
             (j ? '<div class="conn">' + I("ArrowDown") + "</div>" : "") +
-            `<div class="node box" draggable="${manager}" data-index="${j}">${smApp(d.app)}<div class="grow">${B(esc(d.name), "flow:" + id, "", "link title")}<small>${esc(d.folder)} · V${by(id).ver}</small></div>${I("GripVertical")}</div>`
+            `<div class="node box" draggable="${manager}" data-index="${j}">${smApp(d.app)}<div class="grow">${B(esc(d.name), "flow:" + id, "", "link title")}<small>${esc(d.folder)} · V${by(id).ver}</small></div>${badge(by(id))}${manager?I("GripVertical"):""}</div>`
           );
         })
         .join(
           "",
-        )}</div></div><div class="config stack" style="align-content:start"><h2>Thứ tự liên kết</h2><p class="muted">Bấm tên để xem. Kéo thẻ hoặc dùng mũi tên để sắp xếp.</p>${diagram.map((x, i) => `<div class="split"><b class="grow">${i + 1}. ${esc(def(by(x)).name)}</b>${B("", "mapmove:" + i + ":-1", "ArrowUp", "sq", 'aria-label="Đưa lên" ' + (i ? "" : "disabled"))}${B("", "mapmove:" + i + ":1", "ArrowDown", "sq", 'aria-label="Đưa xuống" ' + (i === diagram.length - 1 ? "disabled" : ""))}</div>`).join("")}<div class="notice orange">Sơ đồ chỉ minh họa quan hệ. Đổi vị trí không tự bật liên kết thực thi.</div></div></div>`
+        )}</div></div><div class="config stack" style="align-content:start"><h2>Thứ tự liên kết</h2><p class="muted">Bấm tên để xem. ${manager?"Kéo thẻ hoặc dùng mũi tên để sắp xếp.":"Chỉ Quản lý được đổi thứ tự."}</p>${!manager?"":diagram.map((x, i) => `<div class="split"><b class="grow">${i + 1}. ${esc(def(by(x)).name)}</b>${B("", "mapmove:" + i + ":-1", "ArrowUp", "sq", 'aria-label="Đưa lên" ' + (i ? "" : "disabled"))}${B("", "mapmove:" + i + ":1", "ArrowDown", "sq", 'aria-label="Đưa xuống" ' + (i === diagram.length - 1 ? "disabled" : ""))}</div>`).join("")}<div class="notice orange">Sơ đồ chỉ minh họa quan hệ. Đổi vị trí không tự bật liên kết thực thi.</div></div></div>`
     );
   }
   function diagramForm() {
@@ -1916,12 +1992,12 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
    "appScope",
  )}${B("Đã duyệt · " + integrations.filter((x) => x.state === "Đã duyệt").length, "appState:1")}${B("Chờ duyệt · " + integrations.filter((x) => x.state === "Chờ duyệt").length, "appState:2")}</div>
  <div class="box"><div class="tools tablehead">${find("q", "Tìm sản phẩm, mã…", q)}${sel("filter", [["", "Tất cả trạng thái"], "Nội bộ", "Bản thử", "Chờ duyệt", "Đã duyệt", "Trả lại"], filter, "Trạng thái")}</div>${tbl(
-   ["Sản phẩm", "Mã", "Ngày tạo", "Trạng thái", ""],
+   ["Sản phẩm", "Mã", "Ngày tạo", "Trạng thái", "Lịch sử", ""],
    a
      .slice(pg * size, pg * size + size)
      .map(
        (x) =>
-         `<tr><td><div class="row">${x.icon && /^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(x.icon) ? '<img class="darkLogo" src="' + x.icon + '" alt="">' : ic("Cable")}<b>${esc(x.n)}</b></div></td><td class="mono">${esc(x.code)}</td><td>${esc(x.created.split("-").reverse().join("/"))}</td><td>${tag(x.state, x.state === "Chờ duyệt" ? "orange" : "blue")}</td><td>${B("Chi tiết", "int:" + integrations.indexOf(x), "ChevronRight", "link")}</td></tr>`,
+         `<tr><td><div class="row">${x.icon && /^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(x.icon) ? '<img class="darkLogo" src="' + x.icon + '" alt="">' : ic("Cable")}<b>${esc(x.n)}</b></div></td><td class="mono">${esc(x.code)}</td><td>${esc(x.created.split("-").reverse().join("/"))}</td><td>${tag(x.state, x.state === "Chờ duyệt" ? "orange" : "blue")}</td><td>${sourceRecord(x)<0 ? "—" : B("Xem lượt","appRuns:"+sourceRecord(x),"History","link")}</td><td>${B("Chi tiết", "int:" + integrations.indexOf(x), "ChevronRight", "link")}</td></tr>`,
      )
      .join(""),
  )}${foot}</div></div>`
@@ -2037,7 +2113,7 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
   const staff = () => book.staff.filter((s) => s.phase === 2);
   function settings() {
     const nav = tab(
-      ["Người dùng", "Quy tắc", "Thông báo", "Nhật ký"],
+      ["Người dùng", "Quy tắc", "Thông báo", "Nhật ký", "Bố cục"],
       configTab,
       "adminTab",
     );
@@ -2068,7 +2144,8 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
  ${manager ? B("Lưu quy tắc mẫu", "policy", "Check", "primary") : ""}<div class="notice orange">Thiếu quy tắc → giữ yêu cầu chờ. Không cho người lập tự duyệt.</div><h2>Kiểm tra ghi nhận KPI</h2>${goalTest()}<a href="${link("goals")}">Mở mục tiêu và KPI trong Workflow ↗</a></div>`;
     } else if (configTab === 2) {
       body = `<div class="box pad stack"><h2>Thông báo của tôi</h2><label class="row"><input id="notify" type="checkbox" ${preference.notify ? "checked" : ""}> Báo khi có bước lỗi</label>${apps.map((n, i) => `<label class="row"><input type="checkbox" name="notifyApp" value="${i}" ${preference.apps.includes(i) ? "checked" : ""}>${n}</label>`).join("")}${B("Lưu tùy chọn", "savePrefs", "Check", "primary")}</div>`;
-    } else
+    } else if (configTab===4) body=layoutSettings();
+    else
       body = `<div class="box pad stack">${
         audit
           .slice(0, 100)
@@ -2185,7 +2262,7 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
       d = editor?.d;
     if (
       !manager &&
-      !"go menu close mini help search refresh sort filter filterOK cols colsOK resetCols column appRuns only allRuns summary pg custom run showrun folder flow sample prevVersion appScope appState int approve decline decide probe adminTab preferences savePrefs alerts unread msg readAll export"
+      !"go menu close mini help search refresh sort filter filterOK cols colsOK resetCols column backOverview scopeReset quickState homeFlows sourceFlows sourceSamples appRuns only allRuns summary pg custom run showrun folder flow sample prevVersion appScope appState int approve decline decide probe adminTab preferences savePrefs alerts unread msg readAll export"
         .split(" ")
         .includes(k)
     )
@@ -2194,8 +2271,31 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
         "Vai Giám đốc xem dữ liệu và duyệt đề nghị tích hợp. Chuyển sang Quản lý để thiết kế.",
       );
     switch (k) {
+      case "backOverview":
+        go("home","",source);
+        break;
+      case "scopeReset":
+        range = "7";
+        days = [0,6];
+        go("home");
+        break;
+      case "quickState":
+        if (view==="library") source=a;
+        else filter=a;
+        pg=0;
+        main();
+        break;
+      case "homeFlows":
+        go("flows",a,source);
+        break;
+      case "sourceFlows":
+        go("flows","",a);
+        break;
+      case "sourceSamples":
+        go("library","",a);
+        break;
       case "go":
-        go(a, b || "");
+        go(a,b||"",view==="home" && a==="history" ? source : "");
         break;
       case "close":
         pop.close();
@@ -2979,7 +3079,26 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
       }
     };
   }
+  const editingLayout = () => !!host.querySelector('#overviewBoard .vk-board[data-edit="true"]');
+  let afterEdit = "";
   const open = guard((cmd) => {
+    if (cmd==="leaveBoard") {
+      const next=afterEdit;
+      afterEdit="";
+      pop.close();
+      if (next) {
+        // Return to the saved view before opening a form that might not navigate.
+        main();
+        command(next);
+      }
+      return;
+    }
+    if (editingLayout() && cmd!=="close" && cmd!=="menu") {
+      afterEdit=cmd;
+      return confirmIt("Rời chế độ chỉnh bố cục?",
+        "Các thay đổi chưa lưu sẽ bị bỏ. Chọn Quay lại để tiếp tục sắp xếp và lưu.",
+        "leaveBoard","Bỏ thay đổi");
+    }
     island.parentNode
       ?.querySelectorAll(":popover-open")
       .forEach((x) => x.hidePopover());
@@ -3132,6 +3251,10 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
         return;
       }
 
+      if ((id==="range" || id==="source") && editingLayout()) {
+        e.target.value=id==="range"?range:source;
+        return toast("Lưu hoặc hủy bố cục trước khi đổi bộ lọc.");
+      }
       if (id === "range") {
         if (v === "custom") {
           e.target.value = range;
@@ -3204,12 +3327,21 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
     }
   });
   listen(host, "dragover", (e) => {
+      if (e.dataTransfer?.types.includes("Files") && view==="flows" && !pop.open) {
+        e.preventDefault();
+        const allowed = manager && !disabled && !!e.target.closest("main");
+        host.classList.toggle("file-over",allowed);
+        e.dataTransfer.dropEffect = allowed ? "copy" : "none";
+        return;
+      }
     let n = e.target.closest("[data-index],[data-col]");
     if (n && (drag !== null || colDragged)) {
       e.preventDefault();
       n.classList.add("over");
     }
   });
+  listen(host,"dragleave",e=>{if (!host.contains(e.relatedTarget)) host.classList.remove("file-over");});
+  listen(window,"blur",()=>host.classList.remove("file-over"));
   listen(host, "dragleave", (e) =>
     e.target.closest("[data-index],[data-col]")?.classList.remove("over"),
   );
@@ -3217,6 +3349,18 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
     host,
     "drop",
     guard((e) => {
+      host.classList.remove("file-over");
+      if (e.dataTransfer?.types.includes("Files") && view==="flows" && !pop.open) {
+        e.preventDefault();
+        if (!manager || !e.target.closest("main")) return;
+        const files=e.dataTransfer.files;
+        if (files.length!==1 || !/\.(csv|xlsx)$/i.test(files[0].name) || !files[0].size || files[0].size>2*1024*1024)
+          return toast("Chọn một tệp XLSX hoặc CSV có dữ liệu, tối đa 2 MB.");
+        open("import");
+        const input=$("batch");
+        if (input) {input.files=files;void readBatch(input);}
+        return;
+      }
       let n = e.target.closest("[data-index]"),
         col = e.target.closest("[data-col]");
       if (col && colDragged) {
@@ -3248,7 +3392,7 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
     "storage",
     guard((e) => {
       if (![STORE, LAB].includes(e.key)) return;
-      if (view === "edit" || pop.open)
+      if (view === "edit" || editingLayout() || pop.open)
         fault(new Error("Một thẻ khác đã thay đổi"));
       else {
         restore();
@@ -3272,7 +3416,8 @@ export function mountRoom(island, homeUrl, actor, onNotice, onGoals) {
       range = params.get("range") || "7";
     }
     filter = params.get("state") || "";
-    source = params.get("source") || "";
+    source = apps.some((_,i)=>String(i)===params.get("source")) ? params.get("source") : "";
+    if(view==="settings" && params.get("section")==="layout") configTab=4;
     size = view === "connect" ? 30 : view === "settings" ? 15 : 25;
     render();
   } catch (e) {

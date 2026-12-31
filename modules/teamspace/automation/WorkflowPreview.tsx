@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { BoardLayout } from "../../../shared/ui/BoardLayout";
 import {
   Grid3X3,
   Search,
@@ -244,17 +246,22 @@ export function WorkflowPreview({ portable = false }: { portable?: boolean }) {
     );
   return <Room key={mode} actor={mode} portable={portable} />;
 }
+type StudioPanel = {id:string;title:string;width:number;html:string};
+type StudioView = {container:HTMLElement; panels:StudioPanel[]};
+
 function Room({ actor, portable }: { actor: string; portable: boolean }) {
   const [light, toggle] = useTheme(),
     [notice, count] = useState(0),
     [goals, showGoals] = useState(false);
+  const [board, display] = useState<StudioView | null>(null);
   const host = useRef<HTMLDivElement>(null),
     controls = useRef<ReturnType<typeof mountRoom> | null>(null);
   const home = portable ? "workflow.html" : "/workflow";
   const open = (key: string) => controls.current?.open(key);
   useEffect(() => {
     if (!host.current) return;
-    const api = mountRoom(host.current, home, actor, count, showGoals);
+    const api = mountRoom(host.current, home, actor, count, showGoals,
+      (container:HTMLElement|null,panels:StudioPanel[]) => display(container ? {container,panels} : null));
     controls.current = api;
     return () => {
       api.dispose();
@@ -323,6 +330,14 @@ function Room({ actor, portable }: { actor: string; portable: boolean }) {
           </symbol>
         ))}
       </svg>
+      {board && createPortal(
+        <BoardLayout board="automation.overview" user={actor} admin={actor==="manager"}
+          title="Tổng quan tự động hóa"
+          cards={board.panels.map(({html,...panel})=>({...panel,
+            content:<div className="studio-panel" dangerouslySetInnerHTML={{__html:html}}/>
+          }))}/>,
+        board.container
+      )}
       <div className="wa-surface" ref={host}>
         {goals && (
           <StudioGoals
