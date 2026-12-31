@@ -298,7 +298,7 @@ export function DirectoryList({ tab }: { tab: string }) {
       )}
       {!panel&&tool&&<StaffDrawer tool={tool} close={()=>showTool(undefined)}/>}
       {person&&<MemberQuick key={person.id} p={person} close={()=>peek("")}/>}
-      <section className={"pp-box pp-list"+(!panel?" nm-list":"")+(more?" nm-expanded":"")}>
+      <section title={editor && tab === "list" ? "Thả tệp XLSX, CSV vào bảng hoặc chọn Thêm nhân viên để nhập" : undefined} className={"pp-box pp-list"+(!panel?" nm-list":"")+(more?" nm-expanded":"")}>
         <div className="pp-bar">
           <label className="pp-search">
             <Search size={16} />
@@ -550,7 +550,6 @@ export function DirectoryList({ tab }: { tab: string }) {
               </div>
             </details>
           )}
-          {!panel&&editor&&<button className="ts-btn" onClick={()=>go({tab:"import"})}>Nhập Excel</button>}
           {editor && (
             <button
               disabled={!filtered.length}
@@ -749,7 +748,10 @@ export function DirectoryList({ tab }: { tab: string }) {
                     {cols.map((k) => (
                       <td data-field={k} key={k} className={k === defaults[0] ? "pp-pin" : ""}>
                         {k === defaults[1] ? (
-                          panel?<Identity p={p} panel={panel}/>:<MemberName p={p} quick={()=>peek(p.id)}/>
+                        panel ? <Identity p={p} panel={panel}/> : (
+                          <MemberName p={p} quick={()=>peek(p.id)}
+                            showCode={search.trim().toUpperCase() === p.id.toUpperCase()} />
+                        )
                         ) : k==="Nhóm"?(
                           <button className="nm-tags" onClick={e=>{e.stopPropagation();if(editor&&p.active)showTool({mode:"teams",person:p});else peek(p.id)}} title={names(p).join(", ")}>{names(p)[0]||"—"}{names(p).length>1&&<b> +{names(p).length-1}</b>}</button>
                         ) : k==="Quản lý"?(

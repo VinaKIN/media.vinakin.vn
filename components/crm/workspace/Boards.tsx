@@ -1,3 +1,4 @@
+import { BoardLayout } from "../../../shared/ui/BoardLayout";
 import type { CSSProperties, ReactNode } from "react";
 import { useSales } from "../useSales";
 import { isOpenTask } from "../../../lib/crm/sales-model";
@@ -30,15 +31,10 @@ export function BoardGrid({
   board: BoardId;
   blocks: Blocks;
 }) {
-  const { layout } = useLayout(),
-    groups = sections(arrange(board, layout.blocks[board]));
-  if (!groups.some((g) => g.blocks.length))
-    return (
-      <p className="panel sx">
-        Mọi khối đang tắt. Bấm “Tùy chỉnh” để bật lại hoặc khôi phục mặc định.
-      </p>
-    );
-  return (
+  const {layout}=useLayout(), m=useSales();
+  const placed=arrange(board,layout.blocks[board]);
+  const groups=sections(placed);
+  const original = groups.some(g=>g.blocks.length) ? (
     <div className="vz-board sx">
       {groups.map((g) => {
         const sizes = g.blocks.map((b) => b.size),
@@ -73,7 +69,13 @@ export function BoardGrid({
         );
       })}
     </div>
-  );
+  ) : null;
+  return <BoardLayout board={"sales."+board} user={m.role+"."+(m.previewProfile||m.sellerRep||"local")}
+    admin={m.role==="director"} title="CRM Kinh doanh" className="vz-board sx" original={original}
+    legacy={layout.blocks[board] && placed.map(b=>({id:b.id,width:b.size*2,hidden:b.off}))}
+    cards={arrange(board).filter(b=>blocks[b.id]!=null).map(b=>({
+      id:b.id,title:b.name,width:b.size*2,content:<div className="vz-block">{blocks[b.id]}</div>
+    }))} />;
 }
 
 const itemsOf = (f: Figures, id: string) =>

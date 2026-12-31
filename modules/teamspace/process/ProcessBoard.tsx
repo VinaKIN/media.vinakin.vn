@@ -1,4 +1,5 @@
 "use client";
+import { SheetDrop } from "../../../shared/ui/SheetDrop";
 import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import {
   ArrowDownWideNarrow,
@@ -272,6 +273,9 @@ export function ProcessBoard({ portable }: { portable: boolean }) {
     popup.type !== "grant";
   return (
     <Context.Provider value={desk}>
+      <SheetDrop feature={14} target=".bp-content" label="nhiệm vụ"
+        open={!job && !popup && !busy && manager && flow.allowImport && !flow.closed && ["board","list"].includes(pane)
+          ? () => open("import") : undefined}>
       <div className={"wa-shell bp-shell " + (light ? "light" : "wa-dark")}>
         <div className={"shell ts wa-header" + (light ? " light" : "")}>
           <LauncherMenu suite="workflow" portable={portable} light={light} />
@@ -607,6 +611,7 @@ export function ProcessBoard({ portable }: { portable: boolean }) {
           )}
         </div>
       </div>
+      </SheetDrop>
     </Context.Provider>
   );
 }

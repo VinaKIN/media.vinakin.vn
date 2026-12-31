@@ -1,4 +1,6 @@
 "use client";
+import { SheetDrop } from "../../shared/ui/SheetDrop";
+import { defaults as importSources, permitted, sources as sheetLabels } from "./logic/workbook";
 import { SystemLine, useSystemFeed } from "../../shared/ui/SystemNotices";
 import { ReportExplorer } from "./ReportExplorer";
 import { PeriodOverview } from "./PeriodOverview";
@@ -994,7 +996,13 @@ function Shell() {
   const active = section(page),
     showTools = !["punch", "profile", "settings", "audit", "devices", "schedule"].includes(page);
   const count = alertsFor(db, me.id, time).count+useSystemFeed(me.id).unread.length;
+  const source = importSources[page];
+  const canDrop = source && !overlay && !present && allowed(page, role, db.system?.hidden)
+    && ["logs","detail","summary","people","shifts","roster","assign","requests","leaves","reports"].includes(page)
+    && permitted(source, role);
   return (
+    <SheetDrop feature={8} target=".h-mainarea" label={sheetLabels[source] || "chấm công"}
+      open={canDrop ? () => show({ type: "import", id: source }) : undefined}>
     <div
       className={"shell hr " + (light ? "light" : "executive")}
       data-page={page}
@@ -1128,6 +1136,7 @@ function Shell() {
       </nav>
       {overlay && <Popups key={overlay.type + (overlay.id ?? "")} item={overlay} />}
     </div>
+    </SheetDrop>
   );
 }
 function Ready({

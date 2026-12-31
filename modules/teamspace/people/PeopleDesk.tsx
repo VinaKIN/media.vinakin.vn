@@ -1,4 +1,5 @@
 "use client";
+import { SheetDrop } from "../../../shared/ui/SheetDrop";
 import { Proposals } from "./Proposals";
 import { Bulletins } from "./Bulletins";
 import { Personal } from "./Personal";
@@ -457,6 +458,9 @@ function Workspace({
         error,
       }}
     >
+      <SheetDrop feature={15} target=".pp-list" label="hồ sơ nhân viên"
+        open={canView && editor && tab === "list" && !importing && !view && !savingMember && !stale
+          ? () => go({ excel: "list" }) : undefined}>
       <div
         className={
           "shell ts pp-shell" +
@@ -718,7 +722,7 @@ function Workspace({
             <>
               {editor && <Lifecycle />}
               <Pending waiting={pending} />
-              <Overview />
+              <Overview account={actor} />
             </>
           ) : page[0] === "alerts" ? (
             <Alerts />
@@ -803,6 +807,7 @@ function Workspace({
           </Drawer>
         )}
       </div>
+      </SheetDrop>
     </Context.Provider>
   );
 }

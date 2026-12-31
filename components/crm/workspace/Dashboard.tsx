@@ -1,14 +1,13 @@
 import { PhotoCover } from "../../../shared/ui/ProjectPhotos";
 import { photoKey } from "../../../shared/ui/project-photo";
 import { useSetting } from "../Appearance";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   ArrowUpRight,
   ChartColumn,
   CheckCircle2,
   CircleDollarSign,
   Clock3,
-  Settings2,
 } from "lucide-react";
 import { useSales } from "../useSales";
 import { useLayout } from "../useLayout";
@@ -29,7 +28,6 @@ import {
   type Blocks,
   type Open,
 } from "./Boards";
-import { Customize } from "./Customize";
 import { Watching } from "./Watching";
 import { TaskMascot } from "../TaskMascot";
 import { Period, Ribbon, Executive } from "../studio/Executive";
@@ -79,8 +77,7 @@ export function Dashboard() {
     p = m.params,
     { layout, change } = useLayout(),
     openPanel = useOpenPanel(),
-    f = useFigures(p),
-    [custom, customize] = useState(false);
+    f = useFigures(p);
   // A watched figure opens with its own conditions; the board behind stays.
   const popup = useFigures(
     p.with ? Object.fromEntries(new URLSearchParams(p.with)) : p,
@@ -212,10 +209,6 @@ export function Dashboard() {
                 ))}
               </select>
             </label>
-            <button type="button" onClick={() => customize(true)}>
-              <Settings2 size={16} />
-              Tùy chỉnh
-            </button>
           </div>
           <Filters
             brands={board === "kinh-doanh" ? salesBrands : undefined}
@@ -304,9 +297,6 @@ export function Dashboard() {
           board={board}
           blocks={{ ...customerBlocks(f, open), ...watching }}
         />
-      )}
-      {custom && (
-        <Customize key={board} board={board} close={() => customize(false)} />
       )}
       {p.panel && (
         <Popup

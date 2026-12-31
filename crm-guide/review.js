@@ -8,13 +8,13 @@ const examples=[
 ];
 const stages=[
   {title:'Phân quyền',subtitle:'Đối chiếu phạm vi dữ liệu',steps:[
-    ['Vai trò','business.html#crm-workspace','Chọn Giám đốc hoặc Sale trong ô Vai trò. Đối chiếu số khách và danh sách việc trước khi chuyển sang hồ sơ.'],
+    ['Phạm vi dữ liệu','business.html#crm-workspace','Đối chiếu số khách và danh sách việc của tài khoản hiện tại. Dùng Bố cục để sắp xếp các thẻ trên Dashboard.'],
     ['Theo đội','v5/permissions.html#3.10','Trong Thiết lập, chọn tài khoản mẫu để xem quyền theo đội. Chỉ thay đổi dữ liệu giả định.'],
     ['Tài khoản','settings.html#roles','Kiểm tra vai trò và quyền ứng dụng. Các tài khoản ở đây chỉ phục vụ dùng thử.'],
-    ['Xuất dữ liệu','business.html#crm-customers','Chọn Sale để kiểm tra danh sách được giao và quyền xuất. Trở lại Giám đốc để xem đủ hồ sơ mẫu.']
+    ['Xuất dữ liệu','business.html#crm-customers','Kiểm tra danh sách được giao và quyền xuất của tài khoản hiện tại. Chỉ dùng hồ sơ mẫu.']
   ]},
   {title:'Hồ sơ khách',subtitle:'Một khách hàng, nhiều cơ hội',steps:[
-    ['Tiến trình',record,'Chọn Giám đốc. Xem CH-249 ở bước 2, đổi giữa Sale, Khách hàng và Marketing. Chọn bước chỉ để đọc điều kiện.'],
+    ['Tiến trình',record,'Xem CH-249 ở bước 2, đổi giữa Sale, Khách hàng và Marketing. Chọn bước chỉ để đọc điều kiện.'],
     ['Menu hồ sơ',record+'&section=Thông%20tin','Mở dấu ba chấm cạnh Sinh đơn hàng. Thử đổi tóm tắt, ghim điểm hẹn mẫu và xem nhật ký. Không dùng GPS.'],
     ['Bảng khách','business.html#crm-customers','Tìm “vinh an”, mở khách rồi nhấn Esc. Thử lọc GERTIO, kéo đổi cột và lưu chế độ xem.'],
     ['Tiềm năng','business.html#crm-customers?tab=Tiềm%20năng','Mở một nguồn khách và xem người phụ trách, lịch sử cùng bước tiếp theo.'],
@@ -32,7 +32,7 @@ const stages=[
     ['Bảng cơ hội','business.html#crm-deals','Chọn nhóm cơ hội cần xử lý. Đối chiếu điều kiện trước khi chuyển bước hoặc tạo chứng từ.'],
     ['Hàng hóa','business.html#crm-products','Tra hàng khả dụng và kiểm tra quy cách trước khi lập báo giá.'],
     ['Báo giá','business.html#crm-quotes','Chọn một báo giá, xem hàng hóa, phiên bản và trạng thái duyệt.'],
-    ['Trình duyệt','business.html#crm-customers?view=KH-101&full=1','Chọn Sale, lập nháp từ KH-101 rồi trở về menu Gửi phê duyệt. Xem đúng chứng từ và tổng tiền trước khi trình.'],
+    ['Trình duyệt','business.html#crm-customers?view=KH-101&full=1','Với quyền lập chứng từ, tạo nháp từ KH-101 rồi trở về menu Gửi phê duyệt. Xem đúng chứng từ và tổng tiền trước khi trình.'],
     ['Đơn hàng','business.html#crm-orders','Đổi phạm vi tháng và toàn bộ. Đối chiếu riêng ngày đặt, giao hàng, công nợ và phần đã ghi doanh số.']
   ]},
   {title:'Điều hành',subtitle:'Từ cảnh báo đến việc cần xử lý',steps:[
@@ -52,7 +52,7 @@ const stages=[
     ['Công nợ','business.html#crm-reports?tab=Công%20nợ','Đối chiếu số dư theo nhóm đơn. Tiền thu trong kỳ có thể thuộc đơn của kỳ khác.']
   ]},
   {title:'Kênh & AI',subtitle:'Theo dấu nguồn đến kết quả',steps:[
-    ['Nhận khách','business.html#crm-customers?tab=Kết%20nối%20web','Chọn Giám đốc để xem nguồn và sự kiện giả định. Kiểm tra trùng, sự đồng ý và người nhận.'],
+    ['Nhận khách','business.html#crm-customers?tab=Kết%20nối%20web','Với quyền quản lý, xem nguồn và sự kiện giả định. Kiểm tra trùng, sự đồng ý và người nhận.'],
     ['Đại lý','business.html#crm-customers?tab=Đại%20lý','Xem hồ sơ đại lý, yêu cầu, nguồn và trạng thái xử lý.'],
     ['Marketing',record+'&section=Marketing','Kiểm tra liên kết giữa khách Vĩnh An và thông tin nguồn được phép xem.'],
     ['Hỗ trợ',record+'&section=Hỗ%20trợ','Đối chiếu yêu cầu sau bán. Từ dấu ba chấm chọn chia sẻ qua VINAKIN CHAT để xem ngữ cảnh trước khi gửi.'],

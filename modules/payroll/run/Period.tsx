@@ -1,3 +1,4 @@
+import { SheetDrop } from "../../../shared/ui/SheetDrop";
 import { useState } from "react";
 import {
   FileDown,
@@ -366,7 +367,8 @@ function Board({
   };
 
   return (
-    <>
+    <SheetDrop feature="payroll" target=".rk-data" label="dữ liệu đầu vào kỳ lương"
+      open={canEdit && data && !form && !ctx.busy ? () => { edit(undefined); set("input"); } : undefined}>
       <div className="rk-steps">
         {steps.map((s, i) => (
           <span
@@ -817,6 +819,6 @@ function Board({
           </p>
         </Form>
       )}
-    </>
+    </SheetDrop>
   );
 }

@@ -1,3 +1,4 @@
+import { ReceiveSheet } from "../../../shared/ui/SheetDrop";
 import { suggestLabel } from "../logic/assistant";
 import { isTopic, topicTitles, businessFields } from "../logic/operations";
 import { previewBatch } from "../logic/directory";
@@ -439,6 +440,7 @@ export function ImportPeople() {
               void load(e.dataTransfer.files[0]);
             }}
           >
+            <ReceiveSheet read={load} />
             <UploadCloud size={36} />
             <b>Kéo thả hoặc chọn tệp Excel, CSV</b>
             <input

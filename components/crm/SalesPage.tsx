@@ -1,3 +1,5 @@
+import { SheetDrop } from "../../shared/ui/SheetDrop";
+import { importKinds, leaderOnly, type ImportKind } from "../../shared/data/logic/import-plan";
 import { useSyncExternalStore } from "react";
 import { Products, Rules } from "./Products";
 import { People } from "./People";
@@ -30,8 +32,18 @@ export function SalesPage() {
   const m = useSales(),
     desk = m.params.desk && !m.params.view && !m.params.op && !m.params.tab && !m.invalid,
     settings = m.slug === "crm-all" && m.params.tab === settingsTab;
+  const rows: Partial<Record<string, [ImportKind, number]>> = {
+    "crm-customers": [m.params.tab === leadTab ? "lead" : "customer", 0],
+    "crm-contacts": ["contact", 0], "crm-deals": ["deal", 1],
+    "crm-quotes": ["quote", 1], "crm-orders": ["order", 2], "crm-products": ["product", 4],
+  };
+  const target = rows[m.slug];
+  const ready = target && !desk && !m.invalid && !m.params.view && !m.params.op
+    && (!m.params.tab || m.params.tab === leadTab)
+    && (m.leader || (m.role === "sale" && !leaderOnly.includes(target[0])));
   return (
-    <>
+    <SheetDrop feature={target?.[1] ?? 0} target=".sheet" label={target ? importKinds[target[0]] : "dữ liệu"}
+      open={ready && target ? () => m.set({ op: "import", what: target[0] }) : undefined}>
       <SalesNotices />
       {!settings && <Desk key={String(hydrated)} />}
       {settings ? <Settings /> : !desk && <Header />}
@@ -39,7 +51,7 @@ export function SalesPage() {
       {m.params.op === "import" && (
         <ImportWizard key={m.params.what} kind={importKind(m.params.what)} />
       )}
-    </>
+    </SheetDrop>
   );
 }
 function Body() {

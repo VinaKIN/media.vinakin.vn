@@ -1,3 +1,4 @@
+import { ReceiveSheet } from "../../../shared/ui/SheetDrop";
 import { useState } from "react";
 import {
   readSheets,
@@ -271,6 +272,7 @@ export function Exchange({ kind }: { kind: string }) {
           Tải mẫu Excel
         </button>
       )}
+      {kind === "import" && <ReceiveSheet read={load} />}
       <input
         type="file"
         disabled={loading}

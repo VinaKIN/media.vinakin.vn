@@ -84,7 +84,7 @@ export function Setup({ popup }: { popup: Popup }) {
         sample: "Tạo từ mẫu CABIN TẮM",
         template: "Mẫu in DOCX",
         removeField: "Xóa trường",
-        metrics: "Tùy chỉnh Dashboard",
+        metrics: "Chỉ số trên Dashboard",
       } as Record<string, string>
     )[type] ||
     "Cài đặt";
@@ -423,6 +423,8 @@ export function MorePages() {
             <p>
               Giám đốc · {display(2)} xem quy trình, trừ nháp của người khác
             </p>
+            {edit && <button className="bp-row" onClick={()=>open("metrics")}>Chỉ số trên Dashboard</button>}
+            <button className="bp-row" onClick={()=>go({pane:"reports",report:"dashboard"})}>Bố cục Dashboard</button>
             {manager &&
               processMenu
                 .filter((a) => !f.closed || a[0] === "closeFlow")

@@ -587,7 +587,7 @@ function GroupPanel({
     </Drawer>
   );
 }
-export function MemberName({ p, quick }: { p: Row; quick: () => void }) {
+export function MemberName({ p, quick, showCode }: { p: Row; quick: () => void; showCode?: boolean }) {
   const { open } = useDesk();
   return (
     <div className="nm-person" onClick={(e) => e.stopPropagation()}>
@@ -602,7 +602,7 @@ export function MemberName({ p, quick }: { p: Row; quick: () => void }) {
       </button>
       <button className="pp-user" onClick={() => open(p.id)}>
         {p.name}
-        <small>{p.title}</small>
+        <small>{showCode && p.id + " · "}{p.title}</small>
       </button>
     </div>
   );

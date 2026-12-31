@@ -1,3 +1,4 @@
+import { BoardLayout } from "../../../shared/ui/BoardLayout";
 import { PhotoCover } from "../../../shared/ui/ProjectPhotos";
 import { photoKey } from "../../../shared/ui/project-photo";
 import { type ReactNode, useState } from "react";
@@ -502,11 +503,11 @@ export function Dash({
           />
         )}
       </section>
-      <div className="charts" key={draw}>
-        <Trend data={filtered} period={days} open={inspect} />
-        <Sources data={filtered} open={inspect} />
-      </div>
-      <div className="below">
+      <BoardLayout board="marketing" user={profile||"local"} admin={profile==="Giám đốc" || profile==="Quản trị"} title="CRM Marketing"
+        cards={[
+          {id:"trend",title:"Lead và bàn giao",width:4,content:<Trend key={draw} data={filtered} period={days} open={inspect}/>},
+          {id:"sources",title:"Nguồn Lead",width:2,content:<Sources key={draw} data={filtered} open={inspect}/>},
+          {id:"areas",title:"Lead theo địa bàn",content:(
         <article className="card">
           <div className="blocktitle">
             <h3>Lead theo địa bàn</h3>
@@ -525,6 +526,8 @@ export function Dash({
             {!areas.length && <p>Chưa có Lead trong kỳ.</p>}
           </div>
         </article>
+          )},
+          {id:"handover",title:"Theo dõi bàn giao",content:(
         <article className="card">
           <div className="blocktitle">
             <h3>Theo dõi bàn giao</h3>
@@ -551,7 +554,8 @@ export function Dash({
             </button>
           ))}
         </article>
-      </div>
+          )},
+          {id:"process",title:"Quy trình Marketing",width:6,content:(
       <article className="card process">
         <div className="blocktitle">
           <h3>Quy trình Marketing</h3>
@@ -583,7 +587,8 @@ export function Dash({
           })}
         </div>
       </article>
-      <div className="below">
+          )},
+          {id:"pending",title:"Việc cần xử lý",content:(
         <article className="card">
           <div className="blocktitle">
             <h3>Việc cần xử lý</h3>
@@ -639,7 +644,8 @@ export function Dash({
             </p>
           )}
         </article>
-        {portals ? (
+          )},
+          {id:"portal",title:portals?"Xét hạng đại lý":"Hồ sơ cần nhận",content:portals ? (
           <article className="showBanner">
             <span className="flex">
               <Route size={17} /> CRM & CỔNG ĐẠI LÝ
@@ -662,8 +668,8 @@ export function Dash({
               <ChevronRight />
             </button>
           </article>
-        )}
-      </div>
+          )},
+        ]}/>
     </>
   );
 }

@@ -1,5 +1,13 @@
 # Nhân sự và Chấm công
 
+## Nhập tệp và bố cục theo tài khoản · 31/12/2026
+
+- Trong Danh sách nhân sự, chọn **Thêm nhân viên → Nhập Excel** hoặc thả một tệp XLSX, CSV vào bảng. Đối chiếu tiêu đề, ghép cột, chọn cách nhập rồi kiểm tra các dòng trùng hoặc lỗi. Chỉ xác nhận sau khi xem trước. Không có nút nhập riêng ở đầu danh sách.
+- Thả tệp vào đúng nơi xử lý của từng ứng dụng. Marketing nhận tại Lead, Kinh doanh tại danh sách có hỗ trợ nhập, Chấm công tại bảng nguồn, Tiền lương tại bảng đầu vào của kỳ còn cho phép sửa, Workflow tại bảng hoặc danh sách nhiệm vụ khi quy trình cho phép nhập. Mỗi nơi giữ mẫu, quyền, giới hạn dòng và bước xác nhận hiện có. Chỉ dùng dữ liệu giả.
+- Trên Dashboard, chọn **Bố cục**. Kéo tiêu đề thẻ hoặc dùng mũi tên, đổi chiều rộng bằng thanh trượt, chọn thẻ cần hiển thị rồi lưu. Hủy bỏ thay đổi chưa lưu. **Dùng mặc định → Lưu** để nhận lại mẫu. Điện thoại xếp một cột.
+- Tài khoản đủ quyền dùng **Thiết lập → Sửa bố cục mặc định** ngay tại bảng. Trong Workflow, vào **Quy trình → Cài đặt → Cài đặt chung** để chọn chỉ số hoặc mở bố cục Dashboard. Trong Tổng quan Tiền lương, Giám đốc có thể chỉnh mẫu biểu đồ nhân viên qua tên thẻ. Số tiền vẫn theo quyền và trạng thái ẩn của phiếu lương.
+- Bản thử lưu thứ tự, kích thước và trạng thái ẩn thẻ trong trình duyệt hiện tại. Mẫu chung chỉ áp dụng trong phạm vi bản thử cùng trình duyệt, không ghi đè bố cục riêng. Bản phân quyền tách theo hồ sơ, bản mẫu dùng tài khoản hoặc vai trò mô phỏng. Mở lại sau khi đổi tài khoản trước khi sửa.
+
 ## Phân nhóm ngay trong danh sách · 30/12/2026
 
 - Vào `people.html?tab=list`. Trong cột Trạng thái xác minh, bấm trạng thái để mở giấy tờ hoặc chọn Xếp nhóm cho nhân viên đang làm. Bấm ảnh để mở thông tin, chọn quản lý phối hợp. Quản lý chính vẫn theo quyết định có ngày hiệu lực. Nhân sự thêm ảnh còn thiếu, chủ hồ sơ thay ảnh đại diện.

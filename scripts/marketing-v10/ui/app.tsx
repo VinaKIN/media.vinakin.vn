@@ -1,3 +1,4 @@
+import { SheetDrop } from "../../../shared/ui/SheetDrop";
 import { SystemLine, useSystemFeed } from "../../../shared/ui/SystemNotices";
 import "../../file-assist";
 import "../../../shared/ui/local-tools.css";
@@ -570,6 +571,8 @@ function App() {
       </main>
     );
   return (
+    <SheetDrop feature={3} target=".shell main" label="khách hàng tiềm năng"
+      open={canAdd && !mode && !pane && !saving && !lead && !previewB ? () => intakeMode("upload") : undefined}>
     <div
       className={
         (dark ? "dark " : "light ") +
@@ -1333,6 +1336,7 @@ function App() {
         </>
       )}
     </div>
+    </SheetDrop>
   );
 }
 createRoot(document.getElementById("app")!).render(<><App /><PageStudio standalone /></>);

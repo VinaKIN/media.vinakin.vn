@@ -1,3 +1,4 @@
+import { ReceiveSheet } from "../ui/SheetDrop";
 import { useMemo, useState } from "react";
 import { demoNow } from "../../lib/group/demo";
 import { Dialog, download } from "../../components/crm/SalesUI";
@@ -286,6 +287,7 @@ export function ImportWizard({ kind, initialText = "", finish }: {
               void take(e.dataTransfer.files[0]);
             }}
           >
+            <ReceiveSheet read={take} />
             <label>
               <b>{busy ? "Đang đọc tệp…" : "Kéo tệp vào đây hoặc chọn tệp"}</b>
               <input

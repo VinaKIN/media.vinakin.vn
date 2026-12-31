@@ -1,3 +1,4 @@
+import { BoardLayout } from "../../../shared/ui/BoardLayout";
 import { useState, useEffect } from "react";
 import {
   ArrowRight,
@@ -42,11 +43,13 @@ function chartsFor(c: Cycle) {
 }
 
 function Graphs({
+  person,
   list,
   current,
   pick,
   year,
 }: {
+  person: string;
   list: Cycle[];
   current: string;
   pick: (id: string) => void;
@@ -77,7 +80,8 @@ function Graphs({
     : "var(--line)";
   const d = rows.find((x) => x.c.id === current) ?? rows[rows.length - 1];
   return (
-    <div className="vpay-two">
+    <BoardLayout board="payroll.employee" user={person} admin={false} title="Thu nhập"
+      cards={[{id:"income",title:"Thu nhập theo kỳ",content:(
       <section className="vpay-box">
         <h2>Thu nhập theo kỳ</h2>
         <small>Chọn cột để đổi kỳ · Thu nhập gộp theo đồng</small>
@@ -117,6 +121,7 @@ function Graphs({
           ))}
         </div>
       </section>
+      )},{id:"annual",title:"Lũy kế năm",content:(
       <section className="vpay-box">
         <h2>Lũy kế năm {year}</h2>
         <small>
@@ -152,7 +157,7 @@ function Graphs({
           Thực nhận <b>{cash(sum.net)}</b>
         </div>
       </section>
-    </div>
+      )}]} />
   );
 }
 function ComparePay({
@@ -562,6 +567,7 @@ export function Mine({
         <div className="vpay-analytics">
           {disclosed ? (
             <Graphs
+              person={me.id}
               list={group}
               current={active?.id ?? ""}
               pick={pick}

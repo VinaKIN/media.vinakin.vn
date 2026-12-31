@@ -1,4 +1,5 @@
 import { phaseOf } from "../logic/workforce";
+import { BoardLayout } from "../../../shared/ui/BoardLayout";
 import { useState, type ReactNode } from "react";
 import {
   Users,
@@ -10,8 +11,6 @@ import {
   Printer,
   Maximize2,
   Table2,
-  GripHorizontal,
-  Settings2,
 } from "lucide-react";
 import { useDesk, Empty, dt } from "./Desk";
 import { Drawer, download } from "../Forms";
@@ -314,17 +313,16 @@ function layout(key: string) {
         .filter((t) => a.includes(t))
         .sort((x, y) => a.indexOf(x) - a.indexOf(y));
   } catch {}
-  return titles;
+  return undefined;
 }
-export function Overview() {
+export function Overview({ account }: { account: string }) {
   const { rows, role, today, d, go, params, editor, save, open } = useDesk();
   const key = "vk.people.layout." + role;
-  const [order, update] = useState(() => layout(key)),
-    [table, toggle] = useState<string[]>([]),
+  const [personal] = useState(() => layout(key));
+  const [table, toggle] = useState<string[]>([]),
     [large, zoom] = useState(""),
     [span, months] = useState(6),
-    [date, pick] = useState(today.slice(0, 7)),
-    [config, setup] = useState(false);
+    [date, pick] = useState(today.slice(0, 7));
   const start = date + "-01";
   const month = (n: number) => {
     const m = new Date(start);
@@ -456,11 +454,6 @@ export function Overview() {
       </>
     );
   }
-  function reorder(next: string[]) {
-    if (!next.length) return;
-    localStorage.setItem(key, JSON.stringify(next));
-    update(next);
-  }
   return (
     <>
       <div className="pp-bar pp-filter">
@@ -506,10 +499,6 @@ export function Overview() {
           ))}
         </select>
         <span className="pp-grow" />
-        <button className="ts-btn" onClick={() => setup(!config)}>
-          <Settings2 size={16} />
-          Bố cục
-        </button>
         <button
           className="ts-btn"
           aria-label="In báo cáo"
@@ -543,29 +532,6 @@ export function Overview() {
           </button>
         )}
       </div>
-      {config && (
-        <div className="pp-box pp-bar">
-          {titles.map((t) => (
-            <label key={t} className="pp-check">
-              <input
-                type="checkbox"
-                checked={order.includes(t)}
-                onChange={() =>
-                  reorder(
-                    order.includes(t)
-                      ? order.filter((x) => x !== t)
-                      : [...order, t],
-                  )
-                }
-              />
-              {t}
-            </label>
-          ))}
-          <button className="pp-link" onClick={() => reorder(titles)}>
-            Đặt lại
-          </button>
-        </div>
-      )}
       <div className="pp-kpis">
         {labels.map((t, i) => {
           const Icon = [Users, UserCheck, CalendarClock, FileWarning][i];
@@ -595,26 +561,15 @@ export function Overview() {
           );
         })}
       </div>
-      <div className="pp-charts">
-        {order.map((t) => (
-          <section
-            key={t}
-            className="pp-box"
-            draggable
-            onDragStart={(e) => e.dataTransfer.setData("widget", t)}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              const value = e.dataTransfer.getData("widget");
-              if (order.includes(value)) {
-                const next = order.filter((x) => x !== value);
-                next.splice(order.indexOf(t), 0, value);
-                reorder(next);
-              }
-            }}
-          >
+      <BoardLayout board="people" user={JSON.stringify([role,account])} admin={editor}
+        title="Thông tin nhân sự" className="pp-charts"
+        legacy={account===role && personal ? [...personal,...titles.filter(t=>!personal.includes(t))].map(t=>({
+          id:"p"+titles.indexOf(t), width:3, hidden:!personal.includes(t)
+        })) : undefined}
+        cards={titles.map((t,i)=>({id:"p"+i, title:t,content:(
+          <section className="pp-box">
             <div className="pp-bar">
-              <GripHorizontal size={17} />
+
               <h3 className="pp-grow">{t}</h3>
               {titles.indexOf(t) < 8 && (
                 <button
@@ -642,8 +597,7 @@ export function Overview() {
             </div>
             {render(t)}
           </section>
-        ))}
-      </div>
+        )}))} />
       {large && (
         <Drawer title={large} dirty={false} close={() => zoom("")} error="">
           <div className="pp-box pp-wide">{render(large)}</div>

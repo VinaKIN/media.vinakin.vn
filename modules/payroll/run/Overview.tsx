@@ -1,3 +1,4 @@
+import { BoardLayout } from "../../../shared/ui/BoardLayout";
 import { useEffect, useState } from "react";
 import { ArrowRight, Eye, EyeOff, RefreshCw } from "lucide-react";
 import { closed, money, summary, type Desk } from "./ledger";
@@ -205,7 +206,9 @@ export function Overview({
           </>
         )}
       </div>
-      <div className="vpay-two">
+      <BoardLayout board="payroll.overview" user={role} admin={role==="director"} title="Điều hành kỳ lương"
+        template={{board:"payroll.employee",title:"Mẫu biểu đồ nhân viên", cards:[{id:"income",title:"Thu nhập theo kỳ"},{id:"annual",title:"Lũy kế năm"}]}}
+        cards={[{id:"pending",title:hr?"Kiểm tra trước khi chốt":"Việc cần xử lý",content:(
         <section className="vpay-box">
           <h2>{hr ? "Kiểm tra trước khi chốt" : "Việc cần xử lý"}</h2>
           <div className="vpay-warn">
@@ -277,6 +280,7 @@ export function Overview({
               ),
             )}
         </section>
+        )},{id:"sources",title:"Nguồn dữ liệu trong kỳ",content:(
         <section className="vpay-box">
           <h2>Nguồn dữ liệu trong kỳ</h2>
           <small>
@@ -326,7 +330,7 @@ export function Overview({
             </>
           )}
         </section>
-      </div>
+        )}]} />
       {!hr &&
         (ref && sum ? (
           <>
@@ -347,7 +351,8 @@ export function Overview({
               {reportCard("Thuế TNCN", sum.tax, 1)}
               {reportCard("Bảo hiểm cá nhân", sum.insurance, 1)}
             </div>
-            <div className="vpay-two">
+          <BoardLayout board="payroll.locked" user={role} admin={role==="director"} title="Đối chiếu kỳ đã khóa"
+            cards={[{id:"budget",title:"Thực hiện ngân sách",content:(
               <section className="vpay-box">
                 <h2>Thực hiện ngân sách</h2>
                 {plan === undefined ? (
@@ -378,6 +383,7 @@ export function Overview({
                   </>
                 )}
               </section>
+            )},{id:"release",title:"Phát hành và chi trả",content:(
               <section className="vpay-box">
                 <h2>Phát hành và chi trả</h2>
                 {details(
@@ -407,7 +413,7 @@ export function Overview({
                     : "Chưa lập gói đối chiếu",
                 )}
               </section>
-            </div>
+            )}]} />
           </>
         ) : (
           <p className="vpay-box">

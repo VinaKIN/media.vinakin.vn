@@ -1,3 +1,4 @@
+import { ReceiveSheet } from "../../../../shared/ui/SheetDrop";
 import { useState, useMemo, useRef } from "react";
 import {
   UploadCloud,
@@ -192,6 +193,7 @@ export function Wizard({
                 selectFile(e.dataTransfer.files[0]);
               }}
             >
+                <ReceiveSheet read={selectFile} />
               <input
                 type="file"
                 aria-label="Chọn tệp XLSX hoặc CSV"

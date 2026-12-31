@@ -1,3 +1,4 @@
+import { SheetDrop } from "../../../shared/ui/SheetDrop";
 import "../../file-assist";
 import "../../../shared/ui/local-tools.css";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -434,6 +435,8 @@ function App() {
       </main>
     );
   return (
+    <SheetDrop feature={3} target=".shell main" label="khách hàng tiềm năng"
+      open={canAdd && !mode && !pane && !saving && !lead ? () => intakeMode("upload") : undefined}>
     <div
       className={
         (dark ? "dark " : "") +
@@ -1160,6 +1163,7 @@ function App() {
         </>
       )}
     </div>
+    </SheetDrop>
   );
 }
 if (location.protocol !== "file:" && new URLSearchParams(location.search).get("archive") !== "1") {

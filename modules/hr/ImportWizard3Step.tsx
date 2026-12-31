@@ -1,3 +1,4 @@
+import { ReceiveSheet } from "../../shared/ui/SheetDrop";
 import { useRef, useState } from "react";
 import {
   Download,
@@ -358,6 +359,7 @@ export function ImportWizard3Step() {
               if (!reading && e.dataTransfer.files[0]) void load(e.dataTransfer.files[0]);
             }}
           >
+            <ReceiveSheet read={load} />
             <Upload size={24} />
             <b>Thả tệp Excel vào đây</b>
             <button type="button" disabled={reading} onClick={() => file.current?.click()}>

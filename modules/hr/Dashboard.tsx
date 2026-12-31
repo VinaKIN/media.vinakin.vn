@@ -1,3 +1,4 @@
+import { BoardLayout } from "../../shared/ui/BoardLayout";
 import {
   AlarmClock,
   ArrowRight,
@@ -78,7 +79,7 @@ export function Metrics() {
   );
 }
 export function Home() {
-  const { db, me, selected, rows, go, show, from, to, filter, today, forms, label } = useHr();
+  const { db, me, role, selected, rows, go, show, from, to, filter, today, forms, label } = useHr();
   const holiday = holidayWarning(db, selected, from),
     off = todayOff(db, me, today);
   const base = { org: filter.org, shift: filter.shift, from, to };
@@ -99,8 +100,10 @@ export function Home() {
           Nghỉ hôm nay · {off.map((x) => x.name + " (" + stamp(x.day) + ")").join(", ")}
         </div>
       )}
-      <TrendPanel />
-      <div className="h-overview h-lower">
+      <BoardLayout board="attendance" user={role+"."+me.id} admin={role==="hr"} title="Chấm công"
+        cards={[
+          {id:"attendance",title:"Tỷ lệ có mặt",width:6,content:<TrendPanel/>},
+          {id:"issues",title:"Cần đối chiếu",content:(
         <Panel
           title={"Cần đối chiếu · " + issues.length}
           action={
@@ -132,7 +135,8 @@ export function Home() {
             ))
           )}
         </Panel>
-        <div className="h-stack">
+          )},
+          {id:"requests",title:"Đơn chờ duyệt",content:(
           <Panel
             title={"Đơn chờ duyệt · " + waiting.length}
             action={
@@ -161,6 +165,8 @@ export function Home() {
               <Empty>Chưa có đơn chờ duyệt.</Empty>
             )}
           </Panel>
+          )},
+          {id:"latest",title:"Mới ghi nhận",width:6,content:(
           <Panel
             title="Mới ghi nhận"
             action={
@@ -189,8 +195,8 @@ export function Home() {
               <Empty />
             )}
           </Panel>
-        </div>
-      </div>
+          )},
+        ]}/>
       <Resources />
     </>
   );

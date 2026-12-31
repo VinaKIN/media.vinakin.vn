@@ -1,3 +1,4 @@
+import { BoardLayout } from "../../../shared/ui/BoardLayout";
 import { useState } from "react";
 import { late, status, display, people, active, type Job } from "./logic/board";
 import { useDesk } from "./ui";
@@ -16,8 +17,8 @@ const pages = [
   "Dashboard",
 ];
 export function Reports() {
-  const { flow, filtered: data, now, query, go, open, manager } = useDesk();
-  const [mode, select] = useState(0);
+  const { flow, filtered: data, now, query, go, open, manager, user } = useDesk();
+  const [mode, select] = useState(query.get("report")==="dashboard" ? 4 : 0);
   const archive = query.get("withArchive") === "1";
   const acts = data.flatMap((t) => t.log);
   const panel = (n: number) => {
@@ -136,9 +137,6 @@ export function Reports() {
           Gồm lưu trữ
         </label>
         <button onClick={() => open("filter")}>Lọc dữ liệu và ngày</button>
-        {mode === 4 && manager && (
-          <button onClick={() => open("metrics")}>Tùy chỉnh Dashboard</button>
-        )}
       </div>
       <div className="bp-stats">
         {Object.entries({
@@ -165,11 +163,13 @@ export function Reports() {
         ))}
       </div>
       {mode === 4 || !mode ? (
-        <div className="bp-charts">
-          {metrics.map((m, i) =>
-            !mode || (flow.metrics || metrics).includes(m) ? panel(i) : null,
-          )}
-        </div>
+        <BoardLayout board={"workflow."+flow.id+(mode===4?".dashboard":".overview")}
+          user={String(user)} admin={manager && !flow.closed} className="bp-charts"
+          title="Báo cáo quy trình"
+          settings={mode===4 && manager && !flow.closed
+            ? <button type="button" onClick={()=>open("metrics")}>Chỉ số được phép hiển thị</button> : undefined}
+          cards={metrics.flatMap((title,i)=>!mode || (flow.metrics || metrics).includes(title)
+            ? [{id:"metric"+i,title,content:panel(i)}] : [])} />
       ) : (
         <div className="bp-grid">
           <table>

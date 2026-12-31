@@ -1,3 +1,4 @@
+import { ReceiveSheet } from "../../../shared/ui/SheetDrop";
 import { useRef, useState } from "react";
 import {
   maxFile,
@@ -28,37 +29,41 @@ export function Upload({
     }
     onRows(rows);
   }
+  async function load(file: File) {
+      const id = ++seq.current;
+      wait(true);
+      warn("");
+      set([]);
+      onRows([]);
+      try {
+        if (file.size > maxFile) throw Error("Tệp vượt 10 MB.");
+        const all = await readSheets(
+          file.name,
+          await file.arrayBuffer(),
+          valuesOnly,
+        );
+        if (id !== seq.current) return;
+        if (!all.length) throw Error("Không có trang tính.");
+        set(all);
+        take(all, 0);
+      } catch (e) {
+        if (id === seq.current) warn((e as Error).message);
+      } finally {
+        if (id === seq.current) wait(false);
+      }
+  }
   return (
     <div className="rk-upload">
+      <ReceiveSheet read={load} />
       <label className="rk-field">
         Đọc Excel hoặc CSV
         <input
           type="file"
           accept=".xlsx,.csv,.tsv,.txt"
-          onChange={async (e) => {
+          onChange={(e) => {
             const file = e.target.files?.[0];
-            if (!file) return;
-            const id = ++seq.current;
-            wait(true);
-            warn("");
-            set([]);
-            onRows([]);
-            try {
-              if (file.size > maxFile) throw Error("Tệp vượt 10 MB.");
-              const all = await readSheets(
-                file.name,
-                await file.arrayBuffer(),
-                valuesOnly,
-              );
-              if (id !== seq.current) return;
-              if (!all.length) throw Error("Không có trang tính.");
-              set(all);
-              take(all, 0);
-            } catch (e) {
-              if (id === seq.current) warn((e as Error).message);
-            } finally {
-              if (id === seq.current) wait(false);
-            }
+            if (file) void load(file);
+            e.target.value = "";
           }}
         />
       </label>
