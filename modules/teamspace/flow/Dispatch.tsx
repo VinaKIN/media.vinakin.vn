@@ -11,10 +11,25 @@ export function Dispatch({
 }: { job?: Job } & Pick<ActionProps, "jobs" | "run">) {
   const { b, today } = useDesk();
   const [day, date] = useState(job?.due || today);
-  const [slot, set] = useState<Slot>(
-    job?.slot ?? { start: "08:00", end: "10:00", team: "", skill: "" },
-  );
   const { teams, skills } = pool(b, day);
+  const [hint] = useState(() => {
+    const q = new URLSearchParams(
+      !job && typeof window !== "undefined" ? window.location.search : "",
+    );
+    return {
+      team: q.get("suggestTeam") || "",
+      skill: q.get("suggestSkill") || "",
+      person: q.get("suggestPerson") || "",
+    };
+  });
+  const [slot, set] = useState<Slot>(
+    job?.slot ?? {
+      start: "08:00",
+      end: "10:00",
+      team: teams.some((g) => g.id === hint.team) ? hint.team : "",
+      skill: skills.includes(hint.skill) ? hint.skill : "",
+    },
+  );
   const valid = day >= today && slotSchema.safeParse(slot).success;
   const list = valid
     ? candidates(b, jobs, day, slot, job?.id).filter((p) => p.id !== job?.owner)
@@ -22,6 +37,12 @@ export function Dispatch({
   const available = list.filter((p) => !p.reason),
     blocked = list.filter((p) => p.reason);
   const team = teams.find((g) => g.id === slot.team);
+  const suggested = available.find(
+    (p) =>
+      p.id === hint.person &&
+      (!hint.skill || slot.skill === hint.skill) &&
+      (!hint.team || slot.team === hint.team),
+  );
   return (
     <form
       className="wf-stack"
@@ -133,6 +154,16 @@ export function Dispatch({
         </p>
       )}
       <div className="w3-callout" role="status">
+        {hint.person && (
+          <p>
+            {suggested
+              ? "Đề xuất từ Nhân sự · " + suggested.name
+              : "Người được gợi ý không đáp ứng bộ lọc hoặc khung giờ. Kiểm tra lại trước khi giao."}
+          </p>
+        )}
+        {hint.team && hint.team !== slot.team && (
+          <p>Nhóm đang chọn khác nhóm đề xuất. Kiểm tra lại nhóm nhận việc.</p>
+        )}
         {!valid ? (
           <p>
             Chọn ngày từ hôm nay và giờ kết thúc sau giờ bắt đầu trong ngày.
@@ -163,7 +194,7 @@ export function Dispatch({
         <select
           required
           name="owner"
-          defaultValue=""
+          defaultValue={suggested?.id ?? ""}
           key={JSON.stringify([day, slot])}
         >
           <option value="" disabled>

@@ -1,5 +1,5 @@
 .shell.ts.pp-shell {
-  --nav: 240px;
+  --nav: 264px;
   --sky: #80bcff;
   --pp-muted: #b6c8df;
   --pp-card: #112e51;
@@ -3973,3 +3973,64 @@ iframe.pq-preview {
 .pp-shell .life-grid thead th {top:0;left:auto;z-index:1;background:var(--pp-soft)}
 .pp-shell .life-grid thead th:first-child {left:0;z-index:2}
 .pp-shell .life-grid td[data-valid=true] {color:var(--sky);font-weight:700}
+
+/* Bốn vùng chính, một cây điều hướng và bộ chọn khi thu gọn. */
+.pp-shell .pp-tree-head {position:relative}
+.pp-shell .pp-side nav .pp-tree-head>button:first-child:not(:only-child) {padding-right:34px;gap:8px}
+.pp-shell .pp-side nav .pp-tree-head .pp-tree-toggle {
+  position:absolute;right:2px;top:50%;transform:translateY(-50%);width:32px;min-height:38px;
+  padding:0;justify-content:center;margin:0;background:transparent
+}
+.pp-shell .pp-side nav .pp-tree-head .pp-tree-toggle:hover {background:#8399bd22}
+.pp-shell .pp-tree-head [aria-current]+.pp-tree-toggle svg {color:white}
+.pp-shell .pp-tree-toggle[aria-expanded=false] svg {transform:rotate(-90deg)}
+.pp-shell .pp-side .pp-children {margin:4px 0 7px 19px;border-left:1px solid var(--pp-stroke);padding-left:8px}
+.pp-shell .pp-side .pp-children a {font-size:13px;padding:8px 9px;line-height:1.4;min-height:37px;margin-bottom:1px}
+.shell.ts.pp-shell .pp-side nav .pp-children a[aria-current=page] {background:var(--pp-soft);color:var(--sky);font-weight:650;box-shadow:inset 3px 0 var(--sky)}
+.pp-shell .pp-side nav .pp-section-group {min-width:0}
+.pp-shell .pp-side nav .pp-children[hidden] {display:none}
+.pp-shell .pp-sections {display:none}
+.pp-shell.pp-fold .pp-side nav :is(.pp-tree-toggle,.pp-children) {display:none}
+.pp-shell.pp-fold .pp-side nav .pp-tree-head>button:first-child:not(:only-child) {padding-right:11px}
+.pp-shell.pp-fold .pp-sections {display:flex}
+.pp-shell .pp-sections {align-items:center;gap:9px;color:var(--sky);margin:0;min-width:0}
+.pp-shell .pp-sections select {flex:1;min-width:0}
+.pp-shell .pp-main .pt-report {display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:16px;padding:20px}
+.pp-shell .pt-line {display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;border-top:1px solid var(--pp-stroke);padding-top:12px;text-align:left;color:var(--pp-ink);background:transparent;overflow-wrap:anywhere}
+.pp-shell .pt-line .pp-grow {text-align:left;overflow-wrap:anywhere;white-space:normal}
+.pp-shell button.pt-line:hover {color:var(--sky)}
+.pp-shell .pp-main .pt-report .pt-warn {color:#ffb658}
+.pp-shell.light .pp-main .pt-report .pt-warn {color:#984602}
+.pp-shell .pt-services {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr));gap:10px}
+.pp-shell .pt-services button {display:grid;align-content:start;grid-template-columns:auto 1fr;gap:7px 11px;text-align:left;padding:15px;background:var(--pp-card);color:var(--pp-ink);border:1px solid var(--pp-stroke);border-radius:12px}
+.pp-shell .pt-services small {grid-column:2}
+.pp-shell .pt-services svg {color:var(--sky)}
+.pp-shell .pt-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.pp-shell .pt-stack,.pp-shell .pt-grid label {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;justify-items:stretch}
+.pp-shell .pt-grid label {font-weight:600}
+.pp-shell .pt-stack .pp-user {justify-self:start}
+.pp-shell .pt-grid .pt-place {display:grid;grid-template-columns:1fr auto;gap:9px;text-align:left;color:var(--pp-ink);padding:13px;border-radius:12px;border:1px solid var(--pp-stroke);background:var(--pp-card)}
+.pp-shell .pt-grid .pt-place progress {grid-column:1/-1;width:100%;height:7px;accent-color:var(--sky)}
+.pp-shell .pt-services button:hover,.pp-shell .pt-place:is(:hover,[aria-pressed=true]) {border-color:var(--sky);background:var(--pp-soft)}
+.pp-shell .pt-map {color:var(--sky);text-align:center;padding:12px 0;border-radius:14px;background:radial-gradient(var(--pp-stroke) .8px,transparent .8px) 0 0/17px 17px,var(--pp-surface);border:1px solid var(--pp-stroke)}
+.pp-shell .pt-map svg {width:100%;max-height:450px;font-size:14px;font-weight:650}
+.pp-shell .pt-map g {cursor:pointer}
+.pp-shell .pt-map g:focus:not(:focus-visible) {outline:none}
+.pp-shell .pt-map g:is(:hover,:focus-visible) circle:first-child {opacity:.36}
+@media(max-width:1150px) {
+  .pp-shell .pp-side nav :is(.pp-tree-toggle,.pp-children) {display:none}
+  .pp-shell .pp-side nav .pp-tree-head>button:first-child:not(:only-child) {padding:5px 1px;gap:4px}
+  .pp-shell .pp-sections {display:flex}
+  .pp-shell.pp-fold .pp-side nav .pp-tree-head>button:first-child:not(:only-child) {padding-right:1px}
+}
+@media(max-width:700px) {
+  .pp-shell .pt-grid {grid-template-columns:minmax(0,1fr)}
+  .pp-shell .pp-main .pt-report {padding:13px;gap:12px}
+  .pp-shell .pt-line .pp-grow {flex-basis:100%}
+  .pp-shell .pt-report :is(button,a),.pp-shell .pp-main .pp-sections select {min-height:42px}
+  .pp-shell .pt-line a {display:inline-flex;align-items:center}
+}
+@media (prefers-reduced-motion:no-preference){
+  .pp-shell .pp-tree-toggle svg,.pp-shell .pt-services button,.pp-shell .pt-place {transition:transform .16s,background .16s,border-color .16s}
+}
+@media print {.pp-shell .pp-main .pp-sections {display:none}}

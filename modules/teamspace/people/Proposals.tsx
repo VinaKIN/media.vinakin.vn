@@ -17,6 +17,13 @@ import {
   Download,
   Trash2,
   ShieldCheck,
+  UserPlus,
+  ClipboardCheck,
+  FileSignature,
+  ArrowLeftRight,
+  Award,
+  FileBadge,
+  IdCard,
 } from "lucide-react";
 import { inbox, proposalSeat } from "./navigation";
 import { Drawer } from "../Forms";
@@ -97,6 +104,39 @@ const boxes = [
   [3, "Theo dõi", Users],
   [5, "Đã xử lý", Check],
 ] as const;
+const services = [
+  [
+    "Bổ sung nhân sự",
+    "Nhóm, số người còn thiếu, vị trí và ngày cần bổ sung",
+    UserPlus,
+  ],
+  [
+    "Đánh giá thử việc",
+    "Nhân viên, kết quả, người đánh giá và ngày đề nghị",
+    ClipboardCheck,
+  ],
+  [
+    "Gia hạn hợp đồng",
+    "Nhân viên, hợp đồng, thời hạn mới và ngày hiệu lực",
+    FileSignature,
+  ],
+  [
+    "Điều chuyển nhân sự",
+    "Nhân viên, đơn vị hiện tại, nơi chuyển đến, ngày và người tiếp nhận",
+    ArrowLeftRight,
+  ],
+  ["Bổ sung năng lực", "Nhân viên, kỹ năng, chứng chỉ và thời hạn", Award],
+  [
+    "Xác nhận công tác",
+    "Mục đích, thời gian làm việc cần xác nhận và ngày nhận",
+    FileBadge,
+  ],
+  [
+    "Cấp lại thẻ nhân viên",
+    "Lý do cấp lại, nơi làm việc và ngày cần nhận",
+    IdCard,
+  ],
+] as const;
 const label = (r: RequestItem) => r.detail?.group ?? r.category;
 async function download(f: Attachment, i: number) {
   const blob = await access<Blob>(false, (s) => {
@@ -156,6 +196,7 @@ export function Proposals() {
     [dirty, change] = useState(false),
     [finder, search] = useState(""),
     [selected, pick] = useState(need ? groups.indexOf("Tự do") : -1),
+    [template, setTemplate] = useState(""),
     [remark, note] = useState(""),
     [stars, star] = useState<string[]>([]),
     [busy, wait] = useState(false);
@@ -190,6 +231,7 @@ export function Proposals() {
     note("");
     warn("");
     pick(-1);
+    setTemplate("");
     search("");
   };
   const open = (r: RequestItem) => {
@@ -258,6 +300,7 @@ export function Proposals() {
         if (action.kind === "request") {
           go({
             filter: action.draft ? "8" : "",
+            section: "",
             box: "2",
             group: "",
             find: "",
@@ -373,6 +416,43 @@ export function Proposals() {
           </button>
         )}
       </div>
+      {get("section") === "services" && (
+        <section className="pp-box pt-report">
+          <div className="pp-bar">
+            <h3 className="pp-grow">Chọn mẫu yêu cầu</h3>
+            <button className="pp-link" onClick={() => go({ tab: "messages" })}>
+              Trao đổi hồ sơ ↗
+            </button>
+          </div>
+          {me ? (
+            <div className="pt-services">
+              {services.map(([title, hint, Icon]) => (
+                <button
+                  key={title}
+                  onClick={() => {
+                    setTemplate(title);
+                    pick(groups.indexOf("Tự do"));
+                    go({ proposal: "new" });
+                  }}
+                >
+                  <Icon size={19} />
+                  <b>{title}</b>
+                  <small>{hint}</small>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <small>
+              Tài khoản đang chọn chỉ xử lý đề xuất. Chọn hồ sơ nhân viên đang
+              làm việc để gửi yêu cầu.
+            </small>
+          )}
+          <small>
+            Nhân sự đối chiếu chứng từ sau khi duyệt. Đơn nghỉ và làm thêm được
+            xử lý tại Chấm công.
+          </small>
+        </section>
+      )}
       {!id && error && (
         <p role="alert" className="ts-error">
           {error}
@@ -387,6 +467,7 @@ export function Proposals() {
               onClick={() =>
                 go({
                   box: box === i ? "" : String(i),
+                  section: "",
                   filter: "",
                   group: "",
                   find: "",
@@ -403,7 +484,9 @@ export function Proposals() {
           <button
             className="pp-chip"
             aria-pressed={box === 0}
-            onClick={() => go({ box: "", filter: "", group: "", find: "" })}
+            onClick={() =>
+              go({ box: "", section: "", filter: "", group: "", find: "" })
+            }
           >
             Tất cả đề xuất · {list.length}
           </button>
@@ -552,6 +635,7 @@ export function Proposals() {
                 record={current}
                 group={selected}
                 need={need}
+                template={template}
                 run={run}
                 busy={busy}
                 dirty={() => change(true)}
@@ -719,6 +803,7 @@ function Compose({
   person,
   record: r,
   need,
+  template,
   group,
   run,
   busy,
@@ -728,6 +813,7 @@ function Compose({
   record?: RequestItem;
   group: number;
   need: string;
+  template: string;
   run: (a: PlanAction, f?: File[]) => Promise<void>;
   busy: boolean;
   dirty: () => void;
@@ -749,10 +835,11 @@ function Compose({
   const category = groups[index],
     free = category === "Tự do",
     money = free ? 0 : Number(amount);
-  const [subject, setSubject] = useState(
-    r?.title ?? (need ? "Bổ sung nhân sự" : ""),
+  const initial = need ? "Bổ sung nhân sự" : template;
+  const [subject, setSubject] = useState(r?.title ?? initial);
+  const [hint, setHint] = useState<string>(
+    services.find((s) => s[0] === initial)?.[1] ?? "",
   );
-  const [hint, setHint] = useState("");
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
@@ -808,7 +895,7 @@ function Compose({
         <label>
           Mẫu đề xuất nhân sự
           <select
-            defaultValue={need ? "Bổ sung nhân sự" : ""}
+            defaultValue={initial}
             onChange={(e) => {
               const name = e.target.value;
               setHint(e.target.selectedOptions[0].dataset.hint || "");
@@ -820,21 +907,11 @@ function Compose({
             }}
           >
             <option value="">Tự soạn</option>
-            <option data-hint="Nhóm, số người còn thiếu, vị trí và ngày cần bổ sung">
-              Bổ sung nhân sự
-            </option>
-            <option data-hint="Nhân viên, kết quả, người đánh giá và ngày đề nghị">
-              Đánh giá thử việc
-            </option>
-            <option data-hint="Nhân viên, hợp đồng, thời hạn mới và ngày hiệu lực">
-              Gia hạn hợp đồng
-            </option>
-            <option data-hint="Nhân viên, đơn vị hiện tại, nơi chuyển đến, ngày và người tiếp nhận">
-              Điều chuyển nhân sự
-            </option>
-            <option data-hint="Nhân viên, kỹ năng, chứng chỉ và thời hạn">
-              Bổ sung năng lực
-            </option>
+            {services.map(([title, hint]) => (
+              <option key={title} data-hint={hint}>
+                {title}
+              </option>
+            ))}
           </select>
           <small>
             Duyệt đề xuất xong, Nhân sự đối chiếu và cập nhật hồ sơ.

@@ -73,6 +73,11 @@ export function memberSample(day: string) {
     info.base.branch =
       i % 3 === 0 ? "Hồ Chí Minh" : i % 3 === 1 ? "Hà Nội" : "Đà Nẵng";
     info.details = { workEmail: "thanhvien" + (i + 1) + "@example.test" };
+    // Chỉ tạo cùng bộ hồ sơ mẫu mới. Không bổ sung chứng chỉ cho hồ sơ đã lưu.
+    if (p.title.includes("kinh doanh"))
+      info.courses.push({ name: "Tư vấn hệ nhôm", issued: day, end: "", percent: 100 });
+    if (p.title.includes("Kỹ thuật") || p.title.includes("Thiết kế"))
+      info.courses.push({ name: "Đọc bản vẽ", issued: day, end: "", percent: 100 });
     if (i > 2) {
       info.base.manager = members[i % 3].id;
     }

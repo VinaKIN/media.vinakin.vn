@@ -62,6 +62,15 @@ import { NewEmployee } from "./IntakeFields";
 import { Audit, Context, Empty, initials, type Edit, type Patch } from "./Desk";
 import { DirectoryList, Board, Structure } from "./DirectoryList";
 import { Lifecycle, LifePanel, LifeTools } from "./Lifecycle";
+import { SectionGroup, CompactSections } from "./SectionMenu";
+import { currentSection } from "./sections";
+import {
+  Today,
+  BranchMap,
+  Movement,
+  Allocation,
+  Relief,
+} from "./PeopleReports";
 import { roster } from "../logic/workforce";
 import { Overview, Alerts } from "./Overview";
 import { Profile, RecordForm, SettingsForm } from "./Profile";
@@ -204,6 +213,12 @@ function Workspace({
   const link = (s: string) => (portable ? s + ".html" : "/" + s);
   const canView = canVisit(page[0], role);
   const area = areas[page[0]];
+  const child = currentSection(area, tab, params, role);
+  const section = child?.target.section;
+  const heading =
+    child && (section || child.target.box || tab !== area)
+      ? child.title
+      : page[1];
   const parent = pages.find(([id]) => id === area)!;
   function go(patch: Patch) {
     const next = new URL(location.href);
@@ -458,9 +473,22 @@ function Workspace({
         error,
       }}
     >
-      <SheetDrop feature={15} target=".pp-list" label="hồ sơ nhân viên"
-        open={canView && editor && tab === "list" && !importing && !view && !savingMember && !stale
-          ? () => go({ excel: "list" }) : undefined}>
+      <SheetDrop
+        feature={15}
+        target=".pp-list"
+        label="hồ sơ nhân viên"
+        open={
+          canView &&
+          editor &&
+          tab === "list" &&
+          !importing &&
+          !view &&
+          !savingMember &&
+          !stale
+            ? () => go({ excel: "list" })
+            : undefined
+        }
+      >
       <div
         className={
           "shell ts pp-shell" +
@@ -484,7 +512,9 @@ function Workspace({
             center={link("settings")}
             search={{
               label:
-                role === "operations" ? "Tìm nhóm…" : "Tìm mã, tên nhân viên…",
+                role === "operations"
+                  ? "Tìm nhóm…"
+                  : "Tìm mã, tên nhân viên…",
               run: find,
             }}
             create={
@@ -531,8 +561,12 @@ function Workspace({
                     <button onClick={() => navigate("dashboard")}>
                       Dashboard
                     </button>
-                    <button onClick={() => menu("work")}>{titles.work}</button>
-                    <button onClick={() => navigate("history")}>Nhật ký</button>
+                    <button onClick={() => menu("work")}>
+                      {titles.work}
+                    </button>
+                    <button onClick={() => navigate("history")}>
+                      Nhật ký
+                    </button>
                   </>
                 )}
               </>
@@ -594,24 +628,30 @@ function Workspace({
           </Drawer>
         )}
         <aside className="pp-side">
-          <nav aria-label="Thông tin nhân sự">
+          <nav aria-label="Thông tin nhân sự" key={area}>
             {primarySections
               .filter((id) => canVisit(id, role))
               .map((id) => {
                 const [, name, Icon] = pages.find(([key]) => key === id)!;
                 return (
-                  <button
+                  <SectionGroup
                     key={id}
-                    title={name}
-                    aria-label={name}
-                    aria-current={area === id ? "page" : undefined}
-                    onClick={() => navigate(id)}
+                    area={id}
+                    name={name}
+                    active={area === id}
                   >
-                    <Icon size={19} />
-                    <span>{name}</span>
-                    <span className="pp-short">{shortNames[id]}</span>
-                    {badges[id] > 0 && <b>{badges[id]}</b>}
-                  </button>
+                    <button
+                      title={name}
+                      aria-label={name}
+                      aria-current={area === id ? "page" : undefined}
+                      onClick={() => navigate(id)}
+                    >
+                      <Icon size={19} />
+                      <span>{name}</span>
+                      <span className="pp-short">{shortNames[id]}</span>
+                      {badges[id] > 0 && <b>{badges[id]}</b>}
+                    </button>
+                  </SectionGroup>
                 );
               })}
           </nav>
@@ -628,7 +668,7 @@ function Workspace({
         <main className="pp-main" key={role}>
           <div className="pp-heading">
             <div className="pp-heading-title">
-              {page[0] !== area && (
+              {heading !== parent[1] && (
                 <button
                   className="pp-link pp-parent"
                   onClick={() => navigate(area)}
@@ -636,7 +676,7 @@ function Workspace({
                   {parent[1]} <ChevronRight size={15} />
                 </button>
               )}
-              <h1>{page[1]}</h1>
+              <h1>{heading}</h1>
             </div>
             <div className="pp-bar">
               {area === "list" && !importing && canView && (
@@ -652,6 +692,14 @@ function Workspace({
                   Sắp xếp nhóm
                 </button>
               )}
+              {editor && !importing && tab === "board" && (
+                <button
+                  className="ts-btn"
+                  onClick={() => go({ tab: "list", life: "trial" })}
+                >
+                  Xem thử việc
+                </button>
+              )}
               {editor &&
                 !importing &&
                 ["dashboard", "list", "board"].includes(tab) && (
@@ -665,6 +713,7 @@ function Workspace({
                 )}
             </div>
           </div>
+          {canView && !importing && <CompactSections area={area} />}
           {demo && (
             <p className="pp-info">
               Hồ sơ giả định lưu riêng, không chuyển sang Chấm công hoặc Bảng
@@ -704,10 +753,22 @@ function Workspace({
               </button>
             </div>
           )}
-          {!canView || (importing && !editor) ? (
+          {!canView ||
+          (importing && !editor) ||
+          (params.has("section") && !section) ? (
             <Empty>Không có quyền truy cập mục này.</Empty>
           ) : importing ? (
             <ImportPeople key={params.get("excel") ?? "list"} />
+          ) : section === "today" ? (
+            <Today waiting={pending} />
+          ) : section === "distribution" ? (
+            <BranchMap />
+          ) : section === "movement" ? (
+            <Movement />
+          ) : section === "allocation" ? (
+            <Allocation />
+          ) : section === "relief" ? (
+            <Relief />
           ) : page[0] === "proposals" ? (
             <Proposals key={params.get("seat") || role} />
           ) : page[0] === "notices" ? (
@@ -744,10 +805,37 @@ function Workspace({
           ) : (
             <div style={{ display: savingMember ? "none" : "contents" }}>
               {editor && page[0] === "list" && <LifeTools />}
+              {page[0] === "equipment" && (
+                <div className="pp-bar">
+                  <button
+                    className="pp-chip"
+                    aria-pressed={!params.has("assets")}
+                    onClick={() => go({ assets: "" })}
+                  >
+                    Tất cả hồ sơ
+                  </button>
+                  <button
+                    className="pp-chip"
+                    aria-pressed={params.has("assets")}
+                    onClick={() => go({ assets: "1" })}
+                  >
+                    Đang giữ tài sản
+                  </button>
+                  <small>
+                    Mở hồ sơ để xem bảo hộ và mục Tài sản &amp; Bàn giao.
+                  </small>
+                </div>
+              )}
               <DirectoryList key={page[0]} tab={page[0]} />
             </div>
           )}
-          {editor && canView && !editing && !importing && !view && !params.has("proposal") && ["dashboard","list","groups"].includes(tab) && <LifePanel />}
+          {editor &&
+            canView &&
+            !editing &&
+            !importing &&
+            !view &&
+            !params.has("proposal") &&
+            ["dashboard", "list", "groups"].includes(tab) && <LifePanel />}
           <footer>Dữ liệu giả định · VinaKIN Group</footer>
         </main>
         {note && (
@@ -776,12 +864,12 @@ function Workspace({
             close={() => tips(false)}
           >
             <div className="ts-body">
-              Từ Danh sách nhân sự, chọn Nghiệp vụ để xem hợp đồng, tiếp nhận và
-              nghỉ việc. Mở chuông để xem thông báo, ảnh đại diện để xem hồ sơ
-              cá nhân. Bấm vào biểu đồ để xem danh sách. Chọn nhân viên để mở hồ
-              sơ. Có thể nhập hàng loạt trong Thêm nhân viên. Khi nhập Excel,
-              dùng mã bộ phận VP, CT hoặc KHO và ca HC, CA_CT hoặc CA_KHO. Chỉ
-              sử dụng dữ liệu giả định.
+              Từ Danh sách nhân sự, chọn Nghiệp vụ để xem hợp đồng, tiếp nhận
+              và nghỉ việc. Mở chuông để xem thông báo, ảnh đại diện để xem hồ
+              sơ cá nhân. Bấm vào biểu đồ để xem danh sách. Chọn nhân viên để
+              mở hồ sơ. Có thể nhập hàng loạt trong Thêm nhân viên. Khi nhập
+              Excel, dùng mã bộ phận VP, CT hoặc KHO và ca HC, CA_CT hoặc
+              CA_KHO. Chỉ sử dụng dữ liệu giả định.
             </div>
           </Drawer>
         )}
@@ -801,11 +889,13 @@ function Workspace({
         {view === "new" && !importing && editor && (
           <NewEmployee close={close} saving={savingMember} />
         )}
-        {view && !profile && !["settings", "import", "new"].includes(view) && (
-          <Drawer title="Hồ sơ" close={close} error="" dirty={false}>
-            <Empty>Hồ sơ không có trong phạm vi được xem.</Empty>
-          </Drawer>
-        )}
+        {view &&
+          !profile &&
+          !["settings", "import", "new"].includes(view) && (
+            <Drawer title="Hồ sơ" close={close} error="" dirty={false}>
+              <Empty>Hồ sơ không có trong phạm vi được xem.</Empty>
+            </Drawer>
+          )}
       </div>
       </SheetDrop>
     </Context.Provider>

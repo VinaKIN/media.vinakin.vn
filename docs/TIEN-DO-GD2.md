@@ -722,3 +722,12 @@ Xem [cách thử trên Windows, giới hạn và điều kiện phát hành](NHA
 - Danh sách nhân sự → Thử việc, Hợp đồng, Điều chuyển, Năng lực. Dùng lại điều kiện tiếp nhận, văn bản và ngày hiệu lực. Ma trận năng lực dựa trên khóa hoàn thành 100% và còn hiệu lực theo ngày. Các nhóm không cấp quyền xem hồ sơ.
 - Workflow → Công việc → Điều phối nhân lực. Vai Quản lý chọn ngày, giờ trong ngày, công trình, nhóm và kỹ năng. Chặn giờ giao nhau cho cùng người giữa các việc điều phối chưa hoàn tất. Công việc không có giờ, thời gian di chuyển và lịch chấm công nằm ngoài phép so sánh này. Đổi người trước khi trình duyệt phải ghi lý do và lưu lịch sử.
 - Bản công khai dùng dữ liệu giả định trong cùng trình duyệt. Kiểm thử bằng `tests/people-life.test.ts` và `tests/browser/people-proposals.test.mjs`. Không đổi API, dữ liệu nội bộ hay quy tắc tính lương.
+
+### Nhân sự · 4 tab, 22 mục theo quyền
+
+- Chọn tên tab để về trang chính, dùng mũi tên mở hoặc thu danh sách. Trên màn hình nhỏ và khi thu gọn, chọn mục dưới tiêu đề. Giữ các liên kết cũ.
+- Dashboard có tổng quan, việc hôm nay, sơ đồ ba chi nhánh theo nơi làm việc, biến động tháng theo ngày hiệu lực và cảnh báo. Không thu GPS. Mỗi người được tính một lần trong từng loại biến động.
+- Phê duyệt & Đề xuất có bốn hộp theo vai trò và mục Yêu cầu dịch vụ nhân sự. Chọn một trong bảy mẫu để điền tiêu đề và gợi ý nội dung. Giữ quy trình duyệt, không tự sửa hồ sơ.
+- Danh sách nhân sự liên kết hồ sơ, hợp đồng, tiếp nhận, điều chuyển, năng lực, tài sản và bàn giao. Chọn hồ sơ để mở chi tiết.
+- Nhóm Công Ty có danh sách nhóm, sơ đồ, định biên, phân bổ, nhân sự thay thế. Khi chưa đặt định biên, giữ trạng thái Chưa đặt. Nhân viên có thể thuộc nhiều nhóm, tổng người không cộng các nhóm. Thay thế chỉ so khớp khóa học hoàn tất còn hiệu lực trong phạm vi xem và loại người đang bàn giao. Không có năng lực đã ghi nhận thì không gợi ý.
+- Nhấn Điều phối tại Workflow để đối chiếu nhóm, người, kỹ năng gợi ý với dữ liệu của Workflow. Quản lý kiểm tra lịch và xác nhận. Đường dẫn chưa tạo việc hay cấp quyền. Thử bằng `tests/people-sections.test.ts` và các bài thử Nhân sự hiện có.

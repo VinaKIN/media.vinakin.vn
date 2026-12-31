@@ -59,13 +59,26 @@ export function LifeTools() {
   );
 }
 
-export function DispatchLink() {
+export function DispatchLink({
+  team,
+  person,
+  skill,
+}: {
+  team?: string;
+  person?: string;
+  skill?: string;
+}) {
   const { link, demo, params } = useDesk();
+  const query = new URLSearchParams({
+    tab: "work",
+    view: "new",
+    unit: "dispatch",
+  });
+  if (team) query.set("suggestTeam", team);
+  if (person) query.set("suggestPerson", person);
+  if (skill) query.set("suggestSkill", skill);
   return demo || params.has("sample") ? null : (
-    <a
-      className="pp-link"
-      href={link("workflow") + "?tab=work&view=new&unit=dispatch"}
-    >
+    <a className="pp-link" href={link("workflow") + "?" + query}>
       Điều phối tại Workflow ↗
     </a>
   );
