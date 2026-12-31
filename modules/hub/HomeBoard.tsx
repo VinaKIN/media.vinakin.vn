@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   ArrowUpRight,
   BadgeDollarSign,
@@ -13,7 +12,7 @@ import {
   Search,
 } from "lucide-react";
 import type { Hub } from "./state";
-import type { View } from "./Home";
+import type { useHomeBoard } from "./useHomeBoard";
 import {
   compact,
   day,
@@ -59,16 +58,16 @@ export function Rows({ h, rows }: { h: Hub; rows: Row[] }) {
 }
 type Props = {
   h: Hub;
-  view: View;
-  start: string;
-  change: (view: View, start?: string) => void;
+  board: ReturnType<typeof useHomeBoard>;
 };
-export function HomeBoard({ h, view, start, change }: Props) {
-  const [filter, set] = useState(start);
-  const [q, find] = useState("");
-  const [selected, select] = useState("");
+export function HomeBoard({ h, board }: Props) {
+  const { view, filter, q, selected, change, update } = board;
+  const set = (filter: string) => update({ filter });
   const { x, portable, db } = h;
-  const client = db[selected];
+  const customers = view === "Khách hàng"
+    ? searchRows(db, q).filter(r => r.kind === "customer")
+    : [];
+  const client = customers.find(r => r.id === selected);
   const relatedRows = client ? related(db, client) : [];
   const buckets = Array.from({ length: 6 }, (_, i) => {
     const key =
@@ -80,7 +79,7 @@ export function HomeBoard({ h, view, start, change }: Props) {
     };
   });
   const peak = Math.max(...buckets.map((b) => b.value), 1);
-  const entries = x.alerts.filter(
+  const entries = view !== "Cảnh báo" ? x.alerts : x.alerts.filter(
     (a) =>
       (!filter || a.kind === filter) &&
       norm(
@@ -115,7 +114,7 @@ export function HomeBoard({ h, view, start, change }: Props) {
       label: "Nợ quá hạn",
       value: x.overdue,
       Icon: CircleAlert,
-      hint: x.late.length + " đơn cần theo dõi",
+      hint: x.late.length + " đơn tháng 12 · Xem mọi kỳ",
       tone: "red",
     },
   ];
@@ -146,6 +145,10 @@ export function HomeBoard({ h, view, start, change }: Props) {
     return (
       <section className="vh-card">
         <h2>Trung tâm cảnh báo · {entries.length}</h2>
+        {filter === "Công nợ" && (
+          <p>Quá hạn mọi kỳ · {x.lateAll.length} đơn · {money(x.overdueAll)}.
+            {" "}Riêng đơn tháng 12 · {money(x.overdue)}.</p>
+        )}
         <div className="vh-row vh-wrap">
           {["", "Tiếp nhận", "Công nợ", "Cơ hội", "Báo giá", "Chăm sóc"].map(
             (tag) => (
@@ -163,7 +166,7 @@ export function HomeBoard({ h, view, start, change }: Props) {
             placeholder="Tên, mã, nguồn hoặc phụ trách"
             aria-label="Lọc cảnh báo"
             value={q}
-            onChange={(e) => find(e.target.value)}
+            onChange={(e) => update({ q: e.target.value })}
           />
         </div>
         {alerts()}
@@ -180,19 +183,18 @@ export function HomeBoard({ h, view, start, change }: Props) {
               aria-label="Tìm khách hàng"
               type="search"
               value={q}
-              onChange={(e) => find(e.target.value)}
+              onChange={(e) => update({ q: e.target.value, selected: "" })}
               placeholder="Tìm mã, tên, người phụ trách"
             />
           </div>
           <div className="vh-scroll">
-            {searchRows(db, q)
-              .filter((r) => r.kind === "customer")
-              .map((r) => (
+            {!customers.length && <p role="status" className="vh-empty">Không tìm thấy khách hàng phù hợp.</p>}
+            {customers.map((r) => (
                 <button
                   className="vh-line"
                   aria-pressed={selected === r.id}
                   key={r.id}
-                  onClick={() => select(r.id)}
+                  onClick={() => update({ selected: r.id })}
                 >
                   <span>
                     {r.name}
@@ -229,7 +231,7 @@ export function HomeBoard({ h, view, start, change }: Props) {
               </div>
             </>
           ) : (
-            <p>Chọn khách hàng để xem lịch sử, hoạt động và công nợ.</p>
+            <p>{customers.length ? "Chọn khách hàng để xem lịch sử, hoạt động và công nợ." : "Thử tìm theo tên hoặc mã khác."}</p>
           )}
         </section>
       </div>
@@ -267,7 +269,7 @@ export function HomeBoard({ h, view, start, change }: Props) {
             <button
               key={step.title}
               aria-pressed={filter === step.title}
-              onClick={() => set(step.title)}
+              onClick={() => set(filter === step.title ? "" : step.title)}
             >
               <ArrowRight />
               {step.title}
@@ -414,7 +416,7 @@ export function HomeBoard({ h, view, start, change }: Props) {
             <Sparkles /> Trợ lý điều hành
           </h2>
           {[
-            "Hôm nay cần làm gì?",
+            "Việc ưu tiên của ngày chốt",
             "Cơ hội nào thiếu lịch chăm sóc?",
             "Lead Gertio nào chưa phản hồi?",
           ].map((text) => (

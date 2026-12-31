@@ -39,7 +39,7 @@ export function Tools({ tab, h, initial, open, channel }: Props) {
   );
 }
 function Assistant({ h, initial }: { h: Hub; initial: string }) {
-  const [q, set] = useState(initial || "Hôm nay cần làm gì?");
+  const [q, set] = useState(initial || "Việc ưu tiên của ngày chốt");
   const [text, type] = useState("");
   const result = insight(q, h.x, h.subject);
   return (
@@ -55,7 +55,7 @@ function Assistant({ h, initial }: { h: Hub; initial: string }) {
           "Công nợ",
           "Lead Gertio",
           "Cơ hội",
-          "Hôm nay",
+          "Ưu tiên",
         ].map((item) => (
           <button key={item} onClick={() => set(item)}>
             {item}
@@ -153,13 +153,14 @@ function Task({
   );
 }
 function Work({ h, open }: Pick<Props, "h" | "open">) {
-  const [mine, filter] = useState(false);
+  const [mine, filter] = useState(true);
+  const tasks = h.x.tasks.filter(row => !mine || row.rep === h.me.name);
   const rows = h.todos
     .filter(({ task }) => !mine || task.owner === h.me.id)
     .sort((a, b) => Number(a.task.done) - Number(b.task.done));
   return (
     <>
-      <h2>Việc trong nhóm</h2>
+      <h2>{mine ? "Việc của tôi" : "Việc trong nhóm"}</h2>
       <label className="vh-line">
         <input
           type="checkbox"
@@ -172,10 +173,11 @@ function Work({ h, open }: Pick<Props, "h" | "open">) {
         <Task key={item.room.id + item.task.id} item={item} h={h} open={open} />
       ))}
       {!rows.length && (
-        <p>Chọn “Giao việc” bên dưới tin nhắn để tạo nhiệm vụ.</p>
+        <p>{mine ? "Bạn chưa được giao việc trong nhóm." : "Chọn “Giao việc” bên dưới tin nhắn để tạo nhiệm vụ."}</p>
       )}
       <h3>Việc CRM gần nhất</h3>
-      <Rows h={h} rows={h.x.tasks.slice(0, 5)} />
+      {mine && !tasks.length ? <p>Bạn không có việc CRM đang mở.</p> :
+        <Rows h={h} rows={tasks.slice(0, 5)} />}
     </>
   );
 }

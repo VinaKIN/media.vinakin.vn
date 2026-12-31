@@ -1,5 +1,5 @@
 "use client";
-import {MemberShortcuts} from "../../shared/ui/MemberShortcuts";
+import { useHomeBoard } from "./useHomeBoard";
 import { SystemLine, useSystemFeed } from "../../shared/ui/SystemNotices";
 import { useRef, useState, useEffect } from "react";
 import { MarketingRecords } from "../../shared/shell/MarketingRecords";
@@ -35,7 +35,7 @@ import { marketingEntry } from "../../shared/shell/marketing-entry";
 import { useTheme } from "../../components/crm/Appearance";
 import { titles } from "../../lib/group/model";
 import { useHub, useReady, useValue, put, type Hub } from "./state";
-import { href, link, searchRows } from "./logic/overview";
+import { day, href, link, searchRows } from "./logic/overview";
 import { initials } from "./logic/inbox";
 import { Dock } from "./Dock";
 import { HomeBoard } from "./HomeBoard";
@@ -118,56 +118,79 @@ function Screen({
   toggle: () => void;
 }) {
   const h = useHub(portable);
-  const news=useSystemFeed();
-  const [view, setView] = useState<View>("Tổng quan");
-  const [panel, show] = useState("");
-  const [start, setStart] = useState("");
-  const dialog = useRef<HTMLDialogElement>(null);
-  const ready = !!h;
-  useEffect(()=>{
-    if(!portable || !ready || "vkV5" in window) return;
-    const openPanel=()=>{
-      const target=location.hash;
-      if (target==="#suite-alerts") {
-        show(""); setStart(""); setView("Cảnh báo");
-      } else if(target==="#suite-search") show("Tìm kiếm");
-      else if(target==="#suite-account") show("Tài khoản");
-      else if(target==="#suite-settings") show("Thiết lập");
-      else return;
-      history.replaceState(null,"",location.pathname+location.search);
-    };
-    openPanel();
-    window.addEventListener("hashchange",openPanel);
-    return ()=>window.removeEventListener("hashchange",openPanel);
-  },[portable,ready]);
-  useEffect(() => {
-    const handle = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        show("Tìm kiếm");
-      }
-    };
-    window.addEventListener("keydown", handle);
-    return () => window.removeEventListener("keydown", handle);
-  }, []);
-  useEffect(() => {
-    if (panel) dialog.current?.showModal();
-    else dialog.current?.close();
-  }, [panel]);
+  const [switching, confirmSwitch] = useState(() =>
+    portable && new URLSearchParams(location.search).get("from") === "operations");
   if (!h)
     return (
       <main className="vh-error">
         <ShieldCheck />
         <h1>Chưa mở được Bàn Làm Việc</h1>
-        <p>
-          Kiểm tra vai trò nội bộ và dữ liệu trình duyệt. Không ghi đè dữ liệu
-          đã lưu.
-        </p>
+        <p>Kiểm tra vai trò nội bộ và dữ liệu trình duyệt. Không ghi đè dữ liệu đã lưu.</p>
         <a href={href(portable, "workspace")}>Về CRM Kinh doanh</a>
       </main>
     );
-  const { me, x, role } = h;
-  const urgent = news.unread.length+x.alerts.filter((a) => a.urgent).length;
+  if (switching)
+    return (
+      <main className="vh-error vh-switch">
+        <ShieldCheck />
+        <h1>Đã kết thúc góc nhìn Vận hành</h1>
+        <p>Vai trò Vận hành chỉ áp dụng trong Nhóm nhân sự. Bàn Làm Việc sẽ hiển thị dữ liệu giả định của {h.me.name} · {titles[h.role]}.</p>
+        <div className="vh-row vh-wrap">
+          <button className="vh-primary" onClick={() => {
+            const url = new URL(location.href);
+            url.searchParams.delete("from");
+            history.replaceState(history.state, "", url.href);
+            confirmSwitch(false);
+          }}>Mở bản xem thử · {titles[h.role]}</button>
+          <a href="people.html?tab=groups&role=operations">Trở về Nhóm nhân sự</a>
+        </div>
+      </main>
+    );
+  return <Desk key={h.me.id + h.role} h={h} light={light} toggle={toggle}/>;
+}
+
+function Desk({ h, light, toggle }: { h: Hub; light: boolean; toggle: () => void }) {
+  const { portable, me, x, role } = h;
+  const board = useHomeBoard(me.id + "/" + role);
+  const { view, change } = board;
+  const news=useSystemFeed();
+  const [panel, show] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(()=>{
+    if(!portable || "vkV5" in window) return;
+    const openPanel=()=>{
+      const target=location.hash;
+      if (target==="#suite-alerts") {
+        show(""); change("Cảnh báo");
+      } else if(target==="#suite-search") show("Tìm kiếm");
+      else if(target==="#suite-account") show("Tài khoản");
+      else if(target==="#suite-settings") show("Thiết lập");
+      else return;
+      history.replaceState(history.state,"",location.pathname+location.search);
+    };
+    openPanel();
+    window.addEventListener("hashchange",openPanel);
+    return ()=>window.removeEventListener("hashchange",openPanel);
+  },[portable,change]);
+  useEffect(() => {
+    const handle = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (panel === "Tìm kiếm") dialog.current?.querySelector("input")?.focus();
+        else show("Tìm kiếm");
+      }
+    };
+    window.addEventListener("keydown", handle);
+    return () => window.removeEventListener("keydown", handle);
+  }, [panel]);
+  useEffect(() => {
+    if (panel) {
+      dialog.current?.showModal();
+      if (panel === "Tìm kiếm") dialog.current?.querySelector("input")?.focus();
+    } else dialog.current?.close();
+  }, [panel]);
+  const urgent = x.alerts.filter((a) => a.urgent).length;
+  const count = urgent + news.unread.length;
   return (
     <>
       <LauncherMenu portable={portable} light={light} previews home />
@@ -196,10 +219,10 @@ function Screen({
         <button
           title="Thông báo"
           aria-label="Thông báo"
-          onClick={() => setView("Cảnh báo")}
+          onClick={() => change("Cảnh báo")}
         >
           <Bell />
-          {urgent > 0 && <em>{urgent}</em>}
+          {count > 0 && <em>{count}</em>}
         </button>
         <button
           aria-label="Trợ giúp"
@@ -235,17 +258,18 @@ function Screen({
             />
           </picture>
           <div className="vh-kicker">
-            <Activity /> 18 THÁNG 12, 2026 <span>•</span> {titles[role]}
+            <Activity /> CRM chốt {day.split("-").reverse().join("/")} <span>•</span> {titles[role]}
           </div>
           <h1>Xin chào, {me.name.split(" ").slice(-2).join(" ")}!</h1>
           <p>
             {urgent ? (
               <>
-                Có <b>{urgent} mục ưu tiên</b> cần theo dõi hôm nay.
+                Có <b>{urgent} mục ưu tiên</b> trong CRM.
               </>
             ) : (
               "Đã xử lý hết các mục ưu tiên."
             )}{" "}
+            {news.unread.length > 0 && <>{news.unread.length} thông báo chưa đọc.{" "}</>}
             {h.totalPending > 0 && (
               <>{h.totalPending} yêu cầu đang chờ bạn duyệt.</>
             )}
@@ -253,7 +277,7 @@ function Screen({
           <div className="vh-row">
             <button className="vh-gold" onClick={() => openDock("AI")}>
               <Sparkles />
-              Tóm tắt hôm nay
+              Tóm tắt CRM
             </button>
             <button className="vh-glass" onClick={() => openDock("Việc")}>
               Việc của tôi <ArrowRight />
@@ -285,12 +309,7 @@ function Screen({
               <button
                 key={id}
                 aria-pressed={view === id}
-                onClick={() => {
-                  setStart("");
-                  setView(id);
-                  if (window.matchMedia("(max-width: 767px)").matches)
-                    document.querySelector(".vh-nav")?.scrollIntoView({block:"start"});
-                }}
+                onClick={() => change(id)}
               >
                 <Icon />
                 {id}
@@ -302,17 +321,8 @@ function Screen({
         {(view==="Cảnh báo"||view==="Vận hành") && <a className="vh-line" href={(portable?"settings.html":"/settings")+"#desk/alerts"}><Bell/>Kiểm tra tiếp nhận, công nợ và giao hàng <ChevronRight/></a>}
         {view==="Cảnh báo" && <SystemLine/>}
         {portable && view==="Cảnh báo" && <MarketingRecords role={role} mode="alerts"/>}
-        <HomeBoard
-          key={view + role + start}
-          h={h}
-          view={view}
-          start={start}
-          change={(next, filter = "") => {
-            setStart(filter);
-            setView(next);
-          }}
-        />
-        <footer>Dữ liệu giả định · VinaKIN Group</footer>
+        <HomeBoard h={h} board={board} />
+        <footer>Dữ liệu giả định · CRM Kinh doanh chốt {day.split("-").reverse().join("/")} · Các ứng dụng khác có kỳ báo cáo riêng.</footer>
       </main>
       <dialog
         className="vh-card vh-modal"
@@ -357,7 +367,7 @@ function Panel({
   const blocked = useValue(session) === "revoked";
   const quiet = useValue("vh.quiet." + h.me.id) === "1";
   const [confirm, ask] = useState(false);
-  const results = searchRows(h.db, q).slice(0, 10);
+  const results = searchRows(h.db, q);
   const rooms = h.threads.filter((t) =>
     norm(
       [
@@ -371,15 +381,13 @@ function Panel({
     return (
       <>
         <input
-          ref={(e) => {
-            if (e && document.activeElement !== e) e.focus();
-          }}
           type="search"
           aria-label="Tìm trong phạm vi của tôi"
           value={q}
           onChange={(e) => find(e.target.value)}
           placeholder="Mã, tên, nội dung tin hoặc công việc"
         />
+        {rooms.length > 4 && <p>Hội thoại · 4 / {rooms.length}. Nhập thêm từ khóa để thu hẹp.</p>}
         {rooms.slice(0, 4).map((t) => (
           <button
             className="vh-line"
@@ -391,7 +399,8 @@ function Panel({
             <ChevronRight />
           </button>
         ))}
-        {results.map((r) => (
+        {results.length > 10 && <p role="status">CRM Kinh doanh · 10 / {results.length} hồ sơ. Nhập thêm tên hoặc mã để thu hẹp.</p>}
+        {results.slice(0, 10).map((r) => (
           <a className="vh-line" key={r.id} href={link(r, h.portable)}>
             {r.id} · {r.name}
             <ChevronRight />
@@ -419,7 +428,9 @@ function Panel({
   return (
     <>
       <h3>{h.me.name}</h3>
-      {panel==="Tài khoản"&&<MemberShortcuts className="vh-line"/>}
+      {panel === "Tài khoản" && h.portable && (
+        <p role="status">Chưa liên kết mã nhân viên cho {h.me.name}. Hồ sơ cá nhân và Nhóm của tôi chỉ mở khi tài khoản đã được đối chiếu.</p>
+      )}
       <p>
         {titles[h.role]} · {h.me.team}
       </p>

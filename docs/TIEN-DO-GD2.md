@@ -1,5 +1,11 @@
 # Nhân sự và Chấm công
 
+## Bàn Làm Việc và liên kết Nhân sự · 31/12/2026
+
+- Bản xem thử Nhóm nhân sự báo khi rời vai trò Vận hành. Người xem xác nhận vai trò CRM trước khi mở Bàn Làm Việc. Khi chưa ghép mã nhân viên, tài khoản trên HOME không mở hồ sơ hoặc nhóm của người khác.
+- Bấm chuông để bỏ lọc và về đầu danh sách. Số trên chuông gồm ưu tiên CRM cùng thông báo chưa đọc. Chốt ngày và HOME xét cùng hạn phản hồi. Thẻ nợ hiển thị riêng đơn tháng 12, mục Công nợ đối chiếu quá hạn mọi kỳ.
+- Mở hồ sơ rồi quay lại để tiếp tục lọc trong cùng vai trò. Đổi từ khóa khách sẽ bỏ lựa chọn cũ. Tìm kiếm hiển thị giới hạn kết quả. Bấm lại bước Vận hành để xem nguồn. Việc của tôi lọc cả nhóm và CRM.
+
 ## Nhập tệp và bố cục theo tài khoản · 31/12/2026
 
 - Trong Danh sách nhân sự, chọn **Thêm nhân viên → Nhập Excel** hoặc thả một tệp XLSX, CSV vào bảng. Đối chiếu tiêu đề, ghép cột, chọn cách nhập rồi kiểm tra các dòng trùng hoặc lỗi. Chỉ xác nhận sau khi xem trước. Không có nút nhập riêng ở đầu danh sách.

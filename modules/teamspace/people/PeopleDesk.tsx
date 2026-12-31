@@ -498,6 +498,7 @@ function Workspace({
       >
         <LauncherMenu
           suite="people"
+          fromOperations={role === "operations"}
           portable={portable}
           light={light}
           showPinned={!demo}

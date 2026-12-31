@@ -75,6 +75,7 @@ export type PickerProps = {
   hr?: boolean;
   center?: boolean;
   suite?: "people" | "workflow" | "payroll" | "goal";
+  fromOperations?: boolean;
   previews?: boolean;
   showPinned?: boolean;
 };
@@ -91,10 +92,13 @@ export function ApplicationPicker({
   hr = false,
   center = false,
   suite,
+  fromOperations,
   showPinned = false,
   previews = portable || hr || !!suite || center,
 }: PickerProps) {
-  const homeHref = portable ? "home.html" : "/home";
+  const homeHref = portable
+    ? suite === "people" && fromOperations ? "home.html?from=operations" : "home.html"
+    : "/home";
   const workflowHref = portable ? "workflow.html" : "/workflow";
   const v10 = !restricted && canOpenMarketingPreview(portable, previews);
   const customizable = portable && previews && !restricted;

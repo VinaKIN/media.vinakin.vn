@@ -18,6 +18,7 @@ import {
 import { demoNow } from "../../../lib/group/demo";
 import { check, timeline, type View } from "../../../lib/group/model";
 import { norm } from "../../../lib/crm/relations";
+import { actionable } from "./alert-policy";
 
 export const day = localDay(demoNow);
 export const money = (n: number) => n.toLocaleString("vi-VN") + " đ";
@@ -88,6 +89,7 @@ export function report(db: DB) {
       (d) => d.amount,
     );
   const late = placed.filter((r) => overdueOf(r) > 0);
+  const lateAll = orders.filter((r) => r.date <= day && overdueOf(r) > 0);
   const deals = list(db, "deal").filter((r) => r.status === "Đang mở");
   const customers = list(db, "customer");
   const leads = list(db, "lead");
@@ -103,7 +105,7 @@ export function report(db: DB) {
         kind: "Tiếp nhận",
         urgent: true,
       })),
-    ...late.map((row) => ({
+    ...lateAll.map((row) => ({
       row,
       title: "Thu quá hạn · " + compact(overdueOf(row)),
       kind: "Công nợ",
@@ -144,6 +146,8 @@ export function report(db: DB) {
     balance,
     late,
     overdue,
+    lateAll,
+    overdueAll: sum(lateAll, overdueOf),
     placed,
     payments,
     forecast: db.settings ? pipeline(deals, db.settings).forecast : 0,
@@ -153,7 +157,7 @@ export function report(db: DB) {
     tasks,
     quotes,
     channels,
-    alerts,
+    alerts: actionable(db, alerts),
   };
 }
 export function related(db: DB, row: Row) {
@@ -196,14 +200,12 @@ export function insight(query: string, x: Report, subject?: Row) {
   if (/cong no|thu tien|qua han|cham tra/.test(text))
     return {
       text:
-        x.late.length +
-        " đơn của tháng đang quá hạn, tổng " +
-        money(x.overdue) +
-        ".",
-      rows: x.late,
+        x.lateAll.length + " đơn quá hạn mọi kỳ, tổng " + money(x.overdueAll) +
+        ". Riêng đơn tháng 12 có " + money(x.overdue) + " quá hạn.",
+      rows: x.lateAll,
     };
   if (/lead|gertio|romadio|tiep nhan|nguon/.test(text)) {
-    const rows = x.leads.filter(
+    const rows = x.alerts.filter(a => a.kind === "Tiếp nhận").map(a => a.row).filter(
       (r) =>
         r.status === "Mới" &&
         (!/gertio|romadio/.test(text) ||

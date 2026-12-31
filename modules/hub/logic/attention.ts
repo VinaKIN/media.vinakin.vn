@@ -1,10 +1,5 @@
-import {
-  answerDue,
-  answerText,
-  noContact,
-  callsOff,
-} from "../../../lib/crm/web-view";
-import { demoNow } from "../../../lib/group/demo";
+import { noContact } from "../../../lib/crm/web-view";
+import { actionable } from "./alert-policy";
 import { labels as personal } from "../../../lib/group/chat-prefs";
 import {
   hasOutside,
@@ -265,25 +260,5 @@ export function advise(
   }
 }
 export function attentionRows(db: DB, x: Report) {
-  return x.alerts.flatMap((a) => {
-    const row = a.row;
-    if (row.kind === "activity" && callsOff(db, row)) return [];
-    if (row.kind !== "lead") return [a];
-    if (noContact(row) || !row.active || row.web?.responded) return [];
-    if (!row.web) return [a];
-    const due = answerDue(db, row, demoNow);
-    if (due === undefined) return [];
-    return [
-      {
-        ...a,
-        title:
-          (row.rep ? "" : "Chưa phân công · ") +
-          (row.source || row.web.source) +
-          " · " +
-          answerText(db, row, demoNow),
-        kind: due < 0 ? "Quá hạn phản hồi" : a.kind,
-        urgent: due < 0 || !row.rep,
-      },
-    ];
-  });
+  return actionable(db, x.alerts, true);
 }
