@@ -34,6 +34,8 @@
 !tsconfig.json
 !instrumentation.ts
 !proxy.ts
+!public/
+!public/**
 **/*.key
 **/*.pem
 **/.env*
