@@ -117,3 +117,48 @@ test("Q80 · chờ thẻ khác nhả khóa trước khi hiện danh sách nhân 
  const count=await p.evaluate(()=>JSON.parse(localStorage.getItem("vk.people.presentation.1")).staff.filter(x=>x.id==="UV-C6").length);
  assert.equal(count,1);
 });
+
+test("Nhóm thiếu người → đề xuất có nội dung sẵn → duyệt → việc trong Workflow", {timeout:120000},async t=>{
+ const {p,open,btn,fits}=await browserPage(t);
+ await open("people.html?tab=dashboard");
+ await btn("Định biên nhóm").click();
+ const target=p.getByLabel("Chỉ tiêu BAN LÃNH ĐẠO");
+ await target.fill("5");
+ await btn("Lưu định biên").click();
+ await p.locator("dialog[open]").waitFor({state:"hidden"});
+ await btn("Định biên nhóm").click();
+ await btn("Đề xuất bổ sung").click();
+ const form=p.locator(".dx-create");
+ await fits(390);
+ assert.equal(await form.locator("[name=title]").inputValue(),"Bổ sung nhân sự");
+ assert.match(await form.locator("[name=note]").inputValue(),/BAN LÃNH ĐẠO · Cần bổ sung 2 người/);
+ await btn("Gửi duyệt").click();
+ await p.locator("dialog[open]").waitFor({state:"hidden"});
+ await open("people.html?tab=proposals&seat=manager&box=4");
+ await p.locator(".dx-open").filter({hasText:"Bổ sung nhân sự"}).first().click();
+ await btn("Chấp thuận").click();
+ await p.locator("dialog[open]").waitFor({state:"hidden"});
+ await open("workflow.html?tab=work");
+ await p.getByText("Thực hiện · Bổ sung nhân sự",{exact:true}).first().waitFor();
+ const data=await p.evaluate(()=>JSON.parse(localStorage.getItem("vk.teamspace.preview.1")));
+ assert.equal(data.directory.teamTargets.VK_BLD,5);
+ assert.equal(data.staff.length,25);
+});
+
+test("Điều phối kiểm tra lại dữ liệu nhân sự khi lưu ở hai tab", {timeout:120000},async t=>{
+ const {p,open,btn}=await browserPage(t);
+ await open("workflow.html?tab=work&view=new&unit=dispatch");
+ const f=p.locator("dialog[open]");
+ await f.locator("[name=title]").fill("Khảo sát");
+ await f.locator("[name=project]").fill("Dự án thử");
+ await f.locator("[name=owner]").selectOption({index:1});
+ const other=await p.context().newPage();
+ await other.goto(new URL("people.html?tab=groups&life=capacity",p.url()).href);
+ await other.getByLabel("Chỉ tiêu BAN LÃNH ĐẠO").fill("4");
+ await other.getByRole("button",{name:"Lưu định biên"}).click();
+ await other.locator("dialog[open]").waitFor({state:"hidden"});
+ await btn("Giao việc").click();
+ await p.getByText(/Danh sách nhân sự đã thay đổi/).first().waitFor();
+ assert.equal(await p.evaluate(()=>localStorage.getItem("vk.workflow.plan.3")),null);
+ await other.close();
+});

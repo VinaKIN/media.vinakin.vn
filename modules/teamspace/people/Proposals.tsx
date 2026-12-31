@@ -1,3 +1,5 @@
+import { circleList } from "../logic/groups";
+import { roster, staffing } from "../logic/workforce";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   CalendarClock,
@@ -111,7 +113,19 @@ async function download(f: Attachment, i: number) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 export function Proposals() {
-  const { book, params, today, role, go, message, demo, link } = useDesk();
+  const {
+    book,
+    params,
+    today,
+    role,
+    go,
+    message,
+    demo,
+    link,
+    rows: members,
+    d,
+    editor,
+  } = useDesk();
   const pinned = usePinned();
   const staff = book.staff.filter((p) => p.phase === 2);
   const actor = proposalSeat(role, params.get("seat") || pinned, book.staff);
@@ -126,11 +140,22 @@ export function Proposals() {
       : 0,
     box = [1, 2, 3, 4, 5].includes(Number(get("box"))) ? Number(get("box")) : 0,
     group = get("group");
+  const team =
+    editor && me && get("proposal") === "new" && get("fromTeam")
+      ? circleList(d).find((g) => g.id === get("fromTeam"))
+      : undefined;
+  const gap = team
+    ? staffing(roster(members, d), team, d.teamTargets?.[team.id]).gap
+    : undefined;
+  const need =
+    team && gap && gap > 0
+      ? team.name + " · Cần bổ sung " + gap + " người theo định biên."
+      : "";
   const [state, set] = useState<Plan>(),
     [error, warn] = useState(""),
     [dirty, change] = useState(false),
     [finder, search] = useState(""),
-    [selected, pick] = useState(-1),
+    [selected, pick] = useState(need ? groups.indexOf("Tự do") : -1),
     [remark, note] = useState(""),
     [stars, star] = useState<string[]>([]),
     [busy, wait] = useState(false);
@@ -160,7 +185,7 @@ export function Proposals() {
     return () => window.removeEventListener("storage", listen);
   }, [today, key, starKey, id]);
   const close = () => {
-    go({ proposal: "" });
+    go({ proposal: "", fromTeam: "" });
     change(false);
     note("");
     warn("");
@@ -326,6 +351,17 @@ export function Proposals() {
           >
             <CalendarClock size={17} /> Đơn chấm công
           </a>
+        )}
+        {me && (
+          <button
+            className="ts-btn"
+            onClick={() => {
+              pick(groups.indexOf("Tự do"));
+              go({ proposal: "new" });
+            }}
+          >
+            Đề xuất nhân sự
+          </button>
         )}
         {me && (
           <button
@@ -515,6 +551,7 @@ export function Proposals() {
                 person={me}
                 record={current}
                 group={selected}
+                need={need}
                 run={run}
                 busy={busy}
                 dirty={() => change(true)}
@@ -681,6 +718,7 @@ type Person = ReturnType<typeof useDesk>["book"]["staff"][number];
 function Compose({
   person,
   record: r,
+  need,
   group,
   run,
   busy,
@@ -689,6 +727,7 @@ function Compose({
   person: Person;
   record?: RequestItem;
   group: number;
+  need: string;
   run: (a: PlanAction, f?: File[]) => Promise<void>;
   busy: boolean;
   dirty: () => void;
@@ -710,6 +749,10 @@ function Compose({
   const category = groups[index],
     free = category === "Tự do",
     money = free ? 0 : Number(amount);
+  const [subject, setSubject] = useState(
+    r?.title ?? (need ? "Bổ sung nhân sự" : ""),
+  );
+  const [hint, setHint] = useState("");
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
@@ -761,9 +804,52 @@ function Compose({
           {person.name} · {units[person.org]} · {person.title}
         </span>
       </div>
+      {free && !r && (
+        <label>
+          Mẫu đề xuất nhân sự
+          <select
+            defaultValue={need ? "Bổ sung nhân sự" : ""}
+            onChange={(e) => {
+              const name = e.target.value;
+              setHint(e.target.selectedOptions[0].dataset.hint || "");
+              if (
+                !subject ||
+                Array.from(e.target.options).some((o) => o.value === subject)
+              )
+                setSubject(name);
+            }}
+          >
+            <option value="">Tự soạn</option>
+            <option data-hint="Nhóm, số người còn thiếu, vị trí và ngày cần bổ sung">
+              Bổ sung nhân sự
+            </option>
+            <option data-hint="Nhân viên, kết quả, người đánh giá và ngày đề nghị">
+              Đánh giá thử việc
+            </option>
+            <option data-hint="Nhân viên, hợp đồng, thời hạn mới và ngày hiệu lực">
+              Gia hạn hợp đồng
+            </option>
+            <option data-hint="Nhân viên, đơn vị hiện tại, nơi chuyển đến, ngày và người tiếp nhận">
+              Điều chuyển nhân sự
+            </option>
+            <option data-hint="Nhân viên, kỹ năng, chứng chỉ và thời hạn">
+              Bổ sung năng lực
+            </option>
+          </select>
+          <small>
+            Duyệt đề xuất xong, Nhân sự đối chiếu và cập nhật hồ sơ.
+          </small>
+        </label>
+      )}
       <label>
         Tên đề xuất *
-        <input name="title" defaultValue={r?.title} required maxLength={96} />
+        <input
+          name="title"
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          required
+          maxLength={96}
+        />
       </label>
       <label>
         Kính gửi *
@@ -801,7 +887,12 @@ function Compose({
       )}
       <label>
         Mục đích *
-        <textarea name="note" defaultValue={r?.note} maxLength={300} />
+        <textarea
+          name="note"
+          placeholder={hint}
+          defaultValue={r?.note ?? need}
+          maxLength={300}
+        />
       </label>
       <label>
         {free ? "Thời hạn xử lý" : "Thời hạn thanh toán *"}

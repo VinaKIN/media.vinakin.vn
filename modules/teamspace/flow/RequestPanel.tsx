@@ -1,3 +1,4 @@
+import { Dispatch } from "./Dispatch";
 import {route} from "./logic/proposals";
 import { useState } from "react";
 import { ArrowRight, Check, CheckCircle2, FilePlus2, Plus } from "lucide-react";
@@ -381,6 +382,7 @@ export function JobPanel({ jobs, run, list }: ActionProps) {
     (p) => p.phase === 2 && (manager || p.id === v.role),
   );
   const [note, write] = useState("");
+  if (v.view === "new" && v.unit === "dispatch") return manager ? <Dispatch jobs={jobs} run={run} /> : <Empty>Chỉ Quản lý được điều phối nhân lực.</Empty>;
   if (v.view === "new" && staff.length) {
     const options = staff.map((p) => (
       <option key={p.id} value={p.id}>
@@ -482,8 +484,13 @@ export function JobPanel({ jobs, run, list }: ActionProps) {
               ? "Hằng tuần"
               : "Hằng tháng"}
         </p>
+        {j.slot && <p>{j.slot.start}–{j.slot.end} · {j.slot.skill || "Không yêu cầu kỹ năng riêng"}</p>}
         {j.watcher && <small>Theo dõi · {who(j.watcher)}</small>}
       </div>
+      {manager && j.slot && j.stage < 2 && j.due >= today && <details>
+        <summary>Tìm người thay thế</summary>
+        <Dispatch jobs={jobs} run={run} job={j} />
+      </details>}
       <RecordLink id={j.source} list={list} />
       {j.stage < 3 && (manager || (j.owner === v.role && j.stage < 2)) && (
         <button

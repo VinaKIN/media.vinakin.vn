@@ -569,7 +569,8 @@ export function Connections() {
   );
 }
 export function Pending({ waiting }: { waiting?: number }) {
-  const { rows, d, go, today, editor, alerts } = useDesk();
+  const { rows: all, d, go, today, editor, alerts } = useDesk();
+  const rows = all.filter(p => !d.rosterBin?.some(r => r.id === p.id));
   const open = rows.flatMap(
     (p) => p.info.requests?.filter((r) => r.state !== "Đã xác minh") ?? [],
   );

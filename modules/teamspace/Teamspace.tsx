@@ -88,10 +88,10 @@ const primary = {
   workflow: "Thêm nhiệm vụ",
   payroll: "Thêm dòng lương",
 };
-function read(today: string) {
+function read(today: string, app: App) {
   const raw = localStorage.getItem(key);
   if(raw)return schema.parse(JSON.parse(raw));
-  return location.pathname.endsWith("/payroll.html")&&!location.pathname.includes("/v5/")?memberSample(today):seed(today);
+  return app==="workflow"||location.pathname.endsWith("/payroll.html")&&!location.pathname.includes("/v5/")?memberSample(today):seed(today);
 }
 export function Teamspace({
   app,
@@ -109,7 +109,7 @@ export function Teamspace({
   useEffect(() => {
     function load() {
       try {
-        setBook(read(dayAt(Date.now())));
+        setBook(read(dayAt(Date.now()),app));
         setIssue("");
       } catch {
         setIssue(
@@ -120,7 +120,7 @@ export function Teamspace({
     load();
     window.addEventListener("pageshow", load);
     return () => window.removeEventListener("pageshow", load);
-  }, []);
+  }, [app]);
   if (issue || !book)
     return (
       <div role="status" className="ts-blocked">

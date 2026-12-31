@@ -1,3 +1,4 @@
+import { slotSchema, checkAssignment } from "./dispatch";
 import { z } from "zod";
 import type { Book } from "../../logic/model";
 import type { Lab } from "./model";
@@ -44,6 +45,7 @@ const request = z.object({
 const job = z.object({
   ...base,
   project: key,
+  slot: slotSchema.optional(),
   owner: key,
   watcher: z.string().max(50),
   due: z.iso.date(),
@@ -67,8 +69,9 @@ export type PlanAction =
   | { kind: "return" | "refuse" | "comment"; id: string; note: string }
   | ({ kind: "job" } & Pick<
       Job,
-      "title" | "project" | "owner" | "watcher" | "due" | "source" | "repeat"
+      "title" | "project" | "owner" | "watcher" | "due" | "source" | "repeat" | "slot"
     >)
+  | { kind: "reassign"; id: string; owner: string; reason: string }
   | { kind: "step"; id: string; stage: number }
   | { kind: "rework"; id: string; note: string };
 export const approvers: Record<string, string> = {
@@ -182,7 +185,7 @@ export function changePlan(
   const addJob = (
     data: Pick<
       Job,
-      "title" | "owner" | "project" | "watcher" | "source" | "repeat" | "due"
+      "title" | "owner" | "project" | "watcher" | "source" | "repeat" | "due" | "slot"
     >,
     note: string,
   ) => {
@@ -268,7 +271,18 @@ export function changePlan(
         visible(a.source),
     );
     check(a.due >= today, "Hạn việc mới phải từ hôm nay.");
-    addJob(a, "Đã giao việc");
+    if (a.slot) {
+      check(manager && a.repeat === "none");
+      checkAssignment(b, p.jobs, a.due, a.slot, a.owner);
+    }
+    addJob(a, a.slot ? "Đã điều phối nhân lực" : "Đã giao việc");
+  } else if (a.kind === "reassign") {
+    const j = p.jobs.find(x => x.id === a.id);
+    check(manager && j?.slot && j.stage < 2 && j.due >= today);
+    check(j.owner !== a.owner && a.reason.trim() && a.reason.length <= 120, "Chọn người thay thế và ghi lý do.");
+    checkAssignment(b, p.jobs, j.due, j.slot, a.owner, j.id);
+    j.trail.unshift(ev("Đổi người · " + j.owner + " → " + a.owner + " · " + a.reason.trim()));
+    j.owner = a.owner;
   } else if (a.kind === "step" || a.kind === "rework") {
     const t = p.jobs.find((j) => j.id === a.id);
     check(t && t.stage < 3);

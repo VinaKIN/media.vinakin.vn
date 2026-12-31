@@ -705,3 +705,12 @@ Xem [cách thử trên Windows, giới hạn và điều kiện phát hành](NHA
 - Danh sách nhân sự → Nghiệp vụ mở danh bạ, hợp đồng, biến động, đồng phục và bảo hộ, tiếp nhận, nghỉ việc, trao đổi hồ sơ và đường dẫn quản lý ca. Hồ sơ cá nhân ở ảnh đại diện, thông báo ở chuông. Đấu nối, thiết lập và nhật ký nằm trong Thiết lập nhân sự. Người được xem nhật ký cũng có thể mở từ nút ⋯.
 - Nhóm Công Ty hiển thị các thẻ nhóm, người phụ trách và số thành viên đang làm. Nhân sự mở sơ đồ tổ chức tại đây. Vận hành chỉ dùng mục nhóm trong phạm vi cũ.
 - Giữ các liên kết trực tiếp và tên tham số cũ. Điện thoại dùng thanh dưới. Bản công khai dùng dữ liệu giả định, không thay đổi cơ sở dữ liệu hay quy trình duyệt.
+
+### Vòng đời nhân sự và điều phối trong Workflow · 31/12/2026
+
+- Dashboard → Vòng đời nhân sự. Mỗi hồ sơ trong phạm vi chi nhánh và khối hiện một lần theo trạng thái hôm nay. Ưu tiên quyết định nghỉ, chỉ chuyển từ Bàn giao sang Đã nghỉ khi đến ngày nghỉ và đã hoàn tất. Ẩn hồ sơ lưu trữ. Người đang làm việc có thể đang thử việc hoặc chờ bàn giao. Các báo cáo theo tháng vẫn dùng kỳ đã chọn.
+- Nhóm Công Ty → Định biên nhóm. Nhân sự lưu chỉ tiêu riêng cho từng nhóm, để trống nếu chưa đặt. Đếm người đang làm theo nhóm, tránh cộng giữa các nhóm có người chung. Chọn tên nhóm để mở danh sách. Khi thiếu, người có hồ sơ gửi đề xuất có thể mở mẫu điền sẵn, kiểm tra nội dung và chọn người duyệt.
+- Phê duyệt & Đề xuất → Đề xuất nhân sự. Dùng đề xuất trực tiếp cho bổ sung nhân sự, đánh giá thử việc, gia hạn, điều chuyển và năng lực. Giữ tuyến duyệt hiện có và tạo việc theo Q75 khi duyệt đủ. Nhân sự kiểm tra chứng từ rồi ghi nhận trên hồ sơ gốc theo Q80.
+- Danh sách nhân sự → Thử việc, Hợp đồng, Điều chuyển, Năng lực. Dùng lại điều kiện tiếp nhận, văn bản và ngày hiệu lực. Ma trận năng lực dựa trên khóa hoàn thành 100% và còn hiệu lực theo ngày. Các nhóm không cấp quyền xem hồ sơ.
+- Workflow → Công việc → Điều phối nhân lực. Vai Quản lý chọn ngày, giờ trong ngày, công trình, nhóm và kỹ năng. Chặn giờ giao nhau cho cùng người giữa các việc điều phối chưa hoàn tất. Công việc không có giờ, thời gian di chuyển và lịch chấm công nằm ngoài phép so sánh này. Đổi người trước khi trình duyệt phải ghi lý do và lưu lịch sử.
+- Bản công khai dùng dữ liệu giả định trong cùng trình duyệt. Kiểm thử bằng `tests/people-life.test.ts` và `tests/browser/people-proposals.test.mjs`. Không đổi API, dữ liệu nội bộ hay quy tắc tính lương.

@@ -1,3 +1,4 @@
+import { phaseOf } from "../logic/workforce";
 import { useState, type ReactNode } from "react";
 import {
   Users,
@@ -335,7 +336,7 @@ export function Overview() {
     org = params.get("org") || "";
   const scope = { branch, org };
   const people = rows.filter(
-    (p) => (!branch || branch === p.branch) && (!org || org === p.org),
+    (p) => !d.rosterBin?.some(r => r.id === p.id) && (!branch || branch === p.branch) && (!org || org === p.org),
   );
   const period = Array.from({ length: span }, (_, i) => month(i - span + 1));
   const n = (match: (p: Row) => boolean) => people.filter(match).length;
@@ -583,7 +584,7 @@ export function Overview() {
                 {
                   [
                     current + " vào làm trong kỳ",
-                    n((p) => p.active && p.contract?.kind === "Thử việc") +
+                    n((p) => p.active && phaseOf(p,today) === "trial") +
                       " thử việc",
                     "Trong 30 ngày tới",
                     "Cần bổ sung giấy tờ",

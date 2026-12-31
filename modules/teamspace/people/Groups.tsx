@@ -1,3 +1,4 @@
+import { DispatchLink } from "./Lifecycle";
 import { useState } from "react";
 import {
   ArrowDown,
@@ -143,6 +144,7 @@ export function Groups() {
         )}
         {mine && <b>{nameOf(people, me)}</b>}
         <span className="pp-grow" />
+        {editor && <><DispatchLink /><button className="ts-btn" onClick={()=>go({life:"capacity"})}>Định biên nhóm</button></>}
         {editor && (
           <button className="ts-btn" onClick={() => go({ tab: "org" })}>
             <Network size={17} /> Sơ đồ tổ chức
@@ -254,7 +256,7 @@ export function Groups() {
                     )}
                   </i>
                 ))}
-                <b>{active.length} thành viên</b>
+                <b>{active.length} thành viên{editor && d.teamTargets?.[g.id] !== undefined && " · Chỉ tiêu " + d.teamTargets[g.id]}</b>
               </button>
               <div className="nm-actions">
                 {scope.admin && !kind && !q && !mine && (

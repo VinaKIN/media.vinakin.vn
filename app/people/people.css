@@ -3914,3 +3914,62 @@ iframe.pq-preview {
   min-width:0;max-width:100%;white-space:normal;line-height:1.45;text-align:left
 }
 .pp-shell .pc-studio > button.ts-btn > svg {flex:none}
+
+/* Bảng theo dõi vòng đời và định biên nhân sự */
+.pp-shell .life-lane {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:22px;
+}
+.pp-shell .life-lane button {
+  position:relative;
+  display:grid;
+  grid-template-columns:24px minmax(0,1fr);
+  align-items:center;
+  text-align:left;
+  gap:4px;
+  padding:10px 12px;
+  color:var(--pp-ink);
+  background:var(--pp-surface);
+  border:1px solid var(--pp-stroke);
+  border-top-width:3px;
+  border-radius:12px;
+  font-weight:600;
+}
+.pp-shell .life-lane strong {font-size:23px;line-height:1.2}
+.pp-shell .life-lane span {grid-column:1/-1;font-size:13px}
+.pp-shell .life-lane button:hover,.pp-shell .life-lane button:focus-visible {border-color:var(--sky);background:var(--pp-soft)}
+.pp-shell .life-lane button svg:last-child {position:absolute;right:-20px;color:var(--pp-muted)}
+.pp-shell .life-jumps {gap:6px 18px}
+.pp-shell .life-jumps :is(a,button) {display:inline-flex;align-items:center;min-height:32px}
+.pp-shell .life-content {display:flex;flex-direction:column;gap:12px;overflow:auto;min-width:0}
+.pp-shell .life-content :is(input, select){min-width:0;max-width:100%;width:auto}
+.pp-shell .life-content .pp-bar :is(input,select){flex:1 1 170px}
+.pp-shell .life-target,.pp-shell .life-person {display:flex;gap:6px;align-items:flex-start;padding:14px;background:var(--pp-surface);border:1px solid var(--pp-stroke);border-radius:12px;overflow-wrap:anywhere}
+.pp-shell .life-content .pp-link {text-align:left;white-space:normal}
+.pp-shell .life-target {align-items:center;justify-content:space-between}
+.pp-shell .life-target label {flex:0 0 92px;font-size:12px;display:grid;gap:3px}
+.pp-shell .life-target small {display:block;margin-top:5px}
+.pp-shell .life-person {flex-direction:column}
+.pp-shell .life-person .pp-bar:empty {display:none}
+.pp-shell .life-content small {color:var(--pp-muted)}
+@media (max-width:720px){
+ .pp-shell .life-lane {grid-template-columns:1fr;gap:5px}
+ .pp-shell .life-lane button {display:flex;gap:10px;min-height:44px;border-top-width:1px;padding:8px 12px}
+ .pp-shell .life-lane span {flex:1}
+ .pp-shell .life-lane strong {order:2;font-size:18px}
+ .pp-shell .life-lane button svg:last-child {position:static;order:3;transform:rotate(90deg)}
+ .pp-shell .life-lane button:last-child {padding-right:38px}
+ .pp-shell .life-jumps,.pp-shell .life-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .pp-shell .life-jumps .pp-grow {display:none}
+ .pp-shell .life-jumps :is(a,button){min-height:44px;text-align:left;white-space:normal}
+}
+
+.pp-shell .life-matrix summary {cursor:pointer;padding:10px 0;font-weight:600;color:var(--sky)}
+.pp-shell .life-grid {max-height:42vh;overflow:auto;border-radius:10px;border:1px solid var(--pp-stroke)}
+.pp-shell .life-grid table {width:100%;border-spacing:0;min-width:0}
+.pp-shell .life-grid :is(td,th) {text-align:left;white-space:normal;min-width:110px;max-width:165px;overflow-wrap:anywhere;padding:10px;background:var(--pp-card);border-bottom:1px solid var(--pp-stroke)}
+.pp-shell .life-grid th {position:sticky;left:0;background:var(--pp-surface)}
+.pp-shell .life-grid thead th {top:0;left:auto;z-index:1;background:var(--pp-soft)}
+.pp-shell .life-grid thead th:first-child {left:0;z-index:2}
+.pp-shell .life-grid td[data-valid=true] {color:var(--sky);font-weight:700}

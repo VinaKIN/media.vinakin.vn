@@ -11,7 +11,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { Drawer } from "../Forms";
-import { dateVN, units, steps } from "../logic/model";
+import { dateVN, units, steps, schema as bookSchema } from "../logic/model";
 import { useDesk, Empty, Find } from "./shared";
 import {
   changePlan,
@@ -67,12 +67,17 @@ export function Planning({ portable }: { portable: boolean }) {
   const close = () => {
     mark(false);
     warn("");
-    nav({ view: "" });
+    nav({ view: "", ...(v.unit === "dispatch" ? {unit:""} : {}) });
   };
   async function run(a: PlanAction) {
     if (!state) return;
     function commit() {
       if (!state) return;
+      if (a.kind === "reassign" || (a.kind === "job" && a.slot)) {
+        const raw = localStorage.getItem("vk.teamspace.preview.1");
+        if ((raw ? bookSchema.parse(JSON.parse(raw)).rev : 0) !== b.rev)
+          throw Error("Danh sách nhân sự đã thay đổi. Tải lại trước khi điều phối.");
+      }
       const n = changePlan(load(today), a, role, today, state.rev, b, s);
       storePlan(n);
       set(n);
@@ -213,7 +218,7 @@ export function Planning({ portable }: { portable: boolean }) {
                 ? "Tạo đề xuất"
                 : "Phiếu đề xuất"
               : view === "new"
-                ? "Thêm công việc"
+                ? v.unit === "dispatch" && role === "manager" ? "Điều phối nhân lực" : "Thêm công việc"
                 : "Chi tiết công việc"
           }
           close={close}
@@ -264,7 +269,7 @@ function Work({ jobs, list, run }: ActionProps) {
       cards.push({
         id: j.id,
         title: j.title,
-        sub: who(j.owner) + " · " + j.project,
+        sub: (j.slot ? j.slot.start + "–" + j.slot.end + " · " : "") + who(j.owner) + " · " + j.project,
         due: j.due,
         lane: j.stage,
         done,
@@ -455,6 +460,7 @@ function Work({ jobs, list, run }: ActionProps) {
               {agenda ? "Về bảng" : "Lịch"}
             </button>
           )}
+          {manager && !quotes && <button className="ts-btn" onClick={()=>go("work","new","dispatch")}>Điều phối nhân lực</button>}
           {(quotes ? manager : canCreate) && (
             <button
               className="ts-btn ts-main"

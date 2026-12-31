@@ -60,6 +60,8 @@ import { Drawer } from "../Forms";
 import { NewEmployee } from "./IntakeFields";
 import { Audit, Context, Empty, initials, type Edit, type Patch } from "./Desk";
 import { DirectoryList, Board, Structure } from "./DirectoryList";
+import { Lifecycle, LifePanel, LifeTools } from "./Lifecycle";
+import { roster } from "../logic/workforce";
 import { Overview, Alerts } from "./Overview";
 import { Profile, RecordForm, SettingsForm } from "./Profile";
 import { Messages, Connections, Pending } from "./Operations";
@@ -357,7 +359,7 @@ function Workspace({
     d = b.directory ?? emptyDirectory(),
     rows = scoped(b, role, today);
   const alerts = dueNotices(
-    rows,
+    roster(rows, d),
     d,
     today,
     editor && !demo ? linked : undefined,
@@ -714,6 +716,7 @@ function Workspace({
             <Directory />
           ) : page[0] === "dashboard" ? (
             <>
+              {editor && <Lifecycle />}
               <Pending waiting={pending} />
               <Overview />
             </>
@@ -736,9 +739,11 @@ function Workspace({
             <Board exit={page[0] === "exit"} />
           ) : (
             <div style={{ display: savingMember ? "none" : "contents" }}>
+              {editor && page[0] === "list" && <LifeTools />}
               <DirectoryList key={page[0]} tab={page[0]} />
             </div>
           )}
+          {editor && canView && !editing && !importing && !view && !params.has("proposal") && ["dashboard","list","groups"].includes(tab) && <LifePanel />}
           <footer>Dữ liệu giả định · VinaKIN Group</footer>
         </main>
         {note && (

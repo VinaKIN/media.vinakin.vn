@@ -357,7 +357,7 @@ export function dueNotices(
       (a.date || "9999").localeCompare(b.date || "9999"),
   );
 }
-import {updateGroups,type TeamChange} from "./groups";
+import {circleList,updateGroups,type TeamChange} from "./groups";
 import {changeRoster,type RosterChange} from "./roster";
 export type Change =
   | RosterChange
@@ -379,6 +379,7 @@ export type Change =
       shift?: string;
       branch?: string;
     }
+  | { kind: "capacity"; targets: Record<string, number> }
   | { kind: "contract"; value: Contract }
   | { kind: "order"; value: Decision }
   | { kind: "gear"; value: Gear }
@@ -456,7 +457,18 @@ function mutate(
   b.directory = d;
   let action = "",
     details = "";
-  if(c.kind==="sortTeams"||c.kind==="archiveProfile"||c.kind==="restoreProfile"){
+  if (c.kind === "capacity") {
+    const teams = circleList(d);
+    const ids = new Set(teams.map(g => g.id));
+    if (Object.entries(c.targets).some(([key, value]) =>
+      !ids.has(key) || !Number.isSafeInteger(value) || value < 0
+    )) throw Error("Kiểm tra lại nhóm và định biên. Chỉ nhập số nguyên không âm.");
+    const changes = teams.filter(g => d.teamTargets?.[g.id] !== c.targets[g.id]);
+    if (!changes.length) throw Error("Chưa thay đổi định biên.");
+    action = "Định biên theo nhóm";
+    details = changes.map(g => g.name + " · " + (d.teamTargets?.[g.id] ?? "—") + " → " + (c.targets[g.id] ?? "—")).join(", ");
+    d.teamTargets = {...c.targets};
+  } else if(c.kind==="sortTeams"||c.kind==="archiveProfile"||c.kind==="restoreProfile"){
     [action,details]=changeRoster(d,id,c,b.staff.map(p=>at(p,d,today)),now);
   } else if (teamAction) {
     [action,details]=updateGroups(d,role,id,c,b.staff.filter(p=>!d.rosterBin?.some(x=>x.id===p.id)).map(p=>at(p,d,today)));

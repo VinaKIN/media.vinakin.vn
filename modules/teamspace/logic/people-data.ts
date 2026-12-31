@@ -272,6 +272,7 @@ export const circleSchema = z.strictObject({
 export type Circle = z.infer<typeof circleSchema>;
 export const directorySchema = z.strictObject({
  teamLayout:z.literal(6).optional(),
+ teamTargets:z.record(reference,z.number().int().nonnegative()).optional(),
  rosterBin:z.array(z.strictObject({id:reference,reason:z.string().trim().min(1).max(120),at:z.string(),groups:z.array(reference)})).optional(),
  circles:z.array(circleSchema).max(500).optional(),
  partners:z.record(reference,z.array(reference)).optional(),
