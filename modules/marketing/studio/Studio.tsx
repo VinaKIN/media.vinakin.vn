@@ -197,13 +197,14 @@ function Permissions() {
 }
 export function Studio({
   route,
+  unsubscribe,
   user,
   marketing,
   focus,
   rows,
   go,
   pick,
-}: Pick<Context, "user" | "rows" | "go" | "pick" | "marketing" | "focus"> & {
+}: Pick<Context, "unsubscribe" | "user" | "rows" | "go" | "pick" | "marketing" | "focus"> & {
   route: string;
 }) {
   const [s, set] = useState<StudioData | undefined>(() => {
@@ -331,6 +332,7 @@ export function Studio({
         rows,
         go,
         pick,
+        unsubscribe,
         save,
         notify,
         access,

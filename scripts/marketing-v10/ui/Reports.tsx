@@ -1,3 +1,4 @@
+import { inPeriod, inReport } from "../period";
 import { useState } from "react";
 import { Download, ChartColumn, FileSpreadsheet } from "lucide-react";
 import {
@@ -225,7 +226,7 @@ export function Reports({ ctx }: { ctx: Ctx }) {
   const match = (id: string) => !filter || filter === id,
     within = (d: number) => d >= from && d <= to;
   const rows = tickets.filter(
-    (t) => match(m.attribution[t.id]) && within(t.day),
+    (t) => match(m.attribution[t.id]) && inReport(t, from, to),
   );
   const sales = m.sales.filter((x) => match(x.campaign) && within(x.day)),
     costs = m.costs.filter(
@@ -269,7 +270,7 @@ export function Reports({ ctx }: { ctx: Ctx }) {
     (p) =>
       match(p.campaign) &&
       p.status === "Đã đăng thử" &&
-      within(new Date(p.due + 25200000).getUTCDate()),
+      inPeriod(p.due, from, to),
   );
   const postStats = [
     ["Kênh", "Bài", "Tiếp cận", "Nhấp", "CTR"],
@@ -281,16 +282,9 @@ export function Reports({ ctx }: { ctx: Ctx }) {
       p.reach ? amount((p.clicks / p.reach) * 100) + "%" : "—",
     ]),
   ];
-  const mail = m.batches.filter((x) => {
-    const day = new Date(x.due + 25200000);
-    return (
-      match(x.campaign) &&
-      (allDates ||
-        (day.getUTCFullYear() === 2026 &&
-          day.getUTCMonth() === 11 &&
-          within(day.getUTCDate())))
-    );
-  });
+  const mail = m.batches.filter(
+    (x) => match(x.campaign) && (allDates || inPeriod(x.due, from, to)),
+  );
   const sheets = [
     { name: "Hiệu quả", rows: [labels, ...results, total] },
     { name: "Bài đăng", rows: postStats },

@@ -1,10 +1,11 @@
+import { inReport, receiptLabel } from "../period";
 import { SheetDrop } from "../../../shared/ui/SheetDrop";
 import { SystemLine, useSystemFeed } from "../../../shared/ui/SystemNotices";
 import "../../file-assist";
 import "../../../shared/ui/local-tools.css";
 import { Workbench } from "./Workbench";
 import {AnalyticsB,FlowB} from "./AnalyticsB";
-import {CustomersB,journeys} from "./CustomersB";
+import {CustomersB,journeys,Resolve} from "./CustomersB";
 import {trial} from "./field";
 import {OfflineEntry} from "./CaptureB";
 import "./journey-b.css";
@@ -544,6 +545,10 @@ function App() {
         act: async (task) => {
           const next = await run({ op: "marketing", task });
           if (!next) return false;
+          if (task.kind === "capture" && next.data.find(isTicket)?.id === tickets[0]?.id) {
+            message("Đã giữ yêu cầu để xác minh liên hệ. Xem " + (previewB ? "Lỗi và đối soát." : "Lead Data."));
+            return false;
+          }
           message(
             task.kind === "capture"
               ? "Đã tạo nhu cầu · " + (next.data.find(isTicket)?.id ?? "")
@@ -588,7 +593,7 @@ function App() {
       }
     >
       {present ? (
-        <Show data={previewB&&dashboardB?data.filter(r=>r.day>=29-range&&(!scope||snapshot?.marketing?.attribution[r.id]===scope)):data} exit={() => show(false)} />
+        <Show data={previewB&&dashboardB?data.filter(r=>inReport(r,29-range)&&(!scope||snapshot?.marketing?.attribution[r.id]===scope)):data} exit={() => show(false)} />
       ) : (
         <>
           <ApplicationPicker showPinned portable marketing marketingV10 light={!dark} />
@@ -769,7 +774,9 @@ function App() {
  {previewB&&route==="map"&&<FlowB snap={snapshot} go={jumpB}/>}
  {previewB&&route==="campaign"&&<AnalyticsB campaign snap={snapshot} cid={cid} days={range} go={jumpB} pick={pick}/>}
  {previewB&&role==="Sale"&&["dashboard","sales"].includes(route)&&<div className="bview"><div className="bline"><strong>CRM Kinh doanh · {seatName(seat)}</strong><button className="bmain" onClick={()=>jumpB("capture")}>Ghi nhận khách</button></div></div>}
- {previewB&&studioRoute(route)?<Studio marketing={snapshot.marketing} focus={history.state?.studioFocus} key={seat+route} route={route} user={seat} rows={tickets} go={jumpB} pick={id=>pick(tickets.find(x=>x.id===id)??null)}/>:previewB&&journeys.includes(route)?<CustomersB key={seat+route} snap={snapshot} rows={tickets} route={route} run={run} pick={pick} go={jumpB} refresh={refresh}/>:dashboardB?<Funnel analytics={route==="dashboard"?<AnalyticsB snap={snapshot} cid={scope} days={range} go={jumpB} pick={pick}/>:null} key={seat+route} ctx={ctx} rows={data} route={route} open={pick} goto={jumpB} present={()=>show(true)} cid={scope} choose={(value)=>{scopeB(value);if(value)setCid(value)}} days={range} period={periodB}/>:toolsB&&ctx?<ToolsB key={seat+route+cid} ctx={ctx} route={route} goto={jumpB} exec={async(action)=>!!(await run({op:"desk",action}))}/>:mapping ? <OperationMap key={seat} visit={navigate} allowed={tag=>canVisit(seat,tag)}
+ {previewB&&studioRoute(route)?<Studio unsubscribe={async id => !!(await run({ op: "marketing", task: {
+                   kind: "consent", id, channel: "Email", grant: false, proof: "Hủy nhận tại Phân nhóm",
+                 } }))} marketing={snapshot.marketing} focus={history.state?.studioFocus} key={seat+route} route={route} user={seat} rows={tickets} go={jumpB} pick={id=>pick(tickets.find(x=>x.id===id)??null)}/>:previewB&&journeys.includes(route)?<CustomersB key={seat+route} snap={snapshot} rows={tickets} route={route} run={run} pick={pick} go={jumpB} refresh={refresh}/>:dashboardB?<Funnel analytics={route==="dashboard"?<AnalyticsB snap={snapshot} cid={scope} days={range} go={jumpB} pick={pick}/>:null} key={seat+route} ctx={ctx} rows={data} route={route} open={pick} goto={jumpB} present={()=>show(true)} cid={scope} choose={(value)=>{scopeB(value);if(value)setCid(value)}} days={range} period={periodB}/>:toolsB&&ctx?<ToolsB key={seat+route+cid} ctx={ctx} route={route} goto={jumpB} exec={async(action)=>!!(await run({op:"desk",action}))}/>:mapping ? <OperationMap key={seat} visit={navigate} allowed={tag=>canVisit(seat,tag)}
                 canImport={seat==="Giám đốc"||seat==="Marketing"} data={tickets} busy={saving}
                 submit={async cmd=>!!(await run(cmd))}/> : <>
               {ctx && page !== "Email" && page !== "Workflow" && (
@@ -868,6 +875,8 @@ function App() {
                   table={() => navigate("Lead Data", dash)}
                 />
               )}
+              {canAdd && !previewB && snapshot.holds.filter(h => !h.result && "kind" in h.input)
+                .map(h => <Resolve key={h.id} item={h} rows={tickets} run={run} />)}
               {(page === "Lead Data" || page === "CRM Kinh doanh") && (
                 <Table
                   create={canAdd ? () => intakeMode("create") : undefined}
@@ -1257,9 +1266,11 @@ function App() {
                   ["Nhu cầu", lead.interest],
                   ["Thương hiệu", lead.brand],
                   ["Địa bàn", lead.region],
+                  ...(isTicket(lead) && lead.firstSource && lead.firstSource !== lead.source
+                    ? [["Nguồn đầu tiên", lead.firstSource]] : []),
                   ["Nguồn", [lead.source, snapshot?.marketing?.threads.find(t=>t.lead===lead.id && t.source==="Chatbot")?.source].filter(Boolean).join(" · ")],
                   ["Phụ trách", lead.owner],
-                  ["Ngày nhận", String(lead.day).padStart(2, "0") + "/12/2026"],
+                  ["Ngày nhận", receiptLabel(lead)],
                   ["Điểm tiềm năng", lead.points || "Chưa chấm"],
                 ].map(([k, v]) => (
                   <div key={k}>

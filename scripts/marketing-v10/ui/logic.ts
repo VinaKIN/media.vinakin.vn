@@ -1,3 +1,4 @@
+import { inReport } from "../period";
 import { close, tiers, type Rank } from "../../../lib/web/tier";
 import { eventSchema } from "../../../lib/web/contract";
 import { norm, crmReady, type Lead as Contact } from "./imports/logic";
@@ -263,6 +264,7 @@ export type Lead = {
   region: string;
   owner: string;
   day: number;
+  receivedAt?: number;
   stage: number;
   late: boolean;
   interest: string;
@@ -434,8 +436,8 @@ export function filterRows(data: Lead[], f: Criteria) {
       (!f.owner || r.owner === f.owner) &&
       (!f.region || r.region === f.region) &&
       (!f.late || r.late) &&
-      (!f.days || r.day > 28 - Number(f.days)) &&
-      (!f.day || r.day === Number(f.day)) &&
+      (!f.days || inReport(r, 29 - Number(f.days))) &&
+      (!f.day || inReport(r, Number(f.day), Number(f.day))) &&
       (!f.focus ||
         (f.focus === "sales" && r.stage >= 4) ||
         (f.focus === "active" && r.stage < 4)),

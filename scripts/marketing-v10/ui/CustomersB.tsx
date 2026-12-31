@@ -80,7 +80,7 @@ const strategies = [
     "Mẫu cửa, ánh sáng, hẹn showroom. Xác minh trước khi chuyển đại lý.",
   ],
 ];
-function Resolve({
+export function Resolve({
   item,
   rows,
   run,
@@ -101,6 +101,7 @@ function Resolve({
         {item.input.name} · {item.input.brand} · {item.input.interest} ·{" "}
         {item.input.phone} {item.input.email} · {item.by} ·{" "}
         {localMoment(item.at)}
+        {"kind" in item.input && <> · {item.input.project} · {item.input.region} · {item.input.source}</>}
       </p>
       {item.result ? (
         <small>Đã đối chiếu · {item.result}</small>
@@ -205,6 +206,7 @@ export function CustomersB({
     [delay, wait] = useState(5);
   const dialog = useRef<HTMLDialogElement>(null);
   const t = rows.find((t) => t.id === id);
+  const receivedAt = t?.receivedAt ?? t?.life?.at;
   useEffect(() => {
     if (id) dialog.current?.showModal();
   }, [id]);
@@ -711,6 +713,9 @@ export function CustomersB({
             {t.intake?.phone} {t.intake?.email}
           </p>
           <p>
+            {t.firstSource && t.firstSource !== t.source && (
+              <small>Nguồn đầu tiên · {t.firstSource} · Nhu cầu này · </small>
+            )}
             {t.source} · {t.place.project} · {t.place.ward} {t.region}
           </p>
           <p>
@@ -952,10 +957,11 @@ export function CustomersB({
           ))}
           <h3>Hành trình · {phases[current.phase]}</h3>
           <p>
-            {t.life?.at
-              ? "Ghi nhận " + localMoment(t.life.at)
+            {receivedAt !== undefined
+              ? "Ghi nhận " + localMoment(receivedAt)
               : "Mốc tiếp nhận chưa có"}{" "}
-            {t.assignedAt && " · Giao " + localMoment(t.assignedAt)}{" "}
+            {t.assignedAt && " · Giao " + localMoment(t.assignedAt)}
+            {t.assignedAt && " · Hạn phản hồi " + localMoment(t.due)}{" "}
             {t.acceptedAt && " · Nhận " + localMoment(t.acceptedAt)}
           </p>
           <p>

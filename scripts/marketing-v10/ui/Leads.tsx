@@ -1,3 +1,4 @@
+import { receiptLabel } from "../period";
 import { localMoment } from "../operations";
 import { useState, type ReactNode, useRef, useEffect } from "react";
 import {
@@ -181,7 +182,7 @@ const choices = {
 };
 function cell(k: Col, r: Lead) {
   return k === "day"
-    ? String(r.day).padStart(2, "0") + "/12/2026"
+    ? receiptLabel(r)
     : k === "stage"
       ? r.callAt
         ? "Hẹn " + localMoment(r.callAt)

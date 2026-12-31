@@ -70,7 +70,7 @@ export function Schedule() {
         !marketing ||
         !x.intake ||
         !allowed(marketing, x, "Email") ||
-        s.unsub.includes(x.contactId)
+        (s.unsub.includes(x.contactId) && !marketing.grants[x.contactId]?.Email)
       )
         continue;
       const email = x.intake.email.trim().toLowerCase();

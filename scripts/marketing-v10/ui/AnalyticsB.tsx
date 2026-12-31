@@ -1,3 +1,4 @@
+import { inPeriod, inReport } from "../period";
 import { useState } from "react";
 import { ChartNoAxesCombined, ChevronRight, ArrowUpRight } from "lucide-react";
 import { totals } from "../funnel";
@@ -26,7 +27,7 @@ export function AnalyticsB({ snap, cid, days, go, pick, campaign }: Props) {
     rows = r.data.filter(isTicket);
   const first = 29 - days;
   const orders = m.sales.filter(
-    (x) => x.day >= first && (!cid || x.campaign === cid),
+    (x) => inReport(x, first) && (!cid || x.campaign === cid),
   );
   const bought = new Set(orders.map((o) => o.lead));
   const buyers = new Set<string>(),
@@ -47,7 +48,7 @@ export function AnalyticsB({ snap, cid, days, go, pick, campaign }: Props) {
     (x) =>
       (!cid || x.campaign === cid) &&
       x.status === "Đã đăng thử" &&
-      new Date(x.due + 25200000).getUTCDate() >= first,
+      inPeriod(x.due, first),
   );
   const group = (by: (x: Ticket) => string) => {
     const result = new Map<string, Ticket[]>();

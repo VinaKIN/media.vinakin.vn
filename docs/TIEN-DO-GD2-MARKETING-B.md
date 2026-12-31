@@ -14,8 +14,17 @@
 - Trong Email Marketing, kiểm tra quyền nhận, đối chiếu lịch qua ngày và kiểm tra các nút trước khi xuất HTML. Kho mẫu giữ nháp trong thẻ khi đổi trang và báo nếu bản lưu được sửa từ thẻ khác.
 - Trong Workflow, thời gian chờ không hợp lệ chặn khóa phiên bản. Tệp ảnh và video lỗi không được thêm vào thư viện.
 
+## Kiểm tra lại luồng tiếp nhận và chăm sóc đợt 2
+
+- Q42, Q92. Trên V10 độc lập, tạo Form với liên hệ đã có bên Kinh doanh. Kiểm tra người phụ trách trước khi giao. Nếu hai định danh chỉ tới hai người khác nhau hoặc người phụ trách nằm ngoài tuyến, hồ sơ chờ đối chiếu. Bản B giữ bộ dữ liệu thử riêng.
+- Gửi lại Form có thêm điện thoại cho liên hệ mới chỉ có email. Kiểm tra phiếu chờ trong Lỗi và đối soát của B hoặc danh sách Lead của V10. Chỉ Marketing và Giám đốc được xác minh. Nếu vẫn cùng công trình, bổ sung trường thiếu và giữ mốc giao cũ. Với công trình khác, tạo nhu cầu riêng sau khi xác minh.
+- Nguồn đầu tiên theo liên hệ, nguồn lần này theo nhu cầu. Hai công trình chưa có tương tác đều thuộc khách mới. Cờ nhu cầu mới được tính riêng. Sale gửi ngoài vùng lúc 09:00, QLKD duyệt giao lúc 09:45 trong giờ làm việc thì hạn phản hồi là 10:15. Vẫn xem được mốc 09:00.
+- Q95. Kiểm tra căn cứ Email riêng trên mỗi nhu cầu. Khách phản hồi thì dừng lượt chăm sóc đang chờ. Hủy nhận ở Phân nhóm chặn Email của liên hệ cả ở lịch và Workflow. Lệnh hủy cũ trong Studio B được đọc khi mở bản cập nhật. Với quyền chung cũ từ Sale, chỉ dùng trên nhu cầu gốc có căn cứ. Bản lưu thiếu thông tin cần được kiểm tra trước khi cho phép gửi.
+- Báo cáo thử chốt ngày 28/12/2026 theo giờ Việt Nam. Nhu cầu và bài đăng ngày 29/12 hoặc 01/01 năm sau không cộng vào kỳ cũ. Bản lưu chỉ có số ngày giữ số đã ghi, không tự đoán ngày giờ còn thiếu.
+- Chạy `node --import tsx --test tests/marketing-reception.test.ts` và `node --test tests/browser/marketing-reception.test.mjs` sau khi tạo HTML. Bài trình duyệt cần Chrome và Playwright theo cấu hình của dự án.
+
 ## Phạm vi
 
-Dùng dữ liệu giả định lưu trên trình duyệt. Mở cả hai trang từ cùng địa chỉ trang web. Không thay đổi cơ sở dữ liệu, chính sách quyền, kênh gửi hoặc các phiên bản đã lưu của người dùng. Hàng đợi gửi thử chỉ tính biên nhận giả định.
+Dùng dữ liệu giả định lưu trên trình duyệt. Mở cả hai trang từ cùng địa chỉ trang web. Không đổi cơ sở dữ liệu máy chủ, quyền vai trò hay kênh gửi. Giữ bản lưu cũ trong trình duyệt và đồng bộ phạm vi nhận Email khi đọc. Hàng đợi gửi thử chỉ tính biên nhận giả định.
 
 Kiểm tra bằng `tests/marketing-handoff-b.test.ts`, `tests/marketing-studio.test.ts` và các bài trình duyệt `marketing-qa`, `marketing-studio`, `marketing-funnel` trong `tests/browser`.

@@ -1,3 +1,4 @@
+import { receiptDate } from "./period";
 import {actions} from "./life-schema"
 import { syncLedger, actLife, pause, areaVisible, type Life, type Hold } from "./life";
 import { deskCommand, manage, advanceDesk, stopFor } from "./desk";
@@ -207,6 +208,7 @@ export const switchSeat = z.strictObject({ seat: z.enum(seats) });
 export type Ticket = Lead & {
   life?: Life;
   rework?: { note: string; from: string };
+  ownerReview?: boolean;
   assignedAt?: number;
   acceptedAt?: number;
   respondedAt?: number;
@@ -220,6 +222,7 @@ export type Ticket = Lead & {
   };
   lastScoreAt?: number;
   contactId: string;
+  firstSource?: string;
   place: Place;
   basis: string;
   nearby: string;
@@ -377,13 +380,13 @@ export function requireStep(u: Seat, flow: State, b: Brand, i: number) {
   return a;
 }
 const manager = (u: Seat) => u === "Marketing" || u === "Giám đốc";
-const routingKey = (r: Pick<Lead, "brand" | "interest">, p: Place) =>
+export const routingKey = (r: Pick<Lead, "brand" | "interest">, p: Place) =>
   JSON.stringify(
     [r.brand, r.interest, p.project, p.kind, p.region, p.ward].map(norm),
   );
 export function dispatch(s: Review, u: Seat, c: Command, now: number,
   resolveOwner?: import("../../lib/crm/marketing-owner").ResolveOwner) {
-  if(c.op==="audience"||c.op==="capture"||c.op==="life"||c.op==="nurture"||c.op==="reconcile"||c.op==="resolveArea")return actLife(s,u,c,now);
+  if(c.op==="audience"||c.op==="capture"||c.op==="life"||c.op==="nurture"||c.op==="reconcile"||c.op==="resolveArea")return actLife(s,u,c,now,resolveOwner);
   if (c.op === "email") return handleEmail(s, u, c.action, now, routeLead);
   if (u === "Huy") throw Error("FORBIDDEN");
   const history = (msg: string) =>
@@ -394,7 +397,7 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number,
     advanceDesk(s, now, allowed);
     return;
   }
-  if (c.op === "marketing") return applyTask(s, u, c.task, now);
+  if (c.op === "marketing") return applyTask(s, u, c.task, now, resolveOwner);
   if (c.op === "clock") {
     if (u !== "Giám đốc") throw Error("FORBIDDEN");
     const delta = c.day ? 1440 : 31;
@@ -469,13 +472,6 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number,
       original.stage = 5;
       original.acceptedAt = now;
       original.history.push(history("Đã nhận"));
-      for (const j of s.marketing.jobs) {
-        if (
-          j.lead === original.id &&
-          ["Chờ gửi", "Chờ tương tác"].includes(j.status)
-        )
-          j.status = "Đã chặn";
-      }
       return;
     }
     if (
@@ -515,9 +511,11 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number,
   const place = c.place;
   function placeTicket(t: Ticket, keep: string, send: boolean, place: Place) {
     const previous = send && t.intake ? resolveOwner?.(t.intake) : undefined;
+    if (t.ownerReview && !resolveOwner) throw Error("CONFLICT");
     const conflict = previous === null || (!!previous && (!owners.includes(previous) || (!!keep && previous !== keep)));
     const m = conflict ? { owner: "", nearby: "", basis: "Chờ đối chiếu khách cũ và người phụ trách" }
       : routeLead(place, previous || keep);
+    t.ownerReview = conflict;
     t.place = place;
     t.region = place.region || "Chưa có địa bàn";
     t.nearby = m.nearby;
@@ -588,7 +586,10 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number,
       )
     )
       throw Error("DUPLICATE");
-    contacts.push({ ...original.intake, brand: c.brand, interest: c.interest });
+    contacts.push({
+      ...original.intake, brand: c.brand, interest: c.interest,
+      opt: "Không", proof: "", consent: false,
+    });
   } else if (c.op === "add") {
     const h = fields.map((f) => f[1]);
     const items = inspectRows(
@@ -623,10 +624,11 @@ export function dispatch(s: Review, u: Seat, c: Command, now: number,
       name:
         [e.last, e.name].filter(Boolean).join(" ") || e.company || contactId,
       stage: 0,
-      day: 28,
+      ...receiptDate(now),
       points: 0,
       interest: e.interest,
       brand: e.brand,
+      firstSource: original?.firstSource ?? original?.source ?? e.source ?? "Website",
       source: e.source || "Website",
       late: false,
       history: [history(original ? "Nhu cầu mới" : "Tiếp nhận")],

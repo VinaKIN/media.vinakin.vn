@@ -23,6 +23,7 @@ export type Context = {
     fn: (next: StudioData) => void,
     undoable?: boolean,
   ) => Promise<boolean>;
+  unsubscribe: (id: string) => Promise<boolean>;
   notify: (text: string) => void;
 };
 export const StudioContext = createContext<Context | null>(null);

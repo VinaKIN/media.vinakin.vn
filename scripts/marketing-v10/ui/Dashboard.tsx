@@ -362,7 +362,7 @@ export function Dash({
   setFilter: (f: Criteria) => void;
 }) {
   const days = Number(filter.days || 28),
-    filtered = filterRows(data, filter),
+    filtered = filterRows(data, { ...filter, days: String(days) }),
     late = filtered.filter((r) => r.late),
     dealt = filtered.filter((r) => r.stage >= 4);
   const errors = issues(s);

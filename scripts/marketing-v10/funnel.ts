@@ -1,3 +1,4 @@
+import { inPeriod, inReport } from "./period";
 import type { Lead } from "./ui/logic";
 import { allocated, type Marketing } from "./suite";
 import { norm } from "./ui/imports/logic";
@@ -13,14 +14,14 @@ export function totals(rows: Lead[], m: Marketing | null, cid = "", days = 28) {
   const from = 29 - days,
     match = (id: string) => !cid || cid === id;
   const data = rows.filter(
-    (r) => r.day >= from && match(m?.attribution[r.id] ?? ""),
+    (r) => inReport(r, from) && match(m?.attribution[r.id] ?? ""),
   );
   const steps = Array.from(
     { length: 7 },
     (_, i) => data.filter((r) => r.stage === i).length,
   );
   const sales =
-    m?.sales.filter((s) => match(s.campaign) && s.day >= from) ?? [];
+    m?.sales.filter((s) => match(s.campaign) && inReport(s, from)) ?? [];
   const cost =
     m?.costs.reduce(
       (a, c) => a + (match(c.campaign) ? allocated(c, from, 28) : 0),
@@ -31,7 +32,7 @@ export function totals(rows: Lead[], m: Marketing | null, cid = "", days = 28) {
       (p) =>
         p.status === "Đã đăng thử" &&
         match(p.campaign) &&
-        new Date(p.due + 25200000).getUTCDate() >= from,
+        inPeriod(p.due, from),
     ) ?? [];
   return {
     data,

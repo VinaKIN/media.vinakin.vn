@@ -7,6 +7,7 @@ import { changeSchedule, responses, schedule } from "./cadence";
 import {
   command,
   routeLead,
+  routingKey,
   dispatch,
   time,
   type Review,
@@ -271,9 +272,16 @@ export function members(list: Ticket[], g?: Marketing["groups"][number]) {
       unique.set(r.contactId, r);
   return [...unique.values()];
 }
+export function stopEmails(db: Review, contactId: string) {
+  const ids = new Set(db.leads.filter(t => t.contactId === contactId).map(t => t.id));
+  for (const job of db.marketing.jobs) {
+    if (ids.has(job.lead) && (job.status === "Chờ gửi" || job.status === "Chờ tương tác"))
+      job.status = "Đã chặn";
+  }
+}
 export function allowed(m: Marketing, t: Ticket, channel: Channel) {
   // Tiếp nhận từ Sale dùng duy nhất luồng chăm sóc có yêu cầu và kiểm tra tần suất.
-  if(t.life?.by) return false;
+  if (t.life?.by || t.ownerReview) return false;
   const opt =
     m.grants[t.contactId]?.[channel] ??
     (channel === "Email" && !!t.intake?.consent);
@@ -307,7 +315,7 @@ function record(db: Review, t: Ticket, event: string, now: number, delta = 0) {
   t.history.push(time(now) + " · " + event);
 }
 function hand(db: Review, t: Ticket, now: number) {
-  if (t.stage >= 4 || t.rework || t.life?.territory || !t.interest) return;
+  if (t.ownerReview || t.stage >= 4 || t.rework || t.life?.territory || !t.interest) return;
   dispatch(db, "Marketing", { op: "assign", id: t.id, place: t.place }, now);
 }
 export function validSource(m:Marketing,post:string,now:number) {
@@ -389,7 +397,11 @@ export function advance(db: Review, now: number) {
   }
   return changed;
 }
-export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
+export function applyTask(
+  db: Review, seat: Seat, c: Task, now: number,
+  resolveOwner?: import("../../lib/crm/marketing-owner").ResolveOwner,
+  verified?: Ticket,
+) {
   if (seat !== "Giám đốc" && seat !== "Marketing") throw Error("FORBIDDEN");
   const m = db.marketing;
   const next = () => String(++m.seq);
@@ -628,24 +640,60 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
         op: "add",
         entries: [entry],
         place,
-        queue: false,
+        queue: true,
       });
       const found = db.leads.filter(
         (t) =>
           (c.phone && phoneKey(t.intake?.phone ?? "") === phoneKey(c.phone)) ||
           (c.email && t.intake?.email.toLowerCase() === c.email.toLowerCase()),
       );
-      if (new Set(found.map((t) => t.contactId)).size > 1)
-        throw Error("CONFLICT");
-      const known = found[0];
-      if (
-        known &&
-        ((c.email &&
-          known.intake?.email.toLowerCase() !== c.email.toLowerCase()) ||
-          (c.phone &&
-            phoneKey(known.intake?.phone ?? "") !== phoneKey(c.phone)))
-      )
-        throw Error("CONFLICT");
+      const known = verified ?? found[0];
+      const email = c.email.trim().toLowerCase(), phone = phoneKey(c.phone);
+      const old = known?.intake;
+      const different = !!old && (
+        (email && old.email.toLowerCase() !== email) ||
+        (phone && phoneKey(old.phone) !== phone)
+      );
+      // Hai định danh trỏ hai khách hoặc thay giá trị đã có: không tự ghép.
+      if (new Set(found.map(t => t.contactId)).size > 1 ||
+          (verified && !found.includes(verified)) ||
+          (different && old && ((email && old.email && old.email.toLowerCase() !== email) ||
+            (phone && old.phone && phoneKey(old.phone) !== phone)))) throw Error("CONFLICT");
+      if (different && !verified) {
+        const pending = db.holds ??= [];
+        if (!pending.some(h => !h.result && "kind" in h.input &&
+            h.input.email.toLowerCase() === email && phoneKey(h.input.phone) === phone &&
+            h.input.campaign === c.campaign && h.input.brand === c.brand &&
+            h.input.interest === c.interest && norm(h.input.project) === norm(c.project) &&
+            h.input.region === c.region && h.input.ward === c.ward &&
+            h.input.addressKind === c.addressKind && h.input.thread === c.thread)) {
+          pending.unshift({
+            id: "XS-" + ++db.serial, at: now, by: seat, input: { ...c, source: medium },
+            matches: found.map(t => t.id), reason: "Xác minh liên hệ bổ sung",
+          });
+        }
+        return;
+      }
+      const same = verified && db.leads.find(t =>
+        t.contactId === verified.contactId && routingKey(t, t.place) === routingKey(c, place)
+      );
+      if (same?.intake) {
+        const details = same.intake;
+        if ((email && details.email && details.email.toLowerCase() !== email) ||
+            (phone && details.phone && phoneKey(details.phone) !== phone)) throw Error("CONFLICT");
+        const owner = resolveOwner?.({ phone: phone || details.phone, email: email || details.email });
+        if (owner === null || (owner && same.stage >= 4 && owner !== same.owner)) throw Error("CONFLICT");
+        details.phone ||= phone;
+        details.email ||= email;
+        if (c.opt && !same.life?.by) {
+          details.opt = entry.opt;
+          details.proof = entry.proof;
+          details.consent = !same.contactId.startsWith("TN-");
+        }
+        if (thread) thread.lead = same.id;
+        same.history.push(time(now) + " · Bổ sung liên hệ · " + medium);
+        return;
+      }
       if (known)
         dispatch(
           db,
@@ -658,9 +706,26 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
             place,
           },
           now,
+          resolveOwner && (contact => resolveOwner({
+            email: email || contact.email, phone: phone || contact.phone,
+          })),
         );
-      else dispatch(db, seat, add, now);
+      else dispatch(db, seat, add, now, resolveOwner);
       const t = db.leads[0];
+      if (t.intake) {
+        t.intake.source = medium;
+        if (verified) {
+          t.intake.phone ||= phone;
+          t.intake.email ||= email;
+        }
+        if (c.opt) {
+          t.intake.opt = entry.opt;
+          // Liên hệ TN của bộ mẫu chưa được xác minh, chỉ lưu căn cứ để đối chiếu.
+          t.intake.consent = !known?.contactId.startsWith("TN-");
+          t.intake.proof = entry.proof;
+          t.history.push("Đồng ý Email · " + entry.proof);
+        }
+      }
       for (const x of c.extra ?? []) t.history.push(x.label + " · " + x.value);
       if (c.share && !thread && place.kind === "Công trình") {
         t.shareProof =
@@ -671,9 +736,10 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
         t.history.push(t.shareProof);
       }
       t.source = medium;
+      t.firstSource = known?.firstSource ?? known?.source ?? medium;
       m.attribution[t.id] = c.campaign;
       if (thread) thread.lead = t.id;
-      else trigger(m, t.id, "Nhận Form", now);
+      else if (!t.ownerReview) trigger(m, t.id, "Nhận Form", now);
       record(
         db,
         t,
@@ -688,7 +754,7 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
       const matches =
         !m.workflow.audience || (group && members([t], group).length > 0);
       if (
-        !known &&
+        !known && !t.ownerReview &&
         !m.desk?.runs.some((r) => r.lead === t.id) &&
         matches &&
         m.workflow.state === "Đang chạy" &&
@@ -708,7 +774,6 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
         });
       }
       // Q92: phân công và đồng ý nhận email là hai quyết định độc lập.
-      if (!known) hand(db, t, now);
       done("capture");
       if (link) done("tracking");
       break;
@@ -729,6 +794,7 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
       const t = requireLead(c.id);
       const grants = (m.grants[t.contactId] ??= {});
       grants[c.channel] = c.grant;
+      if (c.channel === "Email" && !c.grant) stopEmails(db, t.contactId);
       record(
         db,
         t,
@@ -739,7 +805,10 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
     }
     case "signal": {
       const t = requireLead(c.id);
-      if (c.event === "Hủy nhận") (m.grants[t.contactId] ??= {}).Email = false;
+      if (c.event === "Hủy nhận") {
+        (m.grants[t.contactId] ??= {}).Email = false;
+        stopEmails(db, t.contactId);
+      }
       if (c.event === "Dừng chăm sóc") {
         if (!c.reason) throw Error("INVALID");
         if (!m.stopped.includes(t.contactId)) m.stopped.push(t.contactId);

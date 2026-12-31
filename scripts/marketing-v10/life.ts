@@ -1,3 +1,4 @@
+import { receiptDate } from "./period";
 import { touch, type Capture, type Action } from "./life-schema";
 export * from "./life-schema";
 import { responseDeadline } from "../../lib/web/rules";
@@ -22,13 +23,13 @@ import {
   type Seat,
 } from "./operations";
 import { stopFor } from "./desk";
-import type { Marketing } from "./suite";
+import { applyTask, stopEmails, type Marketing } from "./suite";
 
 export type Hold = {
   id: string;
   at: number;
   by: string;
-  input: Capture;
+  input: Capture | (Extract<import("./spec").Task, { kind: "capture" }> & { source: string });
   matches: string[];
   reason: string;
   result?: string;
@@ -44,6 +45,7 @@ export type Life = {
   request: boolean;
   ads: boolean;
   oa?: boolean;
+  channels?: Channel[];
   proof: string;
   territory?: string;
   ledgerState?: string;
@@ -161,7 +163,7 @@ export function lifeSummary(rows: Ticket[], sales: Marketing["sales"]) {
           another: previous > 0,
           history: buyers.has(t.contactId)
             ? "Đã mua"
-            : seen.has(t.contactId) || previous
+            : seen.has(t.contactId)
               ? "Đã liên hệ chưa mua"
               : "Mới hoàn toàn",
         },
@@ -191,8 +193,10 @@ export function careGate(
   if (a.territory || t.stage < 4 || t.referral || t.callAt)
     return "Chờ xác minh";
   if (channel === "Ads") return a.ads ? "" : "Chưa đồng ý quảng cáo";
-  const approved =
-    channel === "Zalo OA" ? a.oa : m.grants[t.contactId]?.[channel];
+  const grant = channel === "Zalo OA" ? a.oa : m.grants[t.contactId]?.[channel];
+  const approved = a.by && a.channels
+    ? grant !== false && a.channels.includes(channel) && !!a.proof
+    : grant;
   if (
     !approved &&
     !(approved === undefined && channel === "Email" && t.intake?.consent)
@@ -215,6 +219,7 @@ export function careGate(
   return "";
 }
 export function pause(s: Review, t: Ticket, reason: string, now: number) {
+  stopEmails(s, t.contactId);
   for (const x of s.leads)
     if (x.contactId === t.contactId) {
       stopFor(s.marketing, x.id, reason, now);
@@ -384,10 +389,11 @@ function receive(s: Review, u: Seat, c: Capture, now: number) {
     id,
     contactId: original?.contactId ?? id,
     name: c.name,
+    firstSource: original?.firstSource ?? original?.source ?? c.source,
     source: c.source,
     brand: c.brand,
     interest: c.interest,
-    day: 28,
+    ...receiptDate(now),
     intake: {
       ...intake,
       name: c.name,
@@ -422,19 +428,19 @@ function receive(s: Review, u: Seat, c: Capture, now: number) {
       request: c.request && (!original || area.owner === by),
       ads: c.ads,
       oa: c.channels.includes("Zalo OA"),
+      channels: c.channels,
       proof: c.proof,
     },
   };
-  if (!original)
-    for (const k of c.channels)
-      if (k !== "Zalo OA") (s.marketing.grants[t.contactId] ??= {})[k] = true;
+  // Căn cứ của Sale gắn với nhu cầu này, không tự cấp cho cả liên hệ.
   s.leads.unshift(t);
 }
 export const areaVisible = (t: Ticket, u: Seat) =>
   !!t.life?.territory &&
   roleOf(u) === "QLKD" &&
   office(t.life.territory) === (u === "QLKD" ? 1 : 2);
-export function actLife(s: Review, u: Seat, c: Action, now: number) {
+export function actLife(s: Review, u: Seat, c: Action, now: number,
+  resolveOwner?: import("../../lib/crm/marketing-owner").ResolveOwner) {
   if (c.op === "capture") return receive(s, u, c, now);
   const manager = u === "Marketing" || u === "Giám đốc";
   if (c.op === "audience") {
@@ -472,6 +478,9 @@ export function actLife(s: Review, u: Seat, c: Action, now: number) {
     if (h.result) throw Error("STALE");
     const t = s.leads.find((x) => x.id === c.match);
     if (!t) throw Error("INVALID");
+    if ("kind" in h.input) {
+      applyTask(s, u, h.input, now, resolveOwner, t);
+    }
     h.result = t.id + " · " + c.note;
     t.history.push(
       localMoment(now) +
@@ -495,6 +504,7 @@ export function actLife(s: Review, u: Seat, c: Action, now: number) {
     t.life.territory = "";
     t.stage = 4;
     t.assignedAt = now;
+    t.due = responseDeadline(new Date(now)).getTime();
     t.basis = "QLKD duyệt theo địa bàn";
     t.history.push(localMoment(now) + " · " + t.basis + " · " + t.owner);
     return;

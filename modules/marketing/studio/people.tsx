@@ -263,7 +263,7 @@ export function Conversations() {
   );
 }
 export function Segments() {
-  const { s, rows, save, notify, go, marketing } = useStudio(),
+  const { s, rows, save, notify, go, marketing, unsubscribe } = useStudio(),
     [checked, set] = useState<string[]>([]),
     [move, toggle] = useState(false),
     [q, filter] = useState(""),
@@ -350,18 +350,21 @@ export function Segments() {
                   .filter((k) => s.groups[k].includes(x.contactId))
                   .join(", ")}
               </small>
-              {s.unsub.includes(x.contactId) ? (
+              {(marketing?.grants[x.contactId]?.Email === false || (s.unsub.includes(x.contactId) && !marketing?.grants[x.contactId]?.Email)) ? (
                 <mark>Đã hủy trong bản thử</mark>
               ) : (
                 <button
-                  onClick={() =>
-                    save(
-                      "segments",
-                      "Hủy nhận thử",
-                      (next) => next.unsub.push(x.contactId),
-                      false,
-                    )
-                  }
+                  onClick={async () => {
+                    if (!await unsubscribe(x.id)) {
+                      notify("Chưa hủy nhận Email. Kiểm tra lại quyền và tải lại dữ liệu.");
+                      return;
+                    }
+                    // Ghi quyền tại Marketing trước. Giữ bản sao cho lịch Studio cũ.
+                    const mirrored = await save("segments", "Hủy nhận thử", (next) => {
+                      if (!next.unsub.includes(x.contactId)) next.unsub.push(x.contactId);
+                    }, false);
+                    if (!mirrored) notify("Đã chặn Email ở Marketing. Tải lại bản lưu Studio.");
+                  }}
                 >
                   Hủy nhận thử
                 </button>
