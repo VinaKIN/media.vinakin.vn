@@ -1,0 +1,610 @@
+@font-face {
+  font-family: VKStudio;
+  src: url(../../../fonts/arimo/Arimo-wght.ttf) format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+.mkt11 .vstudio {
+  --vbg: #e8edf3;
+  --vp: #fbfcfe;
+  --vi: #0f2747;
+  --vm: #48617f;
+  --vb: #1660c8;
+  --vl: #dae3ef;
+  --vt: #eef5ff;
+  --vbad: #c41230;
+  --vs: 0 14px 30px -20px rgba(17, 60, 130, 0.45);
+  font:
+    14px/1.45 VKStudio,
+    Arial,
+    sans-serif;
+  color: var(--vi);
+  margin: 16px 0 28px;
+  min-width: 0;
+  max-width: 100%;
+  isolation: isolate;
+}
+.mkt11.dark .vstudio {
+  --vbg: #0d2645;
+  --vp: #102e51;
+  --vi: #f6f9ff;
+  --vm: #bccfe9;
+  --vb: #93c2ff;
+  --vl: #36587b;
+  --vt: #1a416c;
+  --vbad: #ff9aa9;
+  --vs: none;
+}
+.mkt11 .vstudio :is(h2, h3, p) {
+  margin: 0;
+  line-height: 1.35;
+  color: inherit;
+}
+.mkt11 .vstudio h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.mkt11 .vstudio h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.mkt11 .vstudio small {
+  font-size: 13px;
+  color: var(--vm);
+  line-height: 1.45;
+}
+.mkt11 .vstudio :is(button, select, input:not([type="checkbox"]), textarea) {
+  border: 1px solid var(--vl);
+  border-radius: 10px;
+  background: var(--vp);
+  color: var(--vi);
+  padding: 9px 12px;
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  line-height: 1.4;
+}
+.mkt11 .vstudio button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+  white-space: normal;
+  text-align: left;
+}
+.mkt11 .vstudio button:hover:not(:disabled) {
+  border-color: var(--vb);
+  color: var(--vb);
+  background: var(--vt);
+}
+.mkt11 .vstudio button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.mkt11 .vstudio button:is(.vprimary, [aria-pressed="true"]) {
+  background: #1660c8;
+  color: #fff;
+  border-color: #1660c8;
+}
+.mkt11 .vstudio :focus-visible {
+  outline: 3px solid #67a9ff;
+  outline-offset: 2px;
+}
+.mkt11 .vstudio label {
+  display: block;
+  color: var(--vm);
+  font-weight: 600;
+}
+.mkt11 .vstudio label :is(input:not([type="checkbox"]), select),
+.mkt11 .vstudio textarea {
+  display: block;
+  margin-top: 4px;
+  width: 100%;
+}
+.mkt11 .vstudio input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #1660c8;
+  vertical-align: middle;
+}
+.mkt11 .vstudio fieldset {
+  min-width: 0;
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+.mkt11 .vstudio textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+.mkt11 .vstudio :is(.vstack, .vsurface) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+.mkt11 .vstudio .vsurface {
+  gap: 16px;
+}
+.mkt11 .vstudio :is(.vrow, .vhead, .vtabs, .vline, .vwtitle) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.mkt11 .vstudio .vhead,
+.mkt11 .vstudio .vwtitle {
+  justify-content: space-between;
+  gap: 12px;
+}
+.mkt11 .vstudio .vhead small {
+  display: block;
+  margin-top: 5px;
+}
+.mkt11 .vstudio :is(.vpanel, .vwidget, .vhero) {
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--vp);
+  box-shadow: var(--vs);
+  border: 1px solid var(--vl);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mkt11 .vstudio .vhero {
+  background:
+    radial-gradient(circle at 88% -58%, #347fe5 0, transparent 54%),
+    linear-gradient(120deg, #0b2a66, #1558bc);
+  color: #fff;
+  padding: 22px 24px 16px;
+}
+.mkt11 .vstudio .vhero small {
+  color: #d8e6ff;
+}
+.mkt11 .vstudio .vhero .vhead button {
+  background: #ffe2a0;
+  color: #0b2a66;
+  border-color: #ffe2a0;
+}
+.mkt11 .vstudio .vhero .vtabs {
+  margin-top: 18px;
+}
+.mkt11 .vstudio .vhero .vtabs button {
+  border-color: #ffffff4a;
+  background: #ffffff0d;
+  color: white;
+}
+.mkt11 .vstudio .vhero .vtabs button[aria-pressed="true"] {
+  background: white;
+  color: #144eaa;
+}
+.mkt11 .vstudio :is(.vgrid, .vsplit, .vthree, .vtiles) {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+.mkt11 .vstudio .vsplit {
+  grid-template-columns: minmax(0, 1fr) minmax(265px, 27%);
+  align-items: start;
+}
+.mkt11 .vstudio .vthree {
+  grid-template-columns: minmax(206px, 22%) minmax(0, 1fr) minmax(236px, 24%);
+  align-items: start;
+}
+.mkt11 .vstudio .vtiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+}
+.mkt11 .vstudio .vwidget {
+  position: relative;
+  min-height: 138px;
+  padding: 16px 18px;
+}
+.mkt11 .vstudio .vwidget > div {
+  min-height: 100%;
+}
+.mkt11 .vstudio .vkpi {
+  color: white;
+  border: 0;
+  box-shadow: 0 12px 22px -14px #124c99;
+}
+.mkt11 .vstudio .vt0 {
+  background: linear-gradient(135deg, #0b2a66, #1d58b8);
+}
+.mkt11 .vstudio .vt1 {
+  background: linear-gradient(135deg, #1558bc, #1f6fdb);
+}
+.mkt11 .vstudio .vt2 {
+  background: linear-gradient(135deg, #075e4b, #0c7f63);
+}
+.mkt11 .vstudio .vt3 {
+  background: linear-gradient(135deg, #963a08, #be5210);
+}
+.mkt11 .vstudio button:is(.vnum, .vline, .vwtitle) {
+  width: 100%;
+  border: 0;
+  text-align: left;
+  padding: 4px 0;
+  color: inherit;
+  background: none;
+}
+.mkt11 .vstudio button.vnum,
+.mkt11 .vstudio button.vnum:hover:not(:disabled) {
+  display: grid;
+  gap: 6px;
+  background: none;
+  color: white;
+  justify-content: stretch;
+}
+.mkt11 .vstudio .vnum span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.mkt11 .vstudio .vnum svg:last-child {
+  margin-left: auto;
+  max-width: 40%;
+}
+.mkt11 .vstudio .vnum span:last-child {
+  font-size: 12px;
+  font-weight: 400;
+}
+.mkt11 .vstudio .vnum strong {
+  font-size: 29px;
+  line-height: 1.24;
+}
+.mkt11 .vstudio button.vwtitle {
+  font-size: 16px;
+}
+.mkt11 .vstudio .vline {
+  justify-content: flex-start;
+  min-height: 44px;
+  border-top: 1px solid var(--vl);
+  font-weight: 400;
+}
+.mkt11 .vstudio i {
+  background: #28b89a;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.mkt11 .vstudio .vmeter {
+  display: grid;
+  grid-template-columns: minmax(68px, 34%) 1fr 33px;
+  align-items: center;
+  margin: 10px 0;
+  gap: 6px;
+}
+.mkt11 .vstudio progress {
+  width: 100%;
+  min-width: 0;
+  height: 10px;
+  accent-color: #216cd5;
+}
+.mkt11 .vstudio .vbars {
+  height: 112px;
+  display: flex;
+  align-items: end;
+  gap: 4%;
+  margin: 10px 0 30px;
+  border-bottom: 1px solid var(--vl);
+  background: repeating-linear-gradient(
+    transparent,
+    transparent 26px,
+    var(--vl) 27px
+  );
+}
+.mkt11 .vstudio .vbars span {
+  background: linear-gradient(#549eff, #1660c8);
+  border-radius: 5px 5px 0 0;
+  flex: 1;
+  position: relative;
+}
+.mkt11 .vstudio .vbars small {
+  position: absolute;
+  top: 104%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+}
+.mkt11 .vstudio .vgrip {
+  min-width: 27px;
+  padding: 5px;
+  cursor: grab;
+  touch-action: none;
+}
+.mkt11 .vstudio .vrow > .vgrip + button {
+  flex: 1;
+}
+.mkt11 .vstudio [data-drag="true"] [data-drop] {
+  outline: 1px dashed #4e90ed;
+  outline-offset: -2px;
+}
+.mkt11 .vstudio [data-over] {
+  box-shadow: inset 0 0 0 3px #2d80ed;
+  background: var(--vt);
+}
+.mkt11 .vstudio [data-over][data-invalid="true"] {
+  box-shadow: inset 0 0 0 3px var(--vbad);
+}
+.mkt11 .vstudio .vsr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.mkt11 .vstudio .vscroll,
+.mkt11 .vstudio .vlist {
+  overflow: auto;
+  min-width: 0;
+  max-width: 100%;
+  scrollbar-width: thin;
+}
+.mkt11 .vstudio .vlist {
+  max-height: 65vh;
+}
+.mkt11 .vstudio .vboard {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(210px, 1fr));
+  gap: 12px;
+  padding: 2px 0 18px;
+}
+.mkt11 .vstudio .vcol {
+  padding: 10px;
+  background: var(--vbg);
+  border: 1px solid var(--vl);
+  border-radius: 14px;
+  min-height: 290px;
+}
+.mkt11 .vstudio .vcol h3 {
+  margin: 4px 2px 14px;
+}
+.mkt11 .vstudio .vcol article,
+.mkt11 .vstudio .vcol .vpanel {
+  margin: 10px 0;
+  padding: 12px;
+  gap: 8px;
+}
+.mkt11 .vstudio .vred {
+  color: var(--vbad);
+}
+.mkt11 .vstudio .vdrawer {
+  position: fixed;
+  right: 12px;
+  top: 80px;
+  bottom: 12px;
+  overflow: auto;
+  width: min(410px, 94vw);
+  box-shadow: 0 10px 50px #0617324a;
+  z-index: 34;
+}
+.mkt11 .vstudio .vcalendar,
+.mkt11 .vstudio .vheat {
+  display: grid;
+  grid-template-columns: 108px repeat(7, minmax(128px, 1fr));
+  min-width: 1010px;
+  gap: 5px;
+}
+.mkt11 .vstudio .vcalendar > b,
+.mkt11 .vstudio .vheat > b {
+  text-align: center;
+  align-self: center;
+  padding: 6px;
+}
+.mkt11 .vstudio .vcell {
+  min-height: 106px;
+  background: var(--vp);
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--vl);
+}
+.mkt11 .vstudio .vslot {
+  padding: 10px;
+  border-radius: 9px;
+  background: var(--vt);
+  border-left: 3px solid #287de8;
+  color: var(--vi);
+  margin: 5px 0;
+}
+.mkt11 .vstudio .vslot small {
+  display: block;
+}
+.mkt11 .vstudio .vheat {
+  min-width: 534px;
+  grid-template-columns: 62px repeat(7, minmax(56px, 1fr));
+  gap: 6px;
+}
+.mkt11 .vstudio .vheat button {
+  width: 100%;
+  border-radius: 7px;
+  font-size: 13px;
+  min-height: 38px;
+  padding: 6px;
+  border: 0;
+}
+.mkt11 .vstudio .vheat button[aria-pressed="true"] {
+  background: #0b2a66 !important;
+  color: #ffe2a0;
+  box-shadow: 0 0 0 2px #f2bc46;
+}
+.mkt11 .vstudio .vheat [data-invalid="true"] button {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--vbg),
+    var(--vbg) 5px,
+    var(--vl) 5px,
+    var(--vl) 7px
+  ) !important;
+  color: var(--vm);
+}
+.mkt11 .vstudio mark {
+  display: block;
+  border-radius: 8px;
+  background: #ffedc7;
+  color: #823508;
+  padding: 8px 10px;
+  font-weight: 600;
+}
+.mkt11 .vstudio .vposter {
+  color: white;
+  position: relative;
+  overflow: hidden;
+  min-height: 200px;
+  border-radius: 10px;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+  align-self: center;
+}
+.mkt11 .vstudio .vposter small {
+  color: white;
+  letter-spacing: 1px;
+}
+.mkt11 .vstudio .vposter b {
+  font-size: 20px;
+  line-height: 1.17;
+}
+.mkt11 .vstudio .vart {
+  flex: 1;
+  min-width: 50px;
+  min-height: 78px;
+  border-radius: 8px;
+  background:
+    linear-gradient(170deg, transparent 0 60%, #062b3f 61%),
+    linear-gradient(72deg, #0f2747 25%, transparent 25% 78%, #214d63 78%),
+    repeating-linear-gradient(90deg, #0b2545 0 4px, transparent 4px 38px),
+    linear-gradient(145deg, #8cc6ee, #f9e3b5);
+}
+.mkt11 .vstudio .vart[data-pattern="1"] {
+  background:
+    repeating-linear-gradient(90deg, #ffffff80 1px, transparent 2px 27px),
+    repeating-linear-gradient(0deg, #ffffff80 1px, transparent 2px 25px),
+    #275b8e;
+}
+.mkt11 .vstudio .vart[data-pattern="2"] {
+  background:
+    linear-gradient(12deg, #092d49 25%, transparent 26%),
+    repeating-linear-gradient(112deg, #323d51 0 5px, transparent 5px 39px),
+    linear-gradient(#96dcff, #e5d3b3);
+}
+.mkt11 .vstudio .vart[data-pattern="3"] {
+  background:
+    linear-gradient(35deg, #270d2499, transparent),
+    repeating-linear-gradient(90deg, #092142 0 3px, transparent 3px 33px),
+    linear-gradient(#de7772, #ffeab5);
+}
+.mkt11 .vstudio .vcanvas {
+  background: radial-gradient(#8296b978 1px, transparent 1px) 0 0/16px 16px
+    var(--vbg);
+  padding: 18px;
+  border-radius: 12px;
+  max-height: 72vh;
+  overflow: auto;
+}
+.mkt11 .vstudio .vpaper {
+  margin: auto;
+  background: white;
+  color: #0f2747;
+  padding: 14px;
+  border-radius: 4px;
+}
+.mkt11 .vstudio .vblock {
+  border: 1px dashed #ccdae9;
+}
+.mkt11 .vstudio .vselected {
+  outline: 2px solid #2582ed;
+}
+.mkt11 .vstudio .vnode {
+  max-width: 350px;
+  margin: 0 auto 12px;
+  position: relative;
+}
+.mkt11 .vstudio .vnode.von {
+  outline: 3px solid #20ae7a;
+}
+.mkt11 .vstudio .vtoast {
+  position: fixed;
+  z-index: 80;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff;
+  background: #0b2a66;
+  box-shadow: var(--vs);
+  padding: 12px 16px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 93vw;
+}
+@media (max-width: 1250px) {
+  .mkt11 .vstudio .vwidget {
+    grid-column: span 6 !important;
+  }
+  .mkt11 .vstudio .vthree {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+  .mkt11 .vstudio .vthree > :last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 980px) {
+  .mkt11 .vstudio :is(.vsplit, .vthree) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mkt11 .vstudio .vcanvas {
+    max-height: none;
+  }
+  .mkt11 .vstudio .vthree > .vstack:first-child {
+    max-height: 225px;
+    overflow: auto;
+  }
+}
+@media (max-width: 699px) {
+  .mkt.mkt11 .vk-phone-bar {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .mkt.mkt11 .vk-phone-bar button {
+    min-width: 0;
+    flex: 1;
+    padding: 4px 1px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 650px) {
+  .mkt11 .vstudio .vwidget {
+    grid-column: span 12 !important;
+  }
+  .mkt11 .vstudio :is(button, select, input:not([type="checkbox"])) {
+    min-height: 44px;
+  }
+  .mkt11 .vstudio .vtoast {
+    bottom: 86px;
+    width: 90%;
+  }
+  .mkt11 .vstudio .vcanvas {
+    padding: 6px;
+  }
+  .mkt11 .vstudio .vhero {
+    padding: 16px;
+  }
+  .mkt11 .vstudio .vtabs {
+    flex-wrap: nowrap;
+    overflow: auto;
+  }
+  .mkt11 .vstudio .vtabs button {
+    min-width: max-content;
+  }
+}

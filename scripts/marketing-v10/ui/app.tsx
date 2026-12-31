@@ -78,6 +78,7 @@ import {
 } from "../operations";
 import "./style.css";
 import { previewB } from "../flag";
+import {Studio,studioRoute} from "../../../modules/marketing/studio/Studio";
 import {groups,sections,routeTab} from "./routes-b";
 import {Funnel} from "./Funnel";
 import {ToolsB} from "./ToolsB";
@@ -203,12 +204,12 @@ function App() {
   const route=previewB&&routeTab(sub)?.[1]===page?sub:anchors[page];
   const dashboardB=previewB&&(route==="dashboard"||route==="funnel");
   const toolsB=previewB&&!!routeTab(route)&&!["map","channels","funnel","workflow/email"].includes(route);
-  const jumpB=(key:string)=>{
+  const jumpB=(key:string,studioFocus="")=>{
    const next=routeTab(key)?.[1]??pages.find(p=>anchors[p]===key);
    if(!next||!canVisit(seat,next))return;
    if(location.hash==="#"+key){close();return}
    close();
-   history.pushState(null,"",location.pathname+"#"+key);
+   history.pushState({studioFocus},"",location.pathname+"#"+key);
    setMapping(key==="map");
    setPage(next);
    subPage(key);
@@ -237,7 +238,7 @@ function App() {
     [dash, period] = useState<Criteria>({}),
     [f, apply] = useState<Criteria>(() => {
       const id = new URLSearchParams(location.search).get("ticket");
-      return id && /^(NK|TN)-\d+$/.test(id) && location.hash==="#sales" ? {query:id}: {};
+      return id && /^(NK|TN|SL)-\d+$/.test(id) && location.hash==="#sales" ? {query:id}: {};
     });
 
   const [dark, night] = useState(initialDark);
@@ -759,11 +760,11 @@ function App() {
                   </button>
                 </p>
               )}
-              {previewB&&group&&group[1].length>1&&<div className="bnav" aria-label="Chức năng trong mục">{group[1].filter(([,p,h])=>canVisit(seat,p)&&(h!=="capture"||role==="Sale")&&(!h||h!=="work"||ctx)).map(([name,p,h])=><button key={name} aria-pressed={route===(h??anchors[p])} onClick={()=>h?jumpB(h):navigate(p)}>{name}</button>)}</div>}
+              {previewB&&group&&group[1].length>1&&<div className="bnav" aria-label="Chức năng trong mục">{group[1].filter(([,p,h])=>canVisit(seat,p)&&(h!=="permissions"||seat==="Quản trị")&&(h!=="capture"||role==="Sale")&&(!h||h!=="work"||ctx)).map(([name,p,h])=><button key={name} aria-pressed={route===(h??anchors[p])} onClick={()=>h?jumpB(h):navigate(p)}>{name}</button>)}</div>}
  {previewB&&route==="map"&&<FlowB snap={snapshot} go={jumpB}/>}
  {previewB&&route==="campaign"&&<AnalyticsB campaign snap={snapshot} cid={cid} days={range} go={jumpB} pick={pick}/>}
  {previewB&&role==="Sale"&&["dashboard","sales"].includes(route)&&<div className="bview"><div className="bline"><strong>CRM Kinh doanh · {seatName(seat)}</strong><button className="bmain" onClick={()=>jumpB("capture")}>Ghi nhận khách</button></div></div>}
- {previewB&&journeys.includes(route)?<CustomersB key={seat+route} snap={snapshot} rows={tickets} route={route} run={run} pick={pick} go={jumpB} refresh={refresh}/>:dashboardB?<Funnel analytics={route==="dashboard"?<AnalyticsB snap={snapshot} cid={scope} days={range} go={jumpB} pick={pick}/>:null} key={seat+route} ctx={ctx} rows={data} route={route} open={pick} goto={jumpB} present={()=>show(true)} cid={scope} choose={(value)=>{scopeB(value);if(value)setCid(value)}} days={range} period={periodB}/>:toolsB&&ctx?<ToolsB key={seat+route+cid} ctx={ctx} route={route} goto={jumpB} exec={async(action)=>!!(await run({op:"desk",action}))}/>:mapping ? <OperationMap key={seat} visit={navigate} allowed={tag=>canVisit(seat,tag)}
+ {previewB&&studioRoute(route)?<Studio marketing={snapshot.marketing} focus={history.state?.studioFocus} key={seat+route} route={route} user={seat} rows={tickets} go={jumpB} pick={id=>pick(tickets.find(x=>x.id===id)??null)}/>:previewB&&journeys.includes(route)?<CustomersB key={seat+route} snap={snapshot} rows={tickets} route={route} run={run} pick={pick} go={jumpB} refresh={refresh}/>:dashboardB?<Funnel analytics={route==="dashboard"?<AnalyticsB snap={snapshot} cid={scope} days={range} go={jumpB} pick={pick}/>:null} key={seat+route} ctx={ctx} rows={data} route={route} open={pick} goto={jumpB} present={()=>show(true)} cid={scope} choose={(value)=>{scopeB(value);if(value)setCid(value)}} days={range} period={periodB}/>:toolsB&&ctx?<ToolsB key={seat+route+cid} ctx={ctx} route={route} goto={jumpB} exec={async(action)=>!!(await run({op:"desk",action}))}/>:mapping ? <OperationMap key={seat} visit={navigate} allowed={tag=>canVisit(seat,tag)}
                 canImport={seat==="Giám đốc"||seat==="Marketing"} data={tickets} busy={saving}
                 submit={async cmd=>!!(await run(cmd))}/> : <>
               {ctx && page !== "Email" && page !== "Workflow" && (
@@ -918,7 +919,7 @@ function App() {
             </main>
             {!mobile && !pane && !lead && (
               <nav className="vk-phone-bar" aria-label="Lối tắt Marketing">
-                {(previewB?["Dashboard","Lịch đăng","Hộp thư","Lead Data"] as const:["Dashboard", "Lead Data", "Chiến dịch", "Báo cáo"] as const)
+                {(previewB?["Dashboard","Studio nội dung","Lịch đăng","Email","Lead Data"] as const:["Dashboard", "Lead Data", "Chiến dịch", "Báo cáo"] as const)
                   .filter((p) => canVisit(seat, p))
                   .map((p) => {
                     const Icon = isTool(p)
@@ -929,10 +930,10 @@ function App() {
                         key={p}
                         type="button"
                         aria-current={p === page ? "page" : undefined}
-                        onClick={() => navigate(p)}
+                        onClick={() => previewB&&p==="Studio nội dung"?jumpB("board"):previewB&&p==="Email"?jumpB("schedule"):previewB&&p==="Lịch đăng"?jumpB("planner"):navigate(p)}
                       >
                         <Icon />
-                        {p === "Dashboard"
+                        {previewB&&p==="Studio nội dung"?"Nội dung":p === "Dashboard"
                           ? previewB?"Hôm nay":"Dashboard"
                           : previewB&&p==="Lịch đăng"?"Lịch":p === "Lead Data"
                             ? previewB?"Lead":"Khách hàng"
@@ -953,6 +954,7 @@ function App() {
               const Form = mode === "upload" ? Upload : Create;
               return (
                 <Form
+                  extraSources={snapshot?.marketing?.settings.filter(s=>s.name==="Nguồn").map(s=>s.title)}
                   existing={tickets.flatMap((v) =>
                     v.intake ? [v.intake] : [],
                   )}
@@ -1250,7 +1252,7 @@ function App() {
                   ["Nhu cầu", lead.interest],
                   ["Thương hiệu", lead.brand],
                   ["Địa bàn", lead.region],
-                  ["Nguồn", lead.source],
+                  ["Nguồn", [lead.source, snapshot?.marketing?.threads.find(t=>t.lead===lead.id && t.source==="Chatbot")?.source].filter(Boolean).join(" · ")],
                   ["Phụ trách", lead.owner],
                   ["Ngày nhận", String(lead.day).padStart(2, "0") + "/12/2026"],
                   ["Điểm tiềm năng", lead.points || "Chưa chấm"],

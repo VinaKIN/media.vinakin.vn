@@ -14,6 +14,7 @@ import { products, channels } from "./logic";
 import { PlaceFields } from "./Controls";
 import { empty, type Place } from "../operations";
 type Props = {
+  extraSources?: string[];
   existing: Contact[];
   finish: (l: Contact[], crm: boolean, place?: Place) => Promise<void>;
   exit: () => void;
@@ -31,7 +32,7 @@ export function Upload({ existing, finish, exit }: Props) {
     </div>
   );
 }
-export function Create({ existing, finish, exit }: Props) {
+export function Create({ existing, finish, exit, extraSources = [] }: Props) {
   const [data, set] = useState<Record<string, string>>({ source: "Website" });
   const header = fields.map((f) => f[1]);
   const row = fields.map((f) => data[f[0]] || "");
@@ -77,7 +78,7 @@ export function Create({ existing, finish, exit }: Props) {
         {Object.entries({
           brand: products,
           interest: categories,
-          source: channels,
+          source: [...new Set([...channels, ...extraSources])],
         }).map(([k, v]) => (
           <label className="field" key={k}>
             {k === "brand"

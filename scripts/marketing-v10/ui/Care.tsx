@@ -20,6 +20,7 @@ import { Studio, Artwork } from "./creative/Editor";
 import { preview } from "./creative/logic";
 import { DeliveryHistory, Options } from "./Cadence";
 
+import { extractFacts } from "../funnel";
 function Intake({
   ctx,
   thread,
@@ -32,10 +33,12 @@ function Intake({
   finish: () => void;
 }) {
   const { cid, m, act } = ctx;
-  const [place, change] = useState(empty);
+
   const art = m.assets.find((x) => x.id === asset)?.art;
   const chat = m.threads.find((t) => t.id === thread);
-  const brand =
+  const facts = extractFacts(chat?.messages.filter(x => x.dir === "Khách").at(-1)?.body ?? "");
+  const [place, change] = useState(() => ({ ...empty, region: facts.region || empty.region }));
+  const brand = chat ? facts.brand :
     products.find((b) => norm(b) === norm(art?.brand ?? "")) ??
     m.campaigns.find((c) => c.id === cid)?.brand;
   const [sent, show] = useState(false);
@@ -123,7 +126,8 @@ function Intake({
       <div className="vpair">
         <label>
           Thương hiệu
-          <select name="brand" defaultValue={brand}>
+          <select name="brand" required defaultValue={brand}>
+            {chat && <option value="">Chọn thương hiệu</option>}
             {options(products)}
           </select>
         </label>
@@ -153,6 +157,7 @@ function Intake({
           </select>
         </label>
       )}
+      {chat && <small>Đối chiếu thương hiệu và khu vực với tin gốc trước khi lưu. {facts.size && "Kích thước khách ghi " + facts.size}</small>}
       <PlaceFields place={place} onChange={change} />
       <small>
         Khách mới · {routeLead(place).owner || "Chờ bổ sung địa bàn"} · Khách cũ
@@ -933,7 +938,7 @@ export function Groups({ ctx }: { ctx: Ctx }) {
 }
 export function Inbox({ ctx }: { ctx: Ctx }) {
   const { m, act } = ctx;
-  const [id, select] = useState(""),
+  const [id, select] = useState<string>(() => typeof history === "undefined" ? "" : history.state?.studioFocus || ""),
     [add, show] = useState(false),
     [msg, type] = useState(""),
     [q, filter] = useState("");
@@ -942,7 +947,7 @@ export function Inbox({ ctx }: { ctx: Ctx }) {
       norm(q),
     ),
   );
-  const t = rows.find((x) => x.id === id) ?? rows[0];
+  const t = id ? rows.find((x) => x.id === id) : rows[0];
   const lead = ctx.tickets.find((r) => r.id === t?.lead);
   return (
     <>

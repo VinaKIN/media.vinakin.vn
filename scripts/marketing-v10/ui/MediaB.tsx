@@ -50,7 +50,7 @@ function download(file: Blob, name: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
-function Viewer({ file, clip }: { file: File; clip: boolean }) {
+function Viewer({ file, clip, decoded }: { file: File; clip: boolean; decoded: (value: File | null) => void }) {
   const [ratio, size] = useState(0),
     [caption, change] = useState(""),
     [error, fail] = useState("");
@@ -109,14 +109,16 @@ function Viewer({ file, clip }: { file: File; clip: boolean }) {
           <video
             ref={bind}
             controls
-            onError={() => fail("Không phát được video này.")}
+            onLoadedData={e => { if (e.currentTarget.videoWidth) decoded(file); }}
+            onError={() => { decoded(null); fail("Không phát được video này."); }}
           />
         ) : (
           <picture>
             <img
               ref={bind}
               alt="Xem trước toàn bộ sản phẩm"
-              onError={() => fail("Tệp ảnh không hợp lệ.")}
+              onLoad={e => { if (e.currentTarget.naturalWidth) decoded(file); }}
+              onError={() => { decoded(null); fail("Tệp ảnh không hợp lệ."); }}
             />
           </picture>
         )}
@@ -165,6 +167,7 @@ export function MediaB({ ctx, route, goto }: BProps) {
   const brand = ctx.m.campaigns.find((c) => c.id === ctx.cid)!.brand;
   const [collection, load] = useState<Asset[]>([]),
     [choice, pick] = useState(""),
+    [validFile, decoded] = useState<File | null>(null),
     [file, read] = useState<File | null>(null);
   const [right, setRight] = useState(""),
     [end, setEnd] = useState(""),
@@ -196,7 +199,7 @@ export function MediaB({ ctx, route, goto }: BProps) {
     : "image/jpeg,image/png,image/webp";
   const chosen = route === "library" ? selected?.file : file;
   async function save() {
-    if (!file || !right.trim() || end < today || busy) return;
+    if (!file || validFile !== file || !right.trim() || end < today || busy) return;
     pause(true);
     try {
       const matching = list.filter((a) => a.name === file.name);
@@ -266,6 +269,7 @@ export function MediaB({ ctx, route, goto }: BProps) {
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   notify("");
+                  decoded(null);
                   read(null);
                   if (f) {
                     if (
@@ -301,7 +305,7 @@ export function MediaB({ ctx, route, goto }: BProps) {
             <div className="bfilters">
               <button
                 className="bmain"
-                disabled={busy || !file || !right.trim() || end < today}
+                disabled={busy || !file || validFile !== file || !right.trim() || end < today}
                 onClick={save}
               >
                 Lưu phiên bản
@@ -322,6 +326,7 @@ export function MediaB({ ctx, route, goto }: BProps) {
           <Viewer
             key={choice + chosen.name + chosen.lastModified}
             file={chosen}
+            decoded={decoded}
             clip={chosen.type.startsWith("video/")}
           />
         ) : (

@@ -250,7 +250,7 @@ export function Workbench({ ctx, page, exec }: Omit<Props, "d">) {
       </button>
       <button className="link" onClick={() => open("Việc cần làm")}>
         <ListChecks size={17} />
-        Việc cần làm · {work.length}
+        Việc cần làm · {work.length} · {page==="Dashboard"?"Tất cả mục":"Trong mục này"}
         {!!late && <b className="opWarn">{late} trễ</b>}
       </button>
       {mode && (

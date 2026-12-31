@@ -108,7 +108,7 @@ export function Costs({ ctx }: { ctx: Ctx }) {
             <input required name="name" />
           </label>
           <label>
-            Nguồn<select name="source">{options(sources)}</select>
+            Nguồn<select name="source">{options([...new Set([...sources, ...m.settings.filter(s=>s.name==="Nguồn").map(s=>s.title)])])}</select>
           </label>
           {["from", "to"].map((n, i) => (
             <label key={n}>
@@ -486,6 +486,7 @@ export function Reports({ ctx }: { ctx: Ctx }) {
                 }}
               >
                 {t.name} · {t.id}
+                {m.threads.filter(h=>h.lead===t.id && h.source==="Chatbot").map(h=><small key={h.id}> · Chatbot · {h.id}</small>)}
               </button>
             ))}
         </Drawer>

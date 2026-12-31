@@ -307,7 +307,7 @@ function record(db: Review, t: Ticket, event: string, now: number, delta = 0) {
   t.history.push(time(now) + " · " + event);
 }
 function hand(db: Review, t: Ticket, now: number) {
-  if (t.stage >= 4 || t.rework) return;
+  if (t.stage >= 4 || t.rework || t.life?.territory || !t.interest) return;
   dispatch(db, "Marketing", { op: "assign", id: t.id, place: t.place }, now);
 }
 export function validSource(m:Marketing,post:string,now:number) {
@@ -369,7 +369,7 @@ export function advance(db: Review, now: number) {
   for (const j of m.jobs) {
     const t = map.get(j.lead);
     if (!t || !["Chờ gửi", "Chờ tương tác"].includes(j.status)) continue;
-    if (!allowed(m, t, "Email") || t.stage >= 4) {
+    if (!allowed(m, t, "Email") || t.stage >= 5 || t.rework) {
       j.status = "Đã chặn";
       changed = true;
       continue;
@@ -677,7 +677,7 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
       record(
         db,
         t,
-        "Tiếp nhận · " + medium + (link ? " · " + link.url : ""),
+        "Tiếp nhận · " + medium + (thread ? " · " + thread.source + " · " + thread.id : "") + (link ? " · " + link.url : ""),
         now,
         m.weights.submit,
       );
@@ -706,7 +706,9 @@ export function applyTask(db: Review, seat: Seat, c: Task, now: number) {
           template: mail.art,
           clickOnly: m.workflow.trigger === "Nhấp liên kết",
         });
-      } else if (!known) hand(db, t, now);
+      }
+      // Q92: phân công và đồng ý nhận email là hai quyết định độc lập.
+      if (!known) hand(db, t, now);
       done("capture");
       if (link) done("tracking");
       break;

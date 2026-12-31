@@ -5,6 +5,9 @@ import { menu } from "./layout";
 import { useLayout } from "./appearance";
 import { overview, readRoom, sharedSeat, viewKey } from "./marketing-data";
 
+import { previewB } from "../../scripts/marketing-v10/flag";
+
+const marketingPage = previewB ? "marketing-pheu.html" : "marketing-v10.html";
 const normalize = (s: string) =>
   s
     .normalize("NFD")
@@ -41,7 +44,7 @@ export function MarketingRecords({
           if (!stale) set({ role, rows: [] });
           return;
         }
-        const room = await readRoom("v10");
+        const room = await readRoom(previewB ? "funnel" : "v10");
         if (!stale) set({ role, rows: overview(room, role) });
       } catch {
         if (!stale) set({ role, rows: [], error: true });
@@ -81,7 +84,7 @@ export function MarketingRecords({
         color: "inherit",
         overflowWrap: "anywhere",
       }}
-      href={"marketing-v10.html?ticket=" + encodeURIComponent(r.id) + "#sales"}
+      href={marketingPage + "?ticket=" + encodeURIComponent(r.id) + "#sales"}
     >
       {r.id} · {r.name} · {r.brand}
       {r.late ? " · Quá hạn" : ""}
@@ -112,7 +115,7 @@ export function MarketingRecords({
       {links}
       <a
         style={{ display: "inline-flex", paddingBlock: 10, color: "inherit" }}
-        href="marketing-v10.html#sales"
+        href={marketingPage + "#sales"}
       >
         Mở bảng bàn giao Marketing ↗
       </a>

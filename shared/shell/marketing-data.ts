@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // No upgrade, write, or automatic creation of a second room during a lookup.
-export function readRoom(version: "v10" | "v10b"): Promise<unknown> {
+export function readRoom(version: "v10" | "v10b" | "funnel"): Promise<unknown> {
   return new Promise((resolve, reject) => {
     let missing = false;
     const request = indexedDB.open("vinakin.marketing.preview." + version);
@@ -18,7 +18,7 @@ export function readRoom(version: "v10" | "v10b"): Promise<unknown> {
     request.onsuccess = () => {
       const db = request.result;
       try {
-        const store = version === "v10" ? "preview" : "review";
+        const store = version === "v10b" ? "review" : "preview";
         const tx = db.transaction(store, "readonly");
         const row = tx.objectStore(store).get("room");
         tx.onabort = fail;
@@ -33,7 +33,7 @@ export function readRoom(version: "v10" | "v10b"): Promise<unknown> {
 }
 
 const row = z.object({
-  id: z.string().regex(/^(?:NK|TN)-\d+$/),
+  id: z.string().regex(/^(?:NK|TN|SL)-\d+$/),
   name: z.string().min(1).max(500),
   brand: z.string().max(240),
   stage: z.int().min(0).max(6),

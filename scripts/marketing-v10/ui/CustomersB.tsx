@@ -224,12 +224,15 @@ export function CustomersB({
   const gate = (x: Ticket) =>
     m ? careGate({ leads: rows, marketing: m }, x, channel, now) : "";
   const alerts = holds.filter((x) => !x.result).length;
-  const records = rows.filter((x) => {
+  const scopeRows = rows.filter((x) => {
     if (route === "field" && !x.life?.by) return false;
     if (route === "routing" && x.stage >= 4) return false;
     if (route === "exceptions" && !status(x).length && !x.late) return false;
     if (route === "care-log" && !x.life?.runs.length) return false;
     if (mark && !x.life?.request && !x.life?.by) return false;
+    return true;
+  });
+  const records = scopeRows.filter((x) => {
     const a = get(x);
     return (
       (!f.q ||
@@ -494,20 +497,20 @@ export function CustomersB({
         )}
         <div className="vxCards">
           {[
-            ["Tất cả nhu cầu", rows.length, ""],
+            ["Tất cả nhu cầu", scopeRows.length, ""],
             [
               "Chờ xử lý",
-              rows.filter((x) => status(x).length || x.late).length,
+              scopeRows.filter((x) => status(x).length || x.late).length,
               "Chờ xử lý",
             ],
             [
               "Nhờ chăm sóc",
-              rows.filter((t) => t.life?.request).length,
+              scopeRows.filter((t) => t.life?.request).length,
               "Nhờ chăm sóc",
             ],
             [
               "Sale · Điện thoại",
-              rows.filter((t) => t.life?.device === "mobile").length,
+              scopeRows.filter((t) => t.life?.device === "mobile").length,
               "mobile",
             ],
           ].map(([k, v, s]) => (
@@ -619,7 +622,7 @@ export function CustomersB({
                     </small>
                   </td>
                   <td>
-                    {x.source}
+                    {x.source}{m?.threads.some(t=>t.lead===x.id && t.source==="Chatbot") && <small>Qua Chatbot</small>}
                     <small>
                       {x.life?.by
                         ? x.life.by +
@@ -639,7 +642,7 @@ export function CustomersB({
                   </td>
                   <td>
                     {phases[get(x).phase]}
-                    <small>{stages[x.stage]}</small>
+                    <small>{x.rework ? "Cần bổ sung" : stages[x.stage]}</small>
                   </td>
                   <td>
                     {x.life?.territory
@@ -657,7 +660,7 @@ export function CustomersB({
                           : "Có thể chạy")
                       : route === "care-log"
                         ? x.life?.runs.at(-1)?.status
-                        : status(x)[0] || next[get(x).phase]}
+                        : x.rework ? "Bổ sung cho " + x.rework.from + " · " + x.rework.note : status(x)[0] || next[get(x).phase]}
                     {x.late && <small className="vxWarn">Quá hạn xử lý</small>}
                   </td>
                 </tr>

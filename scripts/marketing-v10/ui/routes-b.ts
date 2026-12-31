@@ -9,6 +9,7 @@ export const sections: [string, Area[]][] = [
         "Bàn làm việc",
         [
           ["Tổng quan", "Dashboard"],
+          ["Bàn theo vai trò","Dashboard","desk"],
           ["Tổ chức việc", "Dashboard", "work"],
           ["Phân tích kênh", "Dashboard", "channels"],
         ],
@@ -40,6 +41,7 @@ export const sections: [string, Area[]][] = [
         [
           ["Soạn bằng AI", "Studio nội dung", "ai-write"],
           ["Bài viết", "Studio nội dung"],
+          ["Luồng sản xuất","Studio nội dung","board"],
           ["Kế hoạch tháng", "Studio nội dung", "ai-plan"],
         ],
       ],
@@ -52,7 +54,7 @@ export const sections: [string, Area[]][] = [
           ["Thư viện", "Banner", "library"],
         ],
       ],
-      ["Lịch đăng tự động", [["Lịch", "Lịch đăng"]]],
+      ["Lịch đăng tự động", [["Lịch", "Lịch đăng"],["Lịch tuần","Lịch đăng","planner"]]],
     ],
   ],
   [
@@ -71,18 +73,20 @@ export const sections: [string, Area[]][] = [
         "Website và form",
         [
           ["Landing page", "Landing page"],
+          ["Kho mẫu landing","Landing page","landing-library"],
           ["Form", "Form"],
           ["CTA", "CTA"],
           ["Link theo dõi", "URL tracking"],
         ],
       ],
-      ["Email Marketing", [["Email", "Email"]]],
+      ["Email Marketing", [["Email", "Email"],["Email theo giờ","Email","schedule"],["Kho mẫu email","Email","email-library"]]],
       ["Zalo ZNS", [["Zalo ZNS", "Zalo ZNS"]]],
       ["SMS Brandname", [["SMS Brandname", "SMS Brandname"]]],
       [
         "Workflow",
         [
           ["Kịch bản chăm sóc", "Workflow"],
+          ["Trình dựng","Workflow","designer"],
           ["Tiếp thị lại","Workflow","remarketing"],["Chiến lược chăm sóc","Workflow","care"],["Nhật ký vận hành","Workflow","care-log"],
           ["Tự động hóa Email", "Workflow", "workflow/email"],
         ],
@@ -97,6 +101,7 @@ export const sections: [string, Area[]][] = [
         "Hộp thư & Bot lọc khách",
         [
           ["Hộp thư", "Hộp thư"],
+          ["Phân công","Hộp thư","conversations"],
           ["Kết quả lọc", "Hộp thư", "qualify"],
           ["Kịch bản hỏi", "Hộp thư", "qualify/script"],
           ["Luật chấm và giao", "Hộp thư", "qualify/rules"],
@@ -105,9 +110,9 @@ export const sections: [string, Area[]][] = [
       [
         "Khách hàng",
         [
-          ["Lead", "Lead Data"],["Hồ sơ 360°","Lead Data","profiles"],["Vòng đời","Lead Data","lifecycle"],["Lịch sử chăm sóc","Lead Data","history"],
+          ["Lead", "Lead Data"],["Bảng Lead","Lead Data","pipeline"],["Hồ sơ 360°","Lead Data","profiles"],["Vòng đời","Lead Data","lifecycle"],["Lịch sử chăm sóc","Lead Data","history"],
           ["Hồ sơ khách", "Liên hệ"],
-          ["Nhóm khách", "Nhóm liên hệ"],
+          ["Nhóm khách", "Nhóm liên hệ"],["Phân nhóm","Liên hệ","segments"],
           ["Điểm tiềm năng", "Điểm tiềm năng"],
         ],
       ],
@@ -125,7 +130,7 @@ export const sections: [string, Area[]][] = [
     "Hệ thống",
     [
       ["Tri thức AI", [["Tri thức AI", "Tri thức AI"]]],
-      ["Trung tâm kết nối", [["Trung tâm kết nối", "Trung tâm kết nối"]]],
+      ["Trung tâm kết nối", [["Trung tâm kết nối", "Trung tâm kết nối"],["Quyền Marketing","Trung tâm kết nối","permissions"]]],
       ["Trung tâm Chatbot", [["Trung tâm Chatbot", "Trung tâm Chatbot"]]],
       ["Cài đặt", [["Cài đặt", "Cài đặt"]]],
     ],

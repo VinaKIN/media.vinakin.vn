@@ -91,7 +91,8 @@ export function reminders(t: Ticket, now: number) {
   const a = t.life,
     result: string[] = [];
   if (lateAcceptance(t, now)) result.push("QLKD · Quá 2 giờ chưa nhận");
-  if (t.stage < 4)
+  if (t.rework) result.push("Cần bổ sung · "+t.rework.note);
+  else if (t.stage < 4)
     result.push(
       a?.territory
         ? "QLKD · Ngoài vùng"

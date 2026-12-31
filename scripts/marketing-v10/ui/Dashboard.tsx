@@ -142,6 +142,7 @@ export function Trend({
           </span>
         </div>
       </div>
+      <div style={{overflowX:"auto",maxWidth:"100%"}}><div style={{minWidth:period*42+60}}>
       <div className="chart" onMouseLeave={() => hover(null)}>
         {[4, 3, 2, 1, 0].map((n) => (
           <div key={n} style={{ bottom: n * 25 + "%" }} className="gridline">
@@ -222,6 +223,7 @@ export function Trend({
           </div>
         )}
       </div>
+      </div></div>
       <select
         className="vk-trend-day"
         aria-label="Xem khách theo ngày trên biểu đồ"

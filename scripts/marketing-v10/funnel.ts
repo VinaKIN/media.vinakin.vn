@@ -68,7 +68,7 @@ export function extractFacts(raw: string) {
       "Hải Phòng",
       "Bình Dương",
     ].find((r) => s.includes(norm(r))) ?? "";
-  const size = s.match(/\b\d+(?:[.,]\d+)?\s*(?:mm|cm|m)\b/)?.[0] ?? "";
+  const size = raw.match(/\b\d+(?:[.,]\d+)?\s*(?:mm|cm|m)\b/i)?.[0] ?? "";
   const month = Number(s.match(/thang\s+(1[0-2]|0?[1-9])\b/)?.[1]) || 0;
   const human = /\bgia\b|khieu nai|bao hanh|gap nguoi|nhan vien|ban ve/.test(s);
   const brand =

@@ -12,6 +12,29 @@ async function exportBusinessB() {
         name: "sale-capture-b",
         setup(builder) {
           builder.onLoad(
+            { filter: /[\\/]crm[\\/]after[\\/]Leads\.tsx$/ },
+            ({ path }) => {
+              const source = readFileSync(path, "utf8");
+              const anchor = "before={<CustomerListTabs current={leadTab} />}";
+              if (source.split(anchor).length !== 2)
+                throw Error("Cần kiểm tra liên kết danh sách tiềm năng");
+              return {
+                contents:
+                  'import { Handoff } from "../../../scripts/marketing-v10/ui/Handoff";\n' +
+                  source
+                    .replace(
+                      'title="Danh sách tiềm năng"',
+                      'title="Tiềm năng nhập tại Kinh doanh"',
+                    )
+                    .replace(
+                      anchor,
+                      'before={<><CustomerListTabs current={leadTab} /><Handoff role={m.role} query={p.q ?? ""}/></>}',
+                    ),
+                loader: "tsx",
+              };
+            },
+          );
+          builder.onLoad(
             { filter: /[\\/]crm[\\/]People\.tsx$/ },
             ({ path }) => {
               const source = readFileSync(path, "utf8");
@@ -40,7 +63,7 @@ async function exportBusinessB() {
     platform: "browser",
     format: "iife",
     jsx: "automatic",
-    define: { "process.env.NODE_ENV": '"production"' },
+    define: { MKT_PREVIEW_B: "true", "process.env.NODE_ENV": '"production"' },
   });
   const js = scopePreviewKeys(result.outputFiles[0].text);
   writeFileSync(
