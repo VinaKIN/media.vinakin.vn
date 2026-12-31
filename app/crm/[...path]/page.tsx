@@ -2,6 +2,7 @@ import { extensions } from "../../../config/group.config";
 import { menu } from "../../../config/business-menu.config";
 import { notFound } from "next/navigation";
 import Catalog from "../../../components/crm/Catalog";
+import { LiveCustomers } from "../../../modules/customers/LiveCustomers";
 import { LiveWeb } from "../../../components/crm/web/Live";
 import {LiveVisits} from "../../../modules/visits/LiveVisits";
 import { AccountBar } from "../../../modules/identity/AccountBar";
@@ -24,7 +25,7 @@ export default async function Page({
     <Catalog
       live={live}
       visits={live && process.env.CRM_VISITS_ENABLED==="enabled" && <LiveVisits/>}
-      customers={live && <LiveWeb />}
+      customers={live && <><LiveCustomers openImport={(await searchParams).view === "import"} /><LiveWeb quiet /></>}
       slug={item.slug}
       path={"/crm/" + path.join("/")}
       query={await searchParams}

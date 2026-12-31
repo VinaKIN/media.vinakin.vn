@@ -68,3 +68,11 @@ Tải CSV từ Drive (`ma_ho_so,phien_ban,trang_thai,gia_tri,thoi_diem`), rồi 
 - Sale sửa số điện thoại của khách mình giữ có thể thấy báo "có khách trùng" ngoài phạm vi, dù không thấy tên hay mã. Mỗi lần sửa đều nằm trong nhật ký kiểm toán.
 - Khách tạo qua API cũ, chưa có hồ sơ liên hệ, không hiện ở màn này.
 - Tên khách được gõ vào tên công trình hoặc tiêu đề đơn, báo giá thì không tự tìm ra. Chỉ tiêu đề cơ hội tạo từ phiếu web được ẩn danh.
+
+## Sổ khách hàng trên bản thật
+
+- **Khách hàng** ở bản đăng nhập có danh sách lưu trong cơ sở dữ liệu, ô tìm, **Thêm khách hàng mới** và **Nhập Excel**. Bản tĩnh không có màn này.
+- Sale xem khách mình phụ trách, QLKD xem khách của đội, Kế toán và Giám đốc xem toàn bộ. Chỉ Sale và QLKD đã có đội được thêm khách. Quản trị không xem dữ liệu kinh doanh.
+- Mỗi lượt nhập tối đa 5.000 dòng. Trùng mã, điện thoại, email hoặc mã số thuế thì không ghi. Gửi lại cùng một lượt không tạo thêm khách.
+- QLKD ghi họ tên Sale cùng đội ở cột Phụ trách để giao khách. Hai người trùng tên thì dòng đó báo lỗi, không tự đoán.
+- Cần `db/017_customer_excel.sql` và `db/022_holder_names.sql`. Chạy được sau 016 và 019 trên cơ sở dữ liệu đang có.

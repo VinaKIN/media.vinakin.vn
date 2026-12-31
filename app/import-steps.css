@@ -1,0 +1,372 @@
+.vi-steps,
+.vi-templates,
+.vi-tabs,
+.vi-map,
+.vi-upload,
+.vi-columns,
+.vi-receipt {
+  --vi-blue: var(--aqua, #1863df);
+  --vi-tint: color-mix(in srgb, var(--vi-blue) 8%, transparent);
+  --vi-line: var(--line, #b4c9eb);
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+ol.vi-steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 5px;
+  padding: 0;
+  margin: 0;
+}
+.vi-steps li {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  position: relative;
+}
+.vi-steps li > div,
+.vi-steps li > button {
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 9px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  min-height: 45px;
+  width: 100%;
+  background: none;
+  font: inherit;
+  padding: 8px;
+  box-shadow: none;
+}
+.vi-steps li[aria-current] > div {
+  color: var(--vi-blue);
+  background: var(--vi-tint);
+  border-color: color-mix(in srgb, var(--vi-blue) 45%, transparent);
+}
+.vi-steps li > * > span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  background: var(--vi-tint);
+  border: 1px solid var(--vi-line);
+  font-size: 13px;
+}
+.vi-steps li[aria-current] > * > span,
+.vi-steps li[data-past="true"] > * > span {
+  background: #165ecb;
+  color: #fff;
+  border-color: #165ecb;
+}
+.vi-steps li > * > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vi-steps small,
+.vi-receipt small,
+.vi-templates small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: inherit;
+  opacity: 0.88;
+  margin-top: 4px;
+}
+.vi-steps small {
+  display: none;
+}
+.vi-upload,
+.vi-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+  align-content: start;
+}
+.vi-upload label.vi-drop {
+  min-width: 0;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 23px 12px;
+  gap: 7px;
+  border-radius: 12px;
+  background: var(--vi-tint);
+  border: 1.5px dashed var(--vi-blue);
+  color: inherit;
+  overflow: hidden;
+}
+.vi-drop svg,
+.vi-templates button > svg:last-child {
+  color: var(--vi-blue);
+}
+.vi-drop:focus-within,
+.vi-drop:hover {
+  outline: 2px solid var(--vi-blue);
+}
+.vi-upload .vi-drop input[type="file"] {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+  margin: 0;
+}
+.vi-templates,
+.vi-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.vi-templates button[type="button"] {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  flex: 1 1 210px;
+  min-height: 64px;
+  padding: 11px;
+  border: 1px solid var(--vi-line);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.vi-templates button span {
+  flex: 1;
+}
+.vi-templates button > svg:first-child,
+.vi-receipt svg {
+  color: #119976;
+  flex-shrink: 0;
+}
+.vi-tabs button[type="button"] {
+  cursor: pointer;
+  min-height: 40px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: inherit;
+  padding: 7px;
+  font-size: 13px;
+}
+.vi-tabs button[aria-pressed="true"] {
+  color: var(--vi-blue);
+  border-color: currentColor;
+  background: var(--vi-tint);
+}
+.vi-map {
+  border: 1px solid var(--vi-line);
+  border-radius: 10px;
+  overflow: auto;
+  max-height: 46dvh;
+}
+.vi-map > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1.25fr 1.2fr;
+  gap: 12px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--vi-line);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.vi-map > div > * {
+  min-width: 0;
+}
+.vi-map > .vi-map-head {
+  background: var(--vi-tint);
+  padding-block: 10px;
+}
+.vi-map .vi-map-row select {
+  width: 100%;
+  font-size: 13px;
+  min-height: 40px;
+}
+.vi-map-row span {
+  opacity: 0.85;
+}
+.vi-receipt {
+  background: var(--vi-tint);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid var(--vi-line);
+  border-radius: 12px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.vi-receipt strong {
+  font-size: 18px;
+}
+.vi-warn {
+  color: var(--red, #b42e30);
+}
+.vi-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+.vi-shell > .vi-steps {
+  padding: 10px 16px;
+}
+.vi-shell > .vi-steps + .sx-body,
+.vi-shell > .vx-body {
+  min-height: 0;
+  overflow: auto;
+}
+.vi-shell > .vx-body {
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 960px) {
+  dialog.vx-dialog,
+  dialog.sx-dialog.customer-live.wide {
+    width: min(1140px, 96vw);
+  }
+  .vi-shell {
+    grid-template-columns: 245px minmax(0, 1fr);
+    min-height: min(470px, 58dvh);
+    flex: 1 1 auto;
+  }
+  .vi-shell > ol.vi-steps {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    padding: 18px 12px;
+    border-right: 1px solid var(--vi-line);
+    gap: 12px;
+  }
+  .vi-shell > .vi-steps small {
+    display: block;
+  }
+  .vi-shell > .vi-steps li > * {
+    align-items: flex-start;
+    padding: 14px 9px;
+  }
+  .vi-shell > .vi-steps li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    height: 20px;
+    border-left: 1px solid var(--vi-line);
+    left: 22px;
+    bottom: -16px;
+  }
+  .vi-shell .vi-upload label.vi-drop {
+    min-height: 152px;
+  }
+}
+@media (max-width: 700px) {
+  ol.vi-steps {
+    padding: 5px 0;
+    gap: 1px;
+  }
+  .vi-steps li > button,
+  .vi-steps li > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 5px 1px;
+    font-size: 11px;
+    text-align: center;
+  }
+  .vi-steps li > * > span {
+    width: 23px;
+    height: 23px;
+  }
+  .vi-map > .vi-map-head {
+    display: none;
+  }
+  .vi-map .vi-map-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: 4px 9px;
+    padding: 6px 8px;
+  }
+  .vi-map-row span {
+    grid-column: 1/-1;
+    font-size: 12px;
+  }
+  .vi-upload label.vi-drop {
+    padding-block: 14px;
+  }
+  .vi-templates button[type="button"] {
+    min-height: 54px;
+    padding: 7px;
+  }
+  .vi-tabs {
+    gap: 2px;
+  }
+  .vi-tabs button[type="button"] {
+    padding: 4px;
+    font-size: 12px;
+  }
+  .vi-shell {
+    grid-template-rows: auto minmax(0, 1fr);
+    flex: 1;
+  }
+  .vi-shell > .vi-steps {
+    padding: 6px;
+  }
+}
+.vx-dialog .vi-steps li[aria-current="step"] {
+  border: 0;
+  padding: 0;
+}
+.vx-dialog > .vi-shell {
+  margin: 0;
+  gap: 0;
+  padding: 0;
+}
+.vx-dialog .vi-steps {
+  border-bottom: 0;
+}
+.vx-dialog .vi-steps li {
+  border: 0;
+  padding: 0;
+}
+.vx-dialog .vi-map-row select {
+  background: var(--card);
+}
+.vx-dialog .vx-result[data-error="false"] > b {
+  color: var(--aqua);
+}
+.vx-dialog .vx-grid input {
+  max-width: 100%;
+  padding: 9px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: inherit;
+  border-radius: 8px;
+}
+@media (max-width: 720px) {
+  .vx-dialog footer {
+    gap: 5px;
+    padding: 9px;
+  }
+  .vx-dialog footer button {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .vx-dialog .vi-tabs {
+    gap: 1px;
+  }
+  .vx-dialog .vi-tabs button[type="button"] {
+    font-size: 11px;
+    padding: 4px;
+  }
+}

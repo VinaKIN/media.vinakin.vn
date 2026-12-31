@@ -81,7 +81,8 @@ const tabs: { name: string; right: Right; show: (c: Ctx) => ReactNode }[] = [
   },
 ];
 
-export function LiveWeb() {
+/** quiet: màn khách đã có danh sách riêng, người chưa được cấp quyền khách web thì không hiện khung này. */
+export function LiveWeb({ quiet = false }: { quiet?: boolean }) {
   const [me, know] = useState<Me>(),
     [problem, fail] = useState<"denied" | "error">(),
     [tab, open] = useState(""),
@@ -106,6 +107,7 @@ export function LiveWeb() {
     know(undefined);
     fail("denied");
   }, []);
+  if (!me && quiet && problem === "denied") return null;
   if (!me)
     return (
       <section className="panel sx sx-stack" role="status" aria-busy={!problem}>

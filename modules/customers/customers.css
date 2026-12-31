@@ -1,0 +1,173 @@
+.customer-live h2 {
+  margin: 0 auto 0 0;
+}
+.customer-live .cx-frame {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+  min-height: 0;
+}
+.customer-live .scroll {
+  overflow: auto;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.customer-live table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+.customer-live tbody tr {
+  cursor: default;
+}
+.customer-live :is(th, td) {
+  width: auto;
+  padding: 11px 14px;
+  white-space: normal;
+  min-width: 112px;
+  max-width: 310px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+}
+.customer-live th {
+  position: sticky;
+  top: 0;
+  background: var(--card);
+  color: var(--soft);
+}
+.customer-live :is(th, td):first-child {
+  min-width: 96px;
+  position: sticky;
+  left: 0;
+  background: var(--card);
+  z-index: 1;
+}
+.customer-live th:first-child {
+  z-index: 2;
+}
+.customer-live .cx-review {
+  max-height: 39dvh;
+}
+.customer-live .cx-review td:last-child {
+  min-width: 190px;
+}
+.customer-live .cx-review td:nth-child(2) {
+  min-width: 170px;
+}
+.customer-live .sx-actions {
+  justify-content: flex-end;
+}
+.customer-live [role="alert"] {
+  margin: 0 auto 0 0;
+}
+.customer-live [data-outcome] {
+  font-weight: 650;
+  color: var(--gold);
+}
+.customer-live [data-outcome="error"],
+.customer-live [data-outcome="duplicate"] {
+  color: var(--red);
+}
+.customer-live [data-outcome="valid"] {
+  color: var(--green);
+}
+.customer-live input[type="search"] {
+  width: min(100%, 320px);
+}
+.customer-live code {
+  user-select: all;
+}
+dialog.sx-dialog.customer-live {
+  padding: 0;
+}
+.customer-live .sx-body {
+  min-height: 0;
+  grid-auto-rows: max-content;
+}
+.customer-live .scroll.cx-review {
+  margin: 0;
+}
+.customer-live input[hidden] {
+  display: none;
+}
+.customer-live .sx-line span {
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .customer-live .cx-mode {
+    gap: 4px;
+  }
+  .customer-live .cx-mode button:not(.primary) {
+    padding: 6px 8px;
+  }
+  .customer-live .cx-mode svg {
+    display: none;
+  }
+  .customer-live .cx-review table,
+  .customer-live .cx-review tbody {
+    display: block;
+    width: 100%;
+  }
+  .customer-live .cx-review thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .customer-live .cx-review tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .customer-live .cx-review tr td:nth-child(n) {
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    position: static;
+  }
+  .customer-live .cx-review td:nth-child(1)::before {
+    content: "Dòng ";
+  }
+  .customer-live .cx-review td:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1/-1;
+    font-weight: 650;
+  }
+  .customer-live .cx-review td:nth-child(3) {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .customer-live .cx-review td:last-child {
+    width: 100%;
+    grid-column: 1/-1;
+    color: var(--soft);
+  }
+
+  .customer-live .sx-body {
+    padding: 12px;
+    gap: 10px;
+  }
+  .customer-live .sx-fields {
+    grid-template-columns: 1fr;
+  }
+  .customer-live .sx-actions {
+    padding: 10px;
+  }
+  .customer-live .sx-actions .primary {
+    flex: 1;
+  }
+  .customer-live .cx-frame {
+    max-height: 88dvh;
+  }
+  .customer-live .sx-line :is(input, label) {
+    min-width: 0;
+    width: 100%;
+  }
+}
