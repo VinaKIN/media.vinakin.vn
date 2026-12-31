@@ -83,3 +83,147 @@ test(
     assert.deepEqual(errors, []);
   },
 );
+
+test(
+  "Hai tab · trả phiếu Marketing khi Sale đang mở hộp chuyển khách",
+  { timeout: 120000 },
+  async (t) => {
+    const browser = await chromium.launch({
+      executablePath: process.env.CHROME_BIN,
+    });
+    t.after(() => browser.close());
+    const ctx = await browser.newContext({
+      locale: "vi-VN",
+      serviceWorkers: "block",
+      reducedMotion: "reduce",
+      viewport: { width: 1440, height: 900 },
+    });
+    const errors = [];
+    // Share one origin. Serve only the two pages and their local assets.
+    const origin = "https://crm.example.test/";
+    const sales = origin + "business.html#crm-customers?tab=Tiềm%20năng";
+    const marketing = origin + "marketing-v10.html#leads";
+    await ctx.route(/^https?:/, (route) => {
+      const url = route.request().url().split(/[?#]/)[0];
+      for (const file of [
+        "business.html",
+        "marketing-v10.html",
+        "assets/logo/vinakin-logo.svg",
+        "assets/crm/navigation.css",
+        "assets/mascot2/bubble/vk-bub-dung.webp",
+        "fonts/arimo/Arimo-wght.ttf",
+      ])
+        if (url === origin + file)
+          return route.fulfill({ path: resolve(file) });
+      errors.push(new URL(url).origin);
+      return route.abort();
+    });
+    ctx.on("page", (page) =>
+      page.on("pageerror", (e) => errors.push(e.message)),
+    );
+    const p = await ctx.newPage();
+    const click = (page, name) =>
+      page.getByRole("button", { name, exact: true }).first().click();
+    const company = "Tổ chức thử",
+      project = "Công trình thử",
+      ward = "Phường thử";
+    await p.addInitScript(() =>
+      sessionStorage.setItem("vk.mkt.seat.v10.director", "Marketing"),
+    );
+    await p.goto(marketing);
+    await click(p, "Lead Data");
+    await click(p, "Tạo Lead");
+    const form = p.locator("form:visible").last();
+    await form.getByLabel("Họ tên").fill("Khách bàn giao thử");
+    await form
+      .getByRole("textbox", { name: "Email" })
+      .fill("chuyen-phieu@example.test");
+    await form.getByLabel(/Thương hiệu/).selectOption({ label: "GERTIO" });
+    await form.getByLabel(/Loại hàng/).selectOption({ label: "Cửa nhôm kính" });
+    await form.getByLabel(/Tỉnh/).selectOption({ label: "Hà Nội" });
+    await form.getByLabel("Công ty").fill(company);
+    await form.getByPlaceholder("VD. Villa Tây Hồ").fill(project);
+    await form.getByLabel(/Phường/).fill(ward);
+    await click(p, "Lưu Lead");
+    await p.getByText("Xem phiếu bàn giao", { exact: true }).first().waitFor();
+    await p.evaluate(() => sessionStorage.setItem("vk.group.position", "sale"));
+    const open = async () => {
+      await p.goto(sales);
+      const block = p
+        .locator("details")
+        .filter({ hasText: "Nhu cầu đã bàn giao" })
+        .first();
+      await block.locator("summary").click();
+      return block;
+    };
+    const panel = await open();
+    await panel.getByRole("link", { name: /Khách bàn giao thử/ }).click();
+    const take = p.getByRole("button", { name: "Nhận bàn giao", exact: true });
+    await take.click();
+    await take.waitFor({ state: "hidden" });
+    const source = p.url();
+    await open();
+    await click(p, "Tiếp nhận vào Kinh doanh");
+    await p.waitForURL(/MKT-V10-NK-/);
+    const rows = () =>
+      p.evaluate(
+        () => JSON.parse(localStorage.getItem("vk.crm.demo.sales.v1")).rows,
+      );
+    const lead = Object.values(await rows()).find(
+      (r) => r.kind === "lead" && r.email === "chuyen-phieu@example.test",
+    );
+    assert.deepEqual(
+      [lead.org, lead.place, lead.ward],
+      [company, project, ward],
+    );
+    for (const stage of ["Đang liên hệ", "Đủ điều kiện"]) {
+      const step = p.getByRole("button", { name: stage, exact: true }).first();
+      if (await step.isVisible()) await step.click();
+    }
+    await click(p, "Chuyển thành khách");
+    const dialog = p.locator("dialog[open]").last();
+    await dialog
+      .locator("select[name=group]")
+      .selectOption({ label: "Nhà thầu" });
+    const before = await rows();
+    const other = await ctx.newPage();
+    await other.addInitScript(() =>
+      sessionStorage.setItem("vk.group.position", "sale"),
+    );
+    await other.goto(source);
+    await other
+      .locator("summary")
+      .filter({ hasText: "Trả về Marketing" })
+      .first()
+      .click();
+    await other.getByLabel("Cần bổ sung gì?").fill("Cần xác minh địa chỉ");
+    await click(other, "Trả đúng nhu cầu");
+    await other
+      .getByText(/Đã trả về Marketing/)
+      .first()
+      .waitFor();
+    await click(dialog, "Chuyển");
+    await p.locator("select[name=group]").waitFor({ state: "hidden" });
+    await p.reload();
+    await p
+      .getByText("Chờ bổ sung từ Marketing", { exact: true })
+      .filter({ visible: true })
+      .first()
+      .waitFor();
+    assert.equal(
+      await p
+        .getByRole("button", { name: "Chuyển thành khách", exact: true })
+        .count(),
+      0,
+    );
+    assert.deepEqual(await rows(), before);
+    await p.goto(sales);
+    await p
+      .locator("tr:visible")
+      .filter({ hasText: "Khách bàn giao thử" })
+      .filter({ hasText: "Chờ bổ sung từ Marketing" })
+      .first()
+      .waitFor();
+    assert.deepEqual(errors, []);
+  },
+);
