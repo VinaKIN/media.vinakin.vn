@@ -40,6 +40,7 @@
 **/*.pem
 **/.env*
 # Các tệp test đọc khi build
+!CNAME
 !home.html
 !marketing.html
 !marketing-v10.html
