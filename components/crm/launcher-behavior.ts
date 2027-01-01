@@ -280,7 +280,7 @@ export function attachLauncher(root: HTMLDivElement | null) {
     let found = 0;
     for (const app of apps.values()) {
       const keywords = app.dataset.app === "workflow" && picker.dataset.scope === "preview"
-        ? " workflow goal mục tiêu và kpi nhiệm vụ và quy trình tự động hóa" : "";
+        ? " nhiệm vụ và quy trình tự động hóa" : "";
       app.hidden = excluded.has(app.dataset.app!) || (!!term && !searchApp((app.textContent ?? "") + keywords).includes(term));
       const row=app.closest<HTMLElement>(".vk-workflow-row");
       if(row)row.hidden=app.hidden;

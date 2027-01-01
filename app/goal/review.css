@@ -2140,3 +2140,23 @@
   :root .vn-head .gw-sections > label svg {right:2px;width:11px}
 }
 @media print { .gw-sections { display:none } }
+.kg-goals .kg-header > .kg-goal-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--action);
+  margin-right: auto;
+  white-space: nowrap;
+}
+.kg-goal-name span {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mut);
+  letter-spacing: 0;
+}
+@media (max-width: 970px) {
+  .kg-goal-name span { display: none }
+}
+@media (max-width: 740px) {
+  .kg-goals .kg-header > .kg-goal-name { padding-left: 0; border: 0; font-size: 17px }
+}

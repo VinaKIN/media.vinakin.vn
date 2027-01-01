@@ -21,8 +21,9 @@ export function sections(actor: number | undefined) {
     linked: actor === undefined ? "" : "?actor=" + actor,
   };
 }
-export function oldGoalQuery(search: string) {
+export function goalHref(portable: boolean, search: string) {
   const params = new URLSearchParams(search);
-  params.set("studio", "goals");
-  return "?" + params.toString();
+  if (params.get("studio") === "goals") params.delete("studio");
+  if (params.get("tab") === "goals") params.delete("tab");
+  return (portable ? "goal.html" : "/goal") + (params.size ? "?" + params : "");
 }

@@ -67,7 +67,7 @@ import { GoalDesk } from "./GoalDesk";
 import { FlowDesk } from "./FlowDesk";
 import { Sheet } from "./Sheet";
 import { SectionHistory, WorkflowSections } from "./WorkflowSections";
-import { actorFor } from "./logic/workspace";
+import { actorFor, goalHref } from "./logic/workspace";
 const goals = [
   ["home", "Tổng quan", LayoutDashboard],
   ["mine", "Mục tiêu của tôi", Target],
@@ -219,7 +219,13 @@ export function Review({
   );
   const pin = useSyncExternalStore(subscribe, () => safeRead(pref), server);
   const [version, setVersion] = useState<number | null>(null);
-  const appName = goal ? "Workflow · Mục tiêu & KPI" : "Workflow";
+  const appName = goal ? "Goal · Mục tiêu & KPI" : "Workflow";
+  useEffect(() => {
+    // Một số trình duyệt lưu dữ liệu file: theo từng tệp. Giữ sổ Workflow cũ tại chỗ.
+    if (app === "workflow" && oldGoal && location.protocol !== "file:") {
+      location.replace(goalHref(portable, search) + location.hash);
+    }
+  }, [app, oldGoal, portable, search]);
   useEffect(() => {
     document.title = appName + " · " + title + " · VinaKIN";
   }, [appName, title]);
@@ -468,7 +474,7 @@ export function Review({
       <ApplicationPicker
         portable={portable}
         light={light}
-        suite="workflow"
+        suite={goal ? "goal" : "workflow"}
       />
       <header className="kg-header">
         <button
@@ -483,8 +489,16 @@ export function Review({
           <i />
           VinaKIN
         </div>
-        <strong>Workflow</strong>
-        <WorkflowSections active={goal ? "goals" : "linked"} actor={user} portable={portable} />
+        {goal ? (
+          <strong className="kg-goal-name">
+            <Target aria-hidden /> Goal <span>Mục tiêu &amp; KPI</span>
+          </strong>
+        ) : (
+          <>
+            <strong>Workflow</strong>
+            <WorkflowSections active="linked" actor={user} portable={portable} />
+          </>
+        )}
         <span className="kg-space" />
         <label className="kg-search">
           <Search size={17} />

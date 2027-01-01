@@ -395,13 +395,14 @@ body:has(.vh-home) {
 }
 .vh .vh-apps {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--vh-app-count, 7), minmax(0, 1fr));
   background: var(--paper);
   border: 1px solid var(--edge);
   border-radius: 17px;
   box-shadow: var(--shadow);
   padding: 9px;
 }
+.vh-apps:has(> a:nth-child(8)) { --vh-app-count: 8 }
 .vh-apps a {
   display: flex;
   flex-direction: column;

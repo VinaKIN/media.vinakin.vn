@@ -16,9 +16,11 @@ import {
   Mail,
   FolderKanban,
   Workflow,
+  Target,
   X,
 } from "lucide-react";
 import { PinnedProfile } from "../../shared/shell/appearance";
+import { hasGoalPage } from "../../shared/shell/goal-entry";
 import { attachLauncher } from "./launcher-behavior";
 import { marketingEntry, canOpenMarketingPreview } from "../../shared/shell/marketing-entry";
 
@@ -146,9 +148,15 @@ export function ApplicationPicker({
     {
       id: "workflow",
       label: "Workflow",
-      info: "Công việc, mục tiêu & KPI",
+      info: "Công việc và quy trình",
       Icon: Workflow,
     },
+    ...(hasGoalPage(portable) ? [{
+      id: "goal",
+      label: "Goal",
+      info: "Mục tiêu và KPI",
+      Icon: Target,
+    }] : []),
     {
       id: "payroll",
       label: "Bảng lương",
@@ -158,7 +166,7 @@ export function ApplicationPicker({
   ].map((item) => ({
     ...item,
     href: portable ? item.id + ".html" : "/" + item.id,
-    current: item.id === suite || (item.id === "workflow" && suite === "goal"),
+    current: item.id === suite,
   }));
   function item(
     { id, label, info, Icon, href, current }: App,

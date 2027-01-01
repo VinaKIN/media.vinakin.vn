@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext } from "react";
 import { ListChecks, Columns3, Workflow, Target, Link2, ChevronDown } from "lucide-react";
-import { sections, type Section } from "./logic/workspace";
+import { goalHref, sections, type Section } from "./logic/workspace";
 
 const items = [
   ["work", "Công việc", ListChecks],
@@ -29,9 +29,11 @@ export function WorkflowSections({
   const base = portable ? "workflow.html" : "/workflow";
   const key = (id: Section) => actor + "." + id;
   const route = (id: Section) => memory?.get(key(id)) || targets[id];
+  const href = (id: Section) =>
+    id === "goals" ? goalHref(portable, route(id)) : base + route(id);
   function go(id: Section) {
     if (active === id || !targets[id]) return;
-    const url = new URL(base + route(id), location.href);
+    const url = new URL(href(id), location.href);
     if (url.pathname !== location.pathname) {
       location.assign(url.href);
       return;
@@ -67,7 +69,7 @@ export function WorkflowSections({
         <a
           key={id}
           aria-current={id === active ? "page" : undefined}
-          href={base + route(id)}
+          href={href(id)}
           onClick={(e) => {
             if (
               e.ctrlKey ||

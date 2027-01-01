@@ -13,6 +13,8 @@ const assets = (html: string) => local ? html : html.replace(/(?<![\w./-])(asset
 function page(file: string, html: string) {
   if (!/<head[ >]/i.test(html)) throw Error("Missing head in " + file);
   const protectedPage = html
+    // Menu Marketing tạo sẵn lúc xuất trang, trước khi trình duyệt biết về V5.
+    .replace(/<a\b[^>]*\bdata-app="goal"[^>]*>[\s\S]*?<\/a>/g, "")
     .replace(/<section class="vk-suite-links"[^>]*>[\s\S]*?<\/section>/g,"")
     .replaceAll('href="marketing-v10.html"', 'href="index.html"')
     .replace('<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/', '<script async src="https://cdnjs.cloudflare.com/ajax/libs/echarts/')

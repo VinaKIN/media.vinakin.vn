@@ -24,6 +24,7 @@ import {
   Sparkles,
   Sun,
   WalletCards,
+  Target,
   Workflow,
   X,
   Settings,
@@ -32,6 +33,7 @@ import {
 } from "lucide-react";
 import { LauncherButton, LauncherMenu } from "../../components/crm/Launcher";
 import { marketingEntry } from "../../shared/shell/marketing-entry";
+import { hasGoalPage } from "../../shared/shell/goal-entry";
 import { useTheme } from "../../components/crm/Appearance";
 import { titles } from "../../lib/group/model";
 import { useHub, useReady, useValue, put, type Hub } from "./state";
@@ -82,6 +84,13 @@ export const apps = [
     path: "/workflow",
     Icon: Workflow,
     tone: "#ae4197",
+  },
+  {
+    label: "Goal",
+    file: "goal",
+    path: "/goal",
+    Icon: Target,
+    tone: "#1460c8",
   },
   {
     label: "Bảng lương",
@@ -285,9 +294,10 @@ function Desk({ h, light, toggle }: { h: Hub; light: boolean; toggle: () => void
           </div>
         </section>
         <nav className="vh-apps" aria-label="Ứng dụng của tôi">
-          {apps.map(({ file, Icon, tone, label, path }) => (
+          {apps.filter(({file}) => file !== "goal" || hasGoalPage(portable)).map(({ file, Icon, tone, label, path }) => (
             <a
               key={file}
+              title={file === "goal" ? "Goal · Mục tiêu và KPI" : undefined}
               href={file === "marketing-v10" ? marketingEntry(portable) : portable ? file + ".html" : path}
               onClick={(e) => {
                 if (file === "chat" && !h.syncPerson()) e.preventDefault();

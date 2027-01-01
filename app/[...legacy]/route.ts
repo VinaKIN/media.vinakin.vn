@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { webLogin } from "../../modules/identity/server/config";
+import { goalHref } from "../../modules/coordination/logic/workspace";
 import { mailLink, originOf } from "../../modules/mail/links";
 const mime: Record<string, string> = {
   ".svg": "image/svg+xml",
@@ -15,6 +16,18 @@ export async function GET(
   { params }: { params: Promise<{ legacy: string[] }> },
 ) {
   const path = (await params).legacy.join("/");
+  const { search, searchParams } = new URL(request.url);
+  if (
+    path === "goal.html" ||
+    (path === "workflow.html" &&
+      (searchParams.get("studio") === "goals" ||
+       (searchParams.get("tab") === "goals" && !searchParams.has("classic"))))
+  ) {
+    return new Response(null, {
+      status: 307,
+      headers: { Location: goalHref(false, search) },
+    });
+  }
   // Menu tĩnh cũng được dùng khi mở Marketing qua Next. Chỉ ánh xạ
   // các ứng dụng đã có trang riêng, để chính trang đích kiểm tra quyền.
   if (["home.html", "people.html", "hr.html", "workflow.html", "payroll.html", "settings.html"].includes(path)) {

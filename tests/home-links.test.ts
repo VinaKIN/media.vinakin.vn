@@ -8,6 +8,7 @@ test("Trên Next, các lối tắt HTML trong menu Marketing đều dẫn về �
     "hr",
     "people",
     "workflow",
+    "goal",
     "payroll",
     "settings",
     "business",
@@ -37,6 +38,21 @@ test("Trên Next, các lối tắt HTML trong menu Marketing đều dẫn về �
   });
   assert.equal(css.status, 200);
   assert.match(css.headers.get("content-type") ?? "", /^text\/css/);
+});
+
+test("Q148 · liên kết Goal tĩnh giữ trang, kỳ và bộ lọc khi chuyển sang Next", async () => {
+  const query = "?page=tree&period=2026-12&owner=4";
+  const result = await GET(new Request("https://office.example.test/goal.html" + query), {
+    params: Promise.resolve({ legacy: ["goal.html"] }),
+  });
+  assert.equal(result.status, 307);
+  assert.equal(result.headers.get("location"), "/goal" + query);
+  for (const source of ["studio=goals", "tab=goals"]) {
+    const old = await GET(new Request("https://office.example.test/workflow.html" + query + "&" + source), {
+      params: Promise.resolve({ legacy: ["workflow.html"] }),
+    });
+    assert.equal(old.headers.get("location"), "/goal" + query);
+  }
 });
 
 test("Lối tắt Workflow giữ đúng bàn làm việc và hồ sơ công trình", async () => {
