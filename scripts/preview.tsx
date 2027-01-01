@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync, writeFileSync as writeNormal } from "node:fs";
 import { writeV5 } from "./preview-v5";
+import { markPreview, previousRelease } from "./preview-release";
 import { buildSync } from "esbuild";
 import { themeBoot } from "../components/crm/theme";
 import { createHash } from "node:crypto";
@@ -9,6 +10,9 @@ import { buildMarketing } from "./marketing-review/build";
 import { exportMarketing } from "./marketing-v10/export";
 import { buildMail } from "./mail/build";
 const previewV5 = process.env.VK_PREVIEW_V5 === "1";
+const simulatorDir = previewV5 ? "../../output/VinaKIN-V5" : "v5";
+const previousCRM = previousRelease("settings.html");
+const previousV5 = previousRelease(simulatorDir + "/permissions.html");
 if (!previewV5) writeNormal("marketing.html", buildMarketing());
 if (!previewV5) exportMarketing();
 if (!previewV5) writeNormal("mail.html", buildMail());
@@ -153,3 +157,5 @@ for (const [page, title] of Object.entries({
 }
 const version = createHash("sha256").update(hr).update(readFileSync("assets/crm/navigation.css")).digest("hex").slice(0,16);
 writeFileSync("hr-sw.js", readFileSync("scripts/hr-service-worker.js","utf8").replace("__VERSION__",version).replaceAll("\r\n","\n"));
+if (!previewV5) markPreview(".", previousCRM, false);
+markPreview(simulatorDir, previousV5, true);

@@ -2,6 +2,7 @@ import {MemberShortcuts} from "../../../shared/ui/MemberShortcuts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Search, ArrowRight, ArrowDown, ArrowUp, Check, ExternalLink, X } from "lucide-react";
 import { qr } from "../../../lib/group/qr";
+import { ReleaseInfo, permissionURL } from "./ReleaseInfo";
 import type { SystemState, Shortcut } from "../logic/system-preview";
 import { initials } from "./UserDirectory";
 import { systemSearch } from "../logic/system-preview";
@@ -302,13 +303,14 @@ function Notifications({ state, apps, prefs, update }: Context) {
   );
 }
 function Help({ apps }: Context) {
-  const url = "https://media.vinakin.vn/v5/permissions.html#3.10";
+  const url = permissionURL;
   const [message, set] = useState("");
   const code = qr(url);
   const chat = apps.find((a) => a.href === "chat.html");
   return (
     <>
       <h3>Hướng dẫn sử dụng · F1</h3>
+      <ReleaseInfo simulator />
       <ol>
         <li>
           Chọn <a href="#3.10">Người dùng</a> để xem tài khoản trong phạm vi được giao.
@@ -324,7 +326,7 @@ function Help({ apps }: Context) {
       <h3>Bảo vệ dữ liệu</h3>
       <p>Chỉ sử dụng hồ sơ giả định. Không nhập mật khẩu hoặc thông tin cá nhân thật vào bản thử.</p>
       <h3>Mở trên điện thoại</h3>
-      <p>Quét mã để mở bản web. Trong menu trình duyệt, chọn Thêm vào màn hình chính.</p>
+      <p>Quét mã để mở <a href={url}>mục Người dùng trên CRM mẫu</a>. Trong menu trình duyệt, chọn Thêm vào màn hình chính.</p>
       <svg
         width="142"
         height="142"

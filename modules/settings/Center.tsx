@@ -65,6 +65,7 @@ import { recordUsage } from "./usage-preview";
 import {activeAdmin,openStudio} from "../../shared/shell/preview";
 import { DocumentImpact } from "./center/DocumentImpact";
 import { Overview } from "./center/Overview";
+import { ReleaseInfo } from "./preview/ReleaseInfo";
 import { NetworkTools } from "./center/NetworkEditor";
 import { silhouette } from "./center/NetworkMap";
 import { Directory, directoryLinks } from "./center/Directory";
@@ -523,6 +524,7 @@ function Workspace({
           </div>
         )}
         <div className="sc-content" key={path}>
+          {m.portable && id === "overview" && <ReleaseInfo />}
           {id === "catalog" && !ruleKey && <TableDensity {...ctx} />}
           <Directory ctx={ctx} page={id} tab={ruleKey}>
             {id === "overview" && (
